@@ -55,7 +55,14 @@ static func apply_damage(target, info: DamageInfo) -> float:
 	# 와이파이 대전 참가자: 피해 계산은 방장만 한다 (참가자는 방장이 보낸 체력을 그린다).
 	if Net.is_client():
 		return 0.0
+	# 체력을 나눠 쓰는 몬스터(거울 눈)는 주인이 대신 받는다.
+	if target is Monster and target.hp_link != null and is_instance_valid(target.hp_link) and not target.hp_link.is_dead:
+		target = target.hp_link
 	var amt := compute(target, info)
+	if target is Monster:
+		amt *= target.damage_taken_scale()
+	if is_instance_valid(info.source) and info.source is Monster:
+		amt *= info.source.damage_mult
 	# 수호: 이 피해의 일부를 상태를 건 아군(성기사)이 대신 받는다.
 	for e in target.status.active.values():
 		if e.data.redirect_ratio > 0.0 and e.source != null and is_instance_valid(e.source) and not e.source.is_dead and e.source != target:

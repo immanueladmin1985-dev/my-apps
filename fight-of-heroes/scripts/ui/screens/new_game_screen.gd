@@ -8,7 +8,12 @@ const KILL_TARGETS := [10, 15, 20, 30]
 const GAME_TYPES := [["normal", "일반"], ["quick", "짧은 판"], ["raid", "보스 레이드"]]
 const GAME_TYPE_RULES := {
 	"quick": "짧은 판: 6레벨·2500골드로 시작합니다. 먼저 5킬을 올리면 이기고, 부활과 몬스터 등장이 두 배 빠릅니다.",
-	"raid": "보스 레이드: 8레벨·3000골드로 시작해, 아군 셋이 10분 안에 맵 가운데의 강해진 고대 흑룡을 쓰러뜨립니다.",
+	"raid": "보스 레이드: 8레벨·3000골드로 시작해, 아군 셋이 제한 시간 안에 맵 가운데의 레이드 보스를 쓰러뜨립니다.",
+}
+const RAID_LEVEL_RULES := {
+	"normal": "보통: 보스 체력 2.2배, 제한 시간 10분.",
+	"hard": "어려움: 보스 체력 3배, 보스 피해 1.35배, 제한 시간 10분.",
+	"hell": "지옥: 보스 체력 5.5배, 보스 피해 1.9배, 더 일찍 분노, 제한 시간 12분.",
 }
 const ROLE_NAMES := {"fighter": "돌격", "hunter": "사냥꾼", "support": "지원"}
 
@@ -29,6 +34,12 @@ var slot_buttons: Array = []
 var diff_buttons: Array = []
 var kill_buttons: Array = []
 var type_buttons: Array = []
+## 보스 레이드: 레이드 보스("random" 포함)와 난이도 (설정에 저장)
+var raid_boss := "ancient_dragon"
+var raid_level := "normal"
+var raid_row: HBoxContainer
+var raid_boss_buttons: Array = []
+var raid_level_buttons: Array = []
 var kill_title: Label
 var kill_stepper: Control
 var rule_label: Label
@@ -59,6 +70,12 @@ func _ready() -> void:
 		game_type = str(GameManager.dev_args["game_type"])  # 개발용 화면 캡처
 	if not MatchConfig.GAME_TYPES.has(game_type):
 		game_type = "normal"
+	raid_boss = str(SaveManager.get_setting("raid_boss", "ancient_dragon"))
+	if not (MatchConfig.RAID_BOSSES.has(raid_boss) or raid_boss == "random"):
+		raid_boss = "ancient_dragon"
+	raid_level = str(SaveManager.get_setting("raid_level", "normal"))
+	if not MatchConfig.RAID_LEVELS.has(raid_level):
+		raid_level = "normal"
 	var box := UiKit.page(self, 8)
 	UiKit.header(box, "새 게임", on_back)
 	var mrow := HBoxContainer.new()
@@ -79,6 +96,28 @@ func _ready() -> void:
 		b.pressed.connect(set_game_type.bind(g[0]))
 		mrow.add_child(b)
 		type_buttons.append(b)
+
+	# 보스 레이드일 때만: 레이드 보스와 레이드 난이도
+	raid_row = HBoxContainer.new()
+	raid_row.name = "RaidRow"
+	raid_row.add_theme_constant_override("separation", 8)
+	box.add_child(raid_row)
+	raid_row.add_child(UiKit.label("레이드 보스", 18, UiKit.MUTED))
+	for id in MatchConfig.RAID_BOSSES + ["random"]:
+		var b := UiKit.toggle(MatchConfig.raid_boss_name(id), Vector2(120, 46), 16)
+		b.name = "RaidBoss_" + id
+		b.set_meta("id", id)
+		b.pressed.connect(set_raid_boss.bind(id))
+		raid_row.add_child(b)
+		raid_boss_buttons.append(b)
+	raid_row.add_child(UiKit.label("  레이드 난이도", 18, UiKit.MUTED))
+	for id in MatchConfig.RAID_LEVEL_IDS:
+		var b := UiKit.toggle(MatchConfig.RAID_LEVEL_NAMES[id], Vector2(96, 46), 16)
+		b.name = "RaidLevel_" + id
+		b.set_meta("id", id)
+		b.pressed.connect(set_raid_level.bind(id))
+		raid_row.add_child(b)
+		raid_level_buttons.append(b)
 
 	var grid := GridContainer.new()
 	grid.columns = 6
@@ -239,6 +278,18 @@ func set_game_type(t: String) -> void:
 	_refresh()
 
 
+func set_raid_boss(id: String) -> void:
+	raid_boss = id
+	SaveManager.set_setting("raid_boss", id)
+	_refresh()
+
+
+func set_raid_level(id: String) -> void:
+	raid_level = id
+	SaveManager.set_setting("raid_level", id)
+	_refresh()
+
+
 func _set_team_mode(t: String) -> void:
 	team_mode = t
 	SaveManager.set_setting("team_mode", t)
@@ -266,6 +317,14 @@ func _refresh() -> void:
 	kill_stepper.visible = not fixed_rules
 	rule_label.visible = fixed_rules
 	rule_label.text = GAME_TYPE_RULES.get(game_type, "")
+	raid_row.visible = game_type == "raid"
+	for b in raid_boss_buttons:
+		b.button_pressed = b.get_meta("id") == raid_boss
+	for b in raid_level_buttons:
+		b.button_pressed = b.get_meta("id") == raid_level
+	if game_type == "raid":
+		var bn := "무작위로 고른 보스" if raid_boss == "random" else MatchConfig.raid_boss_name(raid_boss)
+		rule_label.text = "%s 을(를) 아군 셋이 쓰러뜨립니다(8레벨·3000골드로 시작). %s" % [bn, RAID_LEVEL_RULES.get(raid_level, "")]
 	var shown_slot := selected_slot
 	for b in hero_buttons:
 		var id: String = b.get_meta("id")
@@ -309,7 +368,8 @@ func _ban_names() -> String:
 
 
 func _skill_lines(h: HeroData) -> String:
-	var lines: Array = [h.lore, ""]
+	# 보스 레이드는 레이드 줄이 한 줄 더 있으므로, 화면 높이를 아끼려고 영웅 소개 글은 뺀다.
+	var lines: Array = [] if game_type == "raid" else [h.lore, ""]
 	var keys := ["Q", "W", "E", "R"]
 	for i in mini(4, h.skills.size()):
 		var sk: SkillData = h.skills[i]
@@ -340,6 +400,8 @@ func build_config() -> MatchConfig:
 		c.random_teams = false
 	c.mode = mode
 	c.autoplay = mode == "watch" or flow_autoplay
+	c.raid_level = raid_level
+	c.raid_boss = MatchConfig.resolve_raid_boss(raid_boss)
 	c.apply_game_type(game_type)
 	if kill_target_override > 0:
 		c.kill_target = kill_target_override

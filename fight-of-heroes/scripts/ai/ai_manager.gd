@@ -195,12 +195,31 @@ func _update_raid_plan(team: int, p: Dictionary) -> void:
 		return
 	var player = player_heroes.get(team)
 	var player_on_boss: bool = player != null and is_instance_valid(player) and not player.is_dead and player.attack_order == fb
-	if player_on_boss or raid_ready(team):
-		plans[team] = {"kind": "boss", "target": fb}
-	elif p.get("kind", "") == "boss" and team_boss_ready_keep(team):
+	if player_on_boss or raid_ready(team) or (p.get("kind", "") == "boss" and team_boss_ready_keep(team)):
+		# 보스를 지키는 졸개(얼음 파편)가 있으면 그것부터 부순다.
+		var add = shield_add_for(fb, team)
+		plans[team] = {"kind": "boss", "target": add if add != null else fb}
 		return
-	else:
-		plans[team] = {"kind": "none"}
+	plans[team] = {"kind": "none"}
+
+
+## 보스를 지키는 졸개 중 우리 팀에서 가장 가까운 것 (없으면 null)
+func shield_add_for(boss, team: int):
+	if boss == null or not is_instance_valid(boss) or not boss.is_shielded() or hero_manager == null:
+		return null
+	var mates: Array = hero_manager.team_heroes(team).filter(func(h): return not h.is_dead)
+	var best = null
+	var bd := INF
+	for m in get_tree().get_nodes_in_group("raid_adds"):
+		if m.is_dead or m.data == null or not m.data.shields_boss or m.add_owner != boss:
+			continue
+		var d := INF
+		for h in mates:
+			d = minf(d, h.global_position.distance_to(m.global_position))
+		if d < bd:
+			bd = d
+			best = m
+	return best
 
 
 ## 보스 레이드에서 보스에 도전할 준비: 2명 이상 살아 있고, 평균 레벨이 9 이상이거나 2분이 지났다.

@@ -235,9 +235,36 @@ func _build_room() -> void:
 		gb.disabled = not Net.is_host()
 		gb.pressed.connect(Net.set_game_type.bind(t))
 		grow.add_child(gb)
+	var rb_name := "무작위로 고른 보스" if Net.raid_boss == "random" else MatchConfig.raid_boss_name(Net.raid_boss)
+	var rl: Dictionary = MatchConfig.RAID_LEVELS.get(Net.raid_level, MatchConfig.RAID_LEVELS.normal)
 	var gdesc := {"normal": "3대3 대전입니다.", "quick": "6레벨·2500골드로 시작하고 5킬을 먼저 올리면 이깁니다.",
-		"raid": "사람은 모두 블루 팀에서 함께 고대 흑룡을 10분 안에 잡습니다. 밴 단계는 하지 않습니다."}
-	grow.add_child(UiKit.label(gdesc.get(Net.game_type, ""), 16, UiKit.ACCENT))
+		"raid": "사람은 모두 블루 팀에서 함께 %s 을(를) %d분 안에 잡습니다. 밴 단계는 하지 않습니다." % [rb_name, roundi(rl.time / 60.0)]}
+	if not Net.is_raid():
+		grow.add_child(UiKit.label(gdesc.get(Net.game_type, ""), 16, UiKit.ACCENT))
+	else:
+		# 보스 레이드: 레이드 보스와 난이도 (방장만 고른다)
+		var rrow := HBoxContainer.new()
+		rrow.add_theme_constant_override("separation", 6)
+		body.add_child(rrow)
+		rrow.add_child(UiKit.label("레이드 보스", 17, UiKit.MUTED))
+		for id in MatchConfig.RAID_BOSSES + ["random"]:
+			var b := UiKit.toggle(MatchConfig.raid_boss_name(id), Vector2(112, 40), 16)
+			b.name = "RaidBoss_" + id
+			b.button_pressed = Net.raid_boss == id
+			b.disabled = not Net.is_host()
+			b.pressed.connect(Net.set_raid_boss.bind(id))
+			rrow.add_child(b)
+		rrow.add_child(UiKit.label("  난이도", 17, UiKit.MUTED))
+		for id in MatchConfig.RAID_LEVEL_IDS:
+			var b := UiKit.toggle(MatchConfig.RAID_LEVEL_NAMES[id], Vector2(90, 40), 16)
+			b.name = "RaidLevel_" + id
+			b.button_pressed = Net.raid_level == id
+			b.disabled = not Net.is_host()
+			b.pressed.connect(Net.set_raid_level.bind(id))
+			rrow.add_child(b)
+		var desc := UiKit.wrap_label(gdesc.raid, 15, UiKit.ACCENT)
+		desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rrow.add_child(desc)
 	var teams := HBoxContainer.new()
 	teams.add_theme_constant_override("separation", 14)
 	body.add_child(teams)
@@ -250,7 +277,7 @@ func _build_room() -> void:
 		p.add_child(v)
 		v.add_child(UiKit.label("%s 팀" % Enums.team_name(team), 20, Enums.team_color(team)))
 		if team == Enums.Team.RED and Net.is_raid():
-			v.add_child(UiKit.wrap_label("보스 레이드에는 레드 팀이 없습니다. 상대는 맵 가운데에 나타나는 고대 흑룡입니다.", 17, UiKit.MUTED))
+			v.add_child(UiKit.wrap_label("보스 레이드에는 레드 팀이 없습니다. 상대는 맵 가운데에 나타나는 %s 입니다." % rb_name, 17, UiKit.MUTED))
 			continue
 		for i in 3:
 			v.add_child(_slot_row(i + (0 if team == Enums.Team.BLUE else 3)))

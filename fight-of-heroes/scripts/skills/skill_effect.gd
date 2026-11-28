@@ -12,8 +12,8 @@ static func apply_list(effects: Array, ctx: SkillContext) -> void:
 	var client := Net.is_client()
 	for e in effects:
 		if e is SkillEffect:
-			# 와이파이 대전 참가자는 보이는 것(범위·투사체·직선·난사·벽·돌진·순간이동 효과)만 실행한다.
-			if client and not (e is AreaEffect or e is ProjectileEffect or e is LineZoneEffect or e is BarrageEffect or e is WallEffect or e is DashEffect or e is TeleportEffect):
+			# 와이파이 대전 참가자는 보이는 것(범위·투사체·직선·난사·벽·돌진·순간이동·부채꼴·졸개 예고 효과)만 실행한다.
+			if client and not (e is AreaEffect or e is ProjectileEffect or e is LineZoneEffect or e is BarrageEffect or e is WallEffect or e is DashEffect or e is TeleportEffect or e is SectorZoneEffect or e is RaidAddsEffect):
 				continue
 			e.apply(ctx)
 

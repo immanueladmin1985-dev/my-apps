@@ -18,6 +18,10 @@ var elapsed := 0.0
 var final_boss_hp_scale := 1.0
 ## 보스 레이드: 최종 보스가 맵 가운데에서 나오고, 가운데 미니언 무대는 쉰다.
 var raid := false
+## 보스 레이드: 고른 레이드 보스 id, 난이도에 따른 피해 배율과 분노 체력 비율 더하기
+var raid_boss_id := "ancient_dragon"
+var raid_damage_scale := 1.0
+var raid_enrage_bonus := 0.0
 
 
 func setup(world_node: Node2D, map_data: MapData, cfg: MatchConfig) -> void:
@@ -30,6 +34,10 @@ func setup(world_node: Node2D, map_data: MapData, cfg: MatchConfig) -> void:
 		spawn_scale = cfg.camp_spawn_scale
 		raid = cfg.is_raid()
 		final_boss_hp_scale = cfg.raid_boss_hp_scale if raid else 1.0
+		if raid:
+			raid_boss_id = cfg.raid_boss if DataRegistry.monster(cfg.raid_boss) != null else "ancient_dragon"
+			raid_damage_scale = cfg.raid_damage_scale
+			raid_enrage_bonus = cfg.raid_enrage_bonus
 	for src: CampData in map.camps:
 		if raid and src.wave_interval > 0.0:
 			continue
@@ -39,6 +47,7 @@ func setup(world_node: Node2D, map_data: MapData, cfg: MatchConfig) -> void:
 			c = src.duplicate() as CampData
 			c.id = "raid_boss"
 			c.position = map.size * 0.5
+			c.monsters = PackedStringArray([raid_boss_id])
 		var first := final_boss_time if c.is_final_boss else c.first_spawn * spawn_scale
 		camps.append({"data": c, "units": [], "left": first, "alive": false, "spawned": 0, "warned": false, "tier": 1})
 
@@ -140,6 +149,8 @@ func spawn_camp(camp: Dictionary) -> void:
 			m.empower(c.power_tier, 0.3, 0.35)
 		if c.is_final_boss and raid:
 			m.heal_on_return = false
+			m.damage_mult = raid_damage_scale
+			m.enrage_bonus = raid_enrage_bonus
 		if c.is_final_boss and final_boss_hp_scale != 1.0:
 			m.stats.add_modifiers("raid_boss", [StatModifier.make("max_hp", 0.0, final_boss_hp_scale - 1.0)])
 			m.health.reset_full()

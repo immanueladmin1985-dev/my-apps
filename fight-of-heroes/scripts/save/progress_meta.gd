@@ -55,6 +55,8 @@ const ACHIEVEMENTS := [
 	{"id": "mastery_7", "name": "달인", "hint": "한 영웅의 숙련도를 7단계까지 올리면 얻습니다."},
 	{"id": "lan_game", "name": "함께라서 즐겁다", "hint": "같은 와이파이 대전을 1판 끝내면 얻습니다."},
 	{"id": "daily_10", "name": "성실한 도전자", "hint": "오늘의 도전 과제를 모두 합쳐 10개 끝내면 얻습니다."},
+	{"id": "raid_hard", "name": "어려움 레이드 성공", "hint": "보스 레이드를 어려움 이상 난이도에서 성공하면 얻습니다."},
+	{"id": "raid_hell", "name": "지옥 레이드 성공", "hint": "보스 레이드를 지옥 난이도에서 성공하면 얻습니다."},
 ]
 
 
@@ -270,6 +272,8 @@ static func check_achievements(s: Dictionary, me: Dictionary, won: bool) -> Arra
 		"mastery_7": best_mastery >= MASTERY_LEVELS.size(),
 		"lan_game": str(s.get("mode", "")) == "lan",
 		"daily_10": int(st.daily_done) >= 10,
+		"raid_hard": won and str(s.get("game_type", "")) == "raid" and ["hard", "hell"].has(str(s.get("raid_level", ""))),
+		"raid_hell": won and str(s.get("game_type", "")) == "raid" and str(s.get("raid_level", "")) == "hell",
 	}
 	var out: Array = []
 	for a in ACHIEVEMENTS:

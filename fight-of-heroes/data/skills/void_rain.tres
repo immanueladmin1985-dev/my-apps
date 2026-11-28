@@ -1,0 +1,43 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/area_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="3"]
+
+[sub_resource type="Resource" id="DamageEffect_2"]
+script = ExtResource("2")
+damage_type = 1
+base = PackedFloat32Array(240.0)
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="AreaEffect_1"]
+script = ExtResource("1")
+center = 3
+radius = 130.0
+delay = 1.1
+color = Color(0.7, 0.3, 0.9, 0.35)
+effects = Array[Resource]([SubResource("DamageEffect_2")])
+
+[resource]
+script = ExtResource("3")
+vfx = "dark"
+sound = "meteor"
+id = "void_rain"
+display_name = "공허 낙하"
+glyph = "낙"
+description = "주변 영웅마다 발밑에 위험 지역을 표시하고 1.1초 뒤 공허 덩어리를 떨어뜨립니다. 분노한 뒤에만 씁니다."
+max_rank = 1
+mana_cost = PackedFloat32Array(0.0)
+cooldown = PackedFloat32Array(9.0)
+target_mode = 0
+target_team = 0
+cast_range = 800.0
+radius = 0.0
+width = 0.0
+auto_aim_away = false
+ai_use = 0
+ai_range = 0.0
+color = Color(1, 0.5, 0.3, 1)
+effects = Array[Resource]([SubResource("AreaEffect_1")])
+cast_lock = 0.6

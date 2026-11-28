@@ -519,7 +519,8 @@ func _update_raid_timer() -> void:
 		score_label.text = "보스 레이드"
 		return
 	var s := ceili(left)
-	score_label.text = "보스 레이드 · 남은 시간 %d:%02d" % [s / 60, s % 60]
+	var lv: String = MatchConfig.RAID_LEVEL_NAMES.get(battle.config.raid_level, "보통") if battle.config != null else "보통"
+	score_label.text = "보스 레이드 (%s) · 남은 시간 %d:%02d" % [lv, s / 60, s % 60]
 	score_label.add_theme_color_override("font_color", UiKit.BAD if left <= 60.0 else UiKit.TEXT)
 
 
@@ -540,7 +541,7 @@ func _update_boss_bar() -> void:
 	boss_label.visible = boss != null
 	boss_bar.visible = boss != null
 	if boss != null:
-		boss_label.text = boss.display_name + ("  (분노)" if boss.phase > 0 else "")
+		boss_label.text = boss.display_name + ("  (분노)" if boss.phase > 0 else "") + ("  (얼음 보호막: 파편을 부수세요)" if boss.is_shielded() else "")
 		boss_bar.set_values(boss.health.hp, boss.health.max_hp())
 
 

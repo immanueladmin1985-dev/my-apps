@@ -1,0 +1,48 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/raid_adds_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="3"]
+
+[sub_resource type="Resource" id="DamageEffect_2"]
+script = ExtResource("2")
+damage_type = 1
+base = PackedFloat32Array(120.0)
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="RaidAddsEffect_1"]
+script = ExtResource("1")
+monster_id = "ice_shard"
+count = 3
+distance = 360.0
+angle_offset = 0.0
+delay = 1.6
+telegraph_radius = 85.0
+telegraph_effects = Array[Resource]([SubResource("DamageEffect_2")])
+color = Color(0.6, 0.9, 1, 0.35)
+max_alive = 3
+link_hp = false
+
+[resource]
+script = ExtResource("3")
+vfx = "ice"
+sound = "freeze"
+id = "frost_shards"
+display_name = "빙결 파편"
+glyph = "편"
+description = "여왕 둘레 세 곳에 얼음 파편을 불러냅니다. 파편이 하나라도 남아 있으면 여왕은 얼음 보호막으로 받는 피해가 절반으로 줄어듭니다. 파편부터 부수세요."
+max_rank = 1
+mana_cost = PackedFloat32Array(0.0)
+cooldown = PackedFloat32Array(40.0)
+target_mode = 0
+target_team = 0
+cast_range = 0.0
+radius = 0.0
+width = 0.0
+auto_aim_away = false
+ai_use = 0
+ai_range = 800.0
+color = Color(1, 0.5, 0.3, 1)
+effects = Array[Resource]([SubResource("RaidAddsEffect_1")])
+cast_lock = 1.0

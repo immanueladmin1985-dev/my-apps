@@ -43,10 +43,28 @@ extends Resource
 @export var raid_time_limit: float = 0.0
 ## 보스 레이드: 레이드 보스(최종 보스) 체력 배율
 @export var raid_boss_hp_scale: float = 1.0
+## 보스 레이드: 레이드 보스 몬스터 id (RAID_BOSSES 중 하나. "random" 은 고를 때 정해 넣는다)
+@export var raid_boss: String = "ancient_dragon"
+## 보스 레이드 난이도: "normal"(보통), "hard"(어려움), "hell"(지옥)
+@export var raid_level: String = "normal"
+## 보스 레이드: 레이드 보스(와 보스가 부른 졸개)가 주는 피해 배율
+@export var raid_damage_scale: float = 1.0
+## 보스 레이드: 분노하는 체력 비율에 더하는 값 (지옥은 더 일찍 분노한다)
+@export var raid_enrage_bonus: float = 0.0
 
 const GAME_TYPES := ["normal", "quick", "raid"]
 const GAME_TYPE_NAMES := {"normal": "일반", "quick": "짧은 판", "raid": "보스 레이드"}
 const QUICK_KILL_TARGET := 5
+## 레이드 보스로 고를 수 있는 몬스터 (무작위는 이 중 하나)
+const RAID_BOSSES := ["ancient_dragon", "frost_queen", "void_eye"]
+## 레이드 난이도별 규칙: 체력 배율, 피해 배율, 분노 체력 비율 더하기, 제한 시간(초)
+const RAID_LEVELS := {
+	"normal": {"hp": 2.2, "damage": 1.0, "enrage": 0.0, "time": 600.0},
+	"hard": {"hp": 3.0, "damage": 1.35, "enrage": 0.0, "time": 600.0},
+	"hell": {"hp": 5.5, "damage": 1.9, "enrage": 0.15, "time": 720.0},
+}
+const RAID_LEVEL_IDS := ["normal", "hard", "hell"]
+const RAID_LEVEL_NAMES := {"normal": "보통", "hard": "어려움", "hell": "지옥"}
 ## 보스 레이드에서 아군 AI 가 레벨과 상관없이 보스에 도전하기 시작하는 시각(초)
 const RAID_ENGAGE_TIME := 120.0
 const RAID_ENGAGE_LEVEL := 9.0
@@ -69,6 +87,8 @@ func apply_game_type(t: String) -> void:
 	camp_spawn_scale = 1.0
 	raid_time_limit = 0.0
 	raid_boss_hp_scale = 1.0
+	raid_damage_scale = 1.0
+	raid_enrage_bonus = 0.0
 	match game_type:
 		"quick":
 			kill_target = QUICK_KILL_TARGET
@@ -83,5 +103,42 @@ func apply_game_type(t: String) -> void:
 			start_level = 8
 			start_gold = 3000
 			final_boss_time = 20.0
-			raid_time_limit = 600.0
-			raid_boss_hp_scale = 2.2
+			apply_raid_rules()
+
+
+## 레이드 난이도와 보스를 정하고 규칙 값을 다시 채운다. boss 가 "random" 이면 무작위로 하나 고른다.
+func set_raid(level: String, boss: String) -> void:
+	raid_level = level if RAID_LEVELS.has(level) else "normal"
+	raid_boss = resolve_raid_boss(boss)
+	if is_raid():
+		apply_raid_rules()
+
+
+## 레이드 난이도 규칙 값 (체력·피해 배율, 분노, 제한 시간)
+func apply_raid_rules() -> void:
+	if not RAID_LEVELS.has(raid_level):
+		raid_level = "normal"
+	if not RAID_BOSSES.has(raid_boss):
+		raid_boss = RAID_BOSSES[0]
+	var r: Dictionary = RAID_LEVELS[raid_level]
+	raid_boss_hp_scale = r.hp
+	raid_damage_scale = r.damage
+	raid_enrage_bonus = r.enrage
+	raid_time_limit = r.time
+
+
+## "random" 이나 모르는 id 를 실제 레이드 보스 id 로 바꾼다.
+static func resolve_raid_boss(choice: String) -> String:
+	if RAID_BOSSES.has(choice):
+		return choice
+	if choice == "random":
+		return RAID_BOSSES[randi() % RAID_BOSSES.size()]
+	return RAID_BOSSES[0]
+
+
+## 레이드 보스 이름 ("random" 이면 "무작위")
+static func raid_boss_name(id: String) -> String:
+	if id == "random":
+		return "무작위"
+	var d := DataRegistry.monster(id)
+	return d.display_name if d != null else id

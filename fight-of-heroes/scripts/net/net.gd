@@ -31,6 +31,9 @@ var spectators: Dictionary = {}
 var ban_enabled := true
 ## 방장이 고른 게임 방식: "normal", "quick", "raid"(보스 레이드 협동: 사람은 모두 블루, 레드는 비움)
 var game_type := "normal"
+## 방장이 고른 보스 레이드 난이도("normal"/"hard"/"hell")와 레이드 보스(id 또는 "random"). 시작할 때 무작위를 정해 보낸다.
+var raid_level := "normal"
+var raid_boss := "ancient_dragon"
 var bans: Array = []
 var ban_turn := -1
 var bans_done := false
@@ -145,6 +148,12 @@ func host(name_text := "") -> int:
 	game_type = str(SaveManager.get_setting("lan_game_type", "normal"))
 	if not MatchConfig.GAME_TYPES.has(game_type):
 		game_type = "normal"
+	raid_level = str(SaveManager.get_setting("lan_raid_level", "normal"))
+	if not MatchConfig.RAID_LEVELS.has(raid_level):
+		raid_level = "normal"
+	raid_boss = str(SaveManager.get_setting("lan_raid_boss", "ancient_dragon"))
+	if not (MatchConfig.RAID_BOSSES.has(raid_boss) or raid_boss == "random"):
+		raid_boss = "ancient_dragon"
 	_udp_send = PacketPeerUDP.new()
 	_udp_send.set_broadcast_enabled(true)
 	_udp_send.set_dest_address("255.255.255.255", DISCOVERY_PORT)
@@ -485,7 +494,7 @@ func _extras() -> Dictionary:
 	var spec: Array = []
 	for p in spectators:
 		spec.append([int(p), str(spectators[p].name), str(spectators[p].get("hero", ""))])
-	return {"spec": spec, "ban_on": ban_enabled, "bans": bans.duplicate(), "turn": ban_turn, "left": ban_left, "done": bans_done, "gt": game_type}
+	return {"spec": spec, "ban_on": ban_enabled, "bans": bans.duplicate(), "turn": ban_turn, "left": ban_left, "done": bans_done, "gt": game_type, "rl": raid_level, "rb": raid_boss}
 
 
 @rpc("authority", "reliable")
@@ -503,6 +512,8 @@ func _lobby_state(arr: Array, rname: String, extras: Dictionary = {}) -> void:
 	ban_left = float(extras.get("left", 0.0))
 	bans_done = bool(extras.get("done", false))
 	game_type = str(extras.get("gt", "normal"))
+	raid_level = str(extras.get("rl", "normal"))
+	raid_boss = str(extras.get("rb", "ancient_dragon"))
 	lobby_changed.emit()
 
 
@@ -543,6 +554,24 @@ func set_game_type(t: String) -> void:
 
 func is_raid() -> bool:
 	return game_type == "raid"
+
+
+## 방장: 보스 레이드 난이도 바꾸기
+func set_raid_level(level: String) -> void:
+	if not is_host() or ban_turn >= 0 or not MatchConfig.RAID_LEVELS.has(level):
+		return
+	raid_level = level
+	SaveManager.set_setting("lan_raid_level", level)
+	_broadcast_lobby()
+
+
+## 방장: 레이드 보스 바꾸기 ("random" 이면 시작할 때 정한다)
+func set_raid_boss(id: String) -> void:
+	if not is_host() or ban_turn >= 0 or not (MatchConfig.RAID_BOSSES.has(id) or id == "random"):
+		return
+	raid_boss = id
+	SaveManager.set_setting("lan_raid_boss", id)
+	_broadcast_lobby()
 
 
 # ---- 밴 단계 ----
@@ -705,6 +734,8 @@ func build_start_cfg() -> Dictionary:
 	}
 	if is_raid():
 		cfg.red = []
+		cfg["raid_level"] = raid_level
+		cfg["raid_boss"] = MatchConfig.resolve_raid_boss(raid_boss)
 	return cfg
 
 
@@ -723,6 +754,8 @@ func _start(cfg: Dictionary) -> void:
 		c.net_humans[int(e[0])] = int(e[1])
 	c.bans = PackedStringArray(cfg.get("bans", []))
 	var gt := str(cfg.get("game_type", "normal"))
+	c.raid_level = str(cfg.get("raid_level", "normal"))
+	c.raid_boss = MatchConfig.resolve_raid_boss(str(cfg.get("raid_boss", "ancient_dragon")))
 	if gt != "normal":
 		c.apply_game_type(gt)
 	if GameManager.dev_args.has("lan_quit"):

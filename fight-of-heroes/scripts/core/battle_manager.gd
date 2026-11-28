@@ -223,5 +223,7 @@ func summary() -> Dictionary:
 		"mode": config.mode if config != null else "team",
 		"game_type": config.game_type if config != null else "normal",
 		"time_limit": config.raid_time_limit if config != null else 0.0,
+		"raid_level": config.raid_level if config != null and raid else "",
+		"raid_boss": config.raid_boss if config != null and raid else "",
 		"autoplay": config.autoplay if config != null else false,
 	}

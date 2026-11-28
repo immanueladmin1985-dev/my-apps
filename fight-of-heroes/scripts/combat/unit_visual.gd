@@ -121,6 +121,13 @@ func _draw() -> void:
 	if unit.is_dead:
 		_draw_dead_label(r)
 		return
+	if unit is Monster and unit.is_boss() and unit.is_shielded():
+		# 얼음 보호막: 졸개가 살아 있는 동안 보스 둘레에 육각 얼음 벽을 그린다.
+		var hex := PackedVector2Array()
+		for i in 7:
+			hex.append(Vector2.from_angle(TAU * i / 6.0 + Unit.now() * 0.4) * (r + 26.0))
+		draw_polyline(hex, Color(0.6, 0.95, 1.0, 0.85), 5.0)
+		draw_circle(Vector2.ZERO, r + 22.0, Color(0.6, 0.9, 1.0, 0.12))
 	_draw_status(r)
 	_draw_bars(r, team_c)
 
@@ -198,6 +205,25 @@ func _draw_placeholder(r: float, team_c: Color, alpha: float) -> void:
 			var bp := wdir * (r + 8.0)
 			draw_rect(Rect2(bp - Vector2(7, 9), Vector2(14, 18)), Color(0.55, 0.3, 0.6, alpha))
 			draw_rect(Rect2(bp - Vector2(7, 9), Vector2(14, 18)), Color(1, 0.9, 0.5, alpha), false, 1.5)
+		"crown":
+			# 서리 여왕: 둘레를 도는 얼음 조각과 머리 위 얼음 왕관
+			var tq := Unit.now()
+			for i in 6:
+				var a := tq * 0.8 + TAU * i / 6.0
+				var p := Vector2.from_angle(a) * (r + 14.0)
+				var q := Vector2.from_angle(a).orthogonal() * 5.0
+				draw_colored_polygon(PackedVector2Array([p + Vector2.from_angle(a) * 10.0, p + q, p - Vector2.from_angle(a) * 6.0, p - q]), Color(0.75, 0.95, 1.0, 0.85 * alpha))
+		"eye":
+			_draw_eye(r, alpha)
+			return
+		"crystal":
+			var pts := PackedVector2Array([Vector2(0, -r * 1.5), Vector2(r * 0.8, -r * 0.2), Vector2(r * 0.5, r * 0.9), Vector2(-r * 0.5, r * 0.9), Vector2(-r * 0.8, -r * 0.2)])
+			var cc := body_color.lerp(Color.WHITE, _hit_flash * 0.7)
+			draw_colored_polygon(pts, Color(cc, alpha))
+			pts.append(pts[0])
+			draw_polyline(pts, Color(1, 1, 1, 0.8 * alpha), 2.0)
+			draw_line(Vector2(0, -r * 1.5), Vector2(0, r * 0.9), Color(1, 1, 1, 0.4 * alpha), 2.0)
+			return
 		_:
 			draw_line(wdir * r * 0.5, wdir * (r + 22.0), Color(0.9, 0.92, 1.0, alpha), 4.0)
 			draw_line(wdir.orthogonal() * 6.0 + wdir * r * 0.8, -wdir.orthogonal() * 6.0 + wdir * r * 0.8, Color(0.7, 0.6, 0.3, alpha), 3.0)
@@ -211,6 +237,33 @@ func _draw_placeholder(r: float, team_c: Color, alpha: float) -> void:
 	var fs := int(r * 1.05)
 	var size := FONT.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
 	draw_string(FONT, Vector2(-size.x * 0.5, fs * 0.36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(0, 0, 0, 0.8 * alpha))
+	if weapon == "crown":
+		var crown := PackedVector2Array()
+		for i in 7:
+			var h := 1.55 if i == 3 else (1.25 if i % 2 == 1 else 0.95)
+			crown.append(Vector2(-r * 0.6 + r * 1.2 * i / 6.0, -r * h))
+		crown.append(Vector2(r * 0.6, -r * 0.8))
+		crown.append(Vector2(-r * 0.6, -r * 0.8))
+		draw_colored_polygon(crown, Color(0.85, 0.97, 1.0, alpha))
+		draw_circle(Vector2(0, -r * 1.05), r * 0.09, Color(0.3, 0.7, 1.0, alpha))
+
+
+## 공허의 눈·거울 눈: 떠 있는 큰 눈알. 눈동자가 바라보는 쪽으로 움직이고, 둘레에 촉수 같은 그림자가 일렁인다.
+func _draw_eye(r: float, alpha: float) -> void:
+	var t := Unit.now()
+	var bob := Vector2(0, sin(t * 2.2 + float(unit.get_instance_id() % 7)) * r * 0.12 - r * 0.25)
+	for i in 8:
+		var a := TAU * i / 8.0 + sin(t * 1.5 + i) * 0.25
+		var tip := bob + Vector2.from_angle(a) * (r * 1.45 + sin(t * 3.0 + i * 1.7) * 6.0)
+		draw_line(bob + Vector2.from_angle(a) * r * 0.8, tip, Color(body_color.darkened(0.3), 0.8 * alpha), 6.0)
+	var bc := body_color.lerp(Color.WHITE, _hit_flash * 0.7)
+	draw_circle(bob, r, Color(bc, alpha))
+	draw_circle(bob, r * 0.78, Color(0.95, 0.9, 1.0, alpha))
+	var look: Vector2 = unit.facing.normalized() * r * 0.3 if unit.facing.length() > 0.1 else Vector2.ZERO
+	draw_circle(bob + look, r * 0.42, Color(0.75, 0.1, 0.55, alpha))
+	draw_circle(bob + look, r * 0.2, Color(0.05, 0.0, 0.08, alpha))
+	draw_circle(bob + look + Vector2(-r * 0.1, -r * 0.1), r * 0.07, Color(1, 1, 1, 0.9 * alpha))
+	draw_arc(bob, r, 0, TAU, 40, Color(0.9, 0.4, 1.0, 0.8 * alpha), 3.0)
 
 
 func _draw_bars(r: float, team_c: Color) -> void:
