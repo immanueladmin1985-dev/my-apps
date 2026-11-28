@@ -1,0 +1,65 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/line_zone_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/status/stun.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/skills/effects/wall_effect.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="6"]
+
+[sub_resource type="Resource" id="WallEffect_4"]
+script = ExtResource("5")
+length = 520.0
+thickness = 26.0
+duration = PackedFloat32Array(1.5)
+style = "earth"
+along = true
+forward = 340.0
+delay = 0.45
+
+[sub_resource type="Resource" id="ApplyStatusEffect_3"]
+script = ExtResource("3")
+status = ExtResource("4")
+duration = PackedFloat32Array(0.6)
+magnitude = PackedFloat32Array(0.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="DamageEffect_2"]
+script = ExtResource("2")
+damage_type = 0
+base = PackedFloat32Array(70.0, 105.0, 140.0, 175.0)
+ad_ratio = 0.6
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="LineZoneEffect_1"]
+script = ExtResource("1")
+length = 650.0
+width = 100.0
+delay = 0.4
+affects = 0
+color = Color(0.75, 0.55, 0.3, 0.4)
+effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStatusEffect_3")])
+
+[resource]
+script = ExtResource("6")
+vfx = "earth"
+sound = "slam"
+id = "colossus_q"
+display_name = "땅 가르기"
+glyph = "땅"
+description = "앞으로 땅을 길게 가릅니다. 0.4초 뒤 갈라진 곳의 적에게 물리 피해를 주고 0.6초 동안 띄워 올리며(기절), 솟아오른 바위가 1.5초 동안 길을 막습니다."
+max_rank = 4
+mana_cost = PackedFloat32Array(50.0)
+cooldown = PackedFloat32Array(10.0, 9.5, 9.0, 8.5)
+target_mode = 2
+target_team = 0
+cast_range = 650.0
+radius = 0.0
+width = 100.0
+auto_aim_away = false
+ai_use = 0
+ai_range = 600.0
+color = Color(0.8, 0.62, 0.4, 1)
+effects = Array[Resource]([SubResource("LineZoneEffect_1"), SubResource("WallEffect_4")])

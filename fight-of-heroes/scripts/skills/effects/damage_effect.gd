@@ -26,6 +26,8 @@ extends SkillEffect
 ## 대상 최대 체력의 이 비율만큼 피해를 더한다 (단계별). 영웅이 아닌 대상에게는 max_hp_cap 까지만 (0 이면 제한 없음)
 @export var target_max_hp: PackedFloat32Array = PackedFloat32Array()
 @export var max_hp_cap: float = 0.0
+## 시전자 최대 체력 × max_hp_ratio 만큼 피해가 더해진다 (거신)
+@export var max_hp_ratio: float = 0.0
 
 
 func apply(ctx: SkillContext) -> void:
@@ -39,6 +41,8 @@ func apply(ctx: SkillContext) -> void:
 		if max_hp_cap > 0.0 and not (t is Hero):
 			extra = minf(extra, max_hp_cap)
 		amount += extra
+	if c != null and max_hp_ratio > 0.0:
+		amount += c.health.max_hp() * max_hp_ratio
 	amount *= ctx.power
 	var mult := 1.0
 	if c != null and gauge_bonus > 0.0 and c is Hero and c.has_gauge():

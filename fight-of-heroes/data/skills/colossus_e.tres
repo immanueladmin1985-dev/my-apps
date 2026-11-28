@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="1"]
+[ext_resource type="Resource" path="res://data/status/stone_skin.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="3"]
+
+[sub_resource type="Resource" id="ApplyStatusEffect_1"]
+script = ExtResource("1")
+status = ExtResource("2")
+duration = PackedFloat32Array(3.0)
+magnitude = PackedFloat32Array(0.3, 0.35, 0.4, 0.45)
+to_caster = true
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[resource]
+script = ExtResource("3")
+vfx = "earth"
+sound = "shield"
+id = "colossus_e"
+display_name = "바위 피부"
+glyph = "바"
+description = "3초 동안 몸을 바위로 덮어 방어력·마법 저항력이 15 오르고, 받는 피해의 30/35/40/45%를 바로 받지 않고 3초에 걸쳐 나눠 받습니다."
+max_rank = 4
+mana_cost = PackedFloat32Array(50.0)
+cooldown = PackedFloat32Array(15.0, 14.0, 13.0, 12.0)
+target_mode = 0
+target_team = 0
+cast_range = 0.0
+radius = 0.0
+width = 0.0
+auto_aim_away = false
+ai_use = 2
+ai_range = 0.0
+color = Color(0.7, 0.62, 0.5, 1)
+effects = Array[Resource]([SubResource("ApplyStatusEffect_1")])

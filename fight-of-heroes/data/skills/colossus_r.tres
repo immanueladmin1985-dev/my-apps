@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/leap_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/effects/knockback_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="4"]
+[ext_resource type="Resource" path="res://data/status/stun.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="6"]
+
+[sub_resource type="Resource" id="ApplyStatusEffect_4"]
+script = ExtResource("4")
+status = ExtResource("5")
+duration = PackedFloat32Array(1.0)
+magnitude = PackedFloat32Array(0.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="KnockbackEffect_3"]
+script = ExtResource("3")
+distance = 220.0
+speed = 1100.0
+from_point = true
+
+[sub_resource type="Resource" id="DamageEffect_2"]
+script = ExtResource("2")
+damage_type = 0
+base = PackedFloat32Array(120.0, 190.0, 260.0)
+ad_ratio = 0.5
+ap_ratio = 0.0
+max_hp_ratio = 0.05
+
+[sub_resource type="Resource" id="LeapEffect_1"]
+script = ExtResource("1")
+duration = 0.6
+height = 140.0
+radius = 220.0
+radius_per_stack = 5.0
+style = "earth"
+land_effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("KnockbackEffect_3"), SubResource("ApplyStatusEffect_4")])
+
+[resource]
+script = ExtResource("6")
+vfx = "earth"
+sound = "explosion"
+id = "colossus_r"
+display_name = "거인의 도약"
+glyph = "도"
+description = "벽을 넘어 지정한 곳으로 크게 뛰어올라 내려앉으며, 주변 적에게 물리 피해를 주고 바깥으로 밀쳐낸 뒤 1초 동안 기절시킵니다. 범위는 성장 1 마다 넓어집니다(220 + 성장 × 5)."
+max_rank = 3
+mana_cost = PackedFloat32Array(100.0)
+cooldown = PackedFloat32Array(80.0, 70.0, 60.0)
+target_mode = 3
+target_team = 0
+cast_range = 650.0
+radius = 220.0
+width = 0.0
+auto_aim_away = false
+ai_use = 1
+ai_range = 650.0
+color = Color(0.8, 0.6, 0.4, 1)
+effects = Array[Resource]([SubResource("LeapEffect_1")])

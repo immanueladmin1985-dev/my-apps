@@ -27,6 +27,9 @@ const STYLES := {
 	"time": {"a": Color(1.0, 0.95, 0.75), "b": Color(0.45, 0.9, 0.85), "c": Color(0.15, 0.3, 0.45), "rise": -25.0, "tex": "ring"},
 	"tide": {"a": Color(0.85, 0.95, 1.0), "b": Color(0.3, 0.6, 0.85), "c": Color(0.08, 0.2, 0.35), "rise": 10.0, "tex": "streak"},
 	"arcane": {"a": Color(1.0, 1.0, 1.0), "b": Color(0.7, 0.8, 1.0), "c": Color(0.4, 0.4, 0.8), "rise": -20.0, "tex": "dot"},
+	# 음유시인(음표·음파)과 거신(바위·흙먼지)
+	"music": {"a": Color(1.0, 0.97, 0.85), "b": Color(0.95, 0.6, 1.0), "c": Color(0.35, 0.55, 1.0), "rise": -55.0, "tex": "star"},
+	"earth": {"a": Color(0.95, 0.85, 0.65), "b": Color(0.7, 0.52, 0.32), "c": Color(0.32, 0.24, 0.16), "rise": 20.0, "tex": "shard"},
 }
 
 static var _tex: Dictionary = {}
@@ -102,7 +105,7 @@ static func _particles(style: String, amount: int, life: float) -> CPUParticles2
 	p.local_coords = false
 	p.gravity = Vector2(0, c.rise)
 	var mat := CanvasItemMaterial.new()
-	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD if not ["dark", "poison", "shadow", "soul"].has(style) else CanvasItemMaterial.BLEND_MODE_MIX
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD if not ["dark", "poison", "shadow", "soul", "earth"].has(style) else CanvasItemMaterial.BLEND_MODE_MIX
 	p.material = mat
 	return p
 

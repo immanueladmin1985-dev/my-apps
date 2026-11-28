@@ -1,0 +1,82 @@
+[gd_resource type="Resource" script_class="HeroData" format=3]
+
+[ext_resource type="Script" path="res://scripts/heroes/passive_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/skills/colossus_q.tres" id="2"]
+[ext_resource type="Resource" path="res://data/skills/colossus_w.tres" id="3"]
+[ext_resource type="Resource" path="res://data/skills/colossus_e.tres" id="4"]
+[ext_resource type="Resource" path="res://data/skills/colossus_r.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/stat_modifier.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/heroes/hero_data.gd" id="7"]
+
+[sub_resource type="Resource" id="StatModifier_3"]
+script = ExtResource("6")
+stat = "armor"
+flat = 2.0
+percent = 0.0
+
+[sub_resource type="Resource" id="StatModifier_2"]
+script = ExtResource("6")
+stat = "max_hp"
+flat = 40.0
+percent = 0.0
+
+[sub_resource type="Resource" id="PassiveData_1"]
+script = ExtResource("1")
+id = "growth"
+display_name = "성장"
+description = "적 영웅을 처치하거나 도우면 1, 몬스터 5마리를 잡으면 1 성장합니다(최대 20). 성장 1 마다 최대 체력 +40, 방어력 +2, 몸 크기 +2%(최대 1.35배)이고, 거인의 도약 범위가 넓어집니다. 죽어도 줄지 않습니다."
+trigger = "always"
+effects = Array[Resource]([])
+
+[resource]
+script = ExtResource("7")
+id = "colossus"
+display_name = "거신"
+role = "성장형 탱커"
+difficulty = 2
+lore = "산이 깨어나 걸어 나온 바위 거인. 쓰러뜨린 적과 짐승의 힘을 받아 싸울수록 몸집이 불어나고, 땅을 갈라 길을 막는다."
+color = Color(0.65, 0.58, 0.48, 1)
+glyph = "거"
+weapon = "fist"
+base_stats = {
+"armor": 38.0,
+"attack": 60.0,
+"attack_speed": 0.78,
+"hp_regen": 3.6,
+"magic_resist": 32.0,
+"max_hp": 800.0,
+"max_mp": 280.0,
+"move_speed": 222.0,
+"mp_regen": 2.5
+}
+growth_stats = {
+"armor": 3.8,
+"attack": 3.5,
+"attack_speed": 0.015,
+"hp_regen": 0.35,
+"magic_resist": 1.8,
+"max_hp": 90.0,
+"max_mp": 25.0,
+"mp_regen": 0.15
+}
+attack_range = 70.0
+is_ranged = false
+projectile_speed = 1000.0
+passive = SubResource("PassiveData_1")
+passive_description = "성장: 적 영웅을 처치하거나 도우면 1, 몬스터 5마리를 잡으면 1 성장합니다(최대 20). 성장 1 마다 최대 체력 +40, 방어력 +2, 몸 크기 +2%(최대 1.35배)이고, 거인의 도약 범위가 넓어집니다. 죽어도 줄지 않습니다."
+skills = Array[Resource]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+preferred_role = "fighter"
+ai_build = PackedStringArray("plated_boots", "guardian_plate", "spirit_king_robe", "dragon_shield", "conqueror_axe", "immortal_amulet")
+ai_skill_priority = PackedInt32Array(1, 0, 2)
+ai_aggression = 0.7
+gauge_name = "성장"
+gauge_max = 20.0
+gauge_on_kill = 1.0
+gauge_on_assist = 1.0
+gauge_on_monster_kill = 0.2
+gauge_decay = 0.0
+gauge_keep_on_death = 1.0
+gauge_color = Color(0.55, 0.85, 0.55, 1)
+gauge_scale_per = 0.02
+gauge_scale_max = 1.35
+gauge_mods = Array[Resource]([SubResource("StatModifier_2"), SubResource("StatModifier_3")])

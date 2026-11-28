@@ -17,14 +17,87 @@ func apply(data: StatusEffectData, duration: float, magnitude: float, source = n
 		e = {"data": data, "remaining": duration, "magnitude": magnitude, "source": source, "tick_left": data.tick_interval}
 		active[data.id] = e
 		if data.kind == Enums.StatusKind.STAT_BUFF:
-			unit.stats.add_modifiers("status:" + data.id, data.stat_modifiers)
+			_add_mods(data, magnitude)
 	else:
 		e.remaining = maxf(e.remaining, duration)
+		if magnitude > e.magnitude and data.mods_scale_by_magnitude and data.kind == Enums.StatusKind.STAT_BUFF:
+			_add_mods(data, magnitude)
 		e.magnitude = maxf(e.magnitude, magnitude)
 		e.source = source
 	if data.kind == Enums.StatusKind.STUN:
 		unit.on_stunned()
 	changed.emit()
+
+
+func _add_mods(data: StatusEffectData, magnitude: float) -> void:
+	if not data.mods_scale_by_magnitude:
+		unit.stats.add_modifiers("status:" + data.id, data.stat_modifiers)
+		return
+	var mods: Array = []
+	for m in data.stat_modifiers:
+		if m is StatModifier:
+			mods.append(StatModifier.make(m.stat, m.flat * magnitude, m.percent * magnitude))
+	unit.stats.add_modifiers("status:" + data.id, mods)
+
+
+## 오라(노래)가 거는 상태: 세기를 그대로 바꾼다 (오라가 약해지면 약해진 값으로). 지속시간은 더 긴 쪽을 남긴다.
+func apply_aura(data: StatusEffectData, duration: float, magnitude: float, source = null) -> void:
+	if unit.is_dead or data == null or Net.is_client():
+		return
+	var e = active.get(data.id)
+	if e == null:
+		apply(data, duration, magnitude, source)
+		return
+	e.remaining = maxf(e.remaining, duration)
+	e.source = source
+	if absf(e.magnitude - magnitude) > 0.0001:
+		e.magnitude = magnitude
+		if data.kind == Enums.StatusKind.STAT_BUFF and data.mods_scale_by_magnitude:
+			_add_mods(data, magnitude)
+		changed.emit()
+
+
+func is_silenced() -> bool:
+	for e in active.values():
+		if e.data.kind == Enums.StatusKind.SILENCE:
+			return true
+	return false
+
+
+## 피해 미루기 (바위 피부): [비율, 나눠 받는 시간]. 없으면 [0, 0]
+func defer_ratio() -> Vector2:
+	var best := Vector2.ZERO
+	for e in active.values():
+		if e.data.defer_time > 0.0 and e.magnitude > best.x:
+			best = Vector2(clampf(e.magnitude, 0.0, 0.9), e.data.defer_time)
+	return best
+
+
+## 다른 상태(앙코르)가 주는 오라 배율
+func aura_multiplier() -> float:
+	var k := 1.0
+	for e in active.values():
+		k = maxf(k, e.data.aura_mult)
+	return k
+
+
+func _pulse_auras(delta: float) -> void:
+	for id in active.keys():
+		var e = active.get(id)
+		if e == null or e.data.aura_status == null or e.data.aura_radius <= 0.0:
+			continue
+		e["aura_left"] = float(e.get("aura_left", 0.0)) - delta
+		if e.aura_left > 0.0:
+			continue
+		var d: StatusEffectData = e.data
+		e.aura_left = d.aura_interval
+		var k := 1.0
+		for o in active.values():
+			if o != e:
+				k = maxf(k, o.data.aura_mult)
+		var mag: float = (d.aura_magnitude * (e.magnitude if e.magnitude > 0.0 else 1.0) + unit.stats.get_stat("ability_power") * d.aura_ap_ratio) * k
+		for u in Targeting.in_radius(unit.get_tree(), unit.global_position, d.aura_radius, unit.team, d.aura_affects, true):
+			u.status.apply_aura(d.aura_status, d.aura_interval * 2.2, mag, unit)
 
 
 func has(id: String) -> bool:
@@ -121,7 +194,7 @@ func sync_ids(ids: PackedStringArray) -> void:
 		if data == null:
 			continue
 		active[id] = {"data": data, "remaining": 999.0, "magnitude": 0.0, "source": null, "tick_left": 999.0}
-		if data.kind == Enums.StatusKind.STAT_BUFF:
+		if data.kind == Enums.StatusKind.STAT_BUFF and not data.mods_scale_by_magnitude:
 			unit.stats.add_modifiers("status:" + id, data.stat_modifiers)
 	changed.emit()
 
@@ -131,6 +204,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if active.is_empty():
 		return
+	if not unit.is_dead:
+		_pulse_auras(delta)
 	var expired: Array = []
 	for id in active:
 		var e = active[id]

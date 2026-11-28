@@ -16,6 +16,9 @@ SCRIPTS = {k: "res://scripts/%s.gd" % v for k, v in {
  "IfStatusEffect": "skills/effects/if_status_effect", "CooldownEffect": "skills/effects/cooldown_effect", "MarkTargetEffect": "skills/effects/mark_target_effect",
  "RewindEffect": "skills/effects/rewind_effect", "TimeFieldEffect": "skills/effects/time_field_effect", "HarpoonEffect": "skills/effects/harpoon_effect",
  "AnchorEffect": "skills/effects/anchor_effect", "TetherEffect": "skills/effects/tether_effect"}.items()}
+# ---- 음유시인·거신 (tools/gen_heroes5.py) ----
+SCRIPTS.update({k: "res://scripts/%s.gd" % v for k, v in {
+ "SongEffect": "skills/effects/song_effect", "ConeEffect": "skills/effects/cone_effect", "LeapEffect": "skills/effects/leap_effect"}.items()})
 
 def pf(v): return "PackedFloat32Array(%s)" % ", ".join(repr(float(x)) for x in v)
 def val(v):

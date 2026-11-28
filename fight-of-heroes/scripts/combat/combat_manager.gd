@@ -14,6 +14,8 @@ static func mitigation(resist: float, k := 100.0) -> float:
 
 static func compute(target, info: DamageInfo) -> float:
 	var amt := info.amount
+	if info.deferred:
+		return maxf(0.0, amt)
 	var src = info.source if is_instance_valid(info.source) else null
 	if info.can_crit and src != null:
 		if rng.randf() < src.stats.get_stat("crit_chance"):
@@ -73,6 +75,13 @@ static func apply_damage(target, info: DamageInfo) -> float:
 			if g.health.hp <= 0.0 and not RewindEffect.try_guard(g):
 				g.die(info.source if is_instance_valid(info.source) else null)
 			break
+	# 바위 피부: 이 피해의 일부를 미뤄 두었다가 몇 초에 걸쳐 나눠 받는다.
+	if not info.deferred:
+		var dr: Vector2 = target.status.defer_ratio()
+		if dr.x > 0.0 and amt > 0.0:
+			var later: float = amt * dr.x
+			amt -= later
+			target.health.defer(later, dr.y, info.source if is_instance_valid(info.source) else null)
 	var rest: float = target.health.absorb(amt)
 	info.absorbed = amt - rest
 	target.health.take(rest)

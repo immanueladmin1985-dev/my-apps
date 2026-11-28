@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="HeroData" format=3]
+
+[ext_resource type="Script" path="res://scripts/heroes/passive_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/song_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/status/song_march.tres" id="3"]
+[ext_resource type="Resource" path="res://data/status/song_requiem.tres" id="4"]
+[ext_resource type="Resource" path="res://data/status/song_war.tres" id="5"]
+[ext_resource type="Resource" path="res://data/skills/bard_q.tres" id="6"]
+[ext_resource type="Resource" path="res://data/skills/bard_w.tres" id="7"]
+[ext_resource type="Resource" path="res://data/skills/bard_e.tres" id="8"]
+[ext_resource type="Resource" path="res://data/skills/bard_r.tres" id="9"]
+[ext_resource type="Script" path="res://scripts/heroes/hero_data.gd" id="10"]
+
+[sub_resource type="Resource" id="SongEffect_2"]
+script = ExtResource("2")
+songs = Array[Resource]([ExtResource("3"), ExtResource("4"), ExtResource("5")])
+cycle = false
+slot = 1
+rank_power = PackedFloat32Array(1.0, 1.25, 1.5, 1.75)
+
+[sub_resource type="Resource" id="PassiveData_1"]
+script = ExtResource("1")
+id = "rhythm"
+display_name = "박자"
+description = "1초마다 박자가 옵니다(발밑 고리와 공격 버튼이 박자에 맞춰 부풉니다). 박자 0.2초 안에 쓴 스킬은 완벽한 박자가 되어 피해·지속시간·회복이 40% 늘어납니다. 노래는 죽어도 잊지 않고, 되살아나면 다시 부릅니다."
+trigger = "periodic"
+interval = 1.0
+effects = Array[Resource]([SubResource("SongEffect_2")])
+
+[resource]
+script = ExtResource("10")
+id = "bard"
+display_name = "음유시인"
+role = "노래 오라 지원"
+difficulty = 3
+lore = "떠돌이 악사. 류트 한 대로 행진곡·진혼곡·전쟁가를 바꿔 부르며 아군의 발걸음과 숨과 칼끝을 박자에 맞춘다."
+color = Color(0.85, 0.55, 0.95, 1)
+glyph = "음"
+weapon = "staff"
+base_stats = {
+"ability_power": 40.0,
+"armor": 24.0,
+"attack": 48.0,
+"attack_speed": 0.75,
+"hp_regen": 2.4,
+"magic_resist": 30.0,
+"max_hp": 650.0,
+"max_mp": 400.0,
+"move_speed": 232.0,
+"mp_regen": 3.6
+}
+growth_stats = {
+"ability_power": 5.0,
+"armor": 2.8,
+"attack": 2.5,
+"attack_speed": 0.015,
+"hp_regen": 0.25,
+"magic_resist": 1.5,
+"max_hp": 72.0,
+"max_mp": 32.0,
+"mp_regen": 0.2
+}
+attack_range = 450.0
+is_ranged = true
+projectile_speed = 1000.0
+passive = SubResource("PassiveData_1")
+passive_description = "박자: 1초마다 박자가 옵니다(발밑 고리와 공격 버튼이 박자에 맞춰 부풉니다). 박자 0.2초 안에 쓴 스킬은 완벽한 박자가 되어 피해·지속시간·회복이 40% 늘어납니다. 노래는 죽어도 잊지 않고, 되살아나면 다시 부릅니다."
+skills = Array[Resource]([ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9")])
+preferred_role = "support"
+ai_build = PackedStringArray("mage_boots", "chrono_scepter", "spirit_king_robe", "immortal_amulet", "archmage_crown", "dragon_shield")
+ai_skill_priority = PackedInt32Array(0, 2, 1)
+ai_aggression = 0.4
+beat_interval = 1.0
+beat_window = 0.2
+beat_bonus = 0.4
+attack_vfx = "music"

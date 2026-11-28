@@ -65,6 +65,19 @@ extends Resource
 @export var gauge_pips: bool = false
 @export var gauge_color: Color = Color(1, 0.85, 0.3)
 
+## 게이지 한 단계(정수)마다 붙는 능력치 (StatModifier 목록, 거신의 성장 → 체력·방어력)
+@export var gauge_mods: Array[Resource] = []
+## 게이지 한 단계마다 커지는 몸 크기와 그 최대 배율 (거신의 성장, 0 이면 그대로)
+@export var gauge_scale_per: float = 0.0
+@export var gauge_scale_max: float = 1.35
+
+@export_group("박자")
+## 0 보다 크면 경기 시계로 beat_interval 초마다 박자가 온다 (음유시인).
+## 박자 ±beat_window 초 안에 쓴 스킬은 "완벽한 박자"로 효과가 beat_bonus 만큼 세진다.
+@export var beat_interval: float = 0.0
+@export var beat_window: float = 0.2
+@export var beat_bonus: float = 0.4
+
 @export_group("형태")
 ## alt_status 상태(용 변신 등)일 때 Q/W/E/R 대신 쓰는 스킬 (빈 칸은 원래 스킬)
 @export var alt_status: String = ""

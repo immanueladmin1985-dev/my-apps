@@ -497,6 +497,10 @@ func _process(delta: float) -> void:
 				name_label.text += "  ·  %s %d/%d" % [hero.data.gauge_name, int(hero.gauge), int(hero.data.gauge_max)]
 			if hero.attack.magazine > 0:
 				name_label.text += "  ·  " + ("재장전 중" if hero.attack.reloading else "탄창 %d/%d" % [hero.attack.ammo, hero.attack.magazine])
+			# 음유시인: 지금 부르는 노래
+			var song: StatusEffectData = SongEffect.current_status(hero)
+			if song != null:
+				name_label.text += "  ·  ♪ " + song.display_name + (" (앙코르)" if hero.status.has("encore") else "")
 	if _banner_left > 0.0:
 		# 대화 창이 열려 있으면 가리지 않게 처치 알림을 왼쪽으로 비켜 둔다.
 		banner_label.offset_left = (-400.0 - (chat_menu.size.x * 0.5 + 40.0)) if chat_menu != null and chat_menu.visible else -400.0

@@ -26,6 +26,7 @@ func setup(b: Node) -> void:
 	battle = b
 	name = "NetSync"
 	current = self
+	Beat.match_clock = b.battle_manager
 	var heroes: Array = battle.hero_manager.heroes
 	for i in heroes.size():
 		heroes[i].net_id = i
@@ -120,7 +121,9 @@ func _send_snapshot() -> void:
 		hs.append([roundi(h.global_position.x), roundi(h.global_position.y), snappedf(h.facing.x, 0.01), snappedf(h.facing.y, 0.01),
 			roundi(h.health.hp), roundi(h.health.max_hp()), roundi(h.mana.mp), roundi(h.mana.max_mp()), roundi(h.health.shield_total()),
 			h.is_dead, snappedf(h.respawn_left, 0.1), h.level, snappedf(h.gauge, 0.1), h.attack.ammo, h.attack.reloading,
-			_status_ids(h), h.kills, h.deaths, h.assists, snappedf(h.revealed_until - Unit.now(), 0.1), h.wants_move])
+			_status_ids(h), h.kills, h.deaths, h.assists, snappedf(h.revealed_until - Unit.now(), 0.1), h.wants_move,
+			# 음유시인의 지금 노래 번호, 거신의 몸 크기 (끝에 사전 하나로 붙인다)
+			{"song": int(roundf(h.stack(SongEffect.KEY))), "size": snappedf(h.size_scale, 0.01)}])
 	var ms: Array = []
 	var ids := PackedInt32Array()
 	for m in get_tree().get_nodes_in_group("units"):
@@ -408,6 +411,12 @@ func _apply_hero(h: Hero, e: Array) -> void:
 	h.deaths = int(e[17])
 	h.assists = int(e[18])
 	h.revealed_until = Unit.now() + float(e[19])
+	# 음유시인·거신: 항목 끝쪽의 사전에서 노래 번호와 몸 크기를 읽는다.
+	for i in range(20, e.size()):
+		if e[i] is Dictionary and e[i].has("size"):
+			h.set_stack(SongEffect.KEY, float(e[i].get("song", 0)))
+			if absf(float(e[i]["size"]) - h.size_scale) > 0.005:
+				h.set_size_scale(float(e[i]["size"]))
 
 
 func _apply_monster(e: Array) -> void:

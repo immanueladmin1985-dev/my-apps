@@ -38,6 +38,9 @@ var _dodging := false
 var objective = null  # 지금 노리는 몬스터·보스 (FARM / BOSS_FIGHT)
 var dodge_count := 0  # 시험용
 var bought: Array = []  # 시험용: 산 아이템 id
+## 음유시인: 박자를 기다리는 동안 쓸 적 목록과, 마지막으로 스킬을 시도한 박자 번호
+var _beat_enemies: Array = []
+var _beat_tried := -1
 
 
 func setup(p: AIProfile, home_pos: Vector2, rally: Vector2, seed_value := 0) -> void:
@@ -176,6 +179,10 @@ func _physics_process(delta: float) -> void:
 	if _think_left <= 0.0:
 		_think_left = profile.reaction_time * rng.randf_range(0.8, 1.25)
 		think()
+	# 음유시인: 판단과 상관없이 박자가 오는 순간에 스킬을 쓴다 (완벽한 박자).
+	if Beat.has_beat(hero) and Beat.on_beat(hero, 0.06) and Beat.index(hero) != _beat_tried:
+		_beat_tried = Beat.index(hero)
+		_use_skills(_beat_enemies.filter(func(e): return is_instance_valid(e)), true)
 
 
 func think() -> void:
@@ -787,8 +794,12 @@ func _reachable(p: Vector2) -> Vector2:
 	return q
 
 
-func _use_skills(enemies: Array) -> void:
+func _use_skills(enemies: Array, on_beat := false) -> void:
 	var caster: SkillCaster = hero.skill_caster
+	if Beat.has_beat(hero) and not on_beat:
+		# 박자가 오면 그때 쓴다.
+		_beat_enemies = enemies
+		return
 	for slot in 4:
 		var s := caster.get_skill(slot)
 		if s == null or caster.cooldowns[slot] > 0.0:
@@ -864,6 +875,8 @@ func _aim_for(s: SkillData, enemies: Array) -> CastAim:
 			nearest = e
 	var nd: float = pos.distance_to(nearest.global_position) if nearest != null else INF
 	match s.ai_use:
+		Enums.AIUse.SONG:
+			return CastAim.new() if _wants_song_change(s) else null
 		Enums.AIUse.ESCAPE:
 			var danger := state == State.RETREAT and nd < 450.0
 			var too_close: bool = hero.attack.is_ranged and nd < 170.0
@@ -903,11 +916,46 @@ func _aim_for(s: SkillData, enemies: Array) -> CastAim:
 		return null
 	if s.ai_use == Enums.AIUse.ENGAGE and d < hero.attack.attack_range * 0.8:
 		return null
-	if s.max_rank <= 3 and profile.smart_ultimate:
+	# 도약(거인의 도약)은 적 영웅에게 뛰어들어 싸움을 연다.
+	var leap := _has_leap(s)
+	if leap and not (target is Hero):
+		return null
+	if s.max_rank <= 3 and profile.smart_ultimate and not leap:
 		# 궁극기: 상대 체력이 줄었거나 내가 위험할 때 쓴다.
 		if target.health.ratio() > 0.65 and hp > 0.4:
 			return null
 	return _aim_at(s, target)
+
+
+func _has_leap(s: SkillData) -> bool:
+	for e in s.effects:
+		if e is LeapEffect:
+			return true
+	return false
+
+
+## 노래 바꾸기: 다친 아군이 있으면 진혼곡, 싸우는 중이면 전쟁가, 그 밖에(이동·추격) 행진곡.
+func desired_song() -> int:
+	var hurt := 0
+	for u in Targeting.in_radius(get_tree(), hero.global_position, 550.0, hero.team, Enums.TargetTeam.ALLY):
+		if u is Hero and u.health.ratio() < 0.55:
+			hurt += 1
+	if hurt > 0 and (state == State.RETREAT or hero.health.ratio() < 0.55 or hurt >= 2):
+		return 1
+	if state == State.ATTACK or state == State.BOSS_FIGHT:
+		return 2
+	if target != null and is_instance_valid(target) and target is Hero and hero.global_position.distance_to(target.global_position) < 500.0:
+		return 2
+	if hurt > 0:
+		return 1
+	return 0
+
+
+func _wants_song_change(s: SkillData) -> bool:
+	for e in s.effects:
+		if e is SongEffect:
+			return SongEffect.current_index(hero) != desired_song()
+	return false
 
 
 ## 지원 스킬을 줄 아군(자신 포함): 사거리 안에서 체력 비율이 가장 낮고 70% 아래인 아군.

@@ -42,6 +42,10 @@ var revealed_until := -100.0
 var last_dash_blocked := false
 ## 쌓기 (냉기·표식 등): key -> {"v": 값, "until": 사라지는 시각(0 이면 계속)}
 var stacks: Dictionary = {}
+## 몸 크기 배율 (거신의 성장). 그림은 이 배율로, 충돌 반지름은 조금만 커진다.
+var size_scale := 1.0
+var _base_radius := -1.0
+const SIZE_COLLISION_PART := 0.6
 
 @onready var stats: StatsComponent = $Stats
 @onready var health: HealthComponent = $Health
@@ -142,6 +146,18 @@ func set_stack(key: String, v: float, duration := 0.0) -> void:
 		stacks.erase(key)
 	else:
 		stacks[key] = {"v": v, "until": now() + duration if duration > 0.0 else 0.0}
+
+
+## 몸 크기를 바꾼다: 그림은 k 배, 충돌 반지름은 1 + (k - 1) × 0.6 배.
+func set_size_scale(k: float) -> void:
+	if _base_radius < 0.0:
+		_base_radius = radius
+	size_scale = maxf(0.1, k)
+	var c := 1.0 + (size_scale - 1.0) * SIZE_COLLISION_PART
+	radius = _base_radius * c
+	var shape := get_node_or_null("Collision") as Node2D
+	if shape != null:
+		shape.scale = Vector2(c, c)
 
 
 func clear_orders() -> void:
@@ -290,6 +306,7 @@ func die(killer = null) -> void:
 	attack.cancel_windup()
 	status.clear_all()
 	health.shields.clear()
+	health.deferred.clear()
 	collision_layer = 0
 	died.emit(killer)
 	EventBus.unit_died.emit(self, killer)
