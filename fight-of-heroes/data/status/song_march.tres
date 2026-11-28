@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="StatusEffectData" format=3]
+
+[ext_resource type="Resource" path="res://data/status/song_march_buff.tres" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/status_effect_data.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+id = "song_march"
+display_name = "행진곡"
+kind = 3
+color = Color(0.45, 0.85, 1.0, 1)
+tick_interval = 0.5
+damage_type = 1
+aura_status = ExtResource("1")
+aura_radius = 550.0
+aura_affects = 1
+aura_magnitude = 0.12
+aura_ap_ratio = 0.0
+aura_interval = 0.5

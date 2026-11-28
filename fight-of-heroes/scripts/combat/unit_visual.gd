@@ -48,6 +48,18 @@ func setup(u) -> void:
 				art_alt_status = "dragon_form"
 	u.attack.attack_started.connect(func(_t): _swing = 1.0)
 	u.health.changed.connect(_on_health_changed)
+	if Beat.has_beat(u):
+		EventBus.skill_cast.connect(_on_skill_cast_beat)
+
+
+## 음유시인: 완벽한 박자에 쓴 스킬은 발밑에 음표 고리가 터진다 (참가자 화면도 같은 경기 시계로 판정).
+var _perfect := 0.0
+
+
+func _on_skill_cast_beat(caster, _slot, _s) -> void:
+	if caster == unit and is_instance_valid(unit) and Beat.on_beat(unit):
+		_perfect = 1.0
+		SkillFx.burst(unit, unit.global_position, unit.radius * 3.0, "music")
 
 
 var _last_hp := -1.0
@@ -62,6 +74,7 @@ func _on_health_changed(hp: float, _max: float) -> void:
 func _process(delta: float) -> void:
 	_swing = maxf(0.0, _swing - delta * 4.0)
 	_hit_flash = maxf(0.0, _hit_flash - delta * 5.0)
+	_perfect = maxf(0.0, _perfect - delta * 2.5)
 	if sprite != null:
 		_update_sprite()
 	queue_redraw()
@@ -87,7 +100,7 @@ static var viewer_team := Enums.Team.BLUE
 func _draw() -> void:
 	if unit == null:
 		return
-	var vs: float = unit.status.visual_scale()
+	var vs: float = unit.status.visual_scale() * unit.size_scale
 	scale = Vector2(vs, vs * View.upright())
 	# 전장의 안개: 보이지 않는 곳의 적·몬스터는 그리지 않는다.
 	if not FogOfWar.can_see(unit):
@@ -109,6 +122,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if not unit.is_dead:
 		_draw_buff_ground(r, alpha)
+		_draw_song_ground(r, alpha)
 	_head_y = -r
 	var tex := _current_art()
 	if tex != null and sprite == null:
@@ -271,6 +285,14 @@ func _draw_status(r: float) -> void:
 		for i in int(frost):
 			draw_circle(Vector2(-10 + i * 10, _head_y - 32.0), 4.0, Color(0.6, 0.9, 1.0))
 			draw_arc(Vector2(-10 + i * 10, _head_y - 32.0), 4.0, 0, TAU, 12, Color(1, 1, 1, 0.9), 1.5)
+	# 침묵: 머리 위에 빗금 친 음표 풍선
+	if unit.status.is_silenced():
+		var sp := Vector2(0, _head_y - 34.0)
+		draw_circle(sp, 10.0, Color(0.15, 0.1, 0.25, 0.85))
+		draw_line(sp + Vector2(2, -6), sp + Vector2(2, 4), Color(0.85, 0.7, 1.0), 2.5)
+		draw_circle(sp + Vector2(-1, 4), 3.0, Color(0.85, 0.7, 1.0))
+		draw_arc(sp, 10.0, 0, TAU, 20, Color(1, 0.4, 0.5), 2.0)
+		draw_line(sp + Vector2(-7, -7), sp + Vector2(7, 7), Color(1, 0.4, 0.5), 2.5)
 	# 도발: 머리 위 느낌표
 	if unit.status.taunt_source() != null:
 		draw_string_outline(FONT, Vector2(-5, _head_y - 26.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, 4, Color(0, 0, 0, 0.8))
@@ -297,6 +319,32 @@ func _draw_buff_ground(r: float, alpha: float) -> void:
 		draw_arc(Vector2.ZERO, rr, a0 + PI, a0 + PI * 1.75, 20, Color(c, (0.55 + 0.3 * pulse) * alpha), 3.0)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		n += 1
+
+
+## 음유시인: 발밑에 박자마다 부풀었다 줄어드는 고리, 노래·앙코르를 부르는 동안 오라 범위를 옅은 고리로 그린다.
+func _draw_song_ground(r: float, alpha: float) -> void:
+	if Beat.has_beat(unit):
+		var p := Beat.pulse(unit)
+		var c := SkillFx.colors("music")
+		draw_set_transform(Vector2(0, r * 0.75), 0.0, Vector2(1.0, 0.42))
+		draw_arc(Vector2.ZERO, r * (1.15 + 0.35 * p), 0, TAU, 32, Color(c.b, (0.25 + 0.6 * p) * alpha), 2.0 + 2.0 * p)
+		if _perfect > 0.0:
+			draw_arc(Vector2.ZERO, r * (1.6 + 1.2 * (1.0 - _perfect)), 0, TAU, 40, Color(c.a, _perfect * alpha), 4.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var k: float = maxf(0.01, scale.x)
+	for e in unit.status.active.values():
+		var d = e.data
+		if d.aura_radius <= 0.0:
+			continue
+		var rr: float = d.aura_radius / k
+		var t := Time.get_ticks_msec() / 1000.0
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 1.0 / View.upright()))
+		var n := 24
+		for i in n:
+			if i % 2 == 0:
+				var a0 := t * 0.4 + TAU * i / n
+				draw_arc(Vector2.ZERO, rr, a0, a0 + TAU / n, 4, Color(d.color, 0.35 * alpha), 2.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 func _draw_dead_label(r: float) -> void:

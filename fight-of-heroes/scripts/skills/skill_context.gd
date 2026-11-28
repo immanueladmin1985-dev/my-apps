@@ -10,6 +10,8 @@ var point := Vector2.ZERO
 var direction := Vector2.RIGHT
 ## 피해 배율 (멀리 날아간 투사체 등)
 var power := 1.0
+## 효과 배율 (완벽한 박자: 상태 지속시간·회복량·노래 세기)
+var boost := 1.0
 
 
 func with_target(u) -> SkillContext:
@@ -21,6 +23,7 @@ func with_target(u) -> SkillContext:
 	c.point = point
 	c.direction = direction
 	c.power = power
+	c.boost = boost
 	return c
 
 

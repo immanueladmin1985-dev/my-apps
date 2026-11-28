@@ -22,6 +22,8 @@ extends SkillEffect
 @export var status_consume: bool = false
 @export var summon_bonus_id: String = ""
 @export var summon_bonus: float = 0.0
+## 시전자 최대 체력 × max_hp_ratio 만큼 피해가 더해진다 (거신)
+@export var max_hp_ratio: float = 0.0
 
 
 func apply(ctx: SkillContext) -> void:
@@ -29,7 +31,10 @@ func apply(ctx: SkillContext) -> void:
 	if t == null or not is_instance_valid(t) or t.is_dead or t == ctx.caster:
 		return
 	var c = ctx.caster if ctx.caster_valid() else null
-	var amount := scaled(ctx, base, ad_ratio, ap_ratio) * ctx.power
+	var amount := scaled(ctx, base, ad_ratio, ap_ratio)
+	if c != null and max_hp_ratio > 0.0:
+		amount += c.health.max_hp() * max_hp_ratio
+	amount *= ctx.power
 	var mult := 1.0
 	if c != null and gauge_bonus > 0.0 and c is Hero and c.has_gauge():
 		mult += gauge_bonus * floorf(c.gauge)

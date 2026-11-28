@@ -21,6 +21,8 @@ var alt_skills: Array = []
 var last_ctx: SkillContext = null
 ## 마지막 시전이 재사용(두 번째 누르기)이었는지
 var last_was_recast := false
+## 마지막 시전이 완벽한 박자였는지 (음유시인)
+var last_perfect := false
 
 @onready var unit = get_parent()
 
@@ -94,6 +96,9 @@ func check(slot: int, aim: CastAim = null) -> int:
 		return Enums.CastResult.DEAD
 	if s == null or ranks[slot] <= 0:
 		return Enums.CastResult.NOT_LEARNED
+	# 침묵: 스킬은 못 쓰고 기본 공격·이동은 된다.
+	if unit.status.is_silenced():
+		return Enums.CastResult.DISABLED
 	if recast_left[slot] > 0.0:
 		# 재사용: 마나·사거리는 보지 않고, 조건(표식·분신·연결)만 본다.
 		if cooldowns[slot] > 0.0:
@@ -145,6 +150,11 @@ func cast(slot: int, aim: CastAim = null) -> int:
 	if s.cast_lock > 0.0:
 		unit.cast_lock_left = s.cast_lock
 	var ctx := _build_context(s, rank, aim)
+	# 완벽한 박자 (음유시인): 박자에 맞춰 쓰면 효과가 세진다.
+	last_perfect = Beat.on_beat(unit)
+	if last_perfect:
+		ctx.power *= 1.0 + unit.data.beat_bonus
+		ctx.boost *= 1.0 + unit.data.beat_bonus
 	last_ctx = ctx
 	last_was_recast = false
 	if s.custom_script != null:

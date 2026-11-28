@@ -84,9 +84,54 @@ func heal(amount: float) -> float:
 	return hp - before
 
 
+## 미뤄 둔 피해 (바위 피부): [{left, rate, source}]
+var deferred: Array = []
+var _defer_tick := 0.0
+const DEFER_TICK := 0.25
+
+
+## amount 를 seconds 초 동안 나눠서 받는다 (방어력이 이미 계산된 값).
+func defer(amount: float, seconds: float, source = null) -> void:
+	if amount <= 0.0:
+		return
+	deferred.append({"left": amount, "rate": amount / maxf(0.1, seconds), "source": source})
+
+
+func deferred_total() -> float:
+	var t := 0.0
+	for d in deferred:
+		t += d.left
+	return t
+
+
+func _tick_deferred(delta: float) -> void:
+	_defer_tick -= delta
+	if _defer_tick > 0.0:
+		return
+	_defer_tick = DEFER_TICK
+	var list := deferred
+	deferred = []
+	for d in list:
+		var part: float = minf(d.left, d.rate * DEFER_TICK)
+		d.left -= part
+		if d.left > 0.01:
+			deferred.append(d)
+		var info := DamageInfo.new(d.source if is_instance_valid(d.source) else null, part, Enums.DamageType.TRUE)
+		info.deferred = true
+		CombatManager.apply_damage(unit, info)
+		if unit.is_dead:
+			deferred.clear()
+			return
+
+
 func _physics_process(delta: float) -> void:
 	if net_max > 0.0 or unit.is_dead:
+		deferred.clear()
 		return
+	if not deferred.is_empty():
+		_tick_deferred(delta)
+		if unit.is_dead:
+			return
 	var regen: float = unit.stats.get_stat("hp_regen")
 	if regen > 0.0 and hp < max_hp():
 		hp = minf(max_hp(), hp + regen * delta)

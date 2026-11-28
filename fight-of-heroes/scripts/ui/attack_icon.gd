@@ -20,6 +20,9 @@ static func kind_of(h) -> String:
 		"summoner": return "book"
 		"paladin": return "mace"
 		"ki_master": return "ki_fist"
+		# ---- 음유시인·거신 ----
+		"bard": return "lute"
+		"colossus": return "giant_fist"
 	match h.data.weapon:
 		"sword": return "sword"
 		"spear": return "spear"
@@ -61,6 +64,8 @@ static func draw(ci: CanvasItem, h, c: Vector2, r: float) -> void:
 		"mace": _mace(ci, c, r)
 		"book": _book(ci, c, r)
 		"wrench": _wrench(ci, c, r)
+		"lute": _lute(ci, h, c, r)
+		"giant_fist": _giant_fist(ci, h, c, r)
 	if h.has_gauge():
 		_gauge_ring(ci, h, c, r)
 
@@ -335,3 +340,73 @@ static func _wrench(ci: CanvasItem, c: Vector2, r: float) -> void:
 	ci.draw_circle(head, r * 0.21, Color(0.72, 0.77, 0.82))
 	_poly(ci, _rot(head, ang, [Vector2(0, -r * 0.08), Vector2(r * 0.3, -r * 0.1), Vector2(r * 0.3, r * 0.1), Vector2(0, r * 0.08)]), Color(0.25, 0.2, 0.2))
 	ci.draw_circle(c + Vector2(-r * 0.6, 0).rotated(ang), r * 0.13, Color(0.35, 0.8, 0.85))
+
+
+# ---- 음유시인: 류트 (박자에 맞춰 고리가 부풀고, 지금 노래 색의 음표가 뜬다) ----
+
+static func _lute(ci: CanvasItem, h, c: Vector2, r: float) -> void:
+	var p := Beat.pulse(h)
+	var mc := SkillFx.colors("music")
+	ci.draw_arc(c, r * (0.78 + 0.12 * p), 0, TAU, 48, Color(mc.b, 0.25 + 0.6 * p), 3.0 + 3.0 * p)
+	var ang := -PI / 4.0
+	var body := c + Vector2(-r * 0.18, r * 0.18)
+	# 목과 줄감개
+	var neck_end := body + Vector2(r * 0.85, 0).rotated(ang)
+	ci.draw_line(body, neck_end, OUTLINE, 11.0)
+	ci.draw_line(body, neck_end, Color(0.55, 0.33, 0.18), 7.0)
+	_poly(ci, _rot(neck_end, ang + 0.5, [Vector2(-3, -6), Vector2(r * 0.2, -7), Vector2(r * 0.2, 7), Vector2(-3, 6)]), Color(0.45, 0.25, 0.12), 2.5)
+	# 둥근 몸통 (배 모양)
+	var pts: Array = []
+	for i in 24:
+		var a := TAU * i / 24.0
+		var q := Vector2(cos(a) * r * 0.42, sin(a) * r * 0.34)
+		if q.x > 0.0:
+			q.x *= 0.75
+		pts.append(body + q.rotated(ang))
+	_poly(ci, pts, Color(0.86, 0.6, 0.3))
+	ci.draw_circle(body + Vector2(r * 0.06, 0).rotated(ang), r * 0.11, OUTLINE)
+	ci.draw_circle(body + Vector2(r * 0.06, 0).rotated(ang), r * 0.08, Color(0.3, 0.18, 0.1))
+	# 줄
+	for k in [-1.0, 0.0, 1.0]:
+		var o := Vector2(0, k * r * 0.035).rotated(ang)
+		ci.draw_line(body + Vector2(-r * 0.25, 0).rotated(ang) + o, neck_end + o, Color(1, 0.95, 0.8, 0.85), 1.2)
+	# 지금 노래 색의 음표
+	var song: StatusEffectData = SongEffect.current_status(h)
+	var nc: Color = song.color if song != null else Color(mc.a)
+	var np := c + Vector2(r * 0.38, -r * 0.42 - 6.0 * p)
+	ci.draw_line(np + Vector2(r * 0.08, 0), np + Vector2(r * 0.08, -r * 0.3), OUTLINE, 5.0)
+	ci.draw_line(np + Vector2(r * 0.08, 0), np + Vector2(r * 0.08, -r * 0.3), nc, 2.5)
+	ci.draw_line(np + Vector2(r * 0.08, -r * 0.3), np + Vector2(r * 0.22, -r * 0.2), nc, 3.0)
+	ci.draw_circle(np, r * 0.11, OUTLINE)
+	ci.draw_circle(np, r * 0.08, nc)
+
+
+# ---- 거신: 커다란 바위 주먹 (성장할수록 조금씩 커진다) ----
+
+static func _giant_fist(ci: CanvasItem, h, c: Vector2, r: float) -> void:
+	var k := 0.85 + 0.15 * clampf((h.size_scale - 1.0) / 0.35, 0.0, 1.0)
+	var rr := r * k
+	var stone := Color(0.62, 0.55, 0.47)
+	var dark := Color(0.42, 0.36, 0.3)
+	# 손목 띠
+	ci.draw_rect(Rect2(c + Vector2(-rr * 0.32, rr * 0.28), Vector2(rr * 0.64, rr * 0.3)), Color(0.75, 0.5, 0.25))
+	ci.draw_rect(Rect2(c + Vector2(-rr * 0.32, rr * 0.28), Vector2(rr * 0.64, rr * 0.3)), OUTLINE, false, 3.0)
+	# 주먹 덩어리 (각진 바위)
+	var pts := [Vector2(-0.5, -0.32), Vector2(-0.3, -0.5), Vector2(0.35, -0.5), Vector2(0.55, -0.28), Vector2(0.55, 0.12), Vector2(0.38, 0.32), Vector2(-0.4, 0.32), Vector2(-0.58, 0.08)]
+	var poly: Array = []
+	for q in pts:
+		poly.append(c + q * rr)
+	_poly(ci, poly, stone, 3.5)
+	# 손가락 마디
+	for i in 4:
+		var x := -0.32 + i * 0.22
+		ci.draw_line(c + Vector2(x, -0.48) * rr, c + Vector2(x + 0.02, -0.12) * rr, Color(OUTLINE, 0.8), 3.0)
+		ci.draw_circle(c + Vector2(x + 0.1, -0.4) * rr, rr * 0.05, Color(0.78, 0.72, 0.64))
+	# 엄지와 금
+	_poly(ci, [c + Vector2(-0.5, 0.0) * rr, c + Vector2(0.05, -0.05) * rr, c + Vector2(0.1, 0.12) * rr, c + Vector2(-0.45, 0.2) * rr], dark, 2.5)
+	ci.draw_polyline(PackedVector2Array([c + Vector2(0.2, -0.3) * rr, c + Vector2(0.3, -0.12) * rr, c + Vector2(0.22, 0.05) * rr, c + Vector2(0.36, 0.2) * rr]), Color(0.25, 0.2, 0.16), 2.0)
+	# 성장 단계만큼 이끼 빛 결정이 박힌다
+	var n := mini(5, int(h.gauge_stacks() / 4.0)) if h.has_gauge() else 0
+	for i in n:
+		var p := c + Vector2(-0.35 + i * 0.17, 0.2) * rr
+		ci.draw_circle(p, rr * 0.05, Color(0.55, 0.9, 0.6))

@@ -350,3 +350,39 @@ Square 1024x1024 PNG.
 
 - 넣음: 영웅 10명과 용기사 변신, 몬스터 9종, 아이템 39개, 바닥 무늬 7개, 맵 물건·장식 전부, 스킬 아이콘 50개, 스킬 효과 그림 30장.
 - 남음: 새 영웅 6명의 그림과 스킬 아이콘, 소환수 2종, 전용 스킬 효과 6장(선택) (7번 항목). 그림이 없는 동안은 색 원과 글자로 나옵니다.
+
+## 새 영웅 음유시인·거신
+
+둘 다 이 게임을 위해 새로 만든 오리지널 캐릭터입니다. 그림이 없는 동안은 색 원과 글자(음·거)로 나오고, 공격 버튼은 코드로 그린 류트·바위 주먹이 나옵니다.
+기존 영웅 그림 한 장을 첨부하고 "같은 화풍, 같은 시점, 같은 크기 비율로"라고 덧붙이면 화풍이 맞습니다. **캐릭터는 오른쪽 아래를 보게** 해 주세요.
+파일 이름대로 저장해 폴더째 올리면 `python3 tools/import_art.py <폴더>` 가 알아서 넣습니다.
+
+### 영웅 그림 (1번 항목의 공통 앞부분을 그대로 붙임)
+
+| 파일 이름 | 영웅 | 프롬프트 뒷부분 |
+|---|---|---|
+| `bard.png` | 음유시인 | `Character: "Bard", an original wandering minstrel in a violet and lilac tunic (#D98CF2) with a short travelling cape and a feathered beret, playing a round-bodied wooden lute held across the chest, small glowing music notes floating around, cheerful mid-strum pose.` |
+| `colossus.png` | 거신 | `Character: "Colossus", an original giant made of living stone and earth (#A6947A), broad shoulders much wider than its head, huge boulder fists, moss and small glowing green crystals in the cracks of its body, a few pebbles floating around, heavy stance. Same chibi proportions but visibly bulkier than other heroes.` |
+
+### 스킬 아이콘 (5번 항목의 공통 앞부분을 그대로 붙임, 3x2 한 장)
+
+윗줄 Q·W·E, 아랫줄 R·패시브·빈칸 순서입니다.
+
+| 파일 이름 | 영웅 | 뒷부분 |
+|---|---|---|
+| `bard_skills.png` | 음유시인 | `Theme color: violet, lilac and gold. 1 (Q, 음표 화살): a glowing music note arrow bouncing between three targets with a zigzag light trail. 2 (W, 노래 바꾸기): a lute with three coloured notes (blue, green, red) circling around it in a loop. 3 (E, 불협화음): a jagged purple sound-wave cone bursting out of a lute, with a crossed-out speech bubble shape. 4 (R, ultimate, 앙코르): a lute raised high under a spotlight with big golden sound rings exploding outward, more dramatic and golden-framed. 5 (passive, 박자): a metronome with a pulsing ring on the beat, with a subtle circular frame.` |
+| `colossus_skills.png` | 거신 | `Theme color: stone grey, earthy brown and moss green. 1 (Q, 땅 가르기): a long crack splitting the ground in a straight line with rock spikes bursting up along it. 2 (W, 짓밟기): a huge stone foot stomping with a circular dust shockwave. 3 (E, 바위 피부): a body covered in thick cracked rock plates with damage arrows slowed into a trickle. 4 (R, ultimate, 거인의 도약): a stone giant leaping high and crashing down onto a glowing impact circle, rocks flying outward, more dramatic and golden-framed. 5 (passive, 성장): a small stone figure growing into a big one with green growth arrows, with a subtle circular frame.` |
+
+### 공격 버튼 그림 (선택, 3번 항목 아이템 아이콘의 공통 앞부분을 붙임)
+
+| 파일 이름 | 영웅 | 뒷부분 |
+|---|---|---|
+| `attack_bard.png` | 음유시인 | `Item: a round-bodied wooden lute with gold strings, tilted diagonally, two small glowing music notes beside it.` |
+| `attack_colossus.png` | 거신 | `Item: a giant clenched fist made of cracked grey stone with moss and small glowing green crystals, seen from the front.` |
+
+### 스킬 효과 그림 (선택, 6번 항목의 공통 앞부분을 그대로 붙임, 가로 3칸)
+
+| 파일 이름 | 종류 | 쓰는 영웅 | 배경 | 뒷부분 |
+|---|---|---|---|---|
+| `음표 효과.png` | music | 음유시인 | 초록 | `Theme: magical music. A circle of glowing staff lines and floating notes in lilac and gold, a burst of musical notes and sound rings, a single glowing music note flying right with a sparkle trail.` |
+| `바위 효과.png` | earth | 거신 | 마젠타 | `Theme: earth and stone. A cracked ground circle with rubble and dust, a burst of flying rocks and brown dust, a small spinning boulder flying right with a dust trail.` |

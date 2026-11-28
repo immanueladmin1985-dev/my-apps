@@ -12,7 +12,7 @@ extends SkillEffect
 
 func apply(ctx: SkillContext) -> void:
 	var t = ctx.caster if to_caster else ctx.target_unit
-	var amount := scaled(ctx, base, ad_ratio, ap_ratio)
+	var amount := scaled(ctx, base, ad_ratio, ap_ratio) * ctx.boost
 	var healed := CombatManager.heal(t, amount, ctx.caster)
 	if overheal_shield > 0.0 and t != null and is_instance_valid(t) and not t.is_dead and amount - healed > 1.0:
 		t.health.add_shield((amount - healed) * overheal_shield, 3.0)

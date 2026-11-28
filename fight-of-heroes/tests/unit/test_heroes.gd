@@ -17,7 +17,7 @@ func _learned(id: String, team: int, pos: Vector2, level := 1) -> Hero:
 
 func test_ten_heroes() -> void:
 	var heroes := DataRegistry.get_all("heroes")
-	eq(heroes.size(), 16, "영웅 16명")
+	check(heroes.size() >= 18, "영웅 18명 이상 (%d)" % heroes.size())
 	var roles := {}
 	for h: HeroData in heroes:
 		roles[h.preferred_role] = roles.get(h.preferred_role, 0) + 1

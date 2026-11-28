@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="StatusEffectData" format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/stat_modifier.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/status_effect_data.gd" id="2"]
+
+[sub_resource type="Resource" id="StatModifier_1"]
+script = ExtResource("1")
+stat = "attack_speed"
+flat = 0.0
+percent = 1.0
+
+[resource]
+script = ExtResource("2")
+id = "song_war_buff"
+display_name = "전쟁가"
+kind = 3
+color = Color(1.0, 0.45, 0.35, 1)
+tick_interval = 0.5
+damage_type = 1
+stat_modifiers = Array[Resource]([SubResource("StatModifier_1")])
+mods_scale_by_magnitude = true

@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/song_effect.gd" id="1"]
+[ext_resource type="Resource" path="res://data/status/song_march.tres" id="2"]
+[ext_resource type="Resource" path="res://data/status/song_requiem.tres" id="3"]
+[ext_resource type="Resource" path="res://data/status/song_war.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="5"]
+
+[sub_resource type="Resource" id="SongEffect_1"]
+script = ExtResource("1")
+songs = Array[Resource]([ExtResource("2"), ExtResource("3"), ExtResource("4")])
+cycle = true
+slot = 1
+rank_power = PackedFloat32Array(1.0, 1.25, 1.5, 1.75)
+
+[resource]
+script = ExtResource("5")
+vfx = "music"
+sound = "heal"
+id = "bard_w"
+display_name = "노래 바꾸기"
+glyph = "노"
+description = "부르는 노래를 행진곡 → 진혼곡 → 전쟁가 순서로 바꿉니다. 주변(550) 아군은 행진곡이면 이동 속도가 12~21%, 진혼곡이면 초당 체력 8~14(주문력 비례 추가), 전쟁가면 공격 속도가 12~21% 오릅니다. 완벽한 박자에 바꾸면 그 노래가 40% 더 셉니다."
+max_rank = 4
+mana_cost = PackedFloat32Array(0.0)
+cooldown = PackedFloat32Array(2.0)
+target_mode = 0
+target_team = 0
+cast_range = 0.0
+radius = 550.0
+width = 0.0
+auto_aim_away = false
+ai_use = 6
+ai_range = 0.0
+color = Color(0.8, 0.7, 1, 1)
+effects = Array[Resource]([SubResource("SongEffect_1")])

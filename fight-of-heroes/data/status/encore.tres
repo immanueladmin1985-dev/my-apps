@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="StatusEffectData" format=3]
+
+[ext_resource type="Resource" path="res://data/status/encore_slow.tres" id="1"]
+[ext_resource type="Script" path="res://scripts/combat/status_effect_data.gd" id="2"]
+
+[resource]
+script = ExtResource("2")
+id = "encore"
+display_name = "앙코르"
+kind = 3
+color = Color(1.0, 0.85, 0.4, 1)
+tick_interval = 0.5
+damage_type = 1
+aura_mult = 3.0
+aura_status = ExtResource("1")
+aura_radius = 550.0
+aura_affects = 0
+aura_magnitude = 0.3
+aura_interval = 0.5
+visual_tint = Color(1.0, 0.9, 0.5, 0.25)

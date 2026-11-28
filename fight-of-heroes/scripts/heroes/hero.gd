@@ -101,6 +101,36 @@ func set_gauge(v: float) -> void:
 	gauge = clampf(v, 0.0, data.gauge_max)
 	if data.gauge_stat != "" and int(old) != int(gauge):
 		stats.add_modifiers("gauge", [StatModifier.make(data.gauge_stat, floorf(gauge) * data.gauge_stat_per, 0.0)])
+	if (not data.gauge_mods.is_empty() or data.gauge_scale_per > 0.0) and _stacks_of(old) != gauge_stacks():
+		_apply_growth(_stacks_of(old))
+
+
+## 게이지의 정수 단계 (0.2 씩 쌓는 게이지도 5번이면 1 이 되도록 조금 여유를 둔다)
+static func _stacks_of(v: float) -> int:
+	return int(floorf(v + 0.001))
+
+
+func gauge_stacks() -> int:
+	return _stacks_of(gauge)
+
+
+## 성장 (거신): 단계마다 능력치를 붙이고 몸을 키운다. 늘어난 최대 체력만큼 체력도 채운다.
+func _apply_growth(old_stacks: int) -> void:
+	var n := gauge_stacks()
+	if not data.gauge_mods.is_empty():
+		var before := health.max_hp()
+		var mods: Array = []
+		for m in data.gauge_mods:
+			if m is StatModifier:
+				mods.append(StatModifier.make(m.stat, m.flat * n, m.percent * n))
+		stats.add_modifiers("gauge_growth", mods)
+		var gain := health.max_hp() - before
+		if gain > 0.0 and not is_dead and not Net.is_client() and is_inside_tree():
+			health.heal(gain)
+	if data.gauge_scale_per > 0.0:
+		set_size_scale(minf(data.gauge_scale_max, 1.0 + data.gauge_scale_per * n))
+		if n > old_stacks and is_inside_tree() and not is_dead:
+			SkillFx.power_up(self, "earth")
 
 
 func gauge_ratio() -> float:
