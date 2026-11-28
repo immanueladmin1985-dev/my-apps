@@ -43,6 +43,9 @@ extends Resource
 ## 재사용 조건: "mark:<상태 id>" (내가 건 그 상태의 적이 있어야 함), "summon:<몬스터 id>" (내 그 소환수가 있어야 함),
 ## "link:<상태 id>" (내가 건 그 상태의 아군이 있어야 함)
 @export var recast_requires: String = ""
+## 재사용 횟수 (연타 스킬: 2 이면 쓰고 나서 두 번 더 누를 수 있다). 마지막 재사용은 recast_final_effects 가 있으면 그것을 쓴다.
+@export var recast_count: int = 1
+@export var recast_final_effects: Array[Resource] = []
 ## 게이지가 이만큼 있어야 쓸 수 있고, 쓰면 그만큼 줄어든다 (0 이면 조건 없음)
 @export var requires_gauge: float = 0.0
 ## 이 스킬의 피해로 적을 처치하면 재사용 대기시간이 바로 끝난다

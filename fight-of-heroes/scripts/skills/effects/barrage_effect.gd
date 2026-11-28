@@ -13,11 +13,24 @@ extends SkillEffect
 ## 한 발마다 낼 소리 (AudioManager 이름, "" 이면 없음)
 @export var shot_sound: String = ""
 @export var effects: Array[Resource] = []
+## 0 보다 크면 이 거리 안의 가장 가까운 (보이는) 적을 향해 쏜다. 적이 없으면 조준한 방향의 반대쪽(온 쪽)으로 쏜다 (후퇴 도약의 화살).
+@export var aim_nearest: float = 0.0
 
 
 func apply(ctx: SkillContext) -> void:
 	if not ctx.caster_valid():
 		return
+	if aim_nearest > 0.0:
+		ctx = ctx.with_target(ctx.target_unit)
+		var pos: Vector2 = ctx.caster.global_position
+		var best = null
+		var best_d := aim_nearest
+		for u in Targeting.in_radius(ctx.caster.get_tree(), pos, aim_nearest, ctx.team(), Enums.TargetTeam.ENEMY):
+			var d: float = pos.distance_to(u.global_position)
+			if d < best_d and FogOfWar.team_can_see(ctx.team(), u):
+				best_d = d
+				best = u
+		ctx.direction = (best.global_position - pos).normalized() if best != null and best_d > 1.0 else -ctx.direction
 	var runner := BarrageRunner.new()
 	runner.setup(self, ctx)
 	Targeting.effects_parent(ctx.caster).add_child(runner)

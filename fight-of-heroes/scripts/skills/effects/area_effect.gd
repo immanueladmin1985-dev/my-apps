@@ -19,6 +19,8 @@ enum Center { CASTER, POINT, TARGET, EACH_ENEMY }
 @export var scatter: float = 0.0
 ## 시전자의 소환수(포탑 등)에게만
 @export var owned_summons_only: bool = false
+## 지속형 범위가 시전자를 따라 움직인다 (사신의 낫 폭풍)
+@export var follow_caster: bool = false
 
 
 func center_of(ctx: SkillContext) -> Vector2:

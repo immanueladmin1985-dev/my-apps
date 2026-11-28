@@ -42,6 +42,8 @@ var revealed_until := -100.0
 var last_dash_blocked := false
 ## 쌓기 (냉기·표식 등): key -> {"v": 값, "until": 사라지는 시각(0 이면 계속)}
 var stacks: Dictionary = {}
+## 받아치기로 막아 낸 횟수 (시험·기록용)
+var parry_count := 0
 
 @onready var stats: StatsComponent = $Stats
 @onready var health: HealthComponent = $Health

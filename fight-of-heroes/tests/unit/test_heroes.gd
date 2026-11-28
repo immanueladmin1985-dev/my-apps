@@ -61,18 +61,16 @@ func test_passives_trigger() -> void:
 		await frames(2)
 
 
-func test_paladin_aura_and_saint_blessing() -> void:
+func test_paladin_brand_and_saint_blessing() -> void:
 	var pal := _learned("paladin", Enums.Team.BLUE, Vector2(400, 500))
 	var ally := spawn_dummy(Enums.Team.BLUE, Vector2(500, 500), {"armor": 10.0})
 	var saint := _learned("saint", Enums.Team.BLUE, Vector2(420, 600))
 	ally.health.hp = 300.0
 	await frames(70)
-	near(ally.stats.get_stat("armor"), 22.0, 0.01, "성기사 근처 아군 방어력 +12")
+	near(ally.stats.get_stat("armor"), 10.0, 0.01, "성기사 패시브는 이제 방어 오라가 아님")
+	eq(pal.data.passive.id, "holy_brand", "성기사 패시브: 성스러운 낙인")
 	await frames(250)
 	check(ally.health.hp > 300.0, "성녀의 축복으로 아군 회복 (%.0f)" % ally.health.hp)
-	ally.global_position = Vector2(1500, 500)
-	await frames(120)
-	near(ally.stats.get_stat("armor"), 10.0, 0.01, "멀어지면 오라 사라짐")
 
 
 func test_assassin_teleport_and_stealth() -> void:

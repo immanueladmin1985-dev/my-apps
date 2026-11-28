@@ -1,43 +1,93 @@
 [gd_resource type="Resource" script_class="SkillData" format=3]
 
-[ext_resource type="Script" path="res://scripts/skills/effects/dash_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/line_zone_effect.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/status/stun.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="5"]
+
+[sub_resource type="Resource" id="ApplyStatusEffect_7"]
+script = ExtResource("3")
+status = ExtResource("4")
+duration = PackedFloat32Array(0.6)
+magnitude = PackedFloat32Array(0.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="DamageEffect_6"]
+script = ExtResource("2")
+damage_type = 0
+base = PackedFloat32Array(40.0, 60.0, 80.0, 100.0)
+ad_ratio = 0.45
+ap_ratio = 0.0
+gauge_bonus = 0.1
+
+[sub_resource type="Resource" id="LineZoneEffect_5"]
+script = ExtResource("1")
+length = 180.0
+width = 110.0
+delay = 0.0
+affects = 0
+color = Color(1, 0.7, 0.4, 0.3)
+effects = Array[Resource]([SubResource("DamageEffect_6"), SubResource("ApplyStatusEffect_7")])
+
+[sub_resource type="Resource" id="DamageEffect_4"]
+script = ExtResource("2")
+damage_type = 0
+base = PackedFloat32Array(24.0, 36.0, 48.0, 60.0)
+ad_ratio = 0.3
+ap_ratio = 0.0
+gauge_bonus = 0.1
+
+[sub_resource type="Resource" id="LineZoneEffect_3"]
+script = ExtResource("1")
+length = 170.0
+width = 100.0
+delay = 0.0
+affects = 0
+color = Color(1, 0.7, 0.4, 0.3)
+effects = Array[Resource]([SubResource("DamageEffect_4")])
 
 [sub_resource type="Resource" id="DamageEffect_2"]
 script = ExtResource("2")
 damage_type = 0
-base = PackedFloat32Array(55.0, 85.0, 115.0, 145.0)
-ad_ratio = 0.8
+base = PackedFloat32Array(24.0, 36.0, 48.0, 60.0)
+ad_ratio = 0.3
 ap_ratio = 0.0
 gauge_bonus = 0.1
 
-[sub_resource type="Resource" id="DashEffect_1"]
+[sub_resource type="Resource" id="LineZoneEffect_1"]
 script = ExtResource("1")
-distance = 250.0
-speed = 1100.0
-width = 55.0
-path_effects = Array[Resource]([SubResource("DamageEffect_2")])
-end_effects = Array[Resource]([])
+length = 170.0
+width = 100.0
+delay = 0.0
+affects = 0
+color = Color(1, 0.7, 0.4, 0.3)
+effects = Array[Resource]([SubResource("DamageEffect_2")])
 
 [resource]
-script = ExtResource("3")
+script = ExtResource("5")
 vfx = "impact"
 sound = "punch"
 id = "monk_q"
 display_name = "붕권"
 glyph = "붕"
-description = "앞으로 짧게 돌진하며 지나간 적에게 물리 피해를 줍니다."
+description = "바로 앞을 주먹으로 쳐 물리 피해를 줍니다. 1.5초 안에 다시 누르면 한 번 더 치고, 세 번째에는 올려쳐 더 큰 피해를 주고 0.6초 동안 띄워 기절시킵니다. 연계 하나당 피해가 10% 늘어납니다."
 max_rank = 4
 mana_cost = PackedFloat32Array(40.0)
 cooldown = PackedFloat32Array(7.0, 6.5, 6.0, 5.5)
 target_mode = 2
 target_team = 0
-cast_range = 250.0
+cast_range = 170.0
 radius = 0.0
-width = 55.0
+width = 100.0
 auto_aim_away = false
-ai_use = 1
-ai_range = 0.0
+ai_use = 0
+ai_range = 170.0
 color = Color(1, 0.7, 0.4, 1)
-effects = Array[Resource]([SubResource("DashEffect_1")])
+effects = Array[Resource]([SubResource("LineZoneEffect_1")])
+recast_effects = Array[Resource]([SubResource("LineZoneEffect_3")])
+recast_final_effects = Array[Resource]([SubResource("LineZoneEffect_5")])
+recast_window = 1.5
+recast_count = 2

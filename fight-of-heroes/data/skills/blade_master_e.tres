@@ -1,36 +1,36 @@
 [gd_resource type="Resource" script_class="SkillData" format=3]
 
-[ext_resource type="Script" path="res://scripts/skills/effects/shield_effect.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="2"]
-[ext_resource type="Resource" path="res://data/status/haste.tres" id="3"]
-[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="1"]
+[ext_resource type="Resource" path="res://data/status/parry.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="3"]
 
-[sub_resource type="Resource" id="ShieldEffect_1"]
+[sub_resource type="Resource" id="ApplyStatusEffect_1"]
 script = ExtResource("1")
-base = PackedFloat32Array(90.0, 140.0, 190.0, 240.0)
-ad_ratio = 0.6
-duration = PackedFloat32Array(3.0)
+status = ExtResource("2")
+duration = PackedFloat32Array(1.0)
+magnitude = PackedFloat32Array(1.0, 2.0, 3.0, 4.0)
 to_caster = true
-
-[sub_resource type="Resource" id="ApplyStatusEffect_2"]
-script = ExtResource("2")
-status = ExtResource("3")
-duration = PackedFloat32Array(2.0)
-magnitude = PackedFloat32Array(0.2)
-to_caster = true
+ad_ratio = 0.0
+ap_ratio = 0.0
 
 [resource]
-script = ExtResource("4")
-vfx = "holy"
+script = ExtResource("3")
+vfx = "steel"
 sound = "shield"
 id = "blade_master_e"
-display_name = "검기 방어"
-glyph = "방"
-description = "3초 동안 피해를 막는 보호막을 두르고 2초 동안 이동 속도가 20% 빨라집니다."
+display_name = "받아치기"
+glyph = "받"
+description = "1초 동안 받아치기 자세를 잡습니다. 그동안 처음 맞는 적의 기본 공격이나 스킬 피해를 막아 내고, 때린 적 쪽으로 짧게 파고들며 검기를 날려 물리 피해를 주고 0.5초 동안 기절시킵니다. 받아치면 검기가 2 쌓입니다."
 max_rank = 4
-mana_cost = PackedFloat32Array(45.0, 50.0, 55.0, 60.0)
-cooldown = PackedFloat32Array(14.0, 13.0, 12.0, 11.0)
+mana_cost = PackedFloat32Array(40.0, 45.0, 50.0, 55.0)
+cooldown = PackedFloat32Array(11.0, 10.0, 9.0, 8.0)
 target_mode = 0
+target_team = 0
+cast_range = 0.0
+radius = 0.0
+width = 0.0
+auto_aim_away = false
 ai_use = 2
+ai_range = 0.0
 color = Color(0.6, 0.8, 1, 1)
-effects = Array[Resource]([SubResource("ShieldEffect_1"), SubResource("ApplyStatusEffect_2")])
+effects = Array[Resource]([SubResource("ApplyStatusEffect_1")])

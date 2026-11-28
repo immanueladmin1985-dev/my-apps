@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/map/monster_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "decoy_log"
+display_name = "통나무 인형"
+tier = "normal"
+color = Color(0.6, 0.45, 0.3, 1)
+glyph = "통"
+radius = 16.0
+weapon = "fist"
+base_stats = {
+"armor": 30.0,
+"attack": 0.0,
+"attack_speed": 0.1,
+"magic_resist": 30.0,
+"max_hp": 300.0,
+"move_speed": 1.0
+}
+attack_range = 1.0
+xp = 0.0
+gold = 0

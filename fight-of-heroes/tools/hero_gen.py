@@ -14,6 +14,10 @@ SCRIPTS = {k: "res://scripts/%s.gd" % v for k, v in {
  "ChainEffect": "skills/effects/chain_effect", "ReloadEffect": "skills/effects/reload_effect", "WallEffect": "skills/effects/wall_effect",
  "TrapEffect": "skills/effects/trap_effect", "ItemData": "items/item_data"}.items()}
 
+# 영웅 개성 다듬기(지나온 길·미끼) 효과
+SCRIPTS.update({k: "res://scripts/%s.gd" % v for k, v in {
+ "TrailEffect": "skills/effects/trail_effect", "DecoyEffect": "skills/effects/decoy_effect"}.items()})
+
 def pf(v): return "PackedFloat32Array(%s)" % ", ".join(repr(float(x)) for x in v)
 def val(v):
     if isinstance(v, bool): return "true" if v else "false"

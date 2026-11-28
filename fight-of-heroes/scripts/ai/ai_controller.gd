@@ -794,7 +794,11 @@ func _use_skills(enemies: Array) -> void:
 		if s == null or caster.cooldowns[slot] > 0.0:
 			continue
 		if caster.is_recasting(slot):
-			if _wants_recast(s) and caster.cast(slot, CastAim.new()) == Enums.CastResult.OK:
+			# 연타(조건 없는 재사용)는 대상을 향해 쓴다.
+			var raim := CastAim.new()
+			if s.recast_requires == "" and s.target_mode == Enums.TargetMode.DIRECTION and is_instance_valid(target) and not target.is_dead:
+				raim = _aim_at(s, target)
+			if _wants_recast(s) and caster.cast(slot, raim) == Enums.CastResult.OK:
 				return
 			continue
 		if not hero.mana.has(caster.mana_cost(slot)):
@@ -828,7 +832,26 @@ func _wants_recast(s: SkillData) -> bool:
 		return d != null and (state == State.ATTACK or state == State.CHASE) and d.health.ratio() < 0.75
 	if s.recast_requires.begins_with("summon:") or s.recast_requires.begins_with("link:"):
 		return d != null and state == State.RETREAT and d.global_position.distance_to(home) < hero.global_position.distance_to(home)
-	return state == State.ATTACK
+	# 연타: 싸우는 중이고 대상이 닿는 거리에 있을 때
+	if not (state == State.ATTACK or state == State.CHASE) or not is_instance_valid(target) or target.is_dead:
+		return false
+	return hero.global_position.distance_to(target.global_position) <= s.reach() + target.radius + 30.0
+
+
+## 받아치기 스킬인지 (자신에게 parry_effects 가 있는 상태를 건다)
+static func _is_parry(s: SkillData) -> bool:
+	for e in s.effects:
+		if e is ApplyStatusEffect and e.to_caster and e.status != null and not e.status.parry_effects.is_empty():
+			return true
+	return false
+
+
+## 받아치기: 가까운 적이 나를 때리려는 중일 때 쓴다.
+func _parry_aim() -> CastAim:
+	for e in Targeting.in_radius(get_tree(), hero.global_position, 320.0, hero.team, Enums.TargetTeam.ENEMY):
+		if e.attack_order == hero and (e.attack.is_winding_up() or Unit.now() - hero.last_damaged_time < 0.6):
+			return CastAim.new()
+	return null
 
 
 func _aim_for(s: SkillData, enemies: Array) -> CastAim:
@@ -842,6 +865,8 @@ func _aim_for(s: SkillData, enemies: Array) -> CastAim:
 			nd0 = d0
 			nearest = e
 	var nd: float = pos.distance_to(nearest.global_position) if nearest != null else INF
+	if _is_parry(s):
+		return _parry_aim()
 	match s.ai_use:
 		Enums.AIUse.ESCAPE:
 			var danger := state == State.RETREAT and nd < 450.0

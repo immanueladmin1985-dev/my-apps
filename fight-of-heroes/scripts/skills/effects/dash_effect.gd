@@ -20,6 +20,13 @@ func apply(ctx: SkillContext) -> void:
 	if Net.is_client():
 		# 참가자: 움직임은 방장이 보낸 위치로 보이고, 여기서는 지나간 자리 효과만 그린다.
 		SkillFx.line(ctx.caster, start, start + dir * distance, width * 0.6, SkillFx.style_of(ctx.skill))
+		# 도착한 뒤의 보이는 효과(후퇴 도약의 화살 등)는 돌진이 끝날 즈음 그린다.
+		if not end_effects.is_empty():
+			var c0 = ctx.caster
+			var ends0 := end_effects
+			c0.get_tree().create_timer(distance / maxf(1.0, speed) + 0.05, false).timeout.connect(func():
+				if is_instance_valid(c0):
+					SkillEffect.apply_list(ends0, ctx.with_target(c0)))
 		return
 	var caster = ctx.caster
 	var path := path_effects

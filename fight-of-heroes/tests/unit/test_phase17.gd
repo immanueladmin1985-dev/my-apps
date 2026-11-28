@@ -268,22 +268,22 @@ func test_paladin_taunt_and_guard() -> void:
 	check(p.health.hp < php, "성기사가 나머지를 받음")
 
 
-func test_reaper_souls_and_execute() -> void:
+func test_reaper_souls_and_storm() -> void:
 	var r := _hero("reaper", Vector2(400, 5900))
 	var atk0 := r.stats.get_stat("attack")
 	var victim := _hero("blade_master", Vector2(600, 5900), Enums.Team.RED)
 	EventBus.hero_killed.emit(victim, r, [])
 	eq(r.gauge, 2.0, "처치하면 영혼 2개")
-	near(r.stats.get_stat("attack"), atk0 + 8.0, 0.01, "영혼 하나당 공격력 +4")
+	near(r.stats.get_stat("attack"), atk0 + 4.0, 0.01, "영혼 하나당 공격력 +2")
 	r.die(null)
 	eq(r.gauge, 1.0, "죽으면 절반을 잃음")
 	r.respawn_at(Vector2(400, 5900))
 	r.skill_caster.ranks[3] = 1
 	r.mana.mp = r.mana.max_mp()
-	var low := spawn_dummy(Enums.Team.RED, Vector2(650, 5900), {"max_hp": 100000.0})
-	low.health.hp = 12000.0  # 12%
-	eq(r.skill_caster.cast(3, CastAim.at_unit(low)), Enums.CastResult.OK, "사형 선고")
-	check(low.is_dead, "체력 15% 아래면 그대로 쓰러뜨림")
+	var foe := spawn_dummy(Enums.Team.RED, Vector2(560, 5900), {"max_hp": 100000.0})
+	eq(r.skill_caster.cast(3, CastAim.new()), Enums.CastResult.OK, "영혼의 낫 폭풍")
+	await frames(10)
+	check(foe.health.hp < 100000.0, "폭풍이 주변 적에게 피해")
 
 
 func test_saint_revive_and_overheal() -> void:

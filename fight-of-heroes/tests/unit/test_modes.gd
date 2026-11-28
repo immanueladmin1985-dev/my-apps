@@ -183,7 +183,8 @@ func test_raid_start_and_boss_spawn() -> void:
 	if boss != null:
 		var base: float = DataRegistry.monster("ancient_dragon").base_stats.max_hp
 		near(boss.health.max_hp(), base * b.config.raid_boss_hp_scale, 1.0, "체력 배율")
-		near(boss.health.hp, boss.health.max_hp(), 1.0, "체력이 가득 참")
+		# 나타나자마자 가까이 있던 영웅의 스킬(후퇴 도약 화살 등)에 조금 맞을 수 있다.
+		check(boss.health.hp >= boss.health.max_hp() * 0.99, "체력이 (거의) 가득 찬 채 나타남 (%.0f / %.0f)" % [boss.health.hp, boss.health.max_hp()])
 		check(boss.global_position.distance_to(b.map.size * 0.5) < 80.0, "맵 가운데에서 나타남")
 		check(b.hud.boss_bar.visible, "위쪽에 보스 체력 막대")
 	check(b.hud.score_label.text.contains("남은 시간"), "위쪽에 남은 시간 표시 (%s)" % b.hud.score_label.text)

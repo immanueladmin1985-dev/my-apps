@@ -1,51 +1,52 @@
 [gd_resource type="Resource" script_class="SkillData" format=3]
 
-[ext_resource type="Script" path="res://scripts/skills/effects/teleport_effect.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
-[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="3"]
-[ext_resource type="Resource" path="res://data/status/stun.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/knockback_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/status/stun.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/skills/effects/stack_effect.gd" id="4"]
 [ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="5"]
 
-[sub_resource type="Resource" id="ApplyStatusEffect_3"]
-script = ExtResource("3")
-status = ExtResource("4")
-duration = PackedFloat32Array(0.75)
-magnitude = PackedFloat32Array(0.0)
+[sub_resource type="Resource" id="StackEffect_3"]
+script = ExtResource("4")
+key = "gauge"
+amount = 20.0
+max_value = 3.0
+duration = 0.0
 to_caster = false
-ad_ratio = 0.0
-ap_ratio = 0.0
 
-[sub_resource type="Resource" id="DamageEffect_2"]
+[sub_resource type="Resource" id="KnockbackEffect_2"]
 script = ExtResource("2")
-damage_type = 0
-base = PackedFloat32Array(55.0, 85.0, 115.0, 145.0)
-ad_ratio = 0.8
-ap_ratio = 0.0
+distance = 340.0
+speed = 1300.0
+from_point = false
+wall_status = ExtResource("3")
+wall_duration = 1.5
 
-[sub_resource type="Resource" id="TeleportEffect_1"]
+[sub_resource type="Resource" id="DamageEffect_1"]
 script = ExtResource("1")
-distance = 0.0
-behind = 30.0
-arrive_effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStatusEffect_3")])
+damage_type = 0
+base = PackedFloat32Array(75.0, 110.0, 145.0, 180.0)
+ad_ratio = 0.7
+ap_ratio = 0.5
 
 [resource]
 script = ExtResource("5")
 vfx = "ki"
 sound = "punch"
 id = "ki_master_w"
-display_name = "순보"
-glyph = "순"
-description = "대상 뒤로 순식간에 이동해 물리 피해를 주고 0.75초 동안 기절시킵니다."
+display_name = "기폭장"
+glyph = "폭"
+description = "가까운 적(220 안)을 기를 실은 손바닥으로 쳐 물리 피해를 주고 멀리 밀쳐냅니다. 밀려난 적이 벽에 부딪히면 1.5초 동안 기절합니다. 맞히면 기가 20 찹니다."
 max_rank = 4
-mana_cost = PackedFloat32Array(55.0)
-cooldown = PackedFloat32Array(12.0, 11.0, 10.0, 9.0)
+mana_cost = PackedFloat32Array(45.0)
+cooldown = PackedFloat32Array(10.0, 9.0, 8.0, 7.0)
 target_mode = 1
 target_team = 0
-cast_range = 420.0
+cast_range = 220.0
 radius = 0.0
 width = 0.0
 auto_aim_away = false
-ai_use = 1
-ai_range = 0.0
+ai_use = 0
+ai_range = 230.0
 color = Color(1, 0.8, 0.5, 1)
-effects = Array[Resource]([SubResource("TeleportEffect_1")])
+effects = Array[Resource]([SubResource("DamageEffect_1"), SubResource("KnockbackEffect_2"), SubResource("StackEffect_3")])

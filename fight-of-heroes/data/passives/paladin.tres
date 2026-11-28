@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="1"]
+[ext_resource type="Resource" path="res://data/status/holy_brand.tres" id="2"]
+[ext_resource type="Script" path="res://scripts/heroes/passive_data.gd" id="3"]
+
+[sub_resource type="Resource" id="ApplyStatusEffect_1"]
+script = ExtResource("1")
+status = ExtResource("2")
+duration = PackedFloat32Array(4.0)
+magnitude = PackedFloat32Array(15.0, 22.0, 29.0, 36.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[resource]
+script = ExtResource("3")
+id = "holy_brand"
+display_name = "성스러운 낙인"
+description = "성기사의 스킬과 세 번째 기본 공격마다 맞은 적에게 4초 동안 낙인을 찍습니다. 낙인이 찍힌 적을 아군 영웅(자신 포함)이 기본 공격이나 스킬로 때리면 그때마다 체력을 15/22/29/36 회복합니다."
+trigger = "attack_hit"
+every = 3
+effects = Array[Resource]([SubResource("ApplyStatusEffect_1")])

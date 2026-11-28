@@ -55,6 +55,8 @@ static func apply_damage(target, info: DamageInfo) -> float:
 	# 와이파이 대전 참가자: 피해 계산은 방장만 한다 (참가자는 방장이 보낸 체력을 그린다).
 	if Net.is_client():
 		return 0.0
+	if _try_parry(target, info):
+		return 0.0
 	var amt := compute(target, info)
 	# 수호: 이 피해의 일부를 상태를 건 아군(성기사)이 대신 받는다.
 	for e in target.status.active.values():
@@ -75,9 +77,52 @@ static func apply_damage(target, info: DamageInfo) -> float:
 	target.register_attacker(info.source)
 	target.on_damaged(info.source if is_instance_valid(info.source) else null, amt)
 	EventBus.unit_damaged.emit(target, info, amt)
+	_brand_heal(target, info, amt)
 	if target.health.hp <= 0.0:
 		target.die(info.source if is_instance_valid(info.source) else null)
 	return amt
+
+
+## 기본 공격이나 스킬로 맞은 것인지 (지속 피해 등은 아님)
+static func _is_hit(info: DamageInfo) -> bool:
+	return info.is_basic_attack or info.skill != null
+
+
+## 받아치기: 상태가 있으면 이 피해를 막고, 때린 적에게 반격 효과를 실행한다.
+## 반격 효과 실행은 scripts/skills/parry.gd 에 둔다 (여기서 스킬 효과 클래스를 직접 부르면 스크립트를 불러오는 순서가 꼬인다).
+static var _parry_runner: Script = null
+
+
+static func _try_parry(target, info: DamageInfo) -> bool:
+	if not _is_hit(info) or target.status.active.is_empty():
+		return false
+	var src = info.source if is_instance_valid(info.source) else null
+	if src == null or src == target or src.is_dead or src.team == target.team:
+		return false
+	for id in target.status.active.keys():
+		var e = target.status.active[id]
+		if e.data.parry_effects.is_empty():
+			continue
+		target.status.remove(id)
+		target.parry_count += 1
+		if _parry_runner == null:
+			_parry_runner = load("res://scripts/skills/parry.gd")
+		_parry_runner.counter(target, src, e.data, maxi(1, int(e.magnitude)))
+		return true
+	return false
+
+
+## 낙인: 낙인이 걸린 적을 (낙인을 건 쪽) 영웅이 기본 공격·스킬로 때리면 회복한다.
+static func _brand_heal(target, info: DamageInfo, amt: float) -> void:
+	if amt <= 0.0 or not _is_hit(info) or not is_instance_valid(info.source) or not (info.source is Hero):
+		return
+	var src = info.source
+	if src.team == target.team:
+		return
+	for e in target.status.active.values():
+		if e.data.heal_attackers and e.source != null and is_instance_valid(e.source) and e.source.team == src.team:
+			heal(src, e.magnitude, e.source)
+			return
 
 
 static func heal(target, amount: float, source = null) -> float:

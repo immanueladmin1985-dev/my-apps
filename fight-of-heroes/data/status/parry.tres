@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="StatusEffectData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/status/stun.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/skills/effects/stack_effect.gd" id="4"]
+[ext_resource type="Script" path="res://scripts/skills/effects/dash_effect.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/combat/status_effect_data.gd" id="6"]
+
+[sub_resource type="Resource" id="DashEffect_4"]
+script = ExtResource("5")
+distance = 160.0
+speed = 1500.0
+width = 0.0
+path_effects = Array[Resource]([])
+end_effects = Array[Resource]([])
+
+[sub_resource type="Resource" id="StackEffect_3"]
+script = ExtResource("4")
+key = "gauge"
+amount = 2.0
+max_value = 3.0
+duration = 0.0
+to_caster = false
+
+[sub_resource type="Resource" id="ApplyStatusEffect_2"]
+script = ExtResource("2")
+status = ExtResource("3")
+duration = PackedFloat32Array(0.5)
+magnitude = PackedFloat32Array(0.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="DamageEffect_1"]
+script = ExtResource("1")
+damage_type = 0
+base = PackedFloat32Array(90.0, 135.0, 180.0, 225.0)
+ad_ratio = 1.0
+ap_ratio = 0.0
+
+[resource]
+script = ExtResource("6")
+id = "parry"
+display_name = "받아치기"
+kind = 3
+color = Color(0.6, 0.85, 1, 1)
+tick_interval = 0.5
+damage_type = 1
+visual_tint = Color(0.6, 0.85, 1, 0.35)
+parry_effects = Array[Resource]([SubResource("DamageEffect_1"), SubResource("ApplyStatusEffect_2"), SubResource("StackEffect_3"), SubResource("DashEffect_4")])
