@@ -1,4 +1,5 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
+; balance 1.20.0
 
 [ext_resource type="Script" path="res://scripts/heroes/passive_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/skills/effects/area_effect.gd" id="2"]
@@ -57,7 +58,7 @@ base_stats = {
 "attack_speed": 0.8,
 "hp_regen": 3.5,
 "magic_resist": 32.0,
-"max_hp": 760.0,
+"max_hp": 805.6,
 "max_mp": 320.0,
 "move_speed": 225.0,
 "mp_regen": 2.8
@@ -68,7 +69,7 @@ growth_stats = {
 "attack_speed": 0.02,
 "hp_regen": 0.3,
 "magic_resist": 1.5,
-"max_hp": 85.0,
+"max_hp": 90.1,
 "max_mp": 25.0,
 "mp_regen": 0.15
 }

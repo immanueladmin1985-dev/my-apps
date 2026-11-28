@@ -1,4 +1,5 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
+; balance 1.20.0
 
 [ext_resource type="Script" path="res://scripts/heroes/passive_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
@@ -48,7 +49,7 @@ glyph = "무"
 weapon = "fist"
 base_stats = {
 "armor": 30.0,
-"attack": 52.0,
+"attack": 48.88,
 "attack_speed": 1.0,
 "crit_chance": 0.1,
 "hp_regen": 3.0,
@@ -60,7 +61,7 @@ base_stats = {
 }
 growth_stats = {
 "armor": 3.5,
-"attack": 4.0,
+"attack": 3.76,
 "attack_speed": 0.02,
 "hp_regen": 0.3,
 "magic_resist": 1.5,

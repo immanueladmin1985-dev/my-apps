@@ -1,4 +1,5 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
+; balance 1.20.0
 
 [ext_resource type="Script" path="res://scripts/heroes/passive_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
@@ -38,23 +39,23 @@ glyph = "암"
 weapon = "dagger"
 base_stats = {
 "armor": 24.0,
-"attack": 59.0,
+"attack": 64.9,
 "attack_speed": 0.9,
 "crit_chance": 0.2,
 "hp_regen": 2.8,
 "magic_resist": 25.0,
-"max_hp": 630.0,
+"max_hp": 667.8,
 "max_mp": 280.0,
 "move_speed": 245.0,
 "mp_regen": 2.4
 }
 growth_stats = {
 "armor": 3.5,
-"attack": 4.0,
+"attack": 4.4,
 "attack_speed": 0.02,
 "hp_regen": 0.3,
 "magic_resist": 1.5,
-"max_hp": 85.0,
+"max_hp": 90.1,
 "max_mp": 25.0,
 "mp_regen": 0.15
 }

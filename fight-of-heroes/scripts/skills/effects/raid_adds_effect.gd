@@ -49,8 +49,11 @@ func apply(ctx: SkillContext) -> void:
 		zone.global_position = p
 	if Net.is_client():
 		return
-	var caster = ctx.caster
-	caster.get_tree().create_timer(delay, false).timeout.connect(func(): spawn(caster, pts))
+	var caster_id: int = ctx.caster.get_instance_id()
+	ctx.caster.get_tree().create_timer(delay, false).timeout.connect(func():
+		var c = instance_from_id(caster_id)
+		if c != null and is_instance_valid(c):
+			spawn(c, pts))
 
 
 ## 졸개를 만든다 (시험에서도 부른다). 만든 몬스터 목록을 돌려준다.

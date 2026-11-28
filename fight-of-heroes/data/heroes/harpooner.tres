@@ -1,4 +1,5 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
+; balance 1.20.0
 
 [ext_resource type="Script" path="res://scripts/heroes/passive_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/skills/effects/if_status_effect.gd" id="2"]
@@ -45,7 +46,7 @@ glyph = "작"
 weapon = "spear"
 base_stats = {
 "armor": 32.0,
-"attack": 58.0,
+"attack": 55.1,
 "attack_speed": 0.82,
 "hp_regen": 3.1,
 "magic_resist": 28.0,
@@ -56,7 +57,7 @@ base_stats = {
 }
 growth_stats = {
 "armor": 3.6,
-"attack": 4.0,
+"attack": 3.8,
 "attack_speed": 0.02,
 "hp_regen": 0.3,
 "magic_resist": 1.6,

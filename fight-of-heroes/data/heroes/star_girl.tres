@@ -1,4 +1,5 @@
 [gd_resource type="Resource" script_class="HeroData" format=3]
+; balance 1.20.0
 
 [ext_resource type="Script" path="res://scripts/heroes/passive_data.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/skills/effects/shield_effect.gd" id="2"]
@@ -36,25 +37,25 @@ color = Color(1.0, 0.6, 0.8, 1)
 glyph = "별"
 weapon = "staff"
 base_stats = {
-"ability_power": 46.0,
+"ability_power": 50.6,
 "armor": 24.0,
 "attack": 48.0,
 "attack_speed": 0.75,
 "hp_regen": 2.4,
 "magic_resist": 30.0,
-"max_hp": 650.0,
+"max_hp": 715.0,
 "max_mp": 420.0,
 "move_speed": 228.0,
 "mp_regen": 3.8
 }
 growth_stats = {
-"ability_power": 5.0,
+"ability_power": 5.5,
 "armor": 2.8,
 "attack": 2.5,
 "attack_speed": 0.015,
 "hp_regen": 0.25,
 "magic_resist": 1.5,
-"max_hp": 72.0,
+"max_hp": 79.2,
 "max_mp": 32.0,
 "mp_regen": 0.2
 }

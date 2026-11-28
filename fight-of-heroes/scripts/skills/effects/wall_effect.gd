@@ -25,9 +25,11 @@ func apply(ctx: SkillContext) -> void:
 	var parent := Targeting.effects_parent(ctx.caster)
 	var dur := SkillData.at(duration, ctx.rank)
 	if delay > 0.0:
+		var parent_id: int = parent.get_instance_id()
 		ctx.caster.get_tree().create_timer(delay, false, true).timeout.connect(func():
-			if is_instance_valid(parent):
-				_spawn(parent, p, rot, dur))
+			var par = instance_from_id(parent_id)
+			if par != null and is_instance_valid(par):
+				_spawn(par, p, rot, dur))
 		return
 	_spawn(parent, p, rot, dur)
 

@@ -22,10 +22,11 @@ func apply(ctx: SkillContext) -> void:
 		SkillFx.line(ctx.caster, start, start + dir * distance, width * 0.6, SkillFx.style_of(ctx.skill))
 		# 도착한 뒤의 보이는 효과(후퇴 도약의 화살 등)는 돌진이 끝날 즈음 그린다.
 		if not end_effects.is_empty():
-			var c0 = ctx.caster
+			var c0_id: int = ctx.caster.get_instance_id()
 			var ends0 := end_effects
-			c0.get_tree().create_timer(distance / maxf(1.0, speed) + 0.05, false).timeout.connect(func():
-				if is_instance_valid(c0):
+			ctx.caster.get_tree().create_timer(distance / maxf(1.0, speed) + 0.05, false).timeout.connect(func():
+				var c0 = instance_from_id(c0_id)
+				if c0 != null and is_instance_valid(c0):
 					SkillEffect.apply_list(ends0, ctx.with_target(c0)))
 		return
 	var caster = ctx.caster

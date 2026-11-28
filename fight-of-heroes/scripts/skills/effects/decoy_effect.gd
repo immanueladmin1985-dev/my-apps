@@ -41,6 +41,9 @@ func apply(ctx: SkillContext) -> void:
 				continue
 			u.status.apply(taunt, lifetime, 0.0, decoy)
 	var style := SkillFx.style_of(ctx.skill)
+	# 노드를 직접 잡아 두면 먼저 사라졌을 때 엔진이 오류를 내므로 번호로 찾는다.
+	var decoy_id: int = decoy.get_instance_id()
 	c.get_tree().create_timer(lifetime, false).timeout.connect(func():
-		if is_instance_valid(decoy):
-			SkillFx.burst(decoy, decoy.global_position, 70.0, style))
+		var d = instance_from_id(decoy_id)
+		if d != null and is_instance_valid(d):
+			SkillFx.burst(d, d.global_position, 70.0, style))
