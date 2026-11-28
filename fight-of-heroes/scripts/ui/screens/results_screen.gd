@@ -32,6 +32,8 @@ func _ready() -> void:
 		won = s.winner == Enums.Team.BLUE
 		title = "레이드 성공!" if won else "레이드 실패"
 		detail = ("클리어 시간 %02d:%02d" % [t / 60, t % 60]) if won else ("%s · %02d:%02d 동안 버텼습니다" % [REASONS.get(s.reason, ""), t / 60, t % 60])
+		var rinfo := "%s · 난이도 %s" % [MatchConfig.raid_boss_name(str(s.get("raid_boss", "ancient_dragon"))), MatchConfig.RAID_LEVEL_NAMES.get(str(s.get("raid_level", "normal")), "보통")]
+		detail += "  ·  " + rinfo
 	elif s.get("game_type", "normal") == "quick":
 		detail += " · 짧은 판"
 	top.add_child(UiKit.label(title, 52, UiKit.GOOD if won or (watching and not raid) else UiKit.BAD))

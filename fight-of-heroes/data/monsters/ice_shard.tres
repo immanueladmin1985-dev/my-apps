@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Script" path="res://scripts/map/monster_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "ice_shard"
+display_name = "얼음 파편"
+tier = "elite"
+color = Color(0.72, 0.93, 1.0, 1)
+glyph = "편"
+weapon = "crystal"
+radius = 26.0
+base_stats = {
+"armor": 30.0,
+"attack": 60.0,
+"attack_speed": 0.6,
+"magic_resist": 30.0,
+"max_hp": 1000.0,
+"move_speed": 0.0
+}
+attack_range = 450.0
+is_ranged = true
+projectile_speed = 700.0
+leash_radius = 450.0
+shields_boss = true
+xp = 40.0
+gold = 40

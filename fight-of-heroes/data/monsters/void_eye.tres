@@ -1,0 +1,51 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Resource" path="res://data/skills/void_laser.tres" id="1"]
+[ext_resource type="Resource" path="res://data/skills/void_pull.tres" id="2"]
+[ext_resource type="Resource" path="res://data/skills/void_gaze.tres" id="3"]
+[ext_resource type="Resource" path="res://data/skills/void_rain.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/combat/stat_modifier.gd" id="5"]
+[ext_resource type="Resource" path="res://data/skills/void_split.tres" id="6"]
+[ext_resource type="Script" path="res://scripts/map/monster_data.gd" id="7"]
+
+[sub_resource type="Resource" id="StatModifier_2"]
+script = ExtResource("5")
+stat = "attack_speed"
+flat = 0.0
+percent = 0.25
+
+[sub_resource type="Resource" id="StatModifier_1"]
+script = ExtResource("5")
+stat = "attack"
+flat = 0.0
+percent = 0.2
+
+[resource]
+script = ExtResource("7")
+id = "void_eye"
+display_name = "공허의 눈"
+tier = "final_boss"
+color = Color(0.42, 0.14, 0.52, 1)
+glyph = "눈"
+weapon = "eye"
+radius = 54.0
+base_stats = {
+"armor": 60.0,
+"attack": 140.0,
+"attack_speed": 0.8,
+"magic_resist": 75.0,
+"max_hp": 17000.0,
+"move_speed": 170.0
+}
+attack_range = 450.0
+is_ranged = true
+projectile_speed = 850.0
+leash_radius = 620.0
+skills = Array[Resource]([ExtResource("1"), ExtResource("2"), ExtResource("3"), ExtResource("4")])
+skill_min_phase = PackedInt32Array(0, 0, 0, 1)
+enrage_hp_ratio = 0.5
+enrage_modifiers = Array[Resource]([SubResource("StatModifier_1"), SubResource("StatModifier_2")])
+enrage_skill = ExtResource("6")
+skill_interval = 2.4
+xp = 0.0
+gold = 0

@@ -11,12 +11,14 @@ extends SkillEffect
 @export var dash_caster: bool = false
 @export var dash_speed: float = 1600.0
 @export var color: Color = Color(1, 0.4, 0.2, 0.35)
+## 겨눈 방향에서 이만큼(도) 돌린 방향으로 긋는다 (여러 개를 부채꼴로 긋는 보스 레이저)
+@export var angle_offset: float = 0.0
 
 
 func apply(ctx: SkillContext) -> void:
 	if not ctx.caster_valid():
 		return
 	var zone := LineZone.new()
-	zone.setup(self, ctx, ctx.caster.global_position, ctx.direction)
+	zone.setup(self, ctx, ctx.caster.global_position, ctx.direction.rotated(deg_to_rad(angle_offset)))
 	Targeting.effects_parent(ctx.caster).add_child(zone)
 	zone.global_position = ctx.caster.global_position

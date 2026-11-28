@@ -282,6 +282,7 @@ func _selfcheck() -> void:
 
 
 ## 개발용: --screenshot=경로 --wait=초 [--battle=영웅id] [--resume] [--autoplay] [--boss_time=초] [--follow_boss] [--raid] [--quick]
+##   [--raid_boss=ancient_dragon|frost_queen|void_eye|random] [--raid_level=normal|hard|hell] [--raid_spawn=초]
 func _screenshot_later() -> void:
 	if dev_args.has("fx_demo"):
 		dev_args["battle"] = dev_args["fx_demo"]
@@ -295,7 +296,11 @@ func _screenshot_later() -> void:
 			c.final_boss_time = float(dev_args["boss_time"])
 		# --raid / --quick: 보스 레이드·짧은 판으로 시작한다.
 		if dev_args.has("raid"):
+			c.raid_level = str(dev_args.get("raid_level", "normal"))
+			c.raid_boss = MatchConfig.resolve_raid_boss(str(dev_args.get("raid_boss", "ancient_dragon")))
 			c.apply_game_type("raid")
+			if dev_args.has("raid_spawn"):
+				c.final_boss_time = float(dev_args["raid_spawn"])
 		elif dev_args.has("quick"):
 			c.apply_game_type("quick")
 		start_match(c)

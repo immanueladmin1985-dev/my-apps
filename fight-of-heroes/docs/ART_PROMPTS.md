@@ -431,3 +431,22 @@ Square 1024x1024 PNG.
 |---|---|---|---|---|
 | `음표 효과.png` | music | 음유시인 | 초록 | `Theme: magical music. A circle of glowing staff lines and floating notes in lilac and gold, a burst of musical notes and sound rings, a single glowing music note flying right with a sparkle trail.` |
 | `바위 효과.png` | earth | 거신 | 마젠타 | `Theme: earth and stone. A cracked ground circle with rubble and dust, a burst of flying rocks and brown dust, a small spinning boulder flying right with a dust trail.` |
+
+## 13. 새 레이드 보스 (보스 레이드, 4장)
+
+2번 항목(몬스터 스프라이트)과 같이, 영웅 공통 앞부분에서 첫 줄만 아래 줄로 바꾸고 나머지는 그대로 붙입니다. 투명 배경이 어려우면 마젠타(#FF00FF) 배경도 됩니다.
+그림이 들어오기 전까지 게임에서는 도형으로 그립니다(서리 여왕: 얼음 왕관과 둘레를 도는 얼음 조각, 공허의 눈·거울 눈: 촉수가 일렁이는 떠 있는 눈알, 얼음 파편: 얼음 기둥).
+받은 그림은 `python3 fight-of-heroes/tools/import_art.py <폴더>` 로 넣습니다(파일 이름으로 `assets/monsters/` 에 들어갑니다).
+
+```
+Single fantasy monster, full body, chunky stylized proportions matching the hero chibi style.
+```
+
+| 파일 이름 | 몬스터 | 프롬프트 뒷부분 |
+|---|---|---|
+| `frost_queen.png` | 서리 여왕 (레이드 보스) | `Final boss: a tall elegant ice queen floating slightly above the ground, gown made of layered pale-blue ice crystals, a jagged crystal crown, long white hair blowing sideways, one hand raised with a swirling frost beam forming, small ice shards orbiting her. Cold cyan and white palette with deep blue shadows. Fills the canvas (about 95% of the height).` |
+| `void_eye.png` | 공허의 눈 (레이드 보스) | `Final boss: a huge floating eyeball made of dark violet flesh and cracked obsidian plates, a glowing magenta iris with a black slit pupil, eight shadowy tentacles drifting below it, faint purple void mist and tiny floating stone fragments around it. Seen from above at a 3/4 angle. Fills the canvas (about 95%).` |
+| `ice_shard.png` | 얼음 파편 (서리 여왕의 졸개) | `Monster: a tall jagged pillar of glowing pale-blue ice crystal planted in the ground, a faint snowflake rune shining inside it, small frost particles around the base. No face.` |
+| `void_mirror.png` | 거울 눈 (공허의 눈의 졸개) | `Monster: a smaller floating eyeball that looks like a reflection in cracked glass, semi-transparent violet body with mirror-shard edges, glowing magenta iris, three short shadow tentacles below.` |
+
+- 아직 넣지 않았습니다. 그림이 없는 동안은 위에 적은 도형 그림으로 나옵니다.

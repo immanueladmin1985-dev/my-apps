@@ -26,6 +26,12 @@ extends Resource
 ## 보스: 체력이 이 비율 아래로 내려가면 분노(2단계)한다. 0 이면 없음.
 @export var enrage_hp_ratio: float = 0.0
 @export var enrage_modifiers: Array[Resource] = []
+## 보스: 분노하는 순간 한 번 쓰는 패턴 (거울 눈 나누기, 파편 부르기 등). 없으면 null.
+@export var enrage_skill: SkillData
+## 보스가 부른 졸개(얼음 파편 등): 이 졸개가 살아 있으면 주인 보스가 받는 피해가 줄어든다.
+@export var shields_boss: bool = false
+## 보스: shields_boss 졸개가 하나라도 살아 있을 때 받는 피해를 이 비율만큼 줄인다 (0.75 = 75% 덜 받음).
+@export var add_shield: float = 0.0
 ## 패턴 사이 최소 간격(초)
 @export var skill_interval: float = 3.0
 @export_group("보상")

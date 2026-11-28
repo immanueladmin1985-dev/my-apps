@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/line_zone_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="3"]
+
+[sub_resource type="Resource" id="DamageEffect_2"]
+script = ExtResource("2")
+damage_type = 1
+base = PackedFloat32Array(180.0)
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="LineZoneEffect_1"]
+script = ExtResource("1")
+length = 720.0
+width = 60.0
+delay = 1.2
+color = Color(0.8, 0.3, 0.9, 0.35)
+angle_offset = 0.0
+effects = Array[Resource]([SubResource("DamageEffect_2")])
+
+[resource]
+script = ExtResource("3")
+vfx = "dark"
+sound = "explosion"
+id = "void_mirror_laser"
+display_name = "거울 광선"
+glyph = "거"
+description = "거울 눈이 영웅 하나를 향해 직선을 표시하고 1.2초 뒤 광선을 쏩니다."
+max_rank = 1
+mana_cost = PackedFloat32Array(0.0)
+cooldown = PackedFloat32Array(6.0)
+target_mode = 2
+target_team = 0
+cast_range = 700.0
+radius = 0.0
+width = 0.0
+auto_aim_away = false
+ai_use = 0
+ai_range = 0.0
+color = Color(1, 0.5, 0.3, 1)
+effects = Array[Resource]([SubResource("LineZoneEffect_1")])
+cast_lock = 1.2

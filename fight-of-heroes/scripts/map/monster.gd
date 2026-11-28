@@ -34,6 +34,13 @@ var flee := false
 var _coin_hp := 1.0
 ## false 이면 캠프로 돌아가도 체력을 채우지 않는다 (보스 레이드의 레이드 보스: 깎은 체력이 그대로 남는다).
 var heal_on_return := true
+## 보스 레이드: 이 몬스터가 주는 피해 배율 (난이도), 분노 체력 비율에 더하는 값
+var damage_mult := 1.0
+var enrage_bonus := 0.0
+## 보스가 부른 졸개: 주인 보스 (주인이 쓰러지면 함께 사라진다)
+var add_owner = null
+## 체력 나누기(거울 눈): 이 몬스터가 받는 피해는 hp_link 가 대신 받고, 체력 막대도 hp_link 를 따른다.
+var hp_link = null
 
 const SUMMON_GUARD := 520.0
 const SUMMON_FOLLOW := 140.0
@@ -68,6 +75,8 @@ func setup(d: MonsterData, pos: Vector2) -> void:
 	add_to_group("monsters")
 	if is_boss():
 		add_to_group("bosses")
+	if d.shields_boss:
+		add_to_group("raid_adds")
 	$Visual.setup(self)
 
 
@@ -160,6 +169,14 @@ func _physics_process(delta: float) -> void:
 			die(null)
 			get_tree().create_timer(0.6, false).timeout.connect(queue_free)
 			return
+	if add_owner != null and (not is_instance_valid(add_owner) or add_owner.is_dead):
+		# 주인 보스가 쓰러지면 졸개도 사라진다.
+		die(null)
+		get_tree().create_timer(0.8, false).timeout.connect(queue_free)
+		return
+	if hp_link != null and is_instance_valid(hp_link):
+		# 체력을 나눠 쓰는 거울: 주인과 같은 비율로 보인다.
+		health.hp = health.max_hp() * hp_link.health.ratio()
 	if returning and heal_on_return:
 		health.heal(health.max_hp() * RETURN_HEAL * delta)
 	_skill_left -= delta
@@ -270,10 +287,46 @@ func _start_return() -> void:
 
 
 func _check_enrage() -> void:
-	if phase == 0 and data.enrage_hp_ratio > 0.0 and health.ratio() < data.enrage_hp_ratio:
+	if phase == 0 and data.enrage_hp_ratio > 0.0 and health.ratio() < minf(0.95, data.enrage_hp_ratio + enrage_bonus):
 		phase = 1
 		stats.add_modifiers("enrage", data.enrage_modifiers)
 		EventBus.notice.emit("%s 이(가) 분노했습니다!" % display_name)
+		if data.enrage_skill != null:
+			cast_phase_skill(data.enrage_skill)
+
+
+## 분노 패턴처럼 재사용 대기시간 없이 바로 쓰는 패턴. 와이파이 대전 참가자도 예고를 보도록 skill_cast 를 알린다.
+func cast_phase_skill(s: SkillData) -> void:
+	var ctx := SkillContext.new()
+	ctx.caster = self
+	ctx.skill = s
+	ctx.rank = 1
+	ctx.target_unit = target if target != null and is_instance_valid(target) else self
+	ctx.point = ctx.target_unit.global_position
+	ctx.direction = facing
+	skill_caster.last_ctx = ctx
+	skill_caster.last_was_recast = false
+	if s.cast_lock > 0.0:
+		cast_lock_left = s.cast_lock
+	SkillEffect.apply_list(s.effects, ctx)
+	EventBus.skill_cast.emit(self, -1, s)
+
+
+## 받는 피해 배율: 보호하는 졸개(얼음 파편 등)가 살아 있으면 줄어든다.
+func damage_taken_scale() -> float:
+	if data == null or data.add_shield <= 0.0:
+		return 1.0
+	return 1.0 - data.add_shield if is_shielded() else 1.0
+
+
+## 보호하는 졸개가 살아 있는지 (참가자 화면에서도 같은 답이 나오도록 그룹으로 찾는다)
+func is_shielded() -> bool:
+	if data == null or data.add_shield <= 0.0 or not is_inside_tree():
+		return false
+	for m in get_tree().get_nodes_in_group("raid_adds"):
+		if not m.is_dead and m.data != null and m.data.shields_boss and (m.add_owner == self or m.add_owner == null):
+			return true
+	return false
 
 
 func _use_skill() -> void:

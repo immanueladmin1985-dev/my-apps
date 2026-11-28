@@ -232,7 +232,9 @@ func _process(_delta: float) -> void:
 		camera.global_position = map.size * 0.5
 		return
 	if GameManager.dev_args.has("follow_boss"):
-		var b := get_tree().get_first_node_in_group("bosses")
+		var b = monster_manager.final_boss() if monster_manager != null and config.is_raid() else null
+		if b == null:
+			b = get_tree().get_first_node_in_group("bosses")
 		if b != null:
 			follow_target = b
 	_update_camera()

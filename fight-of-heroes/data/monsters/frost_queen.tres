@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="MonsterData" format=3]
+
+[ext_resource type="Resource" path="res://data/skills/frost_prison.tres" id="1"]
+[ext_resource type="Resource" path="res://data/skills/frost_beam.tres" id="2"]
+[ext_resource type="Resource" path="res://data/skills/frost_shards.tres" id="3"]
+[ext_resource type="Resource" path="res://data/skills/frost_blizzard.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/combat/stat_modifier.gd" id="5"]
+[ext_resource type="Resource" path="res://data/skills/frost_shards_enrage.tres" id="6"]
+[ext_resource type="Script" path="res://scripts/map/monster_data.gd" id="7"]
+
+[sub_resource type="Resource" id="StatModifier_2"]
+script = ExtResource("5")
+stat = "attack_speed"
+flat = 0.0
+percent = 0.3
+
+[sub_resource type="Resource" id="StatModifier_1"]
+script = ExtResource("5")
+stat = "attack"
+flat = 0.0
+percent = 0.25
+
+[resource]
+script = ExtResource("7")
+id = "frost_queen"
+display_name = "서리 여왕"
+tier = "final_boss"
+color = Color(0.62, 0.85, 0.98, 1)
+glyph = "빙"
+weapon = "crown"
+radius = 50.0
+base_stats = {
+"armor": 65.0,
+"attack": 150.0,
+"attack_speed": 0.85,
+"magic_resist": 80.0,
+"max_hp": 9500.0,
+"move_speed": 200.0
+}
+attack_range = 380.0
+is_ranged = true
+projectile_speed = 900.0
+leash_radius = 620.0
+skills = Array[Resource]([ExtResource("1"), ExtResource("2"), ExtResource("3"), ExtResource("4")])
+skill_min_phase = PackedInt32Array(0, 0, 0, 0)
+enrage_hp_ratio = 0.4
+enrage_modifiers = Array[Resource]([SubResource("StatModifier_1"), SubResource("StatModifier_2")])
+enrage_skill = ExtResource("6")
+add_shield = 0.5
+skill_interval = 2.8
+xp = 0.0
+gold = 0
