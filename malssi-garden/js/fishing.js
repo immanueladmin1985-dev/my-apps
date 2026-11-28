@@ -85,7 +85,7 @@
   M.FISH = FISH;
   function slot() { var h = new Date().getHours(); return h >= 5 && h < 10 ? 'm' : h < 17 && h >= 10 ? 'd' : h >= 17 && h < 20 ? 'e' : 'n'; }
   function dex() { M.P.fishDex = M.P.fishDex || {}; return M.P.fishDex; }
-  function nameOf(f, lang) { var v = f[lang] || f.en; return { t: v[0], r: lang === 'en' ? '' : v[1] || '' }; }
+  function nameOf(f, lang) { if (lang === 'kor' || lang === 'math') return { t: f.ko, r: '' }; if (lang === 'ken') lang = 'en'; var v = f[lang] || f.en; return { t: v[0], r: lang === 'en' ? '' : v[1] || '' }; }
   function pick(where, mult) {
     var now = slot(), pool = FISH.filter(function (f) { return f.at === where && f.t.indexOf(now) >= 0; });
     var luck = M.luckOn && M.luckOn(), mu = mult || 1, w = pool.map(function (f) { return f.r === 1 ? 10 : f.r === 2 ? 4 * Math.sqrt(mu) : (luck ? 3 : 0.8) * mu; }), sum = w.reduce(function (a, b) { return a + b; }, 0), x = Math.random() * sum;

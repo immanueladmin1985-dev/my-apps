@@ -141,7 +141,7 @@
   function lucky(list) { if (!M.luckOn || !M.luckOn()) return list; return list.map(function (x) { return [x[0], x[1] < 2 ? x[1] * 3 : x[1]]; }); }
   M.gatherLucky = lucky;
   function pickW(list) { var s = list.reduce(function (a, x) { return a + x[1]; }, 0), r = Math.random() * s; for (var i = 0; i < list.length; i++) { r -= list[i][1]; if (r <= 0) return list[i][0]; } return list[0][0]; }
-  function nm(it) { var L = M.P.lang, v = it[L] || it.en; return v; }
+  function nm(it) { var L = M.P.lang; if (L === 'kor' || L === 'math') return [it.ko, '']; var v = it[L === 'ken' ? 'en' : L] || it.en; return v; }
 
   // ---------- 얻기 ----------
   var popT = 0;

@@ -447,6 +447,7 @@
     if (u) { u.onend = fin; u.onerror = fin; setTimeout(fin, guess * 2.2); } else setTimeout(fin, guess);
   };
   M.say = function (text, lang, slow, keep, who) {
+    if ((lang === 'kor' || lang === 'math') && /[a-z]/i.test(text || '') && /^[\x00-\x7F’]+$/.test(text || '')) lang = 'en';   // 아이 과목에서 영어 문장(주민 인사 등)은 영어 목소리로
     if (!window.speechSynthesis) return;
     try {
       var code = window.LANGS[lang].voice;
