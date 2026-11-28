@@ -43,7 +43,8 @@ KINDS = {
 # 스킬 효과 그림 묶음 (효과 종류마다 가로 3칸: 바닥 무늬, 터짐, 투사체)
 FX_STYLES = {"fire": "불", "ice": "얼음", "holy": "빛", "heal": "치유", "poison": "독", "dark": "어둠",
              "nature": "자연", "steel": "칼날", "impact": "충격", "arcane": "기본",
-             "star": "별빛", "ki": "기공", "bullet": "총알", "shadow": "그림자", "soul": "영혼", "tech": "기계"}
+             "star": "별빛", "ki": "기공", "bullet": "총알", "shadow": "그림자", "soul": "영혼", "tech": "기계",
+             "time": "시간", "tide": "심해"}
 FX_PARTS = ["ground", "burst", "projectile"]
 
 # 스킬 아이콘 묶음 그림 (영웅 한 명당 3x2): 윗줄 Q·W·E, 아랫줄 R·패시브·빈칸

@@ -25,6 +25,11 @@ static func compute(target, info: DamageInfo) -> float:
 		if bs > 0.0 and is_behind(src, target):
 			amt *= 1.0 + bs
 			info.is_backstab = true
+	# 사슬에 묶인 대상은 묶은 유닛에게서 받는 피해가 늘어난다.
+	if src != null and src != target:
+		for e in target.status.active.values():
+			if e.data.source_damage_amp > 0.0 and e.source == src:
+				amt *= 1.0 + e.data.source_damage_amp
 	var k := DataRegistry.combat_config().armor_constant
 	match info.type:
 		Enums.DamageType.PHYSICAL:
@@ -65,7 +70,7 @@ static func apply_damage(target, info: DamageInfo) -> float:
 			var left: float = g.health.absorb(part)
 			g.health.take(left)
 			EventBus.unit_damaged.emit(g, info, part)
-			if g.health.hp <= 0.0:
+			if g.health.hp <= 0.0 and not RewindEffect.try_guard(g):
 				g.die(info.source if is_instance_valid(info.source) else null)
 			break
 	var rest: float = target.health.absorb(amt)
@@ -75,7 +80,8 @@ static func apply_damage(target, info: DamageInfo) -> float:
 	target.register_attacker(info.source)
 	target.on_damaged(info.source if is_instance_valid(info.source) else null, amt)
 	EventBus.unit_damaged.emit(target, info, amt)
-	if target.health.hp <= 0.0:
+	# 시간 역행이 걸려 있으면 쓰러지는 대신 3초 전으로 되감긴다 (시간술사).
+	if target.health.hp <= 0.0 and not RewindEffect.try_guard(target):
 		target.die(info.source if is_instance_valid(info.source) else null)
 	return amt
 

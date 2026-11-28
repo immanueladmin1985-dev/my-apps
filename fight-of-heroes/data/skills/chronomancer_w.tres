@@ -1,0 +1,78 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/area_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/effects/time_field_effect.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="4"]
+[ext_resource type="Resource" path="res://data/status/slow.tres" id="5"]
+[ext_resource type="Resource" path="res://data/status/time_slow.tres" id="6"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="7"]
+
+[sub_resource type="Resource" id="ApplyStatusEffect_5"]
+script = ExtResource("4")
+status = ExtResource("6")
+duration = PackedFloat32Array(0.4)
+magnitude = PackedFloat32Array(0.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="ApplyStatusEffect_4"]
+script = ExtResource("4")
+status = ExtResource("5")
+duration = PackedFloat32Array(0.4)
+magnitude = PackedFloat32Array(0.55)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="TimeFieldEffect_3"]
+script = ExtResource("3")
+radius = 230.0
+duration = PackedFloat32Array(2.5)
+tick_interval = 0.25
+at_point = true
+projectile_mult = 0.3
+effects = Array[Resource]([SubResource("ApplyStatusEffect_4"), SubResource("ApplyStatusEffect_5")])
+
+[sub_resource type="Resource" id="DamageEffect_2"]
+script = ExtResource("2")
+damage_type = 1
+base = PackedFloat32Array(50.0, 80.0, 110.0, 140.0)
+ad_ratio = 0.0
+ap_ratio = 0.4
+status_bonus_id = "time_crack"
+status_bonus = 0.5
+
+[sub_resource type="Resource" id="AreaEffect_1"]
+script = ExtResource("1")
+center = 1
+radius = 230.0
+delay = 0.0
+duration = 0.0
+tick_interval = 0.5
+affects = 0
+color = Color(1, 0.6, 0.3, 0.35)
+effects = Array[Resource]([SubResource("DamageEffect_2")])
+
+[resource]
+script = ExtResource("7")
+vfx = "time"
+sound = "ice"
+id = "chronomancer_w"
+display_name = "정지 지대"
+glyph = "정"
+description = "지정한 곳에 2.5초 동안 시간이 느리게 흐르는 지대를 만듭니다. 펼칠 때 마법 피해를 주고(시간 균열이 남은 적은 50% 더), 지대 안의 적은 이동 속도가 55%, 공격 속도가 40% 느려집니다. 적이 쏜 투사체도 지대 안에서는 아주 느리게 날아갑니다."
+max_rank = 4
+mana_cost = PackedFloat32Array(80.0)
+cooldown = PackedFloat32Array(15.0, 14.0, 13.0, 12.0)
+target_mode = 3
+target_team = 0
+cast_range = 650.0
+radius = 230.0
+width = 0.0
+auto_aim_away = false
+ai_use = 0
+ai_range = 0.0
+color = Color(0.5, 0.9, 0.85, 1)
+effects = Array[Resource]([SubResource("AreaEffect_1"), SubResource("TimeFieldEffect_3")])

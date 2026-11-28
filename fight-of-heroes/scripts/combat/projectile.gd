@@ -23,6 +23,8 @@ var returning := false
 var color := Color(1, 1, 0.8)
 ## 스킬 투사체의 효과 종류 (기본 공격은 "")
 var style := ""
+## 벽에 막혔을 때 부른다 (막힌 자리, 날아가던 방향). 작살 사냥꾼의 벽 갈고리.
+var on_wall: Callable
 var _trail: CPUParticles2D = null
 
 var _traveled := 0.0
@@ -69,6 +71,8 @@ func _physics_process(delta: float) -> void:
 		_started = true
 		_origin = global_position
 	var step := speed * delta
+	# 정지 지대(시간술사) 안에서는 적의 투사체가 느려진다.
+	step *= TimeField.factor_for(self)
 	if _lost_at != null:
 		var to_lost: Vector2 = _lost_at - global_position
 		if to_lost.length() <= step:
@@ -148,6 +152,8 @@ func _deliver(u) -> bool:
 func _move(v: Vector2) -> bool:
 	var to := global_position + v
 	if not Targeting.has_line_of_sight(self, global_position, to):
+		if on_wall.is_valid():
+			on_wall.call(global_position, v.normalized())
 		_finish()
 		return false
 	global_position = to

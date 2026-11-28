@@ -18,3 +18,5 @@ extends Resource
 
 ## 이 상태가 걸린 유닛이 받는 피해의 이 비율을 상태를 건 유닛(source)이 대신 받는다 (성기사의 수호)
 @export var redirect_ratio: float = 0.0
+## 이 상태가 걸린 유닛은 상태를 건 유닛(source)에게서 받는 피해가 이 비율만큼 늘어난다 (작살 사냥꾼의 심해의 포획)
+@export var source_damage_amp: float = 0.0

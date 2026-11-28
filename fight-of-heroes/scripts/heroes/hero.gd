@@ -48,12 +48,40 @@ func setup(hero_data: HeroData, hero_team: int) -> void:
 	$Visual.setup(self)
 	attack.setup_hero(hero_data)
 	skill_caster.setup_forms(hero_data.alt_status, hero_data.alt_skills)
+	if hero_data.afterimage_seconds > 0.0:
+		var ghost := Afterimage.new()
+		ghost.hero = self
+		ghost.seconds = hero_data.afterimage_seconds
+		add_child(ghost)
 	if has_gauge():
 		attack.attack_landed.connect(func(_t): add_gauge(data.gauge_on_hit))
 		skill_caster.cast_done.connect(func(_s, _k): add_gauge(data.gauge_on_cast))
 		if not EventBus.hero_killed.is_connected(_on_hero_killed_gauge):
 			EventBus.hero_killed.connect(_on_hero_killed_gauge)
 			EventBus.unit_died.connect(_on_unit_died_gauge)
+
+
+# ---- 지난 자리와 체력 기록 (되감기·시간 역행) ----
+
+## [{t, pos, hp}, ...] 오래된 것부터, HISTORY_STEP 초마다 HISTORY_SECONDS 초만큼
+var history: Array = []
+var _hist_left := 0.0
+const HISTORY_SECONDS := 3.5
+const HISTORY_STEP := 0.1
+
+
+func _record_history(delta: float) -> void:
+	if is_dead:
+		history.clear()
+		return
+	_hist_left -= delta
+	if _hist_left > 0.0:
+		return
+	_hist_left = HISTORY_STEP
+	var t := Unit.now()
+	history.append({"t": t, "pos": global_position, "hp": health.hp})
+	while not history.is_empty() and history[0].t < t - HISTORY_SECONDS:
+		history.pop_front()
 
 
 # ---- 영구 비약 ----
@@ -223,6 +251,7 @@ func on_damaged(src, amount: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
+	_record_history(delta)
 	if Net.is_client():
 		return
 	if has_gauge() and data.gauge_decay > 0.0 and gauge > 0.0:
@@ -238,4 +267,5 @@ func _physics_process(delta: float) -> void:
 			recall_left = 0.0
 			global_position = spawn_point
 			nav_goal = null
+			history.clear()
 			recall_finished.emit()

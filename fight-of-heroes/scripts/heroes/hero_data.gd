@@ -17,6 +17,8 @@ extends Resource
 @export var portrait: Texture2D
 ## 실제 스프라이트. 비어 있으면 임시 그림을 그린다. 애니메이션 이름: idle, move, attack, hit, death
 @export var sprite_frames: SpriteFrames
+## 이 초만큼 전의 자리에 잔상을 그린다 (시간술사, 같은 팀에게만 보임. 0 이면 없음)
+@export var afterimage_seconds: float = 0.0
 
 @export_group("능력치")
 ## 키: max_hp, max_mp, attack, ability_power, armor, magic_resist, attack_speed, move_speed,

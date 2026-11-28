@@ -20,6 +20,8 @@ static func kind_of(h) -> String:
 		"summoner": return "book"
 		"paladin": return "mace"
 		"ki_master": return "ki_fist"
+		"chronomancer": return "hourglass"
+		"harpooner": return "harpoon"
 	match h.data.weapon:
 		"sword": return "sword"
 		"spear": return "spear"
@@ -61,6 +63,8 @@ static func draw(ci: CanvasItem, h, c: Vector2, r: float) -> void:
 		"mace": _mace(ci, c, r)
 		"book": _book(ci, c, r)
 		"wrench": _wrench(ci, c, r)
+		"hourglass": _hourglass(ci, c, r)
+		"harpoon": _harpoon(ci, c, r)
 	if h.has_gauge():
 		_gauge_ring(ci, h, c, r)
 
@@ -335,3 +339,46 @@ static func _wrench(ci: CanvasItem, c: Vector2, r: float) -> void:
 	ci.draw_circle(head, r * 0.21, Color(0.72, 0.77, 0.82))
 	_poly(ci, _rot(head, ang, [Vector2(0, -r * 0.08), Vector2(r * 0.3, -r * 0.1), Vector2(r * 0.3, r * 0.1), Vector2(0, r * 0.08)]), Color(0.25, 0.2, 0.2))
 	ci.draw_circle(c + Vector2(-r * 0.6, 0).rotated(ang), r * 0.13, Color(0.35, 0.8, 0.85))
+
+
+## 시간술사: 모래가 흘러내리는 모래시계 (천천히 돈다)
+static func _hourglass(ci: CanvasItem, c: Vector2, r: float) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var tilt := sin(t * 0.8) * 0.12
+	var glow := 0.6 + 0.4 * sin(t * 2.0)
+	ci.draw_texture_rect(SkillFx.tex("dot"), Rect2(c - Vector2(r, r) * 0.8, Vector2(r, r) * 1.6), false, Color(0.45, 0.9, 0.85, 0.35 * glow))
+	var w := r * 0.42
+	var h := r * 0.58
+	# 유리
+	_poly(ci, _rot(c, tilt, [Vector2(-w, -h), Vector2(w, -h), Vector2(r * 0.06, 0), Vector2(w, h), Vector2(-w, h), Vector2(-r * 0.06, 0)]), Color(0.75, 0.95, 1.0, 0.45))
+	# 모래: 위는 줄고 아래는 쌓인다 (4초마다 되감긴다)
+	var k := clampf(fmod(t / 4.0, 1.0), 0.1, 0.9)
+	var top := 1.0 - k
+	_poly(ci, _rot(c, tilt, [Vector2(-w * top * 0.85, -h * top * 0.8), Vector2(w * top * 0.85, -h * top * 0.8), Vector2(0, -r * 0.03)]), Color(1, 0.85, 0.4), 1.5)
+	_poly(ci, _rot(c, tilt, [Vector2(-w * 0.85, h * 0.9), Vector2(w * 0.85, h * 0.9), Vector2(w * 0.85 * k, h * (0.9 - 0.6 * k)), Vector2(-w * 0.85 * k, h * (0.9 - 0.6 * k))]), Color(1, 0.8, 0.35), 1.5)
+	ci.draw_line(c + Vector2(0, -r * 0.02).rotated(tilt), c + Vector2(0, h * 0.85).rotated(tilt), Color(1, 0.85, 0.4, 0.9), 2.0)
+	# 위아래 받침
+	for sy in [-1.0, 1.0]:
+		_poly(ci, _rot(c, tilt, [Vector2(-w * 1.25, sy * h), Vector2(w * 1.25, sy * h), Vector2(w * 1.25, sy * (h + r * 0.12)), Vector2(-w * 1.25, sy * (h + r * 0.12))]), Color(0.55, 0.4, 0.25))
+
+
+## 작살 사냥꾼: 사슬이 감긴 작살
+static func _harpoon(ci: CanvasItem, c: Vector2, r: float) -> void:
+	var ang := -PI / 4.0
+	var L := r * 0.85
+	ci.draw_line(c + Vector2(-L, 0).rotated(ang), c + Vector2(L * 0.5, 0).rotated(ang), OUTLINE, 9.0)
+	ci.draw_line(c + Vector2(-L, 0).rotated(ang), c + Vector2(L * 0.5, 0).rotated(ang), Color(0.5, 0.38, 0.25), 5.0)
+	# 미늘 달린 머리
+	_poly(ci, _rot(c, ang, [Vector2(L * 0.42, -r * 0.1), Vector2(L, 0), Vector2(L * 0.42, r * 0.1)]), Color(0.85, 0.9, 0.95))
+	_poly(ci, _rot(c, ang, [Vector2(L * 0.55, -r * 0.06), Vector2(L * 0.35, -r * 0.3), Vector2(L * 0.45, -r * 0.05)]), Color(0.8, 0.85, 0.92), 2.0)
+	_poly(ci, _rot(c, ang, [Vector2(L * 0.55, r * 0.06), Vector2(L * 0.35, r * 0.3), Vector2(L * 0.45, r * 0.05)]), Color(0.8, 0.85, 0.92), 2.0)
+	# 자루에서 늘어진 사슬
+	var start := c + Vector2(-L * 0.55, 0).rotated(ang)
+	for i in 7:
+		var p := start + Vector2(r * 0.07 * i, r * (0.1 + 0.07 * i) + sin(i * 0.9) * r * 0.05)
+		if i % 2 == 0:
+			ci.draw_circle(p, r * 0.07, OUTLINE)
+			ci.draw_circle(p, r * 0.05, Color(0.7, 0.78, 0.88))
+		else:
+			ci.draw_line(p - Vector2(r * 0.05, 0), p + Vector2(r * 0.05, 0), Color(0.6, 0.68, 0.78), 3.0)
+	ci.draw_circle(c + Vector2(-L, 0).rotated(ang), r * 0.08, Color(0.4, 0.65, 0.9))

@@ -805,6 +805,8 @@ func _use_skills(enemies: Array) -> void:
 			if ReviveEffect.candidate(hero, 0.0) != null and caster.cast(slot, CastAim.new()) == Enums.CastResult.OK:
 				return
 			continue
+		if not _special_ok(s):
+			continue
 		var aim := _aim_for(s, enemies)
 		if aim == null:
 			continue
@@ -821,9 +823,28 @@ func _revive_skill(s: SkillData) -> bool:
 	return false
 
 
-## 재사용을 쓸지: 표식 이동은 싸우는 중에, 분신·연결 이동은 도망칠 때.
+## 특별한 효과가 있는 스킬을 지금 써도 되는지: 되감기는 3초 전보다 체력이 크게 줄었을 때만 (도망칠 때는 조금만 줄어도).
+func _special_ok(s: SkillData) -> bool:
+	for e in s.effects:
+		if e is RewindEffect and e.to_caster:
+			return RewindEffect.worth_it(hero, e.seconds, 0.1 if state == State.RETREAT else 0.2)
+	return true
+
+
+## 시간 역행처럼 쓰러짐을 막아 주는 스킬인지
+static func _is_guard_skill(s: SkillData) -> bool:
+	for e in s.effects:
+		if e is ApplyStatusEffect and e.status != null and e.status.id == RewindEffect.GUARD_STATUS:
+			return true
+	return false
+
+
+## 재사용을 쓸지: 표식 이동은 싸우는 중에, 분신·연결 이동은 도망칠 때. 사슬 내리꽂기는 싸우는 중이면 바로.
 func _wants_recast(s: SkillData) -> bool:
 	var d = TeleportEffect.find_destination(hero, s.recast_requires) if s.recast_requires != "" else null
+	for e in s.recast_effects:
+		if e is MarkTargetEffect:
+			return d != null and (state == State.ATTACK or state == State.CHASE or hero.global_position.distance_to(d.global_position) < 260.0)
 	if s.recast_requires.begins_with("mark:"):
 		return d != null and (state == State.ATTACK or state == State.CHASE) and d.health.ratio() < 0.75
 	if s.recast_requires.begins_with("summon:") or s.recast_requires.begins_with("link:"):
@@ -855,6 +876,10 @@ func _aim_for(s: SkillData, enemies: Array) -> CastAim:
 			var ally = _ally_in_need(s)
 			if ally == null:
 				return null
+			if _is_guard_skill(s):
+				# 시간 역행: 막 맞고 있는, 곧 쓰러질 것 같은 아군에게만
+				if ally.health.ratio() > 0.4 or ally.status.has(RewindEffect.GUARD_STATUS) or Unit.now() - ally.last_damaged_time > 1.5:
+					return null
 			if s.target_mode == Enums.TargetMode.UNIT:
 				return CastAim.at_unit(ally)
 			if s.target_mode == Enums.TargetMode.POINT:

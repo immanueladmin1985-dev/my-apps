@@ -21,6 +21,11 @@ func test_team_battle_new_heroes_b() -> void:
 	await _run(["summoner", "frost_mage", "blade_master"], ["elf_archer", "monk", "paladin"], "hard", 67)
 
 
+## 시간술사·작살 사냥꾼이 양쪽에 나오는 3대3
+func test_team_battle_chrono_harpoon() -> void:
+	await _run(["chronomancer", "harpooner", "gunslinger"], ["harpooner", "chronomancer", "reaper"], "normal", 71)
+
+
 func test_match_ends_at_kill_target() -> void:
 	var cfg := _config(["blade_master", "elf_archer", "blade_master"], ["elf_archer", "blade_master", "elf_archer"], "easy", 53)
 	cfg.kill_target = 3
@@ -96,7 +101,7 @@ func _run(blue: Array, red: Array, difficulty: String, seed_value: int) -> void:
 		check(h.max_stuck_time < 2.0, "%s 이(가) %.1f초 동안 끼어 있었음" % [h.display_name, h.max_stuck_time])
 		if h.controller.state_log.has(AIController.State.FARM):
 			followed += 1
-		lines.append("%s%s Lv%d %d/%d/%d" % [Enums.team_name(h.team).left(1), h.data.glyph, h.level, h.kills, h.deaths, h.assists])
+		lines.append("%s%s Lv%d %d/%d/%d 스킬%s" % [Enums.team_name(h.team).left(1), h.data.glyph, h.level, h.kills, h.deaths, h.assists, str(used)])
 	var bm: BattleManager = battle.battle_manager
 	check(deaths >= 2, "240초 동안 사망 %d번" % deaths)
 	check(respawns[0] >= 1, "부활 없음")

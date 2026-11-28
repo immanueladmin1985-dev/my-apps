@@ -1,0 +1,62 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/anchor_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/status/stun.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="5"]
+
+[sub_resource type="Resource" id="ApplyStatusEffect_4"]
+script = ExtResource("3")
+status = ExtResource("4")
+duration = PackedFloat32Array(0.8)
+magnitude = PackedFloat32Array(0.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="DamageEffect_3"]
+script = ExtResource("2")
+damage_type = 0
+base = PackedFloat32Array(60.0, 90.0, 120.0, 150.0)
+ad_ratio = 0.5
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="DamageEffect_2"]
+script = ExtResource("2")
+damage_type = 0
+base = PackedFloat32Array(50.0, 80.0, 110.0, 140.0)
+ad_ratio = 0.5
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="AnchorEffect_1"]
+script = ExtResource("1")
+radius = 300.0
+duration = PackedFloat32Array(3.0)
+at_point = false
+yank_depth = 0.45
+yank_speed = 1500.0
+effects = Array[Resource]([SubResource("DamageEffect_2")])
+yank_effects = Array[Resource]([SubResource("DamageEffect_3"), SubResource("ApplyStatusEffect_4")])
+
+[resource]
+script = ExtResource("5")
+vfx = "tide"
+sound = "punch"
+id = "harpooner_w"
+display_name = "닻 내리기"
+glyph = "닻"
+description = "발밑에 닻을 내려 주변 적에게 물리 피해를 주고 사슬로 묶습니다. 묶인 적이 3초 안에 닻 둘레 밖으로 나가면 닻 쪽으로 홱 끌려오며 물리 피해를 받고 0.8초 동안 기절합니다."
+max_rank = 4
+mana_cost = PackedFloat32Array(65.0)
+cooldown = PackedFloat32Array(14.0, 13.0, 12.0, 11.0)
+target_mode = 0
+target_team = 0
+cast_range = 0.0
+radius = 300.0
+width = 0.0
+auto_aim_away = false
+ai_use = 0
+ai_range = 250.0
+color = Color(0.4, 0.65, 0.9, 1)
+effects = Array[Resource]([SubResource("AnchorEffect_1")])

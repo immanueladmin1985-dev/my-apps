@@ -7,6 +7,7 @@ extends SkillEffect
 ## - 대상 체력이 execute_below 비율 아래면(보스 제외) 바로 쓰러뜨린다.
 ## - 대상에게 status_bonus_id 상태가 있으면 status_bonus 만큼 세지고, status_consume 이면 그 상태를 없앤다 (화상 폭발).
 ## - 시전자에게 summon_bonus_id 소환수가 살아 있으면 summon_bonus 만큼 세진다.
+## - 대상 최대 체력 비례 피해(target_max_hp)를 더한다.
 
 @export var damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 @export var base: PackedFloat32Array = PackedFloat32Array([])
@@ -22,6 +23,9 @@ extends SkillEffect
 @export var status_consume: bool = false
 @export var summon_bonus_id: String = ""
 @export var summon_bonus: float = 0.0
+## 대상 최대 체력의 이 비율만큼 피해를 더한다 (단계별). 영웅이 아닌 대상에게는 max_hp_cap 까지만 (0 이면 제한 없음)
+@export var target_max_hp: PackedFloat32Array = PackedFloat32Array()
+@export var max_hp_cap: float = 0.0
 
 
 func apply(ctx: SkillContext) -> void:
@@ -29,7 +33,13 @@ func apply(ctx: SkillContext) -> void:
 	if t == null or not is_instance_valid(t) or t.is_dead or t == ctx.caster:
 		return
 	var c = ctx.caster if ctx.caster_valid() else null
-	var amount := scaled(ctx, base, ad_ratio, ap_ratio) * ctx.power
+	var amount := scaled(ctx, base, ad_ratio, ap_ratio)
+	if not target_max_hp.is_empty():
+		var extra: float = SkillData.at(target_max_hp, ctx.rank) * t.health.max_hp()
+		if max_hp_cap > 0.0 and not (t is Hero):
+			extra = minf(extra, max_hp_cap)
+		amount += extra
+	amount *= ctx.power
 	var mult := 1.0
 	if c != null and gauge_bonus > 0.0 and c is Hero and c.has_gauge():
 		mult += gauge_bonus * floorf(c.gauge)

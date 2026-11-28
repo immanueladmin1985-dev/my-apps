@@ -1,0 +1,104 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/harpoon_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/status/hunted.tres" id="4"]
+[ext_resource type="Resource" path="res://data/status/deep_tether.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/skills/effects/tether_effect.gd" id="6"]
+[ext_resource type="Script" path="res://scripts/skills/effects/mark_target_effect.gd" id="7"]
+[ext_resource type="Script" path="res://scripts/skills/effects/knockback_effect.gd" id="8"]
+[ext_resource type="Resource" path="res://data/status/stun.tres" id="9"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="10"]
+
+[sub_resource type="Resource" id="ApplyStatusEffect_9"]
+script = ExtResource("3")
+status = ExtResource("9")
+duration = PackedFloat32Array(1.0, 1.2, 1.4)
+magnitude = PackedFloat32Array(0.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="DamageEffect_8"]
+script = ExtResource("2")
+damage_type = 0
+base = PackedFloat32Array(100.0, 160.0, 220.0)
+ad_ratio = 0.6
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="KnockbackEffect_7"]
+script = ExtResource("8")
+distance = -400.0
+speed = 1600.0
+from_point = false
+
+[sub_resource type="Resource" id="MarkTargetEffect_6"]
+script = ExtResource("7")
+status_id = "deep_tether"
+ally = false
+consume = true
+effects = Array[Resource]([SubResource("KnockbackEffect_7"), SubResource("DamageEffect_8"), SubResource("ApplyStatusEffect_9")])
+
+[sub_resource type="Resource" id="TetherEffect_5"]
+script = ExtResource("6")
+max_distance = 300.0
+duration = PackedFloat32Array(4.0)
+status_id = "deep_tether"
+
+[sub_resource type="Resource" id="ApplyStatusEffect_4"]
+script = ExtResource("3")
+status = ExtResource("5")
+duration = PackedFloat32Array(4.0)
+magnitude = PackedFloat32Array(0.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="ApplyStatusEffect_3"]
+script = ExtResource("3")
+status = ExtResource("4")
+duration = PackedFloat32Array(4.0)
+magnitude = PackedFloat32Array(0.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="DamageEffect_2"]
+script = ExtResource("2")
+damage_type = 0
+base = PackedFloat32Array(150.0, 230.0, 310.0)
+ad_ratio = 0.9
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="HarpoonEffect_1"]
+script = ExtResource("1")
+speed = 1800.0
+width = 54.0
+grapple = false
+effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStatusEffect_3"), SubResource("ApplyStatusEffect_4"), SubResource("TetherEffect_5")])
+
+[resource]
+script = ExtResource("10")
+vfx = "tide"
+sound = "explosion"
+id = "harpooner_r"
+display_name = "심해의 포획"
+glyph = "포"
+description = "아주 멀리 거대한 작살을 던져 처음 맞은 적에게 큰 물리 피해를 주고 4초 동안 사슬로 묶습니다. 묶인 적은 사냥꾼에게서 300보다 멀어질 수 없고 사냥꾼에게 받는 피해가 20% 늘어납니다. 4초 안에 다시 누르면 사슬을 잡아당겨 적을 땅에 내리꽂아 물리 피해를 주고 1~1.4초 동안 기절시킵니다."
+max_rank = 3
+mana_cost = PackedFloat32Array(100.0)
+cooldown = PackedFloat32Array(80.0, 65.0, 50.0)
+target_mode = 2
+target_team = 0
+cast_range = 1100.0
+radius = 0.0
+width = 54.0
+auto_aim_away = false
+ai_use = 0
+ai_range = 1000.0
+color = Color(0.3, 0.55, 0.85, 1)
+effects = Array[Resource]([SubResource("HarpoonEffect_1")])
+recast_effects = Array[Resource]([SubResource("MarkTargetEffect_6")])
+recast_window = 4.0
+recast_requires = "mark:deep_tether"

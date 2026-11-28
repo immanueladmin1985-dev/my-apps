@@ -1,0 +1,64 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/projectile_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/status/slow.tres" id="4"]
+[ext_resource type="Resource" path="res://data/status/time_crack.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="6"]
+
+[sub_resource type="Resource" id="ApplyStatusEffect_4"]
+script = ExtResource("3")
+status = ExtResource("5")
+duration = PackedFloat32Array(4.0)
+magnitude = PackedFloat32Array(0.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="ApplyStatusEffect_3"]
+script = ExtResource("3")
+status = ExtResource("4")
+duration = PackedFloat32Array(1.5)
+magnitude = PackedFloat32Array(0.3)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="DamageEffect_2"]
+script = ExtResource("2")
+damage_type = 1
+base = PackedFloat32Array(70.0, 110.0, 150.0, 190.0)
+ad_ratio = 0.0
+ap_ratio = 0.6
+
+[sub_resource type="Resource" id="ProjectileEffect_1"]
+script = ExtResource("1")
+speed = 700.0
+width = 56.0
+pierce = false
+max_range = 0.0
+color = Color(1, 1, 0.7, 1)
+effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStatusEffect_3"), SubResource("ApplyStatusEffect_4")])
+
+[resource]
+script = ExtResource("6")
+vfx = "time"
+sound = "ice"
+id = "chronomancer_q"
+display_name = "시간 탄환"
+glyph = "탄"
+description = "천천히 날아가는 시간의 구슬을 쏩니다. 처음 맞은 적에게 마법 피해를 주고 1.5초 동안 30% 둔화시키며, 4초 동안 시간 균열을 남깁니다."
+max_rank = 4
+mana_cost = PackedFloat32Array(50.0)
+cooldown = PackedFloat32Array(7.0, 6.5, 6.0, 5.5)
+target_mode = 2
+target_team = 0
+cast_range = 800.0
+radius = 0.0
+width = 56.0
+auto_aim_away = false
+ai_use = 0
+ai_range = 760.0
+color = Color(0.5, 0.9, 0.85, 1)
+effects = Array[Resource]([SubResource("ProjectileEffect_1")])

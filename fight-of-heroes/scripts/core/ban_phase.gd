@@ -14,6 +14,7 @@ const AI_PRIORITY := {
 	"reaper": 6.0, "ninja": 5.0, "assassin": 5.0, "dragon_knight": 4.5, "summoner": 4.0,
 	"gunslinger": 4.0, "star_girl": 3.5, "frost_mage": 3.0, "fire_mage": 3.0, "ki_master": 3.0,
 	"mechanic": 2.5, "paladin": 2.5, "elf_archer": 2.5, "blade_master": 2.0, "monk": 2.0, "saint": 2.0,
+	"chronomancer": 3.0, "harpooner": 3.0,
 }
 
 var bans: Array = []

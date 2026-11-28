@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="HeroData" format=3]
+
+[ext_resource type="Script" path="res://scripts/heroes/passive_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/if_status_effect.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="3"]
+[ext_resource type="Resource" path="res://data/skills/harpooner_q.tres" id="4"]
+[ext_resource type="Resource" path="res://data/skills/harpooner_w.tres" id="5"]
+[ext_resource type="Resource" path="res://data/skills/harpooner_e.tres" id="6"]
+[ext_resource type="Resource" path="res://data/skills/harpooner_r.tres" id="7"]
+[ext_resource type="Script" path="res://scripts/heroes/hero_data.gd" id="8"]
+
+[sub_resource type="Resource" id="DamageEffect_3"]
+script = ExtResource("3")
+damage_type = 0
+base = PackedFloat32Array(10.0, 15.0, 20.0, 25.0)
+ad_ratio = 0.0
+ap_ratio = 0.0
+target_max_hp = PackedFloat32Array(0.03, 0.04, 0.05, 0.06)
+max_hp_cap = 120.0
+
+[sub_resource type="Resource" id="IfStatusEffect_2"]
+script = ExtResource("2")
+status_id = "hunted"
+consume = false
+effects = Array[Resource]([SubResource("DamageEffect_3")])
+
+[sub_resource type="Resource" id="PassiveData_1"]
+script = ExtResource("1")
+id = "quarry"
+display_name = "사냥감"
+description = "작살 던지기·심해의 포획에 맞은 적은 4초 동안 사냥감이 됩니다. 사냥감을 기본 공격으로 맞히면 대상 최대 체력의 3~6%(레벨에 따라)만큼 추가 물리 피해를 줍니다(몬스터에게는 최대 120)."
+trigger = "attack_hit"
+every = 1
+effects = Array[Resource]([SubResource("IfStatusEffect_2")])
+
+[resource]
+script = ExtResource("8")
+id = "harpooner"
+display_name = "작살 사냥꾼"
+role = "끌어당기는 사슬 전사"
+difficulty = 2
+lore = "폭풍 바다에서 괴물을 사냥하던 작살잡이. 사슬 작살로 먹잇감을 끌어오고, 닻으로 묶어 도망칠 길을 막는다."
+color = Color(0.3, 0.55, 0.72, 1)
+glyph = "작"
+weapon = "spear"
+base_stats = {
+"armor": 32.0,
+"attack": 58.0,
+"attack_speed": 0.82,
+"hp_regen": 3.1,
+"magic_resist": 28.0,
+"max_hp": 690.0,
+"max_mp": 300.0,
+"move_speed": 232.0,
+"mp_regen": 2.5
+}
+growth_stats = {
+"armor": 3.6,
+"attack": 4.0,
+"attack_speed": 0.02,
+"hp_regen": 0.3,
+"magic_resist": 1.6,
+"max_hp": 88.0,
+"max_mp": 25.0,
+"mp_regen": 0.15
+}
+attack_range = 90.0
+is_ranged = false
+projectile_speed = 1000.0
+passive = SubResource("PassiveData_1")
+passive_description = "사냥감: 작살 던지기·심해의 포획에 맞은 적은 4초 동안 사냥감이 됩니다. 사냥감을 기본 공격으로 맞히면 대상 최대 체력의 3~6%(레벨에 따라)만큼 추가 물리 피해를 줍니다(몬스터에게는 최대 120)."
+skills = Array[Resource]([ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7")])
+preferred_role = "fighter"
+ai_build = PackedStringArray("plated_boots", "blood_blade", "guardian_plate", "conqueror_axe", "spirit_king_robe", "hero_sword")
+ai_skill_priority = PackedInt32Array(0, 2, 1)
+ai_aggression = 0.65

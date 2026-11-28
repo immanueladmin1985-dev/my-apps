@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/skills/effects/heal_effect.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="2"]
+[ext_resource type="Resource" path="res://data/status/rewind_guard.tres" id="3"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="4"]
+
+[sub_resource type="Resource" id="ApplyStatusEffect_2"]
+script = ExtResource("2")
+status = ExtResource("3")
+duration = PackedFloat32Array(5.0)
+magnitude = PackedFloat32Array(0.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
+
+[sub_resource type="Resource" id="HealEffect_1"]
+script = ExtResource("1")
+base = PackedFloat32Array(80.0, 130.0, 180.0)
+ap_ratio = 0.4
+ad_ratio = 0.0
+to_caster = false
+
+[resource]
+script = ExtResource("4")
+vfx = "time"
+sound = "holy"
+id = "chronomancer_r"
+display_name = "시간 역행"
+glyph = "역"
+description = "아군 한 명(자신 포함)의 체력을 회복시키고 5초 동안 시간을 붙잡아 둡니다. 그동안 쓰러질 피해를 받으면 한 번 쓰러지지 않고 3초 전의 자리와 체력으로 되돌아갑니다(되돌아간 체력은 최대 체력의 25~60%)."
+max_rank = 3
+mana_cost = PackedFloat32Array(100.0)
+cooldown = PackedFloat32Array(90.0, 75.0, 60.0)
+target_mode = 1
+target_team = 1
+cast_range = 700.0
+radius = 0.0
+width = 0.0
+auto_aim_away = false
+ai_use = 4
+ai_range = 0.0
+color = Color(1, 0.9, 0.55, 1)
+effects = Array[Resource]([SubResource("HealEffect_1"), SubResource("ApplyStatusEffect_2")])

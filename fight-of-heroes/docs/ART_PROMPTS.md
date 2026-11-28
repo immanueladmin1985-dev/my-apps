@@ -350,3 +350,48 @@ Square 1024x1024 PNG.
 
 - 넣음: 영웅 10명과 용기사 변신, 몬스터 9종, 아이템 39개, 바닥 무늬 7개, 맵 물건·장식 전부, 스킬 아이콘 50개, 스킬 효과 그림 30장.
 - 남음: 새 영웅 6명의 그림과 스킬 아이콘, 소환수 2종, 전용 스킬 효과 6장(선택) (7번 항목). 그림이 없는 동안은 색 원과 글자로 나옵니다.
+
+## 11. 새 영웅 2명: 시간술사 · 작살 사냥꾼
+
+이 게임을 위해 새로 만든 오리지널 캐릭터입니다. 기존 작품의 캐릭터와 닮지 않게 그려 주세요.
+기존 영웅 그림 한 장(예: 검성)을 첨부하고 "같은 화풍, 같은 시점, 같은 크기 비율로"라고 덧붙이면 화풍이 맞습니다. **캐릭터는 오른쪽 아래를 보게** 해 주세요.
+얼굴 그림(`<id>_face.png`)은 따로 만들지 않아도 됩니다. 정리 도구가 전신 그림에서 잘라 만듭니다. 그림이 없는 동안은 색 원과 글자(시·작)로 나옵니다.
+
+### 11-1. 영웅 그림 (1번 항목의 공통 앞부분을 그대로 붙임)
+
+| 파일 이름 | 영웅 | 프롬프트 뒷부분 |
+|---|---|---|
+| `chronomancer.png` | 시간술사 | `Character: "Chronomancer", an original time mage in a long teal and deep-navy robe (#66C7D1) with brass clockwork trims, a small round brass monocle, a floating ring of glowing clock tick marks (no readable digits) circling behind the shoulders, holding a tall staff topped with a glass hourglass full of glowing golden sand. Calm, wise, slightly mysterious look. Faint teal afterimage silhouettes trailing behind.` |
+| `harpooner.png` | 작살 사냥꾼 | `Character: "Harpoon Hunter", an original sturdy sea hunter in a weathered sea-blue oilskin coat (#4D8CB8) over leather armor, a knit cap and a short beard, a heavy iron chain wrapped around one arm and shoulder, holding a long barbed harpoon with a ring at the butt end, a small iron anchor charm on the belt. Rugged, determined, ready-to-throw stance.` |
+
+### 11-2. 스킬 아이콘 (5번 항목의 공통 앞부분을 그대로 붙임, 영웅마다 한 장)
+
+윗줄 Q·W·E, 아랫줄 R·패시브·빈칸 순서입니다. 청록·파랑 계열이라 마젠타 배경 그대로 괜찮습니다.
+
+| 파일 이름 | 영웅 | 뒷부분 |
+|---|---|---|
+| `chronomancer_skills.png` | 시간술사 | `Theme color: teal and brass gold. 1 (Q, 시간 탄환): a slow glowing teal orb with a clock face inside, leaving a cracked-glass time fracture behind. 2 (W, 정지 지대): a large ground circle shaped like a clock dial with frozen hands, sand grains hanging still in the air. 3 (E, 되감기): a figure stepping backward into its own fading afterimage with a curved rewind arrow. 4 (R, ultimate, 시간 역행): a golden hourglass shielding a falling ally silhouette, sand flowing upward, more dramatic and golden-framed. 5 (passive, 잔상): three fading teal afterimages of a robed figure in a row, with a subtle circular frame.` |
+| `harpooner_skills.png` | 작살 사냥꾼 | `Theme color: sea blue and iron gray. 1 (Q, 작살 던지기): a barbed harpoon flying forward on a taut chain, hooking a target and yanking it back. 2 (W, 닻 내리기): a heavy iron anchor slammed into the ground with chains spreading out in a circle. 3 (E, 갈고리 회전): a chain with a hook spinning in a wide whirling circle with motion lines. 4 (R, ultimate, 심해의 포획): a giant harpoon bursting out of dark deep-sea water with a chain dragging a captured silhouette, more dramatic and golden-framed. 5 (passive, 사냥감): a red hunting target mark pierced by a small harpoon tip, with a subtle circular frame.` |
+
+### 11-3. 공격 버튼 그림 (영웅마다 한 장)
+
+공격 버튼 가운데에 들어가는 무기 그림입니다. 지금은 코드로 그린 모래시계·작살이 나옵니다.
+
+```
+Original fantasy game attack button emblem (not copied from any existing game).
+A single weapon emblem centered on a flat magenta (#FF00FF) background, no tile or frame behind it, with a magenta margin around it.
+Bold dark outline, bright hand-painted cel-shaded style, readable at 96x96 pixels. No text, no numbers, no letters.
+Square 1024x1024 PNG.
+```
+
+| 파일 이름 | 영웅 | 뒷부분 |
+|---|---|---|
+| `attack_chronomancer.png` | 시간술사 | `Emblem: a brass hourglass with glowing golden sand and a faint teal clock-ring around it, tilted slightly.` |
+| `attack_harpooner.png` | 작살 사냥꾼 | `Emblem: a barbed iron harpoon pointing to the upper right with a short loop of chain hanging from its shaft.` |
+
+### 11-4. 전용 스킬 효과 (6번 항목의 공통 앞부분을 그대로 붙임, 선택)
+
+| 파일 이름 | 종류 | 쓰는 영웅 | 뒷부분 |
+|---|---|---|---|
+| `시간 효과.png` | time | 시간술사 | `Theme: time magic. A teal and brass clock-dial circle with tick marks and frozen sand grains, a burst of shattering teal glass shards and golden sand, a glowing teal orb with a small clock face and a sand trail.` |
+| `심해 효과.png` | tide | 작살 사냥꾼 | `Theme: deep sea hunting. A dark blue swirling water circle with chain links around the edge, a splash burst of sea water and foam, a barbed iron harpoon head flying right with a water trail.` |
