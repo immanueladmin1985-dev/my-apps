@@ -14,6 +14,8 @@ var cast_counts: Array = [0, 0, 0, 0]
 ## 재사용을 기다리는 남은 시간 (0 이면 아님)과, 재사용이 끝나면 시작할 재사용 대기시간
 var recast_left: Array = [0.0, 0.0, 0.0, 0.0]
 var _pending_cd: Array = [0.0, 0.0, 0.0, 0.0]
+## 이번 시전에서 재사용한 횟수 (연타 스킬)
+var recast_used: Array = [0, 0, 0, 0]
 ## 형태 (용 변신): alt_status 상태이면 alt_skills 를 쓴다
 var alt_status := ""
 var alt_skills: Array = []
@@ -141,6 +143,7 @@ func cast(slot: int, aim: CastAim = null) -> int:
 		# 재사용을 기다린다: 재사용 대기시간은 재사용하거나 시간이 지난 뒤에 시작한다.
 		_pending_cd[slot] = cooldowns[slot]
 		recast_left[slot] = s.recast_window
+		recast_used[slot] = 0
 		cooldowns[slot] = 0.3
 		max_cooldowns[slot] = 0.3
 	cast_counts[slot] += 1
@@ -169,13 +172,21 @@ func cast(slot: int, aim: CastAim = null) -> int:
 
 
 func _recast(slot: int, s: SkillData, rank: int, aim: CastAim) -> int:
-	recast_left[slot] = 0.0
-	_start_pending_cooldown(slot)
+	recast_used[slot] += 1
+	var is_last: bool = recast_used[slot] >= maxi(1, s.recast_count)
+	if is_last:
+		recast_left[slot] = 0.0
+		_start_pending_cooldown(slot)
+	else:
+		# 연타: 다음 재사용을 다시 기다린다.
+		recast_left[slot] = s.recast_window
+		cooldowns[slot] = 0.25
+		max_cooldowns[slot] = 0.25
 	unit.attack.cancel_windup()
 	var ctx := _build_context(s, rank, aim if aim != null and s.target_mode != Enums.TargetMode.UNIT else null)
 	last_ctx = ctx
 	last_was_recast = true
-	SkillEffect.apply_list(s.recast_effects, ctx)
+	SkillEffect.apply_list(s.recast_final_effects if is_last and not s.recast_final_effects.is_empty() else s.recast_effects, ctx)
 	EventBus.skill_cast.emit(unit, slot, s)
 	return Enums.CastResult.OK
 

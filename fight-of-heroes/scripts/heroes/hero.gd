@@ -128,7 +128,10 @@ func set_gauge(v: float) -> void:
 	var old := gauge
 	gauge = clampf(v, 0.0, data.gauge_max)
 	if data.gauge_stat != "" and int(old) != int(gauge):
-		stats.add_modifiers("gauge", [StatModifier.make(data.gauge_stat, floorf(gauge) * data.gauge_stat_per, 0.0)])
+		var mods: Array = [StatModifier.make(data.gauge_stat, floorf(gauge) * data.gauge_stat_per, 0.0)]
+		if data.gauge_stat2 != "":
+			mods.append(StatModifier.make(data.gauge_stat2, floorf(gauge) * data.gauge_stat2_per, 0.0))
+		stats.add_modifiers("gauge", mods)
 	if (not data.gauge_mods.is_empty() or data.gauge_scale_per > 0.0) and _stacks_of(old) != gauge_stacks():
 		_apply_growth(_stacks_of(old))
 
@@ -172,6 +175,8 @@ func _on_hero_killed_gauge(victim, killer, helpers: Array) -> void:
 		add_gauge(data.gauge_on_kill)
 	elif helpers.has(self):
 		add_gauge(data.gauge_on_assist)
+	elif data.gauge_on_nearby_death > 0.0 and not is_dead and victim.global_position.distance_to(global_position) <= data.gauge_nearby_radius:
+		add_gauge(data.gauge_on_nearby_death)
 
 
 func _on_unit_died_gauge(victim, killer) -> void:

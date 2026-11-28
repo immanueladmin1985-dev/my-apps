@@ -8,6 +8,7 @@ extends SkillEffect
 ## - 대상에게 status_bonus_id 상태가 있으면 status_bonus 만큼 세지고, status_consume 이면 그 상태를 없앤다 (화상 폭발).
 ## - 시전자에게 summon_bonus_id 소환수가 살아 있으면 summon_bonus 만큼 세진다.
 ## - 대상 최대 체력 비례 피해(target_max_hp)를 더한다.
+## - drain 이 있으면 준 피해의 그 비율만큼 시전자가 회복한다.
 
 @export var damage_type: Enums.DamageType = Enums.DamageType.PHYSICAL
 @export var base: PackedFloat32Array = PackedFloat32Array([])
@@ -28,6 +29,8 @@ extends SkillEffect
 @export var max_hp_cap: float = 0.0
 ## 시전자 최대 체력 × max_hp_ratio 만큼 피해가 더해진다 (거신)
 @export var max_hp_ratio: float = 0.0
+## 준 피해의 이 비율만큼 시전자가 회복한다 (흡수)
+@export var drain: float = 0.0
 
 
 func apply(ctx: SkillContext) -> void:
@@ -67,7 +70,9 @@ func apply(ctx: SkillContext) -> void:
 		info.type = Enums.DamageType.TRUE
 		if c is Hero and c.controller is PlayerController:
 			EventBus.notice.emit("처형!")
-	CombatManager.apply_damage(t, info)
+	var dealt := CombatManager.apply_damage(t, info)
+	if drain > 0.0 and dealt > 0.0 and c != null:
+		CombatManager.heal(c, dealt * drain, c)
 	if t.is_dead and c != null and ctx.skill != null and ctx.skill.reset_on_kill and c.get("skill_caster") != null:
 		c.skill_caster.reset_cooldown(ctx.skill)
 	if consume_gauge and c is Hero:

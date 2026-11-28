@@ -4,7 +4,17 @@
 [ext_resource type="Script" path="res://scripts/skills/effects/damage_effect.gd" id="2"]
 [ext_resource type="Script" path="res://scripts/skills/effects/apply_status_effect.gd" id="3"]
 [ext_resource type="Resource" path="res://data/status/slow.tres" id="4"]
-[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="5"]
+[ext_resource type="Resource" path="res://data/status/holy_brand.tres" id="5"]
+[ext_resource type="Script" path="res://scripts/skills/skill_data.gd" id="6"]
+
+[sub_resource type="Resource" id="ApplyStatusEffect_4"]
+script = ExtResource("3")
+status = ExtResource("5")
+duration = PackedFloat32Array(4.0)
+magnitude = PackedFloat32Array(15.0, 22.0, 29.0, 36.0)
+to_caster = false
+ad_ratio = 0.0
+ap_ratio = 0.0
 
 [sub_resource type="Resource" id="ApplyStatusEffect_3"]
 script = ExtResource("3")
@@ -27,17 +37,17 @@ script = ExtResource("1")
 distance = 300.0
 speed = 1000.0
 width = 60.0
-path_effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStatusEffect_3")])
+path_effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStatusEffect_3"), SubResource("ApplyStatusEffect_4")])
 end_effects = Array[Resource]([])
 
 [resource]
-script = ExtResource("5")
+script = ExtResource("6")
 vfx = "impact"
 sound = "dash"
 id = "paladin_e"
 display_name = "돌격"
 glyph = "돌"
-description = "방패를 앞세워 돌진해 지나간 적에게 물리 피해를 주고 둔화시킵니다."
+description = "방패를 앞세워 돌진해 지나간 적에게 물리 피해를 주고 1.5초 동안 둔화시키며 성스러운 낙인을 찍습니다."
 max_rank = 4
 mana_cost = PackedFloat32Array(45.0)
 cooldown = PackedFloat32Array(11.0, 10.5, 10.0, 9.5)

@@ -50,6 +50,11 @@ func _physics_process(delta: float) -> void:
 	if not ctx.caster_valid():
 		queue_free()
 		return
+	if effect.follow_caster:
+		if ctx.caster.is_dead:
+			queue_free()
+			return
+		global_position = ctx.caster.global_position
 	if not _started:
 		_delay_left -= delta
 		if _delay_left <= 0.0:

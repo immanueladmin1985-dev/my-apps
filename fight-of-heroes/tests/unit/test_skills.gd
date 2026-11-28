@@ -109,12 +109,11 @@ func test_lingering_area_ticks() -> void:
 	check(hits[0] <= 7, "3초 뒤 끝남 (%d번)" % hits[0])
 
 
-func test_shield_and_haste_on_self() -> void:
+func test_parry_stance_on_self() -> void:
 	var h := spawn_hero("blade_master", Enums.Team.BLUE, Vector2(500, 500))
-	var speed := h.get_move_speed()
-	eq(h.skill_caster.cast(2, CastAim.new()), Enums.CastResult.OK, "검기 방어")
-	check(h.health.shield_total() > 90.0, "보호막")
-	check(h.get_move_speed() > speed * 1.15, "가속")
+	eq(h.skill_caster.cast(2, CastAim.new()), Enums.CastResult.OK, "받아치기")
+	check(h.status.has("parry"), "받아치기 자세")
+	check(h.health.shield_total() <= 0.0, "보호막이 아님")
 
 
 func test_escape_leap() -> void:

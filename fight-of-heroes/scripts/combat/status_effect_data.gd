@@ -38,3 +38,8 @@ extends Resource
 @export_group("피해 미루기")
 ## 0 보다 크면: 걸린 유닛이 받는 피해의 세기(magnitude) 비율을 defer_time 초 동안 나눠서 받는다 (바위 피부)
 @export var defer_time: float = 0.0
+## 받아치기 (검성): 이 상태인 동안 처음 맞는 적의 기본 공격·스킬 피해를 막고 상태를 없앤 뒤,
+## 때린 적을 대상으로 이 효과들을 실행한다. 효과의 단계는 상태의 세기(magnitude)로 정한다.
+@export var parry_effects: Array[Resource] = []
+## 낙인 (성기사): 이 상태가 걸린 적을 상태를 건 쪽 팀의 영웅이 기본 공격·스킬로 때리면 세기(magnitude)만큼 회복한다.
+@export var heal_attackers: bool = false

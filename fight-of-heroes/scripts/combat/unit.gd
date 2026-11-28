@@ -46,6 +46,8 @@ var stacks: Dictionary = {}
 var size_scale := 1.0
 var _base_radius := -1.0
 const SIZE_COLLISION_PART := 0.6
+## 받아치기로 막아 낸 횟수 (시험·기록용)
+var parry_count := 0
 
 @onready var stats: StatsComponent = $Stats
 @onready var health: HealthComponent = $Health

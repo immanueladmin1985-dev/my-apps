@@ -53,6 +53,9 @@ extends Resource
 @export var gauge_on_kill: float = 0.0
 @export var gauge_on_assist: float = 0.0
 @export var gauge_on_monster_kill: float = 0.0
+## 처치·도움 없이 근처(gauge_nearby_radius)에서 적 영웅이 쓰러졌을 때 오르는 양 (사신의 영혼)
+@export var gauge_on_nearby_death: float = 0.0
+@export var gauge_nearby_radius: float = 700.0
 ## 마지막으로 오른 뒤 gauge_decay_delay 초가 지나면 초당 gauge_decay 만큼 줄어든다 (0 이면 줄지 않음)
 @export var gauge_decay_delay: float = 4.0
 @export var gauge_decay: float = 0.0
@@ -61,6 +64,9 @@ extends Resource
 ## 게이지 1 당 붙는 능력치 (사신의 영혼 → 공격력)
 @export var gauge_stat: String = ""
 @export var gauge_stat_per: float = 0.0
+## 게이지 1 당 붙는 두 번째 능력치 (사신의 영혼 → 흡혈)
+@export var gauge_stat2: String = ""
+@export var gauge_stat2_per: float = 0.0
 ## 게이지를 점으로 보여 줄지 (최대값이 작은 검기·탄창 같은 것)
 @export var gauge_pips: bool = false
 @export var gauge_color: Color = Color(1, 0.85, 0.3)

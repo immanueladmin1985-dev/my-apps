@@ -209,9 +209,10 @@ skill("monk_e", "철산고", "철", "어깨로 짧게 들이받아 물리 피해
       [dash(160, [dmg((70, 105, 140, 175), 0, ad=0.7, ap=0.0) | dict(gauge_bonus=0.1), knock(260, wall="stun", wall_duration=1.2)], speed=1300, width=70)],
       rng=160, width=70, ai=0, ai_range=220, vfx="impact", sound="punch", color=C(1, 0.75, 0.4, 1))
 
-# ── 성기사: 도발로 적을 끌고, 수호로 아군의 피해를 나눠 받는다 (패시브는 그대로) ──
-skill("paladin_q", "도발", "도", "방패를 내리쳐 주변 적에게 마법 피해를 주고, 1.25~2초 동안 자신만 공격하게 만듭니다.", 0, (55,), (11, 10.5, 10, 9.5),
-      [area(0, 260, [dmg((60, 90, 120, 150), 1, ad=0.2, ap=0.4), status("taunt", (1.25, 1.5, 1.75, 2.0))])], radius=260, ai_range=240, vfx="holy", sound="punch", color=C(1, 0.8, 0.4, 1))
+# ── 성기사: 도발로 적을 끌고, 수호로 아군의 피해를 나눠 받는다. 낙인 찍힌 적을 때리는 아군이 회복한다 ──
+BRAND_HEAL = (15, 22, 29, 36)
+skill("paladin_q", "도발", "도", "방패를 내리쳐 주변 적에게 마법 피해를 주고 성스러운 낙인을 찍으며, 1.25~2초 동안 자신만 공격하게 만듭니다.", 0, (55,), (11, 10.5, 10, 9.5),
+      [area(0, 260, [dmg((60, 90, 120, 150), 1, ad=0.2, ap=0.4), status("taunt", (1.25, 1.5, 1.75, 2.0)), status("holy_brand", (4,), BRAND_HEAL)])], radius=260, ai_range=240, vfx="holy", sound="punch", color=C(1, 0.8, 0.4, 1))
 skill("paladin_w", "수호", "수", "아군 한 명(자신 포함)에게 3초 동안 보호막을 씌우고, 4초 동안 그 아군이 받는 피해의 30%를 대신 받습니다.", 1, (60,), (12, 11, 10, 9),
       [shield((100, 150, 200, 250), (3,), ap=0.6, to_caster=False), status("guarded", (4,))], rng=600, team=1, ai=4, vfx="holy", sound="shield", color=C(1, 0.9, 0.5, 1))
 
@@ -231,3 +232,59 @@ set_passive("summoner", dict(id="raise_dead", display_name="망자의 부름", d
 patch("summoner_q", res=dict(description="14초 동안 해골 전사 2~3마리를 부릅니다. 해골은 최대 6마리까지 거느릴 수 있습니다."), subs={"SummonEffect*": dict(max_alive=6)})
 
 print("기존 영웅 10명 고유 장치 적용 완료")
+
+
+# ════ 영웅 개성 다듬기: 겹치던 도망기·방어기·돌진기를 영웅마다 다르게 ════
+
+def fan(effects, shots, spread):
+    """한꺼번에 부채꼴로 여러 발 (BarrageEffect 를 간격 0 으로)"""
+    return dict(cls="BarrageEffect", shots=int(shots), interval=0.0, spread=float(spread), slow_caster=0.0, effects=list(effects))
+
+
+def punch(length, width, effects):
+    """바로 앞을 치는 짧은 직선 (예고 없이 바로 맞음)"""
+    return dict(cls="LineZoneEffect", length=float(length), width=float(width), delay=0.0, affects=0, color=C(1, 0.7, 0.4, 0.3), effects=list(effects))
+
+
+# ── 화염술사 E: 지나온 길에 불길을 남기는 화염 도약 ──
+skill("fire_mage_e", "화염 도약", "도", "조준한 방향으로 순간이동하고, 지나온 길에 2.5초 동안 불길을 남깁니다. 불길을 밟은 적은 0.5초마다 마법 피해를 입고 불타므로, 화염구·메테오로 화상을 터뜨리기 좋습니다. 빠르게 누르면 가장 가까운 적의 반대쪽으로 갑니다.",
+      2, (60,), (14, 13, 12, 11),
+      [dict(cls="TrailEffect", length=320.0, count=4,
+            effects=[area(1, 60, [dmg((14, 20, 26, 32), 1, ap=0.06), status("burn", (2,), (12, 18, 24, 30))], duration=2.5, tick=0.5, color=C(1, 0.4, 0.1, 0.25))]),
+       tele(320)],
+      rng=320, ai=3, away=True, vfx="fire", sound="teleport", color=C(1, 0.7, 0.4, 1))
+
+# ── 엘프 궁수 E: 물러나며 가장 가까운 적에게 화살 3발 ──
+skill("elf_archer_e", "후퇴 도약", "도", "조준한 방향으로 뛰어오르고 2초 동안 이동 속도가 30% 빨라집니다. 내려앉으면서 가장 가까운 적(750 안)에게 화살 3발을 쏴 각각 물리 피해를 주고 1초 동안 둔화시킵니다. 적이 없으면 뛰어온 쪽으로 쏩니다. 빠르게 누르면 가장 가까운 적의 반대쪽으로 뜁니다.",
+      2, (40,), (12, 11, 10, 9),
+      [dash(280, end=[status("haste", (2,), (0.3,), to_caster=True),
+                      fan([proj([dmg((30, 45, 60, 75), 0, ad=0.35), slow((1.0,), (0.3,))], speed=1600, width=30, rng=750, color=C(0.8, 1, 0.6, 1))], 3, 9) | dict(aim_nearest=750.0)],
+            speed=1100, width=0) | dict(trail_color=C(0.6, 1, 1, 0.5))],
+      rng=280, width=30, ai=3, away=True, vfx="nature", sound="dash", color=C(0.5, 0.9, 1, 1))
+
+# ── 검성 E: 검기 방어(보호막) → 받아치기 ──
+status_def("parry", "받아치기", 3, (0.6, 0.85, 1, 1), visual_tint=C(0.6, 0.85, 1, 0.35),
+           parry_effects=[dmg((90, 135, 180, 225), 0, ad=1.0), stun((0.5,)), stack("gauge", 2), dash(160, speed=1500, width=0)])
+skill("blade_master_e", "받아치기", "받", "1초 동안 받아치기 자세를 잡습니다. 그동안 처음 맞는 적의 기본 공격이나 스킬 피해를 막아 내고, 때린 적 쪽으로 짧게 파고들며 검기를 날려 물리 피해를 주고 0.5초 동안 기절시킵니다. 받아치면 검기가 2 쌓입니다.",
+      0, (40, 45, 50, 55), (11, 10, 9, 8),
+      [status("parry", (1.0,), (1, 2, 3, 4), to_caster=True)],
+      ai=2, vfx="steel", sound="shield", color=C(0.6, 0.8, 1, 1))
+
+# ── 무투가 Q: 붕권 돌진 → 세 번 누르는 연타 (주먹, 주먹, 올려치기) ──
+skill("monk_q", "붕권", "붕", "바로 앞을 주먹으로 쳐 물리 피해를 줍니다. 1.5초 안에 다시 누르면 한 번 더 치고, 세 번째에는 올려쳐 더 큰 피해를 주고 0.6초 동안 띄워 기절시킵니다. 연계 하나당 피해가 10% 늘어납니다.",
+      2, (40,), (7, 6.5, 6, 5.5),
+      [punch(170, 100, [dmg((24, 36, 48, 60), 0, ad=0.3) | dict(gauge_bonus=0.1)])],
+      rng=170, width=100, ai=0, ai_range=170, vfx="impact", sound="punch", color=C(1, 0.7, 0.4, 1),
+      recast_effects=[punch(170, 100, [dmg((24, 36, 48, 60), 0, ad=0.3) | dict(gauge_bonus=0.1)])],
+      recast_final_effects=[punch(180, 110, [dmg((40, 60, 80, 100), 0, ad=0.45) | dict(gauge_bonus=0.1), stun((0.6,))])],
+      recast_window=1.5, recast_count=2)
+
+# ── 성기사: 성스러운 낙인 (낙인 찍힌 적을 때리는 아군이 회복) ──
+status_def("holy_brand", "성스러운 낙인", 3, (1, 0.9, 0.4, 1), heal_attackers=True)
+set_passive("paladin", dict(id="holy_brand", display_name="성스러운 낙인", description="성기사의 스킬과 세 번째 기본 공격마다 맞은 적에게 4초 동안 낙인을 찍습니다. 낙인이 찍힌 적을 아군 영웅(자신 포함)이 기본 공격이나 스킬로 때리면 그때마다 체력을 15/22/29/36 회복합니다.",
+                            trigger="attack_hit", every=3, effects=[status("holy_brand", (4,), BRAND_HEAL)]))
+skill("paladin_e", "돌격", "돌", "방패를 앞세워 돌진해 지나간 적에게 물리 피해를 주고 1.5초 동안 둔화시키며 성스러운 낙인을 찍습니다.", 2, (45,), (11, 10.5, 10, 9.5),
+      [dash(300, [dmg((50, 80, 110, 140), 0, ad=0.5), slow((1.5,), (0.3,)), status("holy_brand", (4,), BRAND_HEAL)], speed=1000, width=60)],
+      rng=300, width=60, ai=1, vfx="impact", sound="dash", color=C(0.9, 0.8, 0.5, 1))
+
+print("영웅 개성 다듬기 적용 완료")
