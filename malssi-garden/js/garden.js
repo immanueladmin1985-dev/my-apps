@@ -188,9 +188,9 @@
     var chains = Object.keys(CHAINS).filter(chainOn);
     var prods = lv >= 4 ? Object.keys(PRODUCTS).filter(function (id) { return PRODUCTS[id].lv <= lv; }) : [];
     if (g.done < 3 && !g.orders.some(function (o) { return o.starter === g.done; })) need = starter[g.done].slice();
-    else if (lv >= 4 && Math.random() < 0.12) {
+    else if (lv >= 4 && Math.random() < 0.12 && ownedRares().length) {   // 귀한 물건 의뢰는 지금 가진 귀한 물건으로만 낸다 (없는 물건을 부탁해서 막히지 않게)
       rare = true;
-      need = [{ r: M.pick(['clover', 'clover', 'rainbow', 'gseed']), n: 1 }, { k: M.pick(chains), l: 4, n: 1 }];
+      need = [{ r: M.pick(ownedRares()), n: 1 }, { k: M.pick(chains), l: 4, n: 1 }];
     } else {
       var maxL = Math.min(5, 2 + Math.floor((lv + 1) / 2));
       var cnt = lv < 3 ? 1 : Math.random() < (lv < 6 ? 0.4 : 0.55) ? 2 : 1;
@@ -213,7 +213,19 @@
     });
     return { id: 'o' + Date.now() + Math.floor(Math.random() * 1e4), cust: cust.id, need: need, rw: rw, rare: rare, starter: g.done < 3 ? g.done : null };
   }
-  function ensureOrders() { var g = G(); while (g.orders.length < 3) g.orders.push(genOrder()); }
+  function ownedRares() { var g = G(), o = []; (g.cells || []).concat(g.bag || []).forEach(function (x) { if (x && x.r && o.indexOf(x.r) < 0) o.push(x.r); }); return o; }
+  function ensureOrders() {
+    var g = G();
+    // 예전에 생긴, 가지고 있지 않은 귀한 물건을 부탁하는 의뢰는 새 의뢰로 바꾼다
+    var own = ownedRares();
+    g.orders = g.orders.map(function (o) { return o.need.some(function (r) { return r.r && own.indexOf(r.r) < 0; }) ? genOrder() : o; });
+    while (g.orders.length < 3) g.orders.push(genOrder());
+  }
+  // 의뢰 거절: 그 손님 자리에 새 의뢰가 온다
+  function skipOrder(id) {
+    var g = G(), i = g.orders.map(function (o) { return o.id; }).indexOf(id); if (i < 0) return;
+    M.confirm('이 의뢰를 거절할까요?', '손님이 다른 부탁을 가지고 와요. 친밀도는 줄지 않아요.', '거절하기', function () { g.orders[i] = genOrder(); M.save(); paintOrders(); M.sfx('pop'); });
+  }
   function ready(o) { return o.need.every(function (r) { return count(needKey(r)) >= r.n; }); }
   function benchDone() { var now = Date.now(); return G().bench.slots.some(function (s) { return s && s.until <= now; }); }
   M.gardenOrderReady = function () { return G().orders.some(ready) || (G().lv >= 4 && benchDone()); };
@@ -257,7 +269,7 @@
     }).join('') + '</div><img class="stallimg" src="img/stall' + (g.awn ? '-' + g.awn : '') + '.png" alt="">';
     el.innerHTML = g.orders.map(function (o) {
       var c = custOf(o.cust), ok = ready(o), fr = g.friends[o.cust] || 0, hearts = Math.min(5, Math.floor(fr / 4));
-      return '<div class="order' + (ok ? ' ok' : '') + (o.rare ? ' rare' : '') + '" data-o="' + o.id + '">' +
+      return '<div class="order' + (ok ? ' ok' : '') + (o.rare ? ' rare' : '') + '" data-o="' + o.id + '">' + (o.starter == null ? '<button class="oskip" data-skip="' + o.id + '" aria-label="의뢰 거절">✕</button>' : '') +
         '<div class="cname">' + esc(c.name) + (hearts ? ' <span class="hearts">' + '♥'.repeat(hearts) + '</span>' : '') + (M.miniAvail && M.miniAvail(c.id) ? '<span class="mqchip" data-mq="' + M.miniAvail(c.id) + '">❗부탁</span>' : '') + '</div>' +
         '<div class="bubble2"><div class="needs">' + o.need.map(function (r) { return needHtml(r, true); }).join('') + '</div></div>' +
         '<button class="give" data-give="' + o.id + '"' + (ok ? '' : ' disabled') + '>' + (ok ? '주기' : '<span class="mini">' + M.rewardHtml({ coins: o.rw.coins, fp: o.rw.fp }) + '</span>') + '</button></div>';
@@ -535,9 +547,9 @@
     paintCell(to); dropIn(to, genEl); M.sfx('pop');
     if (genEl && genEl.firstChild && !M.fast) { genEl.firstChild.classList.remove('squish'); void genEl.offsetWidth; genEl.firstChild.classList.add('squish'); }
     if (lucky) setTimeout(function () { floatText(cellEl(to), '🍀 행운!', 'gold'); }, 350);
-    if (Math.random() < 0.03) {   // 가끔 귀한 물건이 같이 나온다
+    if (Math.random() < 0.05) {   // 가끔 귀한 물건이 같이 나온다 (무지개 꽃도 의뢰에 나오므로 너무 드물지 않게)
       var to2 = nearEmpty(c);
-      if (to2 >= 0) { var rr = Math.random(), rid = rr < 0.6 ? 'clover' : rr < 0.85 ? 'gseed' : 'rainbow'; g.cells[to2] = { r: rid }; g.rfound = g.rfound || {}; g.rfound[rid] = 1; paintCell(to2); dropIn(to2, genEl); setTimeout(function () { floatText(cellEl(to2), RARES[rid].em + ' 귀한 물건!', 'gold'); M.sfx('win'); }, 350); }
+      if (to2 >= 0) { var rr = Math.random(), rid = rr < 0.5 ? 'clover' : rr < 0.75 ? 'gseed' : 'rainbow'; g.cells[to2] = { r: rid }; g.rfound = g.rfound || {}; g.rfound[rid] = 1; paintCell(to2); dropIn(to2, genEl); setTimeout(function () { floatText(cellEl(to2), RARES[rid].em + ' 귀한 물건!', 'gold'); M.sfx('win'); }, 350); }
     }
     M.save(); afterChange();
     return true;
@@ -720,6 +732,7 @@
     if (t.closest('#gDeco')) { decoSheet(); return; }
     var nk = t.closest('[data-nk]'); if (nk) { howSheet(nk.dataset.nk); return; }
     var mq = t.closest('[data-mq]'); if (mq && M.miniIntro) { M.miniIntro(mq.dataset.mq); return; }
+    var sk = t.closest('[data-skip]'); if (sk) { skipOrder(sk.dataset.skip); return; }
     var gb = t.closest('[data-give]'); if (gb && !gb.disabled) { M.gardenDeliver(gb.dataset.give); return; }
     if (t.closest('#gWater')) { waterShop(); return; }
     if (t.closest('#gBookBtn')) { bookSheet(); return; }
@@ -767,4 +780,7 @@
   M.custImg = function (id, happy) { return CUST_IMG[id] ? 'img/cust-' + id + (happy ? '-happy' : '') + '.png' : ''; };
   M.custOf = custOf;
   M.gardenState = G;
+  // 귀한 물건(네잎클로버·황금 씨앗·무지개 꽃)을 정원 가방에 넣어 준다 (남편의 너굴 장터에서 산 것)
+  M.GARDEN_RARES = RARES;
+  M.gardenGiveRare = function (id) { if (!RARES[id]) return; var g = G(); g.rfound = g.rfound || {}; g.rfound[id] = 1; g.bag = g.bag || []; if (g.bag.length < BAG) g.bag.push({ r: id }); else { var c = g.cells.indexOf(null); if (c >= 0) g.cells[c] = { r: id }; else g.bag.push({ r: id }); } M.save(); };
 })();

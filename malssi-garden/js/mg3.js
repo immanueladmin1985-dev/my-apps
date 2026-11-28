@@ -57,7 +57,8 @@
   };
   NUM.kor = NUM.math = ['한 개', '두 개', '세 개', '네 개', '다섯 개', '여섯 개', '일곱 개', '여덟 개', '아홉 개', '열 개'].map(function (w) { return [w]; }); NUM.ken = NUM.en;
   function numItem(lang, k) { var x = (NUM[lang] || NUM.en)[k - 1]; return { t: x[0], r: lang === 'zh' ? x[1] : '', k: k + '개', lang: lang, say: x[0] }; }
-  function pile(k) { return '<span class="gpile">' + ('<img src="' + WI + 'mg4-peanut.png" alt="">').repeat(k) + '</span>'; }
+  // 땅콩은 한 줄에 5개씩 (5개 묶음으로 세기 쉽게)
+  function pile(k) { var rows = ''; for (var i = 0; i < k; i += 5) rows += '<span class="gpline">' + ('<img src="' + WI + 'mg4-peanut.png" alt="">').repeat(Math.min(5, k - i)) + '</span>'; return '<span class="gpile">' + rows + '</span>'; }
   G.seeds = function (g) {
     var lang = M.P.lang, n = 0, combo = 0;
     function round() {

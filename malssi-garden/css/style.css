@@ -1921,7 +1921,7 @@ img.photo { display: block; width: 100%; border-radius: 10px; box-shadow: 0 4px 
 .gmarch img { height: 96px; } .gflag { margin-bottom: 2px; } .gflag .wtag::before { display: none; }
 @keyframes gmarch { from { left: -40%; } 25%, 75% { left: 35%; } to { left: 110%; } }
 .gwait { height: 110px; margin-bottom: 10px; }
-.gline { display: flex; flex-wrap: wrap; gap: 4px; min-height: 30px; }
+.gpgot { display: flex; flex-wrap: wrap; gap: 4px; min-height: 30px; }
 .gmini { display: inline-flex; align-items: center; gap: 2px; background: #fff; border-radius: 12px; padding: 2px 8px 2px 2px; font-size: .8rem; font-weight: 800; } .gmini img { height: 26px; } .gmini i { font-style: normal; }
 .gflags { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 8px; margin-top: auto; }
 @media (min-width: 900px) { .gotter .gnpc { height: 170px; } .gclam { width: 92px; } .groad { height: 260px; } .gmarch img { height: 130px; } .gforest { padding-left: 130px; } .gdeer { height: 130px; } }
@@ -2261,7 +2261,7 @@ img.photo { display: block; width: 100%; border-radius: 10px; box-shadow: 0 4px 
 .gcloud.c1 { top: 12%; left: -20%; } .gcloud.c2 { top: 34%; left: -40%; animation-delay: -7s; transform: scale(.7); }
 .gkite { position: absolute; left: 58%; width: 74px; transform: translateX(-50%) rotate(-8deg); transition: bottom .7s ease-out; animation: gsway 2.4s ease-in-out infinite; z-index: 1; }
 .gkite.nope { animation: gnope .45s; }
-.gline { position: absolute; left: 30%; bottom: 0; width: 2px; background: rgba(90,70,40,.5); transform-origin: bottom; transform: rotate(28deg); transition: height .7s ease-out; }
+.gkline { position: absolute; left: 30%; bottom: 0; width: 2px; background: rgba(90,70,40,.5); transform-origin: bottom; transform: rotate(28deg); transition: height .7s ease-out; }
 .gkboy { position: absolute; left: 14%; bottom: 3%; height: 90px; z-index: 2; }
 .gkcol, .gbcol2 { display: flex; flex-direction: column; gap: 8px; }
 .gkcol .gbub, .gcherry .gbub { border: 0; } .gkcol .gbub .wtag { font-size: 1.4rem; }
@@ -2314,7 +2314,7 @@ img.photo { display: block; width: 100%; border-radius: 10px; box-shadow: 0 4px 
   .gfire { max-width: 900px; width: 100%; margin: 0 auto; }
 }
 .wsb.chip.fest span { white-space: nowrap; }
-.gline { display: none; }
+.gkline { display: none; }
 .dyrp { margin-top: 6px; padding: 6px 10px; border-radius: 12px; background: #fff0f5; color: #c2456f; font-weight: 800; font-size: .9rem; }
 .dyreply { display: flex; gap: 6px; align-items: center; margin: -2px 0 12px; }
 .dyreply input { flex: 1; min-width: 0; padding: 8px 10px; border-radius: 12px; border: 2px solid var(--line); }
@@ -2393,3 +2393,9 @@ body.admin-only #adminHome { display: flex; position: fixed; inset: 0; align-ite
 #adminHome .ahwrap { width: 100%; max-width: 420px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
 #adminHome img { width: 96px; height: 96px; margin: 0 auto; border-radius: 24px; }
 #adminHome h2 { margin: 4px 0; }
+/* 햄찌 땅콩: 한 줄에 5개씩 */
+.gpile { display: inline-flex !important; flex-direction: column; align-items: flex-start; gap: 4px; max-width: none !important; }
+.gpline { display: flex; gap: 2px; }
+.gnuts .gpile img { width: 40px; height: 40px; margin: 0; }
+.gsopts.piles .gpile img { width: 18px; height: 18px; margin: 0; }
+.order .oskip { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--line); font-size: .7rem; font-weight: 900; color: var(--sub); line-height: 1; padding: 0; z-index: 2; }

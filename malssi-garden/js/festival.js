@@ -34,7 +34,7 @@
       if (!alive(g)) return;
       if (n >= total) { done('kite'); X.finish(g, total * 12); return; }
       n++; var three = M.shuffle(pool).slice(0, 3), want = three[0], tries = 0; three = M.shuffle(three);
-      $('mBody').innerHTML = '<div class="gkitewrap"><div class="gsky" id="kSky"><i class="gcloud c1"></i><i class="gcloud c2"></i><i class="gline" id="kLine"></i><img class="gkite" id="kKite" src="' + WI + 'ev-kite.png" alt="">' +
+      $('mBody').innerHTML = '<div class="gkitewrap"><div class="gsky" id="kSky"><i class="gcloud c1"></i><i class="gcloud c2"></i><i class="gkline" id="kLine"></i><img class="gkite" id="kKite" src="' + WI + 'ev-kite.png" alt="">' +
         '<img class="gnpc gkboy" id="kN" src="' + WI + 'ch-squirrel-front.png" alt=""></div>' +
         '<div class="gkcol"><button class="gbub" id="kQ"><small>' + n + ' / ' + total + ' · 눌러서 다시 듣기</small><span class="wtag">' + X.wordHtml(want) + '</span></button>' +
         '<div class="gpouches">' + three.map(function (it, i) { return '<button class="gpouch" data-i="' + i + '"><img src="' + WI + 'ev-pouch.png" alt=""><b>' + esc(it.k) + '</b></button>'; }).join('') + '</div></div></div>';

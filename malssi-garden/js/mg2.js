@@ -155,7 +155,7 @@
       rounds++;
       var seq = M.shuffle(pool).slice(0, len), extra = M.shuffle(pool.filter(function (x) { return seq.indexOf(x) < 0; })).slice(0, 2), k = 0;
       $('mBody').innerHTML = '<div class="gparade"><div class="glv"><span>' + hearts(lives) + '</span><small>' + len + '마리 행진</small></div><p class="ghint big" id="pTip">잘 보고 순서를 기억해요</p>' +
-        '<div class="groad" id="pRoad"></div><div class="gline" id="pGot"></div><div class="gflags" id="pOpts"></div></div>';
+        '<div class="groad" id="pRoad"></div><div class="gpgot" id="pGot"></div><div class="gflags" id="pOpts"></div></div>';
       var road = $('pRoad');
       (function next() {
         if (!alive(g)) return;

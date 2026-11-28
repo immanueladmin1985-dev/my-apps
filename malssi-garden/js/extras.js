@@ -492,14 +492,16 @@
   // ---------- 떠돌이 장터 ----------
   // 남편이 연 특별 장터 (가족 연결의 원격 관리에서 연다)
   M.hmarket = function () { var h = X().hmarket; return h && h.until > Date.now() ? h : null; };
-  var HK = { furn: '가구', item: '재료', seed: '씨앗', pan: '양념', bait: '미끼' };
+  var HK = { furn: '가구', item: '재료', seed: '씨앗', pan: '양념', bait: '미끼', rare: '정원 귀한 물건' };
   function hInfo(k, id) {
     if (k === 'furn') { var f = (M.FURN || []).filter(function (z) { return z.id === id; })[0]; return f && { name: f.name, img: 'img/furn-' + id + '.png', base: f.price }; }
     if (k === 'item') { var it = M.GATHER.ITEMS[id]; return it && { name: it.ko, img: it.img, base: it.price }; }
     if (k === 'seed') { var sd = (M.SEEDS || {})[id]; return sd && { name: sd.name + ' 씨앗', img: sd.img ? 'img/w/fruit-' + id + '.png' : '', em: sd.fruit, base: sd.price }; }
     if (k === 'pan') { var r = PANTRY[id]; return r && { name: r[0], img: 'img/w/pan-' + id + '.png', base: r[2] }; }
     if (k === 'bait') { var B = (M.BAITS || {})[id]; return B && { name: B.name, em: B.em, base: B.price }; }
+    if (k === 'rare') { var R = (M.GARDEN_RARES || {})[id]; return R && { name: R.name, img: 'img/rare-' + id + '.png', base: RARE_PRICE[id] || 200 }; }
   }
+  var RARE_PRICE = { clover: 150, gseed: 250, rainbow: 350 };
   function hGive(k, id) {
     var P = M.P;
     if (k === 'furn') { P.room.owned[id] = true; P.room.placed[id] = { x: 50, y: 70 }; }
@@ -507,6 +509,7 @@
     else if (k === 'seed') { P.pots = P.pots || { slots: 2, list: [], seeds: {}, fert: 0, fruits: {}, gifted: {}, giftDay: '' }; P.pots.seeds[id] = (P.pots.seeds[id] || 0) + 1; }
     else if (k === 'pan') pan()[id] = (pan()[id] || 0) + 1;
     else if (k === 'bait') { P.bait = P.bait || { worm: 0, fat: 0, gold: 0, use: 'worm' }; P.bait[id] = (P.bait[id] || 0) + 1; }
+    else if (k === 'rare' && M.gardenGiveRare) M.gardenGiveRare(id);   // 정원 가방으로
   }
   M.hmarketOpen = function (c) {
     var x = X();
