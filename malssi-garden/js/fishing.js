@@ -7,13 +7,14 @@
     worm: { name: '지렁이', em: '🪱', img: 'it-worm', price: 5, mult: 1, desc: '보통 미끼' },
     fat: { name: '통통 지렁이', em: '🪱', img: 'it-worm-fat', price: 20, mult: 2.2, desc: '귀한 물고기 2배' },
     gold: { name: '황금 지렁이', em: '🪱', img: 'it-worm-gold', price: 60, mult: 4.5, desc: '귀한 물고기 4배 넘게' },
-    fish: { name: '작은 물고기 미끼', em: '🐟', img: 'it-bait-fish', price: 0, mult: 3.2, desc: '가방의 흔한 물고기 한 마리 · 큰 물고기가 잘 물어요' }
+    fish: { name: '작은 물고기 미끼', em: '🐟', img: 'it-bait-fish', price: 0, mult: 3.2, desc: '가방의 ★1 흔한 물고기 한 마리 (가장 많이 가진 것부터) · 큰 물고기가 잘 물어요' }
   };
   M.BAITS = BAITS;
   function bIcon(k, cls) { return '<img class="' + (cls || 'inl') + '" src="img/w/' + BAITS[k].img + '.png" alt="">'; }
   M.baitIcon = bIcon;
   function bait() { var b = M.P.bait = M.P.bait || { worm: 3, fat: 0, gold: 0, use: 'worm' }; return b; }
-  function smallFish() { var fb = M.P.fishBag || {}; return FISH.filter(function (f) { return f.r === 1 && fb[f.id] > 0; }); }
+  // 미끼로 쓰는 물고기: 희귀도 ★1(흔함)이면서 값이 싼(60코인 이하) 물고기만. 가장 많이 가진 것부터 쓴다 (같으면 더 싼 것)
+  function smallFish() { var fb = M.P.fishBag || {}; return FISH.filter(function (f) { return f.r === 1 && f.price <= 60 && fb[f.id] > 0; }).sort(function (a, b) { return (fb[b.id] - fb[a.id]) || (a.price - b.price); }); }
   function baitLeft(k) { return k === 'fish' ? smallFish().reduce(function (a, f) { return a + M.P.fishBag[f.id]; }, 0) : bait()[k] || 0; }
   function useBait(k) {
     if (k === 'fish') { var f = smallFish()[0]; if (!f) return false; M.P.fishBag[f.id]--; return true; }
@@ -24,7 +25,7 @@
     function paint() {
       d.querySelector('#bList').innerHTML = Object.keys(BAITS).map(function (k) {
         var B = BAITS[k], n = baitLeft(k);
-        return '<div class="litem' + (b.use === k ? ' on' : '') + '"><span class="le dishe">' + bIcon(k, '') + '</span><span class="ln">' + B.name + ' <small>' + B.desc + ' · 가진 것 ' + n + '</small></span>' +
+        return '<div class="litem' + (b.use === k ? ' on' : '') + '"><span class="le dishe">' + bIcon(k, '') + '</span><span class="ln">' + B.name + ' <small>' + B.desc + ' · 가진 것 ' + n + (k === 'fish' ? (n ? '<br>다음에 쓸 것: ' + smallFish()[0].em + ' ' + smallFish()[0].ko + ' · 쓸 수 있는 것: ' + smallFish().map(function (f) { return f.ko + ' ' + M.P.fishBag[f.id]; }).join(', ') : '<br>★1 흔한 물고기(값 60코인 이하)가 가방에 있으면 써요') : '') + '</small></span>' +
           (k === 'fish' ? '' : '<button class="btn" data-bb="' + k + '"><img class="inl" src="img/coin.png" alt="">' + B.price + '×3</button>') +
           '<button class="btn primary" data-bu="' + k + '"' + (n ? '' : ' disabled') + '>쓰기</button></div>';
       }).join('');
@@ -149,15 +150,15 @@
       el.innerHTML = '<div class="fcatch"><div class="fbig"><img class="fsplash" src="img/w/fx-splash.png" alt="">' + fimg(f) + '</div><h3>' + f.ko + (first ? ' <span class="newtag">처음!</span>' : '') + '</h3><p class="rar r' + M.rarity(f.price, f.r).n + '">' + M.rarity(f.price, f.r).stars + ' ' + M.rarity(f.price, f.r).name + '</p>' +
         '<button class="fname lang-' + lang + '" data-fsay="' + esc(nm.t) + '">🔊 <b>' + esc(nm.t) + '</b>' + (nm.r ? '<small>' + esc(nm.r) + '</small>' : '') + '</button>' +
         '<p>' + size + 'cm' + (best && !first ? ' · 최고 기록!' : '') + (bonus ? ' · 이름 맞힘 보너스 +20%' : '') + '</p>' + (cupMsg ? '<p class="cupmsg">' + cupMsg + '</p>' : '') +
-        '<div class="row2"><button class="btn" id="fRel">놓아주기</button><button class="btn primary" id="fSell">팔기 <img class="inl" src="img/coin.png" alt="">' + price + '</button></div>' +
-        '<button class="btn wide" id="fKeep">🧺 가방에 넣기</button><button class="btn wide" id="fAgain">한 번 더 ' + bIcon(cur ? cur.bait : 'worm') + '</button><button class="btn ghost wide" id="fQuit">그만하기</button><p class="hint">박물관 물고기 도감에 기록했어요</p></div>';
+        '<button class="btn primary wide" id="fAgain">🧺 가방에 넣고 한 번 더 ' + bIcon(cur ? cur.bait : 'worm') + '</button><button class="btn wide" id="fKeep">🧺 가방에 넣고 그만하기</button>' +
+        '<div class="row2"><button class="btn ghost" id="fSell">팔기 <img class="inl" src="img/coin.png" alt="">' + price + '</button><button class="btn ghost" id="fRel">놓아주기</button></div><p class="hint">박물관 물고기 도감에 기록했어요</p></div>';
       M.say(nm.t, lang);
       el.querySelector('[data-fsay]').onclick = function () { M.say(nm.t, lang); };
       $('fRel').onclick = function () { M.toast(f.em + ' 잘 가!'); M.give({ water: 1 }); end(); };
       $('fSell').onclick = function () { M.give({ coins: price }); M.sfx('coin'); end(); };
-      $('fKeep').onclick = function () { var fb = M.P.fishBag = M.P.fishBag || {}; fb[f.id] = (fb[f.id] || 0) + 1; M.save(); if (M.recipeCheck) setTimeout(M.recipeCheck, 600); M.toast('🧺 ' + M.j(f.ko, '을', '를') + ' 가방에 넣었어요'); end(); };
-      $('fQuit').onclick = function () { M.toast(f.em + ' 놓아줬어요'); end(); };
-      $('fAgain').onclick = function () { var w = cur ? cur.where : f.at; M.give({ coins: price }); end(); M.fishStart(w); };
+      var keep = function () { var fb = M.P.fishBag = M.P.fishBag || {}; fb[f.id] = (fb[f.id] || 0) + 1; M.save(); if (M.recipeCheck) setTimeout(M.recipeCheck, 600); M.toast('🧺 ' + M.j(f.ko, '을', '를') + ' 가방에 넣었어요'); };
+      $('fKeep').onclick = function () { keep(); end(); };
+      $('fAgain').onclick = function () { var w = cur ? cur.where : f.at; keep(); end(); M.fishStart(w); };   // 한 번 더: 잡은 물고기는 가방에 넣고 다시 던진다
       M.sfx('win');
     }
     // 세 종류 이상 잡았으면 이름 맞히기 (맞히면 크기 보너스)

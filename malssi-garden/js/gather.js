@@ -118,6 +118,17 @@
     'bug-ant': ['mde', 'flower', 3], 'bug-spider': ['en', 'tree', 2], 'bug-dung': ['d', 'flower', 1], 'bug-goldstag': ['n', 'tree', 0.25], 'bug-rainbowbf': ['d', 'flower', 0.25] };
   var CATS = { fruit: '🍎 열매', forest: '🌲 숲', mineral: '🪨 광물', sea: '🐚 바다', bug: '🦋 곤충', fossil: '🦴 화석' };
   M.GATHER = { ITEMS: ITEMS, BUGS: BUGS };
+  // 재료를 어디서 얻는지 짧게 알려 준다 (가방·도감·집 넓히기 재료에서 쓴다)
+  M.itemHint = function (id) {
+    var it = ITEMS[id]; if (!it) return '';
+    var tn = { m: '아침', d: '낮', e: '저녁', n: '밤' }, wn = { flower: '꽃·풀밭', tree: '나무 줄기', water: '물가' }, b = BUGS[id];
+    if (b) return '🦋 ' + b[0].split('').map(function (x) { return tn[x]; }).join('·') + '에 ' + wn[b[1]] + ' 근처에서 잠자리채로 잡아요' + (b[2] < 1 ? ' (아주 드물어요)' : '');
+    if (id === 'branch' || id === 'leaf') return '🌳 나무를 흔들거나 숲 바닥에서 주워요 (나무마다 하루 한 번)';
+    if (id === 'log' || id === 'acorn' || id === 'pinecone') return '🌲 숲 섬의 나무를 흔들면 떨어져요 (소나무에서는 솔방울)';
+    if (/^(stone|clay|iron|gold)$/.test(id)) return '🪨 마을 바위를 두드려요 (바위마다 하루 몇 번). 🪏 땅굴에서도 캘 수 있어요';
+    if (id === 'recipe') return '📜 땅을 파거나 주민과 이야기하면 가끔 나와요';
+    return { fruit: '🍎 마을 열매 나무를 흔들어요', forest: '🌲 숲 섬 바닥에서 줍거나 나무를 흔들어요', mineral: '💎 바위를 두드리거나 🪏 땅굴 깊은 곳에서 캐요', sea: '🐚 바닷가 모래사장에서 반짝이는 곳을 눌러요', fossil: '🦴 땅에 금 간 곳을 삽으로 파요' }[it.cat] || '';
+  };
 
   function S() {
     var g = M.P.gather = M.P.gather || { bag: {}, dex: {}, trees: {}, rocks: {}, picked: {}, day: '' };
@@ -258,7 +269,7 @@
         return; }
       var b = e.target.closest('[data-gi]'); if (!b) return;
       var it = ITEMS[b.dataset.gi], v = nm(it), n = g.bag[it.id];
-      var s = M.modal('<div class="center"><img class="gbig" src="' + it.img + '" alt=""><h3>' + it.ko + '</h3><button class="gname lang-' + M.P.lang + '" data-gsay="' + esc(v[0]) + '">🔊 ' + esc(v[0]) + (v[1] ? ' <small>' + esc(v[1]) + '</small>' : '') + '</button><p>' + n + '개 · 하나에 <img class="inl" src="img/coin.png" alt="">' + it.price + '</p></div><div class="row2"><button class="btn" data-s1>1개 팔기</button><button class="btn primary" data-sa>모두 팔기</button></div><button class="btn ghost wide" data-close>닫기</button>');
+      var s = M.modal('<div class="center"><img class="gbig" src="' + it.img + '" alt=""><h3>' + it.ko + '</h3><button class="gname lang-' + M.P.lang + '" data-gsay="' + esc(v[0]) + '">🔊 ' + esc(v[0]) + (v[1] ? ' <small>' + esc(v[1]) + '</small>' : '') + '</button>' + (M.itemHint(it.id) ? '<p class="hint">' + M.itemHint(it.id) + '</p>' : '') + '<p>' + n + '개 · 하나에 <img class="inl" src="img/coin.png" alt="">' + it.price + '</p></div><div class="row2"><button class="btn" data-s1>1개 팔기</button><button class="btn primary" data-sa>모두 팔기</button></div><button class="btn ghost wide" data-close>닫기</button>');
       s.addEventListener('click', function (e2) {
         if (e2.target.closest('[data-gsend]')) { if (M.Family.sendGift({ k: 'item', id: it.id })) { s.close(); paint(); } return; }
         var m = e2.target.closest('[data-s1]') ? 1 : e2.target.closest('[data-sa]') ? g.bag[it.id] : 0; if (!m) return;
@@ -273,7 +284,7 @@
     var tn = { m: '아침', d: '낮', e: '저녁', n: '밤' }, wn = { flower: '꽃·풀밭', tree: '나무', water: '물가' };
     M.modal('<h3>' + title + ' 도감 <small>' + n + ' / ' + ks.length + '</small></h3>' + (cat === 'bug' ? '<p class="hint">시간대마다 나오는 곤충이 달라요</p>' : '') + '<div class="fdex">' + ks.map(function (k) {
       var it = ITEMS[k], got = g.dex[k], v = nm(it), b = BUGS[k];
-      return '<div class="fd' + (got ? '' : ' unk') + '"' + (got ? ' data-card="' + k + '"' : '') + '><span class="fde"><img src="' + it.img + '" alt=""></span><b>' + (got ? it.ko : '???') + '</b>' + (got ? '<small class="lang-' + lang + '">' + esc(v[0]) + '</small>' : '') + (b ? '<small>' + wn[b[1]] + ' · ' + b[0].split('').map(function (x) { return tn[x]; }).join('·') + '</small>' : '') + '</div>';
+      return '<div class="fd' + (got ? '' : ' unk') + '"' + (got ? ' data-card="' + k + '"' : '') + '><span class="fde"><img src="' + it.img + '" alt=""></span><b>' + (got ? it.ko : '???') + '</b>' + (got ? '<small class="lang-' + lang + '">' + esc(v[0]) + '</small>' : '') + (!b && M.itemHint(k) ? '<small class="fhint">' + M.itemHint(k).replace(/^\S+ /, '') + '</small>' : '') + (b ? '<small>' + wn[b[1]] + ' · ' + b[0].split('').map(function (x) { return tn[x]; }).join('·') + '</small>' : '') + '</div>';
     }).join('') + '</div><p class="hint center">찾은 것을 누르면 세 나라 말로 들을 수 있어요</p><button class="btn primary wide" data-close>닫기</button>');
   };
   // 도감 카드: 누르면 크게 보이고 일본어·영어·중국어로 들을 수 있다
@@ -308,10 +319,11 @@
     if (!nx) { var dm = M.modal('<div class="center"><img class="hsimg" src="img/w/' + M.homeImg(lv) + '.png" alt=""><h3>' + HOUSE[lv].name + '</h3><p>집을 끝까지 넓혔어요!</p></div>' + styleRow() + '<button class="btn primary wide" data-close>좋아요</button>'); dm.addEventListener('click', styleClick(dm)); return; }
     var ok = Object.keys(nx.need).every(function (k) { return (g.bag[k] || 0) >= nx.need[k]; }) && M.P.coins >= nx.coins;
     var d = M.modal('<h3>🔨 집 넓히기</h3><div class="hsrow"><img src="img/w/' + M.homeImg(lv) + '.png" alt=""><span>→</span><img src="img/w/' + M.homeImg(lv + 1) + '.png" alt=""></div><p>' + HOUSE[lv].name + ' → <b>' + nx.name + '</b> · 화분 자리 ' + nx.pots + '칸까지</p><div class="hneed">' +
-      Object.keys(nx.need).map(function (k) { var have = g.bag[k] || 0, it = ITEMS[k]; return '<div class="hn' + (have >= nx.need[k] ? ' ok' : '') + '"><img src="' + it.img + '" alt=""><b>' + it.ko + '</b><small>' + have + ' / ' + nx.need[k] + '</small></div>'; }).join('') +
+      Object.keys(nx.need).map(function (k) { var have = g.bag[k] || 0, it = ITEMS[k]; return '<div class="hn' + (have >= nx.need[k] ? ' ok' : '') + '" data-hint="' + k + '"><img src="' + it.img + '" alt=""><b>' + it.ko + '</b><small>' + have + ' / ' + nx.need[k] + '</small></div>'; }).join('') +
       '<div class="hn' + (M.P.coins >= nx.coins ? ' ok' : '') + '"><img src="img/coin.png" alt=""><b>코인</b><small>' + M.P.coins + ' / ' + nx.coins + '</small></div></div>' +
-      '<p class="hint">재료는 마을에서 나무를 흔들고 바위를 두드려 모아요</p><button class="btn primary wide" data-hup' + (ok ? '' : ' disabled') + '>넓히기</button>' + styleRow() + '<button class="btn ghost wide" data-close>닫기</button>');
+      '<p class="hint">재료 그림을 누르면 어디서 얻는지 알려 줘요</p><button class="btn primary wide" data-hup' + (ok ? '' : ' disabled') + '>넓히기</button>' + styleRow() + '<button class="btn ghost wide" data-close>닫기</button>');
     d.addEventListener('click', styleClick(d));
+    d.addEventListener('click', function (e) { var h = e.target.closest('[data-hint]'); if (h) M.toast(ITEMS[h.dataset.hint].ko + ' · ' + M.itemHint(h.dataset.hint)); });
     d.querySelector('[data-hup]').onclick = function () {
       if (!M.spend('coins', nx.coins)) return;
       Object.keys(nx.need).forEach(function (k) { g.bag[k] -= nx.need[k]; });

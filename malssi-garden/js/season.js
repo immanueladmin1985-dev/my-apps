@@ -43,14 +43,16 @@
   M.starTick = function (host) {
     var h = M.now().getHours(), night = h >= 20 || h < 5, w = M.weather();
     if (!night || (w !== 'clear' && w !== 'rainbow') || !host || document.getElementById('wStar')) return;
-    if (Date.now() < starT) return; starT = Date.now() + 45000 + Math.random() * 60000;
-    if (Math.random() > 0.55) return;
+    if (Date.now() < starT) return; starT = Date.now() + 240000 + Math.random() * 240000;   // 4~8분마다 한 번 살펴보고
+    var sk = 'st' + M.today(); M.P.ui = M.P.ui || {}; if (M.P.ui.starDay !== sk) { M.P.ui.starDay = sk; M.P.ui.starN = 0; }
+    if ((M.P.ui.starN || 0) >= 3 || Math.random() > 0.35) return;   // 하룻밤에 많아야 3번
+    M.P.ui.starN = (M.P.ui.starN || 0) + 1; M.save();
     var b = document.createElement('button'); b.id = 'wStar'; b.className = 'wstar'; b.innerHTML = '<img src="img/w/wx-star.png" alt="별똥별">';
     b.style.top = (8 + Math.random() * 25) + '%'; host.appendChild(b);
     var gone = setTimeout(function () { b.remove(); }, 3800);
     b.onclick = function (e) {
       e.stopPropagation(); clearTimeout(gone); b.remove();
-      var L = M.P.lang, wish = { ja: ['ねがいがかないますように', '소원이 이루어지길'], en: ['I wish upon a star', '별에게 소원을 빌어요'], zh: ['许个愿吧', '소원을 빌어요'] }[L];
+      var L = M.P.lang, wish = { ja: ['ねがいがかないますように', '소원이 이루어지길'], en: ['I wish upon a star', '별에게 소원을 빌어요'], zh: ['许个愿吧', '소원을 빌어요'], ken: ['I wish upon a star', '별에게 소원을 빌어요'] }[L] || ['소원을 빌어요', '소원을 빌어요'];
       var items = ['min-starpiece', 'sea-pinkpearl', 'gem', 'for-fairywing'], gotItem = Math.random() < 0.3 ? M.pick(items) : null, coins = 30 + Math.floor(Math.random() * 70);
       if (gotItem) M.gatherGot(gotItem); else M.give({ coins: coins });
       M.say(wish[0], L);

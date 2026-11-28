@@ -2399,3 +2399,19 @@ body.admin-only #adminHome { display: flex; position: fixed; inset: 0; align-ite
 .gnuts .gpile img { width: 40px; height: 40px; margin: 0; }
 .gsopts.piles .gpile img { width: 18px; height: 18px; margin: 0; }
 .order .oskip { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 2px solid var(--line); font-size: .7rem; font-weight: 900; color: var(--sub); line-height: 1; padding: 0; z-index: 2; }
+
+/* 카페: 손님은 오른쪽 끝에, 주문 말풍선은 고양이와 손님 사이 */
+.gcounter .gguest { left: auto !important; right: 0; height: 70px; }
+.gbub.order { margin: 0 64px 30px 6px !important; }
+@media (min-width: 900px) and (orientation: landscape) { .gcafe .gcounter .gguest { position: absolute; right: 8px; bottom: 8px; } .gcafe .gbub.order { margin: 10px 0 0 !important; } }
+/* 수달·사슴·햄찌: 놀이판은 알맞은 크기로, 문제와 보기는 놀이판 바로 아래에 (휴대폰 세로) */
+@media not all and (min-width: 900px) and (orientation: landscape) {
+  .gshell, .gcloze, .gseeds { justify-content: flex-start; }
+  .gsea { flex: none; height: min(34vh, 260px); min-height: 170px; }
+  .gforest { flex: none; min-height: 0; height: auto; padding-top: 18px; padding-bottom: 18px; }
+  .gnuts { flex: none; min-height: 140px; }
+  .gshell .gpair { margin-top: 6px; }
+  .gshell .gpair .wtag { font-size: 1.25rem; padding: 10px 16px; }
+  .gshell .gox, .gcloze .gropts, .gseeds .gsopts { margin-top: 4px; }
+}
+.fd .fhint { color: #8a6a3a; font-size: .66rem; line-height: 1.25; }

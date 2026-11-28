@@ -209,8 +209,8 @@
         var okN = pick.n === o.n, okT = pick.t === o.t, okM = pick.m === m.id, okS = pick.s === o.s;
         if (okN && okT && okM && okS) {
           X.setScore(g, g.score + Math.max(8, 20 - tries * 6)); M.sfx('ok'); X.fxAt($('cGo'), 'coffee'); var cn = $('cN'), mb = document.querySelector('.gpad [data-m].on img'), cup = document.querySelector('.gpad [data-s].on img');
-          if (cn) { cn.src = WI + 'mg3-cat-barista.png'; react(cn, true); }   // 바리스타 모습으로 만들고, 쟁반에 담아 내간다
-          setTimeout(function () { if (!alive(g)) return; if (cn) cn.src = WI + 'mg4-cat-tray.png'; var from = cn || mb; if (mb) X.fly(from, cup ? cup.src : mb.src, document.querySelector('.gguest'), { size: cup ? 46 + { s: 0, m: 8, l: 16 }[o.s] : 52, ms: 600, spin: 0, end: 0.8 }); }, 450);
+          if (cn) { cn.src = WI + 'mg4-cat-tray.png'; react(cn, true); }   // 쟁반에 담아 내간다
+          setTimeout(function () { if (!alive(g)) return; var from = cn || mb; if (mb) X.fly(from, cup ? cup.src : mb.src, document.querySelector('.gguest'), { size: cup ? 46 + { s: 0, m: 8, l: 16 }[o.s] : 52, ms: 600, spin: 0, end: 0.8 }); }, 450);
           $('cK').textContent = '= ' + orderKo(o);
           var r = REPLY[lang] || REPLY.en;
           $('cGo').outerHTML = '<button class="greply lang-' + lang + '" id="cR">🐱 <b>' + esc(r[0]) + '</b><small>' + esc(r[1]) + '</small></button>';
