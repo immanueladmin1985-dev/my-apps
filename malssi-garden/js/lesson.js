@@ -24,14 +24,19 @@
   function options(it, field) {
     var seen = {}; seen[it[field]] = 1;
     var out = [it], st = stageOf(it);
-    var same = function (x) { return field === 't' && x.k === it.k; };   // 답이 같은 다른 문제(3+4, 5+2)는 보기에 넣지 않는다
-    var add = function (list) { M.shuffle(list).forEach(function (x) { if (out.length < 4 && !seen[x[field]] && !same(x) && taught(x)) { seen[x[field]] = 1; out.push(x); } }); };
+    var snd = function (x) { return String(x.say || x.t || '').toLowerCase().replace(/[\s。.!?？！、,~～]/g, ''); }, s0 = snd(it);
+    // 답이 같은 다른 문제(3+4, 5+2)와, 소리가 같은 다른 낱말(かい: 回·階·貝)은 보기에 넣지 않는다 (눌렀을 때 똑같이 들리지 않게)
+    var ss = {}; ss[s0] = 1;   // 보기끼리도 소리가 겹치지 않게
+    var same = function (x) { return (field === 't' && x.k === it.k) || ss[snd(x)]; };
+    var add = function (list) { M.shuffle(list).forEach(function (x) { if (out.length < 4 && !seen[x[field]] && !same(x) && taught(x)) { seen[x[field]] = 1; ss[snd(x)] = 1; out.push(x); } }); };
     add(st.items);
     add(pool(it.lang, it.kana).filter(function (x) { var s2 = stageOf(x); return s2 && s2.idx <= st.idx; }));
     // 처음 몇 단계는 배운 낱말이 적어서 보기가 2개뿐일 수 있다. 같은 단계의 아직 안 배운 낱말로 3개까지 채운다
-    if (out.length < 3) M.shuffle(st.items).forEach(function (x) { if (out.length < 3 && !seen[x[field]] && !same(x)) { seen[x[field]] = 1; out.push(x); } });
+    if (out.length < 3) M.shuffle(st.items).forEach(function (x) { if (out.length < 3 && !seen[x[field]] && !same(x)) { seen[x[field]] = 1; ss[snd(x)] = 1; out.push(x); } });
     return M.shuffle(out);
   }
+  // 짝 맞추기용: 뜻·글자·소리가 겹치지 않는 낱말만 n개 고른다
+  function matchSet(list, n) { var seen = {}, out = []; M.shuffle(list).forEach(function (x) { var s = 's:' + String(x.say || x.t || '').toLowerCase().replace(/[\s。.!?？！、,~～]/g, ''); if (out.length < n && !seen['k:' + x.k] && !seen['t:' + x.t] && !seen[s]) { seen['k:' + x.k] = seen['t:' + x.t] = seen[s] = 1; out.push(x); } }); return out; }
   function pickQ(it, type) {
     if (type === 'listen' && !M.ttsOK()) type = 'target';
     return { type: type, item: it, opts: null };   // 보기는 show() 에서 만든다
@@ -114,7 +119,7 @@
         [0, 1, 0, 1].forEach(function () { var it = M.pick(pr); qs.push({ type: 'listen', item: it, opts: M.shuffle(pr.slice()), fixed: true }); });
       });
       for (var r = 0; r < 8; r++) { var pr2 = M.pick(prs), it2 = M.pick(pr2); qs.push({ type: 'listen', item: it2, opts: M.shuffle(pr2.slice()), fixed: true }); }
-      qs.push({ type: 'match', items: M.shuffle(stage.items).slice(0, 6) });
+      qs.push({ type: 'match', items: matchSet(stage.items, 6) });
       return qs;
     }
     if (stage && stage.gram) {
@@ -148,7 +153,7 @@
         chunk.forEach(function (it) { qs.push(pickQ(it, cyc[n++ % 3])); });
       }
       known.forEach(function (it) { qs.push(pickQ(it, cyc[n++ % 3])); });
-      qs.push({ type: 'match', items: M.shuffle(stage.items).slice(0, 5) });   // 짝 맞추기는 모두 배운 뒤에
+      qs.push({ type: 'match', items: matchSet(stage.items, 5) });   // 짝 맞추기는 모두 배운 뒤에
       // 다른 단어도 한 번 더 (같은 단계 안에서 반대 방향으로)
       M.shuffle(stage.items).slice(0, 2).forEach(function (it) { qs.push(pickQ(it, stage.ear ? 'listen' : 'target')); });
       var rest = [];
@@ -166,7 +171,7 @@
       var its = due2.concat(all.filter(function (x) { return due2.indexOf(x) < 0; })).slice(0, 8);
       var types = ['meaning', 'target', 'listen'];
       qs = its.map(function (it, k) { return pickQ(it, types[k % 3]); });
-      if (its.length >= 4) qs.splice(3, 0, { type: 'match', items: M.shuffle(its).slice(0, 5) });
+      if (its.length >= 4 && matchSet(its, 5).length >= 3) qs.splice(3, 0, { type: 'match', items: matchSet(its, 5) });
       var ss = [];
       window.LANGS[lang].stages.forEach(function (s) { if (M.P.prog[lang][s.id]) ss = ss.concat(s.sents); });
       M.shuffle(ss).slice(0, 2).forEach(function (s, k) { var pr = sentPair(s, lang); qs.splice.apply(qs, [Math.min(qs.length, 5 + k * 3), 0].concat(Array.isArray(pr) ? pr : [pr])); });

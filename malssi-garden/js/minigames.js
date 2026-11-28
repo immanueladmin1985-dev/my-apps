@@ -75,7 +75,9 @@
     if (src.length < n) { var extra = []; L.stages.forEach(function (st) { if (!st.kana && !st.gram && extra.length < n * 3) extra = extra.concat(st.items.filter(good)); }); src = src.concat(extra); }
     // 약점 공책에서 시작한 놀이: 자주 틀린 낱말을 먼저 넣고, 모자라면 배운 낱말로 채운다
     var focus = cur && cur.focus ? M.shuffle(cur.focus.filter(good)) : [];
-    focus.concat(M.shuffle(src)).forEach(function (it) { if (out.length < n && !seen[it.k] && !seen[it.t]) { seen[it.k] = seen[it.t] = 1; out.push(it); } });
+    var snd = function (it) { return 's:' + String(it.say || it.t || '').toLowerCase().replace(/[\s。.!?？！、,~～]/g, ''); };
+    // 소리가 같은 낱말(かい: 回·階·貝)은 한 판에 하나만 넣는다 (듣고 고를 때 답이 둘이 되지 않게)
+    focus.concat(M.shuffle(src)).forEach(function (it) { if (out.length < n && !seen[it.k] && !seen[it.t] && !seen[snd(it)]) { seen[it.k] = seen[it.t] = seen[snd(it)] = 1; out.push(it); } });
     return out;
   }
   function wordHtml(it) { var n = it.t.length, sz = it.lang === 'en' ? (n <= 5 ? 'w1' : n <= 9 ? 'w2' : 'w3') : (n <= 3 ? 'w1' : n <= 5 ? 'w2' : 'w3'); return '<b class="' + sz + ' lang-' + it.lang + '">' + esc(it.t) + '</b>' + (it.lang === 'ja' && it.r && HAN.test(it.t) ? '<small>' + esc(it.r) + '</small>' : it.lang === 'zh' && it.r && !it.kana ? '<small>' + esc(it.r.split(' · ')[0]) + '</small>' : ''); }
