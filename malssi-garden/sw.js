@@ -3,7 +3,7 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v136';
+const CODE = 'malssi-code-v137';
 const IMG = 'malssi-img-v3';
 const KEEP = [CODE, IMG];
 const FRESH = ['./img/w/pot-empty.png', './img/w/plant-carrot-2.png', './img/w/plant-carrot-3.png', './img/w/plant-carrot-4.png', './img/w/plant-carrot-5.png', './img/w/plant-corn-2.png', './img/w/plant-corn-3.png', './img/w/plant-corn-4.png', './img/w/plant-corn-5.png', './img/w/plant-lemon-2.png', './img/w/plant-lemon-3.png', './img/w/plant-lemon-4.png', './img/w/plant-lemon-5.png', './img/w/plant-pepper-2.png', './img/w/plant-pepper-3.png', './img/w/plant-pepper-4.png', './img/w/plant-pepper-5.png', './img/w/plant-potato-2.png', './img/w/plant-potato-3.png', './img/w/plant-potato-4.png', './img/w/plant-potato-5.png', './img/w/plant-pumpkin-2.png', './img/w/plant-pumpkin-3.png', './img/w/plant-pumpkin-4.png', './img/w/plant-pumpkin-5.png', './img/w/plant-rice-2.png', './img/w/plant-rice-3.png', './img/w/plant-rice-4.png', './img/w/plant-rice-5.png', './img/w/plant-rose-2.png', './img/w/plant-rose-3.png', './img/w/plant-rose-4.png', './img/w/plant-rose-5.png', './img/w/plant-strawberry-2.png', './img/w/plant-strawberry-3.png', './img/w/plant-strawberry-4.png', './img/w/plant-strawberry-5.png', './img/w/plant-sunflower-2.png', './img/w/plant-sunflower-3.png', './img/w/plant-sunflower-4.png', './img/w/plant-sunflower-5.png', './img/w/plant-tomato-2.png', './img/w/plant-tomato-3.png', './img/w/plant-tomato-4.png', './img/w/plant-tomato-5.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
@@ -66,6 +66,7 @@ const CORE = [
   './vendor/firebase/firebase-auth-compat.js',
   './vendor/firebase/firebase-database-compat.js',
   './js/family.js',
+  './js/master.js',
   './js/couplequiz.js',
   './js/app.js',
   './manifest.webmanifest',

@@ -206,7 +206,9 @@
 
   // ---------- 주간 리포트 ----------
   M.reportHtml = function (r, who) {
-    var W = ['월', '화', '수', '목', '금', '토', '일'], mx = Math.max(1, Math.max.apply(null, r.days)), L = window.LANGS[r.lang];
+    // 서버(Firebase)를 거치면 빈 배열이 사라지므로 기본값을 채운다
+    r = Object.assign({ days: [0, 0, 0, 0, 0, 0, 0], freshList: [], missed: [], studyDays: 0, lessons: 0, fresh: 0, strong: 0, week: '' }, r || {});
+    var W = ['월', '화', '수', '목', '금', '토', '일'], mx = Math.max(1, Math.max.apply(null, r.days)), L = window.LANGS[r.lang] || { flag: '', name: '' };
     return '<div class="wrep"><p class="hint">' + esc(r.week) + ' 주 · ' + L.flag + ' ' + L.name + (who ? ' · ' + esc(who) : '') + '</p>' +
       '<div class="astats"><div><b>' + r.studyDays + '/7</b><small>공부한 날</small></div><div><b>' + r.lessons + '판</b><small>레슨</small></div><div><b>+' + r.fresh + '</b><small>새 낱말</small></div><div><b>' + r.strong + '</b><small>잘 외운 낱말</small></div></div>' +
       '<div class="chart">' + r.days.map(function (x, i) { return '<div class="cb"><i style="height:' + Math.round(x / mx * 100) + '%"></i><span>' + (x || '') + '</span><small>' + W[i] + '</small></div>'; }).join('') + '</div>' +
@@ -337,6 +339,7 @@
       (M.Family && M.Family.isHusband() ? '<button class="btn wide" data-a="remote">💌 원격 관리 (' + esc(M.Family.mateName() || M.who('L')) + ' 폰)' + (M.Family.waiting ? ' 🔴' : '') + '</button>' +
         '<label class="tg"><span>앱을 열면 관리자 모드로 시작<small>게임은 위쪽 “🎮 게임으로” 단추로 들어가요</small></span><input type="checkbox" data-admstart' + (M.Family.pref('adminStart') ? ' checked' : '') + '><i></i></label>' +
         '<button class="btn wide" data-a="admtab">🗂️ 관리자 모드를 새 창(탭)으로 열기</button>' : '') +
+      '<button class="btn wide" data-a="master">👑 마스터 창' + (M.Master && M.Master.on() ? ' (새 창)' : '') + '</button>' +
       '<button class="btn danger wide" data-a="reset">모든 기록 지우기</button>' +
       '<button class="btn primary wide" data-close>닫기</button>';
     var d = M.modal(h, { onClose: M.render });
@@ -364,6 +367,7 @@
       else if (a === 'import') { d.close(); M.askPin('백업 불러오기', M.pickBackup); }
       else if (a === 'admin') { d.close(); M.openAdmin(); }
       else if (a === 'remote') { d.close(); M.Family.adminPanel(); }
+      else if (a === 'master') { d.close(); if (M.Master.on()) M.Master.openWindow(); else M.Master.login(M.Master.openWindow); }
       else if (a === 'admtab') { window.open(location.pathname + '?admin', '_blank'); }
       else if (a === 'family') { d.close(); M.Family.sheet(); }
       else if (a === 'stk') { d.close(); M.stickerAlbum(); }
@@ -565,7 +569,9 @@
       '<button class="btn wide" data-ah="game">🎮 게임 열기</button><p class="hint">관리자 모드에서는 게임 기록을 바꾸지 않아요. 게임은 다른 창에서 함께 열어 둬도 괜찮아요.</p></div>';
     el.onclick = function (e) { var b = e.target.closest('[data-ah]'); if (!b) return; var k = b.dataset.ah; if (k === 'open') M.Family.adminPanel(); else if (k === 'family') M.Family.sheet(); else location.href = location.pathname; };
   };
-  if (M.adminOnly) {
+  if (M.masterOnly && M.Master) {
+    M.Master.startOnly();
+  } else if (M.adminOnly) {
     M.save = function () {};   // 이 창은 게임 기록을 덮어쓰지 않는다
     document.body.classList.add('admin-only');
     M.adminHome();

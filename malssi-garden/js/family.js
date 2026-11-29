@@ -105,10 +105,20 @@
     FX.set('family/online/' + F.uid, FX.now()); FX.onDisconnectRemove('family/online/' + F.uid);
     FX.onDisconnectRemove('family/presence/' + F.uid);
     offs.push(FX.on('family/members', function (v) {
-      v = v || {}; var other = Object.keys(v).filter(function (k) { return k !== F.uid && v[k] && v[k].role !== F.role; })[0];
-      F.mateUid = other || ''; F.mate = other ? v[other] : null;
-      watchMate();
+      v = v || {}; F.members = v;
+      if (F.role === 'husband') {
+        // 관리자: 배우는 사람이 여러 명일 수 있다 (배우자·자녀). 고른 사람 하나를 지금 관리한다
+        var ks = Object.keys(v).filter(function (k) { return v[k] && v[k].role === 'wife'; }).sort(function (a, b) { return (v[a].at || 0) - (v[b].at || 0); });
+        F.kids = ks.map(function (k) { return { uid: k, name: v[k].name || '', role: 'wife' }; });
+        var cur = L.cur && ks.indexOf(L.cur) >= 0 ? L.cur : ks[0];
+        F.mateUid = cur || ''; F.mate = cur ? v[cur] : null;
+      } else {
+        var other = Object.keys(v).filter(function (k) { return k !== F.uid && v[k] && v[k].role === 'husband'; })[0];
+        F.kids = []; F.mateUid = other || ''; F.mate = other ? v[other] : null;
+      }
+      watchMate(); M.Family.register();
     }));
+    offs.push(FX.on('family/share', function (v) { F.share = typeof v === 'string' ? v : 'all'; }));
     offs.push(FX.on('family/game', onGame));
     offs.push(FX.on('family/inbox/' + F.uid, onInbox));
     if (F.role === 'wife') {
@@ -156,6 +166,37 @@
     }));
   }
   M.Family.mateOnline = function () { return F.mateOnline; };
+  // ---------- 배우는 사람 여러 명 ----------
+  function kidName(k) { return k.name && ['아내', '남편'].indexOf(k.name) < 0 ? k.name : M.who('L'); }
+  M.Family.kids = function () { return F.kids || []; };
+  M.Family.pickKid = function (uid) {
+    if (F.role !== 'husband' || !F.members || !F.members[uid]) return;
+    L.cur = uid; store(); F.mateUid = uid; F.mate = F.members[uid]; F.mateCup = null; watchMate();
+  };
+  // 내 이름: 가족 목록·친구 창·마스터 목록에 보인다
+  M.myName = function () { var n = M.P && M.P.nick; return n || (F.ready ? M.who(F.role === 'husband' ? 'A' : 'L') : '') || (M.P && M.P.petName) || '나'; };
+  M.Family.setMyName = function (n) {
+    n = String(n || '').trim().slice(0, 12); if (!n) return;
+    M.P.nick = n; M.save();
+    if (F.ready) FX.update('family/members/' + F.uid, { name: n }).catch(function () {});
+    M.Family.register();
+  };
+  // ---------- 사람 목록 (people/<uid>): 이름·캐릭터·접속. 친구 창과 마스터 목록이 읽는다 ----------
+  var regT = 0;
+  M.Family.register = function (force) {
+    if (!FX || !F.uid) return;
+    if (!F.ready && !(M.Social && M.Social.active && M.Social.active())) return;   // 가족이나 친구를 쓰는 사람만 올린다
+    var now = FX.now(); if (!force && now - regT < 20000) return; regT = now;
+    var P = M.P || {}, me = {
+      name: M.myName(), ch: M.look ? M.look().ch : 'rabbit', lv: (P.garden && P.garden.lv) || 1, lang: P.lang || '', kid: !!P.kid,
+      fid: F.ready ? F.fid : '', role: F.ready ? F.role : '', kids: F.role === 'husband' ? (F.kids || []).length : 0, at: now
+    };
+    FX0.update('people/' + F.uid, me).catch(function (e) { M.Family.lastErr = e; });
+    FX0.set('people/' + F.uid + '/on', now).catch(function () {}); FX0.onDisconnectRemove('people/' + F.uid + '/on');
+  };
+  M.Family.uid = function () { return F.uid; };
+  M.Family.fx = function () { return FX0; };
+  M.Family.ensureUser = function () { return ensureUser(); };
   // ---------- 선물 주고받기 (채집물·물고기·요리) ----------
   M.Family.canGift = function () { return F.ready && !!F.mateUid; };
   function giftInfo(g) {
@@ -229,6 +270,8 @@
     if (!F.ready || F.role !== 'wife') return;
     var s = snapshot(), j = JSON.stringify(s); if (j === lastSent) return;
     s.at = FX.now(); FX.set('family/state/' + F.uid, s).then(function () { lastSent = j; }).catch(function (e) { M.Family.lastErr = e; });
+    var pub = { pet: s.pet, streak: s.streak, best: s.best, lessons: s.lessons, week: s.week, learned: s.learned, days: s.days, report: s.report, glv: s.glv, lang: s.qlang, fp: s.fp, coins: s.coins, at: s.at };
+    FX.set('family/pub/' + F.uid, pub).catch(function () {});
   }
   M.Family.pushState = pushState;
   function onCmds(v) {
@@ -285,7 +328,10 @@
         '<button class="btn primary wide" data-f="mk-wife">' + M.whoIcon('L') + ' ' + M.who('L') + ' 폰으로 가족 방 만들기 <small>(배우는 사람)</small></button><button class="btn primary wide" data-f="mk-husband">' + M.whoIcon('A') + ' ' + M.who('A') + ' 폰으로 가족 방 만들기 <small>(관리하는 사람)</small></button>' +
         '<button class="btn wide" data-f="join">🔢 핀 번호로 들어가기</button>'
       : '<p>' + (F.role === 'wife' ? M.whoIcon('L') + ' ' + M.who('L') : M.whoIcon('A') + ' ' + M.who('A')) + ' 폰으로 연결됐어요</p>' +
-        (F.mateUid ? '<p>' + (F.role === 'wife' ? M.whoIcon('A') + ' ' : M.whoIcon('L') + ' ') + esc(nm) + ' · ' + (F.mateOnline ? '🟢 접속 중' : '⚪ 쉬는 중') + '</p>' : '<p class="hint">상대 폰이 아직 들어오지 않았어요.</p><button class="btn wide" data-f="repin">🔢 새 핀 번호 받기</button>') +
+        (F.role === 'husband' && (F.kids || []).length > 1 ? '<p>관리하는 사람: ' + F.kids.map(function (k) { return '<b>' + esc(kidName(k)) + '</b>' + (k.uid === F.mateUid ? ' (지금 관리 중)' : ''); }).join(', ') + '</p>' :
+          F.mateUid ? '<p>' + (F.role === 'wife' ? M.whoIcon('A') + ' ' : M.whoIcon('L') + ' ') + esc(nm) + ' · ' + (F.mateOnline ? '🟢 접속 중' : '⚪ 쉬는 중') + '</p>' : '<p class="hint">상대 폰이 아직 들어오지 않았어요.</p><button class="btn wide" data-f="repin">🔢 새 핀 번호 받기</button>') +
+        (F.role === 'husband' && F.mateUid ? '<button class="btn wide" data-f="repin">➕ 배우는 사람 더 추가하기 <small>(자녀 등)</small></button>' : '') +
+        '<button class="btn wide" data-f="name">✏️ 내 이름: ' + esc(M.myName()) + '</button>' +
         (F.role === 'husband' && F.mateUid ? '<button class="btn primary wide" data-f="admin">💌 ' + esc(nm) + ' 원격 관리' + (M.Family.waiting ? ' 🔴' : '') + '</button><button class="btn primary wide" data-f="visit">' + (M.visiting ? '🏠 내 마을로 돌아가기' : '🦝 너구리로 ' + esc(nm) + ' 마을 가기') + '</button>' : '') +
         (F.mateUid ? '<button class="btn wide" data-f="quiz">⚡ 같이 놀기: 단어 빨리 맞히기</button><button class="btn wide" data-f="pairs">🃏 같이 놀기: 둘이서 짝 맞추기</button><button class="btn wide" data-f="bugs">🪲 같이 놀기: 곤충 배틀</button>' : '') +
         '<button class="btn ghost wide" data-f="leave">이 폰의 가족 연결 끊기</button>';
@@ -295,6 +341,7 @@
     d.addEventListener('click', function (e) {
       var b = e.target.closest('[data-f]'); if (!b) return; var a = b.dataset.f;
       if (a === 'mk-wife' || a === 'mk-husband') { b.disabled = true; msg.textContent = '방을 만드는 중…'; ensureUser().then(function () { return createFamily(a.slice(3), function () { d.close(); }); }).catch(function (err) { b.disabled = false; msg.innerHTML = explain(err); }); }
+      else if (a === 'name') { d.close(); M.Family.nameSheet(); }
       else if (a === 'repin') { var pin = newId(6, true); FX.set('pins/' + pin, { fid: F.fid, by: F.uid, role: F.role, at: FX.now() }).then(function () { msg.innerHTML = '상대 폰에서 이 번호를 넣어 주세요<div class="fpin">' + pin.slice(0, 3) + ' ' + pin.slice(3) + '</div>'; }); }
       else if (a === 'join') { msg.textContent = '준비하는 중…'; ensureUser().then(function () { d.close(); pinPad(); }).catch(function (err) { msg.innerHTML = explain(err); }); }
       else if (a === 'leave') M.confirm('가족 연결 끊기', '이 폰은 가족 방에서 나가요. 다시 이으려면 핀 번호가 필요해요.', '끊기', function () { M.Family.leaveVillage(); FX.remove('family/members/' + F.uid); stopAll(); L.fid = ''; store(); F.fid = ''; F.ready = false; F.mateUid = ''; F.mate = null; if (M.World && M.World.setMate) M.World.setMate(null); d.close(); }, true);
@@ -303,6 +350,12 @@
       else if (a === 'visit') { d.close(); M.Family.visit(!M.visiting); }
       else { d.close(); invite(a); }
     });
+  };
+  // 내 이름 정하기 (가족·친구·마스터 목록에 보인다)
+  M.Family.nameSheet = function (after) {
+    var d = M.modal('<h3>✏️ 내 이름</h3><p class="hint">가족·친구 목록에 보이는 이름이에요. 12자까지 쓸 수 있어요.</p><label class="fld">이름<input id="nmIn" maxlength="12" value="' + esc(M.P.nick || '') + '" placeholder="예: 지은, 민준"></label><button class="btn primary wide" data-nm>저장</button><button class="btn ghost wide" data-close>닫기</button>');
+    var inp = d.querySelector('#nmIn'); setTimeout(function () { try { inp.focus(); } catch (e) {} }, 100);
+    d.querySelector('[data-nm]').onclick = function () { var v = inp.value.trim(); if (!v) { M.toast('이름을 적어 주세요'); return; } M.Family.setMyName(v); d.close(); M.toast('이름을 "' + v + '"(으)로 정했어요'); if (after) after(); };
   };
   // 이 폰의 익명 계정이 없으면 만든다 (가족 연결을 처음 쓸 때만)
   function ensureUser() {
@@ -386,10 +439,12 @@
   function findBy(list, id) { return (list || []).filter(function (x) { return x.id === id; })[0]; }
   function apply(c) {
     var P = M.P; if (!c || typeof c.t !== 'string') return;
+    var byM = c.by === 'master';
+    var whoA = function (a, b) { return byM ? '마스터' + a : M.whoJ('A', a, b); };
     var num = function (v, lo, hi, d) { v = parseInt(v, 10); return isNaN(v) ? d : Math.max(lo, Math.min(hi, v)); };
     if (c.t === 'give') {
       var cp = findBy(P.coupons, c.id); if (!cp || cp.status !== 'wait') return;
-      cp.status = 'done'; cp.doneAt = Date.now(); M.toast('🎁 ' + M.whoJ('A', '이', '가') + ' "' + cp.name + '" 지급을 완료했어요');
+      cp.status = 'done'; cp.doneAt = Date.now(); M.toast('🎁 ' + whoA('가', '가') + ' "' + cp.name + '" 지급을 완료했어요');
     } else if (c.t === 'cancel') {
       var cc = findBy(P.coupons, c.id); if (!cc || cc.status !== 'wait') return;
       cc.status = 'cancel'; cc.doneAt = Date.now(); P.fp += cc.price; M.toast('"' + cc.name + '" 쿠폰이 취소되어 ' + cc.price + '점을 돌려받았어요');
@@ -400,7 +455,7 @@
     } else if (c.t === 'qno') {
       var q2 = findBy(P.requests, c.id); if (!q2 || q2.status !== 'wait') return; q2.status = 'no';
     } else if (c.t === 'gift') {
-      giftWait.push({ fp: num(c.fp, 1, 5000, 10), msg: String(c.msg || '수고했어요!').slice(0, 60) });
+      giftWait.push({ fp: num(c.fp, 1, 5000, 10), msg: String(c.msg || '수고했어요!').slice(0, 60), from: byM ? '마스터' : '' });
     } else if (c.t === 'rewards' && Array.isArray(c.list)) {
       // 남편이 목록을 고치는 사이 새로 생긴 선물(신청 승인 등)은 남긴다
       var base = Array.isArray(c.base) ? c.base : [], extra = P.rewards.filter(function (r) { return base.indexOf(r.id) < 0 && !findBy(c.list, r.id); });
@@ -408,7 +463,7 @@
         var old = findBy(P.rewards, r && r.id) || {};
         return { id: String((r && r.id) || 'r' + Date.now() + Math.random()).slice(0, 40), e: String((r && r.e) || '🎁').slice(0, 4), name: String((r && r.name) || '선물').slice(0, 30), price: num(r && r.price, 1, 1000000, 100), link: old.link, won: old.won };
       }).concat(extra);
-      M.toast('🎁 ' + M.whoJ('A', '이', '가') + ' 선물 목록을 바꿨어요');
+      M.toast('🎁 ' + whoA('가', '가') + ' 선물 목록을 바꿨어요');
     } else if (c.t === 'market' && M.hmarketOpen) {
       M.hmarketOpen(c);
     } else if (c.t === 'marketClose' && M.hmarketOpen) {
@@ -434,15 +489,28 @@
   }
 
   var view = null;   // 열린 관리 창
+  // 마스터에게 보여 줄 범위 (관리자가 정한다). 서버 규칙도 이 값으로 마스터의 읽기를 막는다
+  var SHARE = [['all', '전부 보여 주기', '공부 기록과 선물·쿠폰·일기까지 보여요. 마스터가 대신 관리할 수 있어요'], ['study', '공부 기록만', '선물·쿠폰·신청·일기·사진·채팅은 숨겨요'], ['name', '이름과 접속만', '공부 기록도 숨겨요']];
+  function shareHtml() {
+    var cur = F.share || 'all';
+    return '<h4>🔒 마스터에게 보여 주기</h4><p class="hint">이 앱을 운영하는 마스터가 볼 수 있는 범위예요. 숨긴 내용은 서버에서 막혀 마스터도 읽을 수 없어요.</p><div class="ashare">' +
+      SHARE.map(function (x) { return '<button data-share="' + x[0] + '" class="' + (cur === x[0] ? 'on' : '') + '"><b>' + x[1] + '</b><small>' + x[2] + '</small></button>'; }).join('') + '</div>';
+  }
   function fmtDate(t) { var d = new Date(t || 0); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
   M.Family.adminPanel = function (opt) {
     opt = opt || {};
-    if (!F.mateUid || F.role !== 'husband') return M.Family.sheet();
-    if (view && view.isConnected) return;
+    // 관리 대상: 보통은 내 가족의 배우는 사람. 마스터 창에서는 opt.target 으로 다른 가족의 사람을 연다
+    var TG = opt.target || null;
+    if (!TG && (!F.mateUid || F.role !== 'husband')) return M.Family.sheet();
+    var TU = TG ? TG.uid : F.mateUid, BP = TG ? 'families/' + TG.fid + '/' : 'family/';
+    var TN = function () { return TG ? TG.name : M.Family.mateName(); };
+    var kids = !TG && F.kids && F.kids.length > 1 ? '<div class="akids"><span>관리할 사람</span>' + F.kids.map(function (k) { return '<button data-kid="' + esc(k.uid) + '" class="' + (k.uid === TU ? 'on' : '') + '">' + esc(kidName(k)) + '</button>'; }).join('') + '</div>' : '';
+    if (view && view.isConnected) { if (view.tu === TU) return; view.close(); }
     var tab = opt.tab || L.admTab || 'coupon', S = null, pend = {}, edits = null, base = [], mkState = { cat: 'item', lack: true, q: '', pick: {}, msg: '오늘만 특별가! 너굴너굴~' };
-    var d = view = M.modal('<div class="admin"><div class="ahead"><h3>💌 관리자 모드 <small>' + esc(M.Family.mateName()) + '</small></h3><button class="btn ahome" data-close>' + (M.adminOnly ? '✕ 닫기' : '🎮 게임으로') + '</button></div><p class="rsub hint">불러오는 중…</p><div class="tabs atabs">' +
+    var d = view = M.modal('<div class="admin"><div class="ahead"><h3>💌 관리자 모드 <small>' + esc(TN()) + '</small></h3><button class="btn ahome" data-close>' + (M.adminOnly ? '✕ 닫기' : '🎮 게임으로') + '</button></div><p class="rsub hint">불러오는 중…</p>' + kids + '<div class="tabs atabs">' +
       [['coupon', '쿠폰 승인'], ['req', '신청 선물'], ['market', '🦝 장터'], ['quiz', '💌 ' + M.quizWord() + ' 퀴즈'], ['diary', '📔 일기'], ['reward', '선물 관리'], ['praise', '칭찬 선물'], ['stats', '공부 현황'], ['etc', '설정']].map(function (t) { return '<button data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
       '</div><div class="abody"></div></div>', { cls: 'adminpage', sticky: true, onClose: function () { offs.forEach(function (f) { f(); }); view = null; if (M.adminOnly && M.adminHome) M.adminHome(); } });
+    d.tu = TU;
     var body = d.querySelector('.abody'), sub = d.querySelector('.rsub');
     var pendList = function () { return Object.keys(pend).map(function (k) { return pend[k]; }); };
     var isPend = function (t, id) { return pendList().some(function (c) { return c.t === t && c.id === id; }); };
@@ -501,7 +569,7 @@
         return '<div class="astats"><div><b>' + S.streak + '일</b><small>연속 공부</small></div><div><b>' + S.best + '일</b><small>최고 기록</small></div><div><b>' + S.week + '/7</b><small>이번 주</small></div><div><b>' + S.lessons + '판</b><small>전체 레슨</small></div></div>' +
           '<h4>최근 2주 레슨 수</h4><div class="chart">' + S.days.map(function (x) { return '<div class="cb"><i style="height:' + Math.round(x.l / mx * 100) + '%"></i><span>' + (x.l || '') + '</span><small>' + (+String(x.d).slice(8)) + '</small></div>'; }).join('') + '</div>' +
           '<h4>익힌 단어</h4><div class="astats">' + Object.keys(S.learned || { ja: 0, en: 0, zh: 0 }).filter(function (c) { return window.LANGS[c]; }).map(function (c) { var L = window.LANGS[c]; return '<div><b>' + ((S.learned || {})[c] || 0) + '개</b><small>' + L.flag + ' ' + L.name + '</small></div>'; }).join('') + '</div>' +
-          '<p class="hint">보유 꽃 포인트 ' + M.fmt(S.fp) + '점 · 코인 ' + M.fmt(S.coins) + '</p>' + (S.report && M.reportHtml ? '<h4>📊 이번 주 리포트</h4>' + M.reportHtml(S.report, M.Family.mateName()) + '<button class="btn primary wide" data-qfromrep>💌 이 낱말로 ' + M.quizWord() + ' 퀴즈 내기</button>' : '');
+          '<p class="hint">보유 꽃 포인트 ' + M.fmt(S.fp) + '점 · 코인 ' + M.fmt(S.coins) + '</p>' + (S.report && M.reportHtml ? '<h4>📊 이번 주 리포트</h4>' + M.reportHtml(S.report, TN()) + '<button class="btn primary wide" data-qfromrep>💌 이 낱말로 ' + M.quizWord() + ' 퀴즈 내기</button>' : '');
       },
       market: function () {
         var hm = S.hmarket, inv = S.inv || {}, I = (M.GATHER && M.GATHER.ITEMS) || {}, mk = mkState;
@@ -517,7 +585,7 @@
         if (mk.lack && mk.cat !== 'buy') rows = rows.filter(function (r) { return !r.have; });
         if (mk.q) rows = rows.filter(function (r) { return r.name.indexOf(mk.q) >= 0; });
         var buy = mk.cat === 'buy';
-        return cur + '<p class="hint">너구리 상인이 되어 ' + esc(M.Family.mateName()) + '의 마을 광장에 특별 장터를 열어요. 고른 물건은 아래 "장터 열기"를 누를 때 함께 올라가요 (지금 ' + Object.keys(mk.pick).length + '개 고름).</p>' +
+        return cur + '<p class="hint">너구리 상인이 되어 ' + esc(TN()) + '의 마을 광장에 특별 장터를 열어요. 고른 물건은 아래 "장터 열기"를 누를 때 함께 올라가요 (지금 ' + Object.keys(mk.pick).length + '개 고름).</p>' +
           '<div class="fcats">' + cats.map(function (c) { return '<button data-mc="' + c[0] + '" class="' + (mk.cat === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' +
           '<div class="hmtools"><input id="hmQ" placeholder="이름 찾기" value="' + esc(mk.q || '') + '">' + (buy ? '' : '<label><input type="checkbox" id="hmLack"' + (mk.lack ? ' checked' : '') + '> 없는 것만</label>') + '</div>' +
           '<div class="hmlist">' + (rows.length ? rows.slice(0, 120).map(function (r) {
@@ -535,7 +603,8 @@
         return '<label class="fld">꽃 포인트 1점 = 몇 원?<input id="wRate" type="number" inputmode="numeric" min="1" max="1000" value="' + (S.rate || 10) + '"></label>' +
           '<label class="fld">주간 목표(주 5일 공부) 보너스 꽃 포인트<input id="wBonus" type="number" inputmode="numeric" min="0" max="1000" value="' + (S.weekBonus || 0) + '"></label>' +
           '<button class="btn wide" data-x="saveW">저장해서 보내기</button>' +
-          ''; 
+          '<h4>이름</h4><label class="fld">' + esc(M.who('L')) + '의 이름 (목록과 친구 창에 보여요)<input id="wName" maxlength="12" value="' + esc(TN()) + '"></label><button class="btn wide" data-x="saveName">이름 바꾸기</button>' +
+          (TG ? '' : shareHtml()); 
       }
     };
     function mkCollect() {
@@ -574,7 +643,7 @@
       body.innerHTML = T[tab]();
     }
     var offs = [
-      FX.on('family/state/' + F.mateUid, function (v) {
+      FX.on(BP + 'state/' + TU, function (v) {
         if (!v) { sub.textContent = M.who('L') + ' 폰에서 아직 정보를 보내지 않았어요. ' + M.who('L') + ' 폰에서 앱을 한 번 열어 주세요.'; return; }
         var firstSnap = !S;
         S = v; S.coupons = S.coupons || [];
@@ -584,12 +653,14 @@
         L.seen = S.coupons.filter(function (c) { return c.status === 'wait'; }).length + S.requests.length; store();
         paint();
       }),
-      FX.on('family/cmds/' + F.mateUid, function (v) { pend = v || {}; if (S) paint(); })
+      FX.on(BP + 'cmds/' + TU, function (v) { pend = v || {}; if (S) paint(); })
     ];
     d.addEventListener('change', function (e) { if (e.target.id === 'hmQ') { mkCollect(); body.innerHTML = T.market(); } });
     d.addEventListener('click', function (e) {
       if (e.target.closest('[data-qfromrep]')) { collect(); mkCollect(); if (S.quizWait) M.toast('보낸 퀴즈를 아직 풀지 않았어요'); else pickMissed(); tab = 'quiz'; paint(); return; }
       var t = e.target.closest('[data-tab]'); if (t) { collect(); mkCollect(); tab = t.dataset.tab; L.admTab = tab; store(); body.scrollTop = 0; if (tab === 'reward' && S) { edits = JSON.parse(JSON.stringify(S.rewards)); base = S.rewards.map(function (r) { return r.id; }); } paint(); return; }
+      var kb = e.target.closest('[data-kid]'); if (kb) { if (kb.dataset.kid !== TU) { M.Family.pickKid(kb.dataset.kid); d.close(); M.Family.adminPanel({ tab: tab }); } return; }
+      var sh = e.target.closest('[data-share]'); if (sh) { FX.set('family/share', sh.dataset.share).then(function () { M.toast('🔒 마스터에게 보여 줄 범위를 바꿨어요'); }).catch(function (er) { M.toast(explain(er)); }); F.share = sh.dataset.share; body.innerHTML = T.etc(); return; }
       var mc = e.target.closest('[data-mc]'); if (mc) { mkCollect(); mkState.cat = mc.dataset.mc; body.innerHTML = T.market(); return; }
       var dyh = e.target.closest('[data-dyh]'); if (dyh) { dyh.classList.toggle('on'); dyh.textContent = dyh.classList.contains('on') ? '❤️' : '🤍'; return; }
       var dys = e.target.closest('[data-dysay]'); if (dys) { M.say(dys.dataset.dysay, dys.dataset.dylang); return; }
@@ -625,12 +696,13 @@
         (S.diary || []).forEach(function (p) { if (p.d === dd) p.rp = { h: hh, m: mm, at: Date.now() }; });
       }
       else if (x === 'mclose') { cmd = { t: 'marketClose' }; ok = '장터를 닫았어요'; }
+      else if (x === 'saveName') { var nn = (body.querySelector('#wName').value || '').trim().slice(0, 12); if (!nn) { M.toast('이름을 적어 주세요'); return; } FX.update(BP + 'members/' + TU, { name: nn }).then(function () { M.toast('이름을 바꿨어요'); if (TG) TG.name = nn; }).catch(function (er) { M.toast(explain(er)); }); return; }
       else if (x === 'saveW') { cmd = { t: 'settings', rate: parseInt(body.querySelector('#wRate').value, 10) || 10, weekBonus: parseInt(body.querySelector('#wBonus').value, 10) || 0 }; S.rate = cmd.rate; S.weekBonus = cmd.weekBonus; ok = '설정을 보냈어요'; }
       if (cmd) go(cmd, ok);
     });
     function go(cmd, ok) {
-      cmd.at = Date.now();
-      FX.push('family/cmds/' + F.mateUid, cmd).then(function () { M.toast(ok); M.sfx && M.sfx('pop'); if (tab === 'reward') { body.innerHTML = T.reward(); } paint(); })
+      cmd.at = Date.now(); cmd.by = TG ? 'master' : 'admin';
+      FX.push(BP + 'cmds/' + TU, cmd).then(function () { M.toast(ok); M.sfx && M.sfx('pop'); if (tab === 'reward') { body.innerHTML = T.reward(); } paint(); })
         .catch(function (e) { M.toast('보내지 못했어요'); sub.innerHTML = explain(e); });
     }
   };
@@ -850,8 +922,11 @@
   M.Family.start = function () {
     if (!FX) return;
     FX.onUser(function (u) { if (!u && L.fid) FX.signIn().catch(function (e) { M.Family.lastErr = e; F.err = e; }); begin(u); });
-    document.addEventListener('visibilitychange', function () { if (F.ready && document.visibilityState === 'visible') { FX.set('family/online/' + F.uid, FX.now()); pushState(); } });
-    setInterval(function () { if (F.ready && document.visibilityState === 'visible') pushState(); }, 60000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible') { if (F.ready) { FX.set('family/online/' + F.uid, FX.now()); pushState(); } M.Family.register(true); }
+      else if (F.uid && regT) FX0.remove('people/' + F.uid + '/on').catch(function () {});   // 앱을 내리면 '쉬는 중'으로 보인다
+    });
+    setInterval(function () { if (document.visibilityState !== 'visible') return; if (F.ready) pushState(); M.Family.register(true); }, 60000);
     var save0 = M.save;
     M.save = function () { save0.apply(M, arguments); if (F.ready && F.role === 'wife') { clearTimeout(pushT); pushT = setTimeout(pushState, 4000); } };
   };

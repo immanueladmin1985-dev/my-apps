@@ -2457,3 +2457,36 @@ body.admin-only #adminHome { display: flex; position: fixed; inset: 0; align-ite
 .fishing .fcatch h3 { font-size: 1.5rem; } .fishing .fcatch > .btn, .fishing .fcatch .row2, .fishing .fcatch .copts { width: 100%; max-width: 520px; }
 @media (orientation: landscape) and (max-height: 500px) { .fishing .fcatch .fbig img:not(.fsplash) { height: 80px; } .fishing .fwater { min-height: 120px; } }
 .mucard.none .muimg img { filter: grayscale(1) brightness(.7) opacity(.35); }
+/* 마스터 창 */
+#masterHome { display: none; }
+body.admin-only #masterHome { display: flex; position: fixed; inset: 0; align-items: center; justify-content: center; background: linear-gradient(#fff6dc, #f3ecff); padding: 20px; }
+#masterHome .ahwrap { width: 100%; max-width: 420px; text-align: center; display: flex; flex-direction: column; gap: 10px; }
+#masterHome img { width: 96px; height: 96px; margin: 0 auto; border-radius: 24px; }
+.mspage .atabs button.on { background: #b98b2f; border-color: #b98b2f; }
+.mstool { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.mstool input { width: 100%; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--line); font-size: 1rem; }
+.msgrid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 600px) { .msgrid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 900px) { .msgrid { grid-template-columns: repeat(3, 1fr); } }
+.mscard { position: relative; display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 18px; border: 2px solid var(--line); background: #fff; }
+.mscard.on { border-color: #8fd6b3; background: #f5fcf8; }
+.mscard > img { width: 54px; height: 54px; object-fit: contain; flex: none; border-radius: 14px; background: #f6f2ea; }
+.msin { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.msin b { font-size: 1rem; } .msin small { font-size: .74rem; color: var(--sub); line-height: 1.3; }
+.mscard .nbadge { position: absolute; top: 6px; right: 8px; }
+.mskid { display: inline-block; font-size: .66rem; background: #ffe7a8; color: #8a5a00; border-radius: 8px; padding: 0 6px; vertical-align: middle; }
+.mslock { color: #8a6a3a !important; }
+.msfam { margin: 16px 0 8px; font-size: 1rem; color: #5b4a63; } .msfam small { color: var(--sub); font-weight: 600; }
+.mstimg { width: 40px; height: 40px; object-fit: contain; flex: none; }
+.mshead { display: flex; align-items: center; gap: 14px; padding-right: 50px; }
+.mshead img { width: 84px; height: 84px; object-fit: contain; border-radius: 20px; background: #f6f2ea; flex: none; }
+.mshead h3 { margin: 0 0 2px; } .mshead p { margin: 2px 0; }
+.msperson h4 { margin-top: 18px; }
+/* 관리자 창: 배우는 사람 고르기, 마스터 공개 범위 */
+.akids { display: flex; gap: 6px; padding: 0 14px 8px; overflow-x: auto; flex: none; }
+.akids button { flex: none; padding: 6px 14px; border-radius: 14px; border: 2px solid var(--line); background: #fff; font-weight: 800; }
+.akids button.on { background: #ffd66b; border-color: #e3b441; }
+.ashare { display: flex; flex-direction: column; gap: 6px; }
+.ashare button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--line); background: #fff; }
+.ashare button small { color: var(--sub); font-size: .75rem; } .ashare button.on { border-color: var(--mint); background: #f1fbf6; }
+.akids span { flex: none; align-self: center; font-size: .78rem; font-weight: 800; color: var(--sub); }
