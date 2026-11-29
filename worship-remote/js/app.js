@@ -9,7 +9,7 @@ const KEY = 'worshipRemote';
 const S = Object.assign({ room: '', name: '', tab: 'show', autoFS: true, installDismissed: false }, (() => { try{ return JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ return {}; } })());
 const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
 const code4 = uid => { let h = 0; for (const c of String(uid)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return String(h % 10000).padStart(4, '0'); };   // PC 창에도 같은 번호가 보임
-const V = { screen: 'boot', uid: '', db: null, pc: null, st: null, pages: [], thumb: null, offs: [], wait: {}, yt: { list: null, loading: false, err: '' }, vmt: { list: null, loading: false, err: '' }, rs: { plan: null, loading: false, err: '' }, noteAt: 0, req: null, err: '' };
+const V = { screen: 'boot', uid: '', db: null, pc: null, st: null, pages: [], thumb: null, offs: [], wait: {}, yt: { list: null, loading: false, err: '' }, vmt: { list: null, loading: false, err: '' }, rs: { plan: null, loading: false, err: '' }, q: { plan: null, list: null, loading: false, err: '' }, noteAt: 0, req: null, err: '' };
 
 /* ---------- 주소의 방 이름 (#r=…) ---------- */
 (() => {
@@ -208,7 +208,7 @@ function ytHtml(st){
   const Y = V.yt, L = Y.list;
   const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }); };
   const rows = L ? L.map(x => `<div class="li"><div class="t"><b>${esc(x.title)}</b><small>${x.live ? '<span class="live">● 라이브 중</span>' : esc(when(x.at)) + ' 예정'}</small></div>
-      ${x.live ? `<button class="btn sm red" data-c="ytEnd" data-a='${esc(JSON.stringify({ id: x.id }))}' data-ms="90000" data-arm="한 번 더 누르면 끝냄" data-yt="1">라이브 끝내기</button>` : `<button class="btn sm pri" data-c="ytGo" data-a='${esc(JSON.stringify({ id: x.id }))}' data-ms="120000" data-ask="'${esc(x.title)}' 방송을 지금 라이브로 시작할까요?\nOBS에서 [방송 시작]이 켜져 있어야 합니다." data-yt="1">라이브 시작</button>`}</div>`).join('') || '<div class="dim">오늘 예정된 방송이나 라이브 중인 방송이 없습니다.</div>' : '';
+      ${x.live ? `<button class="btn sm red" data-c="ytEnd" data-a='${esc(JSON.stringify({ id: x.id }))}' data-ms="90000" data-arm="한 번 더 누르면 끝냄" data-yt="1">라이브 끝내기</button>` : `<button class="btn sm pri" data-c="ytGo" data-a='${esc(JSON.stringify({ id: x.id }))}' data-ms="120000" data-ask="'${esc(x.title)}' 방송을 지금 라이브로 시작할까요?\nOBS에서 [방송 시작]이 켜져 있어야 합니다." data-yt="1">라이브 시작</button>`}</div>`).join('') || `<div class="dim">오늘 예정된 방송이나 라이브 중인 방송이 없습니다.</div><button class="btn pri wide" style="margin-top:10px" data-c="ytMake" data-ms="180000" data-ask="이번 예배 유튜브 예약을 만들까요?\n제목·시간은 PC [유튜브] 설정대로 정해집니다. 같은 날 예약이 이미 있으면 제목과 썸네일만 고칩니다." data-yt="1">+ 유튜브 예약 만들기</button>` : '';
   return `<div class="card"><h2>오늘 유튜브 방송<span style="flex:1"></span><button class="btn sm" data-x="ytLoad">${Y.loading ? '불러오는 중…' : '새로 고침'}</button></h2>
       ${Y.err ? `<div class="dim" style="color:#fca5a5">${esc(Y.err)}</div>` : ''}${L ? rows : Y.loading ? '<div class="dim">불러오는 중…</div>' : ''}</div>
     <div class="card"><h2>설정</h2>
@@ -218,8 +218,17 @@ function ytHtml(st){
 function setupHtml(st){
   const U = st.setup, nx = U.next;
   const whenTxt = t => { const d = new Date(t); return d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }); };
-  return `<div class="card"><h2>프로그램 한 번에 켜기</h2>
-      ${U.groups.length ? U.groups.map(g => `<div class="li"><div class="t"><b>${esc(g.name)}</b><small>${g.n}개 항목${g.id === U.cur ? ' · 지금 고른 묶음' : ''}</small></div><button class="btn sm pri" data-c="suRun" data-a='${esc(JSON.stringify({ id: g.id }))}' data-ask="'${esc(g.name)}' 묶음을 켤까요?\nPC에서 프로그램들이 켜지고 모니터마다 자리를 잡습니다." ${U.busy ? 'disabled' : ''}>켜기</button></div>`).join('') : '<div class="dim">PC [예배 세팅]에 만든 묶음이 없습니다.</div>'}
+  const G = U.groups || [];
+  const sel = G.find(g => g.id === V.suSel) || G.find(g => g.id === (U.busy && U.lastG)) || G.find(g => g.id === U.cur) || G[0];
+  const R = U.res || {}, its = (sel && sel.its) || [], showRes = !!sel && (U.lastG === sel.id || U.busy);
+  const mark = id => { const r = showRes && R[id]; return r === 'ok' ? '<span style="color:#86efac">✓</span>' : r === 'err' ? '<span style="color:#fca5a5">⚠</span>' : r === 'run' ? '⏳' : ''; };
+  const bad = showRes ? its.filter(x => R[x[0]] === 'err') : [];
+  const q = o => esc(JSON.stringify(o));
+  return `<div class="card"><h2>예배 세팅 한 번에 켜기</h2>
+      ${sel ? `<select id="suSel" ${U.busy ? 'disabled' : ''} style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;margin-bottom:10px">${G.map(g => `<option value="${esc(g.id)}" ${g.id === sel.id ? 'selected' : ''}>${esc(g.name)} (${g.n}개)</option>`).join('')}</select>
+      <button class="btn pri wide" data-c="suRun" data-a='${q({ id: sel.id })}' data-ask="'${esc(sel.name)}' 묶음을 켤까요?\nPC에서 프로그램들이 켜지고 모니터마다 자리를 잡습니다." ${U.busy ? 'disabled' : ''}>${U.busy ? '⏳ 켜는 중…' : '▶ 세팅 실행'}</button>
+      ${bad.length && !U.busy ? `<button class="btn wide" style="margin-top:8px" data-c="suRun" data-a='${q({ id: sel.id, items: bad.map(x => x[0]) })}' data-ask="안 된 ${bad.length}개 항목만 다시 실행할까요?">⚠ 안 된 것 ${bad.length}개만 다시</button>` : ''}
+      <div style="margin-top:8px">${its.map(x => `<div class="li"><div class="t"><b style="${x[2] ? '' : 'opacity:.55'}">${mark(x[0])} ${esc(x[1])}</b>${x[2] ? '' : '<small>꺼 둔 항목</small>'}</div><button class="btn sm" data-c="suRun" data-a='${q({ id: sel.id, items: [x[0]] })}' data-ask="'${esc(x[1])}' 항목만 실행할까요?" ${U.busy ? 'disabled' : ''}>${showRes && R[x[0]] === 'err' ? '다시' : '▶'}</button></div>`).join('')}</div>` : '<div class="dim">PC [예배 세팅]에 만든 묶음이 없습니다.</div>'}
       ${U.busy || U.log.length ? `<div class="log">${U.busy ? '<div>⏳ 켜는 중…</div>' : ''}${U.log.map(([k, t]) => `<div class="${esc(k)}">${esc(t)}</div>`).join('')}</div>` : ''}</div>
     <div class="card"><h2>Zoom</h2><div class="grid2"><button class="btn" data-c="zoom" data-a='{"op":"start"}' data-ms="60000" data-ask="Zoom 새 회의를 열까요?">새 회의 열기</button><button class="btn" data-c="zoom" data-a='{"op":"secure"}' data-ms="60000">참가자 권한 끄기</button></div></div>
     ${nx ? `<div class="card"><h2>다음 예약</h2><div><b>${esc(nx.name)}</b> · ${esc(whenTxt(nx.at))}</div><div class="dim">${esc(nx.what || '')}</div></div>` : ''}`;
@@ -286,7 +295,37 @@ async function rsLoad(){
   try{ V.rs.plan = await send('vmRsPlan', {}, 60000); }catch(e){ V.rs.err = e.message; V.rs.plan = null; }
   V.rs.loading = false; if (S.tab === 'up') render();
 }
-function vmHtml(st){ return autoHtml(st) + rsHtml() + upHtml(st); }
+function qHtml(){
+  const Q = V.q, P = Q.plan, L = Q.list;
+  const w = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: '2-digit' }); };
+  const act = { keep: '그대로', fill: '새로 채움', move: '옮김', release: '풀기', wait: '대기' };
+  let body = '';
+  if (Q.loading) body = '<div class="dim">채널의 예약을 읽는 중…</div>';
+  else if (P){
+    const ask = (P.init ? '' : '처음 7일 창으로 바꾸는 것입니다. 7일 뒤쪽 예약은 풀리고 대기로 바뀝니다.\n') + `채움 ${P.fill} · 옮김 ${P.move} · 풀기 ${P.release} · 대기 ${P.waiting}\n적용할까요?`;
+    body = `${P.init ? '' : '<div class="warnbox">⚠️ 처음 7일 창으로 바꿉니다. 7일 뒤쪽 예약은 풀려서 대기로 바뀝니다.</div>'}
+      <div class="dim">채움 <b>${P.fill}</b> · 옮김 <b>${P.move}</b> · 풀기 <b>${P.release}</b> · 대기 <b>${P.waiting}</b></div>
+      ${P.items.map(x => `<div class="li"><div class="t"><b>${esc(x.title)}</b><small>${esc(x.label || '')}${x.label ? ' · ' : ''}${esc(act[x.action] || x.action)}${x.to ? ' · ' + esc(w(x.to)) : ''}${x.from && x.from !== x.to ? ' (전: ' + esc(w(x.from)) + ')' : ''}</small></div></div>`).join('')}
+      ${P.changes ? `<button class="btn pri wide" style="margin-top:10px" data-c="vmQApply" data-a='${esc(JSON.stringify({ id: P.id }))}' data-ms="180000" data-ask="${esc(ask)}">적용 (${P.changes}개 바뀜)</button>` : '<div class="dim" style="margin-top:8px">바뀌는 것이 없습니다.</div>'}
+      <button class="btn wide" style="margin-top:8px" data-x="qCancel">미리 보기 닫기</button>`;
+  } else if (L){
+    body = `<div class="dim">${L.init ? `지금 ${L.days}일 창 · 대기 ${L.waiting}개` : '아직 7일 창으로 바꾸기 전입니다'}</div>
+      ${L.items.slice(0, 40).map(x => `<div class="li"><div class="t"><b>${esc(x.title)}</b><small>${esc(x.label || '')}${x.label ? ' · ' : ''}${x.at ? esc(w(x.at)) : '대기'}</small></div></div>`).join('') || '<div class="dim">공개 예약이 걸린 쇼츠가 없습니다.</div>'}`;
+  }
+  const btns = Q.loading ? '' : `<div class="grid2" style="margin-top:10px"><button class="btn" data-x="qPlanShuffle">섞어서 다시 짜기 미리 보기</button><button class="btn" data-x="qPlanKeep">그대로 다시 짜기</button></div>`;
+  return `<div class="card"><h2>공개 대기열<span style="flex:1"></span><button class="btn sm" data-x="qLoad">${L ? '새로 고침' : '지금 모습 보기'}</button></h2>
+    <div class="dim" style="margin-bottom:10px">쇼츠를 7일치만 공개 예약하고 나머지는 대기시킵니다. 먼저 미리 보고, 확인한 뒤에 적용합니다.</div>
+    ${Q.err ? `<div class="warnbox">⚠️ ${esc(Q.err)}</div>` : ''}${body}${btns}</div>`;
+}
+async function qRun(kind){
+  const Q = V.q; Q.loading = true; Q.err = ''; render();
+  try{
+    if (kind === 'list'){ Q.list = await send('vmQList', {}, 90000); Q.plan = null; }
+    else { Q.plan = await send('vmQPlan', kind === 'shuffle' ? { shuffle: true } : {}, 90000); }
+  }catch(e){ Q.err = e.message; }
+  Q.loading = false; if (S.tab === 'up') render();
+}
+function vmHtml(st){ return autoHtml(st) + rsHtml() + qHtml() + upHtml(st); }
 async function vmLoad(){
   V.vmt.loading = true; V.vmt.err = ''; render();
   try{ const r = await send('vmTargets', {}, 90000); V.vmt.list = Array.isArray(r) ? r : (r && r.list) || []; V.vmt.warn = (r && r.warn) || ''; }catch(e){ V.vmt.err = e.message; }
@@ -301,7 +340,7 @@ async function ytLoad(){
 }
 $('#main').addEventListener('click', async e => {
   const x = e.target.closest('[data-x]');
-  if (x){ const k = x.dataset.x; if (k === 'retry') boot(); else if (k === 'shorts'){ V.shortsOnly = true; S.tab = 'shorts'; save(); render(); } else if (k === 'join') askJoin(); else if (k === 'ytLoad') ytLoad(); else if (k === 'vmLoad') vmLoad(); else if (k === 'rsLoad') rsLoad(); else if (k === 'grid') gridOpen(); return; }
+  if (x){ const k = x.dataset.x; if (k === 'retry') boot(); else if (k === 'shorts'){ V.shortsOnly = true; S.tab = 'shorts'; save(); render(); } else if (k === 'join') askJoin(); else if (k === 'ytLoad') ytLoad(); else if (k === 'vmLoad') vmLoad(); else if (k === 'rsLoad') rsLoad(); else if (k === 'qLoad') qRun('list'); else if (k === 'qPlanShuffle') qRun('shuffle'); else if (k === 'qPlanKeep') qRun('keep'); else if (k === 'qCancel'){ V.q.plan = null; render(); } else if (k === 'grid') gridOpen(); return; }
   const g = e.target.closest('[data-go]'); if (g){ V.plKeep = true; act('go', { i: +g.dataset.go }).catch(() => {}); return; }
   const b = e.target.closest('[data-c]'); if (!b || b.disabled) return;
   if (b.dataset.arm && !b.classList.contains('arm')){ const t = b.textContent; b.classList.add('arm'); b.textContent = b.dataset.arm; setTimeout(() => { if (b.isConnected){ b.classList.remove('arm'); b.textContent = t; } }, 4000); return; }
@@ -309,9 +348,10 @@ $('#main').addEventListener('click', async e => {
   let a = {}; try{ a = JSON.parse(b.dataset.a || '{}'); }catch(err){}
   const quick = ['next', 'prev', 'go', 'black', 'rep', 'mute'].includes(b.dataset.c);
   const label = b.innerHTML; if (!quick){ b.disabled = true; b.textContent = '하는 중…'; }
-  try{ await act(b.dataset.c, a, { ms: +b.dataset.ms || undefined, quiet: quick }); if (b.dataset.yt) setTimeout(ytLoad, 1500); if (b.dataset.c === 'vmAuto') V.vmt.list = null; if (b.dataset.c === 'vmRsApply') V.rs.plan = null; }catch(err){}
+  try{ await act(b.dataset.c, a, { ms: +b.dataset.ms || undefined, quiet: quick }); if (b.dataset.yt) setTimeout(ytLoad, 1500); if (b.dataset.c === 'vmAuto') V.vmt.list = null; if (b.dataset.c === 'vmRsApply') V.rs.plan = null; if (b.dataset.c === 'vmQApply'){ V.q.plan = null; V.q.list = null; setTimeout(() => qRun('list'), 1500); } }catch(err){}
   if (!quick && b.isConnected){ b.disabled = false; b.innerHTML = label; }
 });
+$('#main').addEventListener('change', e => { if (e.target.id === 'suRun' || e.target.id === 'suSel'){ V.suSel = e.target.value; render(); } });
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = async () => { if (S.tab === 'shorts' && b.dataset.tab !== 'shorts' && Shorts.busy){ if (!(await modal('<p class="msg">쇼츠를 만드는 중입니다. 그만둘까요?</p>', [{ label: '계속 만들기', val: false }, { label: '그만두기', val: true, cls: 'pri' }]))) return; Shorts.stop(); } if (b.dataset.tab !== 'shorts' && V.shortsOnly && V.screen !== 'main'){ V.shortsOnly = false; S.tab = 'show'; save(); render(); return; } S.tab = b.dataset.tab; save(); render(); window.scrollTo(0, 0); if (S.tab === 'yt' && !V.yt.list && !V.yt.loading) ytLoad(); });
 // 볼륨 단추·키보드(블루투스 리모컨)로도 넘김
 document.addEventListener('keydown', e => {
