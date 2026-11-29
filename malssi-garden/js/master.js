@@ -24,7 +24,8 @@
     function go() {
       var pw = inp.value; if (!pw) { msg.textContent = '비밀번호를 넣어 주세요'; return; }
       msg.textContent = '확인하는 중…';
-      M.Family.ensureUser().then(function () { return fx().set('masters/' + uid(), pw); })
+      // 콘솔에서 masterKey 를 숫자로 넣었으면(따옴표 없이) 규칙은 문자와 숫자를 다르게 보므로, 숫자 비밀번호는 숫자로도 한 번 더 시도한다
+      M.Family.ensureUser().then(function () { return fx().set('masters/' + uid(), pw).catch(function (e) { if (/^\d{1,15}$/.test(pw)) return fx().set('masters/' + uid(), Number(pw)); throw e; }); })
         .then(function () { ST.on = true; store(); d.close(); M.toast('👑 마스터로 들어왔어요'); if (after) after(); })
         .catch(function (e) { msg.innerHTML = /permission|denied/i.test(String(e && (e.code || e.message))) ? '비밀번호가 맞지 않아요. (처음이라면 Firebase 콘솔에 masterKey 를 먼저 넣어 주세요)' : M.Family.explain(e); });
     }
