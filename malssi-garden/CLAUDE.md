@@ -22,3 +22,13 @@
 
 ## 관리자 모드
 - `?admin`으로 열면 `M.adminOnly`가 켜지고 `M.save`가 동작하지 않는다. 관리 화면에서 게임 데이터를 바꾸는 코드를 넣지 않는다(가족 서버에 요청만 보낸다).
+
+## 가족·마스터·친구 (서버: Firebase Realtime Database, 규칙은 `firebase-rules.json`)
+- 권한 단계: 마스터(운영자, `masters/<uid>` 에 비밀번호를 올려 규칙이 `masterKey` 와 비교) > 관리자(가족의 `role: 'husband'`) > 배우는 사람(`role: 'wife'`, 한 가족에 여러 명).
+- 관리자가 `families/<fid>/share`(`all`/`study`/`name`)로 마스터에게 보여 줄 범위를 정한다. `state`(선물·쿠폰·일기 포함)는 `all`일 때만, `pub`(공부 요약)는 `name`이 아닐 때만 마스터가 읽는다. 숨길 내용을 새로 올릴 때는 `pub` 에 넣지 않는다.
+- 친구만 쓰는 사람은 관리자 없는 "혼자 가족"(`M.Family.createSolo`)을 만들어 마스터가 관리한다.
+- 친구(`js/social.js`): `fpins` → `people/<uid>/freq` → `friends/<a>/<b>`, 알림은 `finbox/<받는 사람>`, 놀러 가기는 `visits/<주인>`(ok·pos·emote·game·vis), 채팅은 `chats/<uid_uid>`.
+- 친구 마을 방문 중(`M.friendVisit`)에는 의뢰(부탁 보상·요리 주문·게시판)를 막고, 주민 놀이는 레벨과 상관없이 연습으로 연다. 얻은 것은 손님 자기 기록에 들어간다.
+- 같이 놀기는 놀이 자리(`family/game` 또는 `visits/<주인>/game`)를 `M.Family.invite(type, {path, opp, name})` 로 고른다.
+- 규칙을 고치면 `scratchpad/fbemu` 같은 곳에서 Firebase 에뮬레이터(`firebase emulators:start --only database`, 네임스페이스 `<project>-default-rtdb`)로 허용·거부 시험을 돌린다. 브라우저 시험은 `__FBMOCK` 을 에뮬레이터에 붙이고 Chromium 을 `--disable-features=BlockInsecurePrivateNetworkRequests,LocalNetworkAccessChecks` 로 띄운다.
+- Firebase 를 거치면 빈 배열이 사라진다. 서버에서 받은 값의 배열은 항상 `|| []` 로 받는다.

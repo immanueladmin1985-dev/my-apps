@@ -241,6 +241,8 @@
 
   // ---------- 캐릭터 ----------
   var mate = null;   // 가족 연결: 상대 토끼
+  var others = {};   // 친구 마을 방문: 같은 마을에 있는 다른 사람들 (uid → 캐릭터)
+  function mates() { var l = mate ? [mate] : []; Object.keys(others).forEach(function (k) { l.push(others[k]); }); return l; }
   var me = null, npcs = [], cam = { x: 0, y: 0 }, cv = null, ctx = null, raf = 0, imgs = {}, lastT = 0, mounted = null;
   function img(src) {
     if (!src) return null;
@@ -387,8 +389,8 @@
   function draw(now) {
     if (!mounted || !cv.isConnected) { raf = 0; if (M.Family && M.Family.leaveVillage) M.Family.leaveVillage(); return; }
     var dt = Math.min(60, now - (lastT || now)); lastT = now;
-    stepActor(me, dt); npcs.forEach(function (n) { npcThink(n, dt); stepActor(n, dt); }); if (mate) stepActor(mate, dt);
-    [me, mate].forEach(function (a) { if (a && a.say && a.sayUntil && now > a.sayUntil) a.say = null; });
+    stepActor(me, dt); npcs.forEach(function (n) { npcThink(n, dt); stepActor(n, dt); }); mates().forEach(function (a) { stepActor(a, dt); });
+    [me].concat(mates()).forEach(function (a) { if (a && a.say && a.sayUntil && now > a.sayUntil) a.say = null; });
     var vw = cv.clientWidth, vh = cv.clientHeight, mp = pos(me);
     // 시야: 손가락으로 끌어 옮긴 동안은 그 자리, 아니면 토끼를 부드럽게 따라간다
     var fx = (mp.x + 0.5) * T - vw / 2, fy = (mp.y + 0.5) * T - vh / 2;
@@ -404,7 +406,7 @@
     // 물체와 캐릭터를 아래쪽(y)이 큰 순서로 그려 앞뒤를 맞춘다
     OBJ.forEach(function (o) { if (o.under) drawObj(o); });
     var list = OBJ.filter(function (o) { var oy = o.y * T; return !o.under && oy > cam.y - 40 && oy < cam.y + vh + 260; }).map(function (o) { return { y: o.z || o.y, o: o }; });
-    [me].concat(mate ? [mate] : [], npcs.filter(function (n) { return !n.asleep; })).forEach(function (a) { var p = pos(a); list.push({ y: p.y + 1, a: a, p: p }); });
+    [me].concat(mates(), npcs.filter(function (n) { return !n.asleep; })).forEach(function (a) { var p = pos(a); list.push({ y: p.y + 1, a: a, p: p }); });
     daily().forEach(function (d) { list.push({ y: d.y + 0.5, g: d }); });
     bugTick(dt, now); bugs.forEach(function (b) { list.push({ y: b.y + 2, b: b }); });
     list.sort(function (A, B) { return A.y - B.y; });
@@ -498,7 +500,7 @@
       if (b.yard) { r = drawYard(b); }
       else { var hl = b.id === 'home' && M.houseLv ? M.houseLv() : 1, hs = b.id === 'home' ? 0.95 + (hl - 1) * 0.16 : 1; nm = b.id === 'home' ? homeSprite(hl) : nm; r = sprite(nm, b.x + b.w / 2, b.y + b.h + 0.15, (b.id === 'museum' ? 5.6 : b.id === 'den' ? 4 : 3.5) * hs, false, (b.id === 'museum' ? 4.6 : b.id === 'den' ? 2.6 : 3.4) * hs); }
       if (!r) { house(b.x, b.y, b.w, b.h, b.color, b.roof); emoji(b.em, (b.x + b.w / 2) * T, (b.y + b.h * 0.62) * T, 22); r = { top: b.y * T }; }
-      label(b.id === 'home' && M.visiting && M.visitData ? M.visitData.pet + '네 집' : b.id === 'shop' && M.visiting && M.visitData ? M.visitData.pet + '네 뒷마당' : b.name, (b.x + b.w / 2) * T, r.top + 4);
+      label(b.id === 'home' && M.visitData ? M.visitData.pet + '네 집' : b.id === 'shop' && M.visitData ? M.visitData.pet + '네 뒷마당' : b.name, (b.x + b.w / 2) * T, r.top + 4);
       if ((b.id === 'shop' && M.gardenOrderReady && M.gardenOrderReady())) emoji('📦', (b.x + b.w) * T, r.top + 10, 18);
     } else if (o.kind === 'lot') {
       var l = o.lot, c = residentAt(l.k);
@@ -534,7 +536,7 @@
       var alts = a.kind === 'me' || a.kind === 'mate' ? [M.avName(view, 1, mch, stg), M.avName('front', 1, mch, stg)] : ['ch-' + a.id + '-front', 'ch-' + a.id + '-side'];
       for (var k = 0; k < alts.length && !r; k++) r = sprite(alts[k], p.x + 0.5, p.y + 1 - bob / T, 0, flip, hh);
     }
-    if (a.kind === 'mate') label('💕 ' + (a.name || ''), X + T / 2, (r ? r.top : Y - T) - 2);
+    if (a.kind === 'mate') label((a.tag || '💕') + ' ' + (a.name || ''), X + T / 2, (r ? r.top : Y - T) - 2);
     if (a.say) {   // 말풍선
       var top = (r ? r.top : Y - T) - 6, cx = X + T / 2;
       ctx.font = '700 12px ' + (M.uiFont || 'system-ui, sans-serif'); var tw = Math.max(ctx.measureText(a.say.t).width, ctx.measureText(a.say.k).width * 0.85) + 14;
@@ -665,7 +667,7 @@
     var spots = BUILD.map(function (b) {
       var src = b.id === 'home' ? homeSprite(M.houseLv ? M.houseLv() : 1) : 'b-' + b.id, t = '';
       if (b.id === 'shop' && M.gardenOrderReady && M.gardenOrderReady()) t = '📦';
-      return { x: b.x + b.w / 2, y: b.y + b.h, src: src, name: b.id === 'home' && M.visiting && M.visitData ? M.visitData.pet + '네 집' : ({ shop: '뒷마당', gift: '선물 교환' }[b.id] || b.name), tag: t, door: b.door };
+      return { x: b.x + b.w / 2, y: b.y + b.h, src: src, name: b.id === 'home' && M.visitData ? M.visitData.pet + '네 집' : ({ shop: '뒷마당', gift: '선물 교환' }[b.id] || b.name), tag: t, door: b.door };
     });
     spots.push({ x: BOARD.x + 1, y: BOARD.y + 1, src: 'b-board', name: '게시판', tag: M.V.boardNews() ? '❗' : '', door: { x: BOARD.x, y: BOARD.y + 1 } });
     spots.push({ x: PIER.x + 1, y: SAND_Y + 3, src: 'b-pier', name: '낚시터', tag: M.cupNow && M.cupNow() === 'fish' ? '🏆' : '', door: { x: PIER.x, y: PIER.y } });
@@ -676,7 +678,7 @@
       h += '<button class="ipin' + (ask || bd ? ' hot' : '') + '" data-lot="' + k + '" style="' + at(l[0] + 1.5, l[1] + 1.6) + '"><img src="' + M.custImg(c2.id) + '" alt="">' + tag(bd ? '🎂' : ask ? '❗' : '') + '<small>' + M.esc(c2.name) + '</small></button>';
     });
     h += '<div class="imme" style="' + at(me.x + 0.5, me.y + 0.5) + '">' + (M.visiting ? '🦝' : '🐰') + '</div>';
-    if (mate) h += '<div class="imme" style="' + at(mate.x + 0.5, mate.y + 0.5) + '">' + (mate.av === 'raccoon' ? '🦝' : '💕') + '</div>';
+    mates().forEach(function (a) { h += '<div class="imme" style="' + at(a.x + 0.5, a.y + 0.5) + '">' + (a.av === 'raccoon' ? '🦝' : a.uid ? '🙂' : '💕') + '</div>'; });
     L.innerHTML = h;
     function go(x2, y2, then) {
       d.close(); freeCam = null; camEase = true; goTo(x2, y2, then);
@@ -700,6 +702,8 @@
     // 주민을 눌렀나 (그림이 칸보다 커서 조금 넉넉하게 본다)
     var hit = npcs.filter(function (n) { if (n.asleep) return false; var p = pos(n); return wx > p.x * T - 8 && wx < p.x * T + T + 8 && wy > (p.y + 1 - Math.max(1, CH_H * sizeOf(n))) * T - 4 && wy < p.y * T + T + 4; })[0];
     if (hit) { talkTo(hit); return; }
+    var hitO = Object.keys(others).filter(function (k) { var o = others[k], op = pos(o); return wx > op.x * T - 8 && wx < op.x * T + T + 8 && wy > (op.y + 1 - CH_H) * T - 4 && wy < op.y * T + T + 4; })[0];
+    if (hitO) { var oo = others[hitO]; goNear(oo.x, oo.y, function () { if (M.Social) M.Social.personSheet(hitO); }); return; }
     if (mate) { var mp2 = pos(mate); if (wx > mp2.x * T - 8 && wx < mp2.x * T + T + 8 && wy > (mp2.y + 1 - CH_H) * T - 4 && wy < mp2.y * T + T + 4) { goNear(mate.x, mate.y, function () { if (M.Family) M.Family.mateSheet(); }); return; } }
     if (gatherTap(tx, ty, wx, wy)) return;
     // 계절 장식: 하루 처음 한 번만 인사를 보여 준다 (그다음부터는 눌러도 그냥 걸어간다)
@@ -781,7 +785,7 @@
       // 캐릭터 그림을 미리 불러 둔다 (걷는 방향이 바뀔 때 깜빡이지 않게)
       ['front', 'back', 'side'].forEach(function (v) { [1, 2].forEach(function (k) { img(WI + M.avName(v, k) + '.png'); }); if (M.rideNow && M.rideNow()) img(WI + M.rideName(M.rideNow(), v, 1) + '.png'); npcs.forEach(function (n) { img(WI + 'ch-' + n.id + '-' + v + '.png'); }); });
       var rs = M.V.residents(), nm = M.V.nextMover();
-      root.innerHTML = '<div class="village world"><div class="vbar">' + (M.visiting ? '<b>🦝 ' + M.esc(M.Family.mateName()) + '의 마을 방문 중</b><button class="vbag" id="vHome">🏠 돌아가기</button>' : '<b>🏡 ' + M.esc(M.P.petName) + '네 마을</b>') + (M.weatherInfo ? '<span class="vwx" title="' + M.weatherInfo().name + '">' + M.weatherInfo().em + '</span>' : '') + (function () { var bl = (M.buffList ? M.buffList() : []).map(function (b) { return '<i title="' + b.name + '">' + b.em + b.min + '</i>'; }); if (M.luckLeft && M.luckLeft()) bl.unshift('<i>✨' + Math.ceil(M.luckLeft() / 60000) + '</i>'); return bl.length ? '<span class="vbuffs">' + bl.join('') + '</span>' : ''; })() + '<small>주민 ' + rs.length + '명</small><button class="vbag" id="vMap">🗺️ 지도</button><button class="vbag" id="vBag">🧺 가방</button><button class="helpbtn" id="vHelp" aria-label="도움말">?</button></div><canvas id="wCanvas" class="wcanvas"></canvas></div>';
+      root.innerHTML = '<div class="village world"><div class="vbar">' + (M.friendVisit ? '<b>🏡 ' + M.esc(M.friendVisit.name) + '의 마을에 놀러 왔어요</b><button class="vbag" id="vHome">🏠 돌아가기</button>' : M.visiting ? '<b>🦝 ' + M.esc(M.Family.mateName()) + '의 마을 방문 중</b><button class="vbag" id="vHome">🏠 돌아가기</button>' : '<b>🏡 ' + M.esc(M.P.petName) + '네 마을</b>' + (M.Social && M.Social.guestCount() ? '<button class="vbag" id="vGuests">👥 손님 ' + M.Social.guestCount() + '</button>' : '')) + (M.weatherInfo ? '<span class="vwx" title="' + M.weatherInfo().name + '">' + M.weatherInfo().em + '</span>' : '') + (function () { var bl = (M.buffList ? M.buffList() : []).map(function (b) { return '<i title="' + b.name + '">' + b.em + b.min + '</i>'; }); if (M.luckLeft && M.luckLeft()) bl.unshift('<i>✨' + Math.ceil(M.luckLeft() / 60000) + '</i>'); return bl.length ? '<span class="vbuffs">' + bl.join('') + '</span>' : ''; })() + '<small>주민 ' + rs.length + '명</small><button class="vbag" id="vFriends">🧑‍🤝‍🧑 친구' + (M.Social && M.Social.active() && M.Social.badge() ? '<b class="nbadge">' + M.Social.badge() + '</b>' : '') + '</button><button class="vbag" id="vMap">🗺️ 지도</button><button class="vbag" id="vBag">🧺 가방</button><button class="helpbtn" id="vHelp" aria-label="도움말">?</button></div><canvas id="wCanvas" class="wcanvas"></canvas></div>';
       cv = $('wCanvas'); ctx = cv.getContext('2d');
       var fit = function () { var dpr = Math.min(3, window.devicePixelRatio || 1), r = cv.getBoundingClientRect(); cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); };
       fit(); window.removeEventListener('resize', M.World._fit); M.World._fit = fit; window.addEventListener('resize', fit);
@@ -810,7 +814,18 @@
       else { var p = findPath(mate.t < 1 ? mate.tx : mate.x, mate.t < 1 ? mate.ty : mate.y, m.x, m.y, mate); if (p) mate.path = p; else { mate.x = mate.px = mate.tx = m.x; mate.y = mate.py = mate.ty = m.y; mate.path = []; } }
       mate.stage = m.stage; mate.ch = m.ch || 'rabbit'; mate.name = m.name; mate.av = m.av || ''; mate.riding = !!m.rd; mate.rv = typeof m.rv === 'string' ? m.rv : 'bike'; if (!mate.path.length) mate.d = m.d || mate.d;
     },
-    emote: function (who, t, k) { var a = who === 'me' ? me : mate; if (!a) return; a.say = { t: t, k: k || '' }; a.sayUntil = performance.now() + 4000; },
+    // 친구 마을의 다른 사람: m 이 없으면 지운다. tag 는 이름 앞 표시
+    setOther: function (uid, m) {
+      if (!m) { delete others[uid]; return; }
+      if (!built) build();
+      var o = others[uid];
+      if (!o || Math.abs(o.x - m.x) + Math.abs(o.y - m.y) > 30) { o = others[uid] = mkActor(m.x, m.y, 'mate', 'mate'); o.uid = uid; }
+      else { var pth = findPath(o.t < 1 ? o.tx : o.x, o.t < 1 ? o.ty : o.y, m.x, m.y, o); if (pth) o.path = pth; else { o.x = o.px = o.tx = m.x; o.y = o.py = o.ty = m.y; o.path = []; } }
+      o.stage = m.stage || 1; o.ch = typeof m.ch === 'string' && /^[a-z0-9]{2,12}$/.test(m.ch) ? m.ch : 'rabbit'; o.name = String(m.name || '').slice(0, 12); o.tag = m.tag || '🙂'; o.av = ''; o.riding = !!m.rd; o.rv = typeof m.rv === 'string' ? m.rv : 'bike'; if (!o.path.length) o.d = m.d || o.d;
+    },
+    clearOthers: function () { others = {}; },
+    others: function () { return Object.keys(others); },
+    emote: function (who, t, k) { var a = who === 'me' ? me : who === 'mate' ? mate : others[who]; if (!a) return; a.say = { t: t, k: k || '' }; a.sayUntil = performance.now() + 4000; },
     mate: function () { return mate && { x: mate.x, y: mate.y, tx: mate.tx, ty: mate.ty, name: mate.name, say: mate.say }; },
     resetNpcs: function () { npcs = []; if (built && mounted) syncNpcs(); },
     reach: function (gx, gy) { var p = findPath(me.x, me.y, gx, gy); return p ? p.length : -1; },

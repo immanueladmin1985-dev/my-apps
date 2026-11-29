@@ -2490,3 +2490,35 @@ body.admin-only #masterHome { display: flex; position: fixed; inset: 0; align-it
 .ashare button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--line); background: #fff; }
 .ashare button small { color: var(--sub); font-size: .75rem; } .ashare button.on { border-color: var(--mint); background: #f1fbf6; }
 .akids span { flex: none; align-self: center; font-size: .78rem; font-weight: 800; color: var(--sub); }
+/* 친구 창 */
+.vbag { position: relative; } .vbag .nbadge { position: absolute; top: -7px; right: -6px; }
+.sotabs { margin: 4px 0 10px; } .sotabs button { flex: none; padding: 8px 14px; border-radius: 14px; background: #fff; border: 2px solid var(--line); font-weight: 800; }
+.sotabs button.on { background: var(--mint); border-color: var(--mint); color: #fff; }
+.solist { display: grid; grid-template-columns: 1fr; gap: 8px; }
+@media (min-width: 760px) { .solist { grid-template-columns: repeat(2, 1fr); } }
+.socard { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 18px; border: 2px solid var(--line); background: #fff; margin-bottom: 8px; }
+.solist .socard { margin-bottom: 0; }
+.socard.on { border-color: #8fd6b3; background: #f5fcf8; }
+.soface { flex: none; width: 56px; height: 56px; border-radius: 16px; background: #f6f2ea; border: 0; padding: 0; display: grid; place-items: center; }
+.soface img { width: 52px; height: 52px; object-fit: contain; } .soface.goe { font-size: 1.9rem; }
+.soin { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .soin b { font-size: 1rem; } .soin small { font-size: .74rem; color: var(--sub); }
+.sobtns { flex: none; display: flex; gap: 6px; } .sobtns .btn { position: relative; min-height: 40px; padding: 6px 12px; font-size: .88rem; }
+.sobtns .nbadge { position: absolute; top: -6px; right: -6px; }
+.socard.goal.ok { border-color: #ffc94d; background: #fffaf0; }
+.gpts { width: 74px; padding: 2px 6px; border-radius: 8px; border: 2px solid var(--line); font-size: .85rem; }
+.gemrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; }
+.gemrow button { width: 44px; height: 44px; font-size: 1.4rem; border-radius: 12px; border: 2px solid var(--line); background: #fff; }
+.gemrow button.on { border-color: var(--mint); background: #eefaf4; }
+.sohead { display: flex; align-items: center; gap: 12px; } .sohead img { width: 72px; height: 72px; object-fit: contain; border-radius: 18px; background: #f6f2ea; } .sohead h3 { margin: 0; }
+/* 채팅 */
+.dim.chpage .sheet { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+.chlist { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 2px; }
+.chm { align-self: flex-start; max-width: 78%; display: flex; flex-direction: column; gap: 1px; }
+.chm span { background: #fff; border: 2px solid var(--line); border-radius: 16px 16px 16px 4px; padding: 7px 12px; font-size: .98rem; word-break: break-word; }
+.chm small { font-size: .62rem; color: var(--sub); padding: 0 6px; }
+.chm.me { align-self: flex-end; align-items: flex-end; } .chm.me span { background: #dff5ea; border-color: #b5e3cb; border-radius: 16px 16px 4px 16px; }
+.chquick { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 6px 0; scrollbar-width: none; }
+.chquick button { flex: none; padding: 6px 12px; border-radius: 14px; border: 2px solid var(--line); background: #fff; font-size: .85rem; white-space: nowrap; }
+.chin { flex: none; display: flex; gap: 6px; } .chin input { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--line); font-size: 1rem; }
+.kclog { max-height: 220px; overflow-y: auto; background: #faf7f2; border-radius: 12px; padding: 8px 10px; } .kclog p { margin: 3px 0; font-size: .85rem; } .kclog small { color: var(--sub); }
+.dim.chpage .sheet { overflow: hidden; }

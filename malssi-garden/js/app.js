@@ -335,6 +335,7 @@
       '<p class="hint">기록은 이 폰에만 저장돼요. 폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 저장해 두세요.</p>' +
       '<button class="btn wide" data-a="admin">🔒 관리자 메뉴</button>' +
       '<button class="btn wide" data-a="stk">🏅 스티커 앨범</button>' +
+      '<button class="btn wide" data-a="friends">🧑‍🤝‍🧑 친구' + (M.Social && M.Social.active() && M.Social.badge() ? ' 🔴' : '') + '</button>' +
       '<button class="btn wide" data-a="family">👨‍👩 가족 연결' + (M.Family && M.Family.state().ready ? ' ✔' : '') + '</button>' +
       (M.Family && M.Family.isHusband() ? '<button class="btn wide" data-a="remote">💌 원격 관리 (' + esc(M.Family.mateName() || M.who('L')) + ' 폰)' + (M.Family.waiting ? ' 🔴' : '') + '</button>' +
         '<label class="tg"><span>앱을 열면 관리자 모드로 시작<small>게임은 위쪽 “🎮 게임으로” 단추로 들어가요</small></span><input type="checkbox" data-admstart' + (M.Family.pref('adminStart') ? ' checked' : '') + '><i></i></label>' +
@@ -370,6 +371,7 @@
       else if (a === 'master') { d.close(); if (M.Master.on()) M.Master.openWindow(); else M.Master.login(M.Master.openWindow); }
       else if (a === 'admtab') { window.open(location.pathname + '?admin', '_blank'); }
       else if (a === 'family') { d.close(); M.Family.sheet(); }
+      else if (a === 'friends') { d.close(); M.Social.open(); }
       else if (a === 'stk') { d.close(); M.stickerAlbum(); }
       else if (a === 'move') { d.close(); M.Family.transferSheet(); }
       else if (a === 'reset') {
@@ -581,6 +583,7 @@
     M.render();
     dayCheck();
     if (M.Family && M.Family.start) M.Family.start();
+    if (M.Social) M.Social.start();
     // 설정에서 "앱을 열면 관리자 모드로 시작"을 켰으면 관리 화면부터 연다 (닫으면 게임)
     if (M.Family && M.Family.pref('adminStart')) M.Family.whenReady(function () { if (M.Family.isHusband() && M.Family.state().mateUid) M.Family.adminPanel(); });
   }

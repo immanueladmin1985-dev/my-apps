@@ -23,6 +23,13 @@
         '<div class="mbar"><i style="width:' + pct + '%"></i></div><small>' + (ok ? '지금 바꿀 수 있어요!' : (r.price - P.fp) + '점 더 모으면 돼요') + '</small></div>' +
         '<button class="btn ' + (ok ? 'primary' : 'ghost') + '" data-redeem="' + r.id + '"><img src="img/flower-point.png" alt="">' + M.fmt(r.price) + '</button></div>';
     }).join('') + (P.rewards.length ? '' : '<p class="hint">아직 등록된 선물이 없어요. ' + M.who('A') + '에게 등록을 부탁해 보세요.</p>') + '</div>';
+    // 친구와 정한 목표: 이루면 포인트는 사라지고 친구에게 알린다
+    var gl = M.Social && M.Social.goals ? M.Social.goals() : [];
+    if (gl.length) h += '<h3 class="sec">🎯 친구 목표 <small>포인트는 친구에게 가지 않아요</small></h3><div class="list">' + gl.map(function (g) {
+      var pct = Math.min(100, Math.round(P.fp / g.price * 100)), ok = P.fp >= g.price;
+      return '<div class="reward' + (ok ? ' ok' : '') + '"><span class="re">' + esc(g.e) + '</span><div class="rn"><b>' + esc(g.name) + '</b> <small>' + esc(M.j(g.fname, '과', '와')) + ' 정한 목표</small><div class="mbar"><i style="width:' + pct + '%"></i></div><small>' + (ok ? '지금 이룰 수 있어요!' : (g.price - P.fp) + '점 더 모으면 돼요') + '</small></div>' +
+        '<button class="btn ' + (ok ? 'primary' : 'ghost') + '" data-goal="' + esc(g.id) + '"><img src="img/flower-point.png" alt="">' + M.fmt(g.price) + '</button></div>';
+    }).join('') + '</div>';
     var reqs = (P.requests || []).filter(function (q) { return q.status === 'wait'; });
     h += '<button class="btn wide req-btn" id="sReq"><img src="img/giftcard.png" alt="">갖고 싶은 선물 신청하기</button>';
     if (reqs.length) h += '<div class="list reqs">' + reqs.map(function (q) {
@@ -265,6 +272,7 @@
 
   document.addEventListener('click', function (e) {
     var r = e.target.closest('[data-redeem]'); if (r) { redeem(r.dataset.redeem); return; }
+    var gb = e.target.closest('[data-goal]'); if (gb) { if (M.P.fp < (M.Social.goals().filter(function (g) { return g.id === gb.dataset.goal; })[0] || {}).price) { M.toast('꽃 포인트가 모자라요'); return; } M.Social.goalAchieve(gb.dataset.goal); return; }
     var b = e.target.closest('[data-buy]'); if (b) { buy(b.dataset.buy); return; }
     if (e.target.closest('#sAdmin')) M.openAdmin();
     if (e.target.closest('#sReq')) requestSheet();

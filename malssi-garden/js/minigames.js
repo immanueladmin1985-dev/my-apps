@@ -47,14 +47,15 @@
   function gs() { return M.gardenState(); }
   function state() { var g = gs(); g.mini = g.mini || { day: '', done: {}, best: {}, seen: {} }; if (g.mini.day !== M.today()) { g.mini.day = M.today(); g.mini.done = {}; } return g.mini; }
   function hearts(id) { return Math.floor((gs().friends[id] || 0) / 4); }
-  function isOpen(m) { var c = M.custOf(m.cust); return c && gs().lv >= c.lv && hearts(m.cust) >= m.heart; }
+  // 친구 마을에 놀러 갔을 때는 레벨·친밀도와 상관없이 그 마을 주민의 놀이를 모두 할 수 있다 (연습으로만)
+  function isOpen(m) { var c = M.custOf(m.cust); if (M.friendVisit) return !!c; return c && gs().lv >= c.lv && hearts(m.cust) >= m.heart; }
   function byId(id) { return MINIS.filter(function (m) { return m.id === id; })[0]; }
 
   // 가판대에 서 있는 손님이 오늘 할 부탁이 있으면 그 놀이 id 를 돌려준다
   M.miniAvail = function (custId) {
     if (!M.gardenState) return null;
     var m = MINIS.filter(function (x) { return x.cust === custId && isOpen(x); })[0];
-    return m && !state().done[m.id] ? m.id : null;
+    return m && !state().done[m.id] && !M.friendVisit ? m.id : null;
   };
   M.miniFor = function (custId) { var m = MINIS.filter(function (x) { return x.cust === custId; })[0]; return m ? { id: m.id, icon: m.icon, name: m.name, heart: m.heart, open: isOpen(m) } : null; };
   // ♥가 올라 부탁이 새로 열리면 알려 준다
@@ -90,7 +91,7 @@
     var c = M.custOf(m.cust), st = state();
     var d = M.modal('<div class="mintro">' + custFace(m, false) + '<div class="msay"><b>' + esc(c.name) + '</b><p>' + esc(m.ask) + '</p></div></div>' +
       '<h3>' + m.icon + ' ' + esc(m.name) + '</h3><p class="hint">' + esc(m.how) + '</p>' +
-      '<p class="hint">' + (st.done[m.id] ? '오늘은 이미 도와줬어요. 연습으로 더 할 수 있어요.' : '오늘 처음 도와주면 친밀도 +1 · 보상 두 배') + (st.best[m.id] ? ' · 최고 기록 ' + st.best[m.id] + '점' : '') + '</p>' +
+      '<p class="hint">' + (M.friendVisit ? '🏡 놀러 온 마을에서는 연습으로 해요. 부탁 보상과 친밀도는 오르지 않아요.' : st.done[m.id] ? '오늘은 이미 도와줬어요. 연습으로 더 할 수 있어요.' : '오늘 처음 도와주면 친밀도 +1 · 보상 두 배') + (st.best[m.id] ? ' · 최고 기록 ' + st.best[m.id] + '점' : '') + '</p>' +
       '<button class="btn primary wide" id="mGo">도와줄게요!</button><button class="btn ghost wide" data-close>다음에</button>');
     d.querySelector('#mGo').onclick = function () { d.close(); start(m); };
   };
@@ -152,7 +153,7 @@
   }
   function finish(g, maxScore) {
     if (!g.alive || !$('mBody')) return; g.alive = false;
-    var m = g.m, st = state(), first = !st.done[m.id], c = M.custOf(m.cust);
+    var m = g.m, st = state(), first = !st.done[m.id] && !M.friendVisit, c = M.custOf(m.cust);
     var ratio = Math.min(1, g.score / maxScore), stars = ratio >= 0.8 ? 3 : ratio >= 0.45 ? 2 : g.score > 0 ? 1 : 0;
     var coins = Math.round((10 + 30 * ratio) * (first ? 2 : 1)), water = first ? 10 + stars * 5 : 0;
     var best = st.best[m.id] || 0; if (g.score > best) st.best[m.id] = g.score;

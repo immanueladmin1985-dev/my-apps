@@ -26,7 +26,7 @@
     return M.SHOP.CUSTOMERS.filter(function (c) { return c.lv <= lv; });
   }
   function nextMover() { var lv = M.gardenState().lv; return M.SHOP.CUSTOMERS.filter(function (c) { return c.lv > lv; })[0]; }
-  function hearts(id) { var fr = M.visiting && M.visitData ? M.visitData.friends || {} : M.gardenState().friends; return Math.min(5, Math.floor((fr[id] || 0) / 4)); }
+  function hearts(id) { var fr = M.visitData ? M.visitData.friends || {} : M.gardenState().friends; return Math.min(5, Math.floor((fr[id] || 0) / 4)); }
 
   // 시간에 따라 마을 빛깔을 바꾼다 (휴대폰 시계)
   function timeTint() {
@@ -99,6 +99,8 @@
   function enter(id) {
     var p = PLACES.filter(function (x) { return x.id === id; })[0];
     if (p && p.soon) { M.modal('<div class="center"><div class="tbig">' + p.em + '</div><h3>' + p.name + '</h3><p>' + p.soon + '</p><button class="btn primary wide" data-close>알겠어요</button></div>'); return; }
+    if ((id === 'shop' || id === 'home' || id === 'gift') && M.friendVisit) { M.toast('🏡 ' + M.j(M.friendVisit.name, '의', '의') + ' 집과 가게는 주인만 들어갈 수 있어요'); return; }
+    if (id === 'board' && M.friendVisit) { M.toast('📋 놀러 온 마을에서는 부탁(의뢰)을 받을 수 없어요. 주민을 누르면 놀이를 할 수 있어요'); return; }
     if ((id === 'shop' || id === 'home') && M.visiting) { M.toast('🦝 방문 중에는 ' + M.Family.mateName() + '의 집에 들어갈 수 없어요'); return; }
     if (id === 'shop') { M.inVillage = true; M.render(); return; }
     if (id === 'home') { M.go('home'); return; }
@@ -141,6 +143,12 @@
     if (M.visiting) { M.toast('🦝 방문 중에는 주민과 놀 수 없어요. 장터를 열거나 ' + M.Family.mateName() + '에게 인사해 보세요'); return; }
     if (M.residentAsleep && M.residentAsleep(id)) { var cz = M.custOf(id); M.toast('💤 ' + M.j(cz.name, '은', '는') + ' 쿨쿨 자고 있어요. 아침 6시쯤 일어나요'); return; }
     var c = M.custOf(id), m = M.miniFor(id), h = hearts(id), mq = M.miniAvail(id);
+    if (M.friendVisit) {   // 친구 마을: 인사와 놀이(연습)만 한다. 이야기·선물·부탁은 그 마을 주인의 것이다
+      var fd = M.modal('<div class="mintro"><img class="mface" src="' + M.custImg(id, true) + '" alt=""><div class="msay"><b>' + esc(c.name) + '</b><p>' + esc(M.friendVisit.name) + '의 친구구나! 반가워요.</p></div></div>' +
+        (m ? '<button class="btn primary wide" data-play>' + m.icon + ' ' + esc(m.name) + ' · 연습하기</button>' : '') + '<p class="hint">놀러 온 마을에서는 부탁(의뢰)을 받을 수 없어요. 놀이는 레벨과 상관없이 할 수 있어요.</p><button class="btn ghost wide" data-close>닫기</button>');
+      fd.addEventListener('click', function (e) { if (e.target.closest('[data-play]')) { fd.close(); M.miniIntro(m.id); } });
+      return;
+    }
     var d = M.modal('<div class="mintro"><img class="mface" src="' + M.custImg(id, true) + '" alt=""><div class="msay"><b>' + esc(c.name) + ' <span class="hearts">' + '♥'.repeat(h) + '♡'.repeat(5 - h) + '</span></b><p>' + esc(greet(c)) + '</p></div></div>' + (M.tasteLine ? M.tasteLine(id) : '') + (M.bdayLine ? M.bdayLine(id) : '') +
       (m ? '<button class="btn ' + (mq ? 'primary' : '') + ' wide" data-play>' + m.icon + ' ' + esc(m.name) + (m.open ? (mq ? ' · 오늘의 부탁!' : ' · 연습하기') : ' · ♥' + m.heart + '에 열려요') + '</button>' : '') +
       (M.dishGiftable && M.dishGiftable(id) ? '<button class="btn wide" data-dishg>🍲 요리 선물하기 <small>· 좋아하는 맛이면 ♥♥♥</small></button>' : '') + (M.potGiftable && M.potGiftable(id) ? '<button class="btn wide" data-gift>🎁 열매 선물하기 <small>· 친밀도 ♥</small></button>' : '') + '<button class="btn ' + (talkedToday(id) ? '' : 'primary') + ' wide" data-talk>💬 이야기하기' + (talkedToday(id) ? ' <small>(오늘 이미 이야기했어요)</small>' : ' <small>· 친밀도 ♥</small>') + '</button><button class="btn ghost wide" data-close>나가기</button>');
@@ -162,8 +170,10 @@
     var sb = t.closest && t.closest('#tChat [data-say]'); if (sb) { M.say(sb.dataset.say, M.P.lang, false, false, sb.dataset.who); return; }
     if (t.closest('#vBack')) { M.inVillage = false; M.render(); return; }
     if (t.closest('#vBag')) { M.gatherBag(); return; }
-    if (t.closest('#vHome')) { M.Family.visit(false); return; }
+    if (t.closest('#vHome')) { if (M.friendVisit && M.Social) M.Social.leaveVisit(); else M.Family.visit(false); return; }
     if (t.closest('#vHelp')) { villageHelp(); return; }
+    if (t.closest('#vFriends')) { M.Social.open(); return; }
+    if (t.closest('#vGuests')) { M.Social.guestsSheet(); return; }
     var w = t.closest('#vWorld'); if (!w) return;
     var pl = t.closest('[data-place]'), rs = t.closest('[data-res]'), lot = t.closest('[data-lot]');
     var tgt = pl || rs || lot;

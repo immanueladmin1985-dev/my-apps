@@ -119,7 +119,7 @@
       watchMate(); M.Family.register();
     }));
     offs.push(FX.on('family/share', function (v) { F.share = typeof v === 'string' ? v : 'all'; }));
-    offs.push(FX.on('family/game', onGame));
+    offs.push(FX.on('family/game', gameFrom('family/game')));
     offs.push(FX.on('family/inbox/' + F.uid, onInbox));
     if (F.role === 'wife') {
       offs.push(FX.on('family/cmds/' + F.uid, onCmds));
@@ -195,6 +195,19 @@
     FX0.set('people/' + F.uid + '/on', now).catch(function () {}); FX0.onDisconnectRemove('people/' + F.uid + '/on');
   };
   M.Family.uid = function () { return F.uid; };
+  // 친구만 쓰는 사람: 관리자 없이 혼자인 가족을 만든다. 마스터가 이 사람의 선물·쿠폰을 관리할 수 있다
+  M.Family.createSolo = function () {
+    return ensureUser().then(function () {
+      if (F.ready) return;
+      var fid = newId(12), me = { role: 'wife', name: M.myName(), at: FX.now() };
+      F.fid = fid;
+      return FX.set(P('members/' + F.uid), me).then(function () {
+        L.fid = fid; store();
+        if (M.isCouple && M.isCouple()) M.setWho(M.P.nick || '나', '마스터');   // 처음 그대로의 호칭(아내·남편)이면 바꾼다
+        start(me, {});
+      });
+    });
+  };
   M.Family.fx = function () { return FX0; };
   M.Family.ensureUser = function () { return ensureUser(); };
   // ---------- 선물 주고받기 (채집물·물고기·요리) ----------
@@ -285,7 +298,8 @@
   // ---------- 마을에서 만나기 ----------
   var posT = 0, lastPos = '', inVillage = false, beatT = 0;
   M.Family.myPos = function (x, y, d, rd) {
-    if (!F.ready) return;
+    if (M.Social && M.Social.myPos) M.Social.myPos(x, y, d, rd);   // 친구 마을(또는 손님이 온 내 마을)에도 위치를 보낸다
+    if (!F.ready || M.friendVisit) return;
     inVillage = true;
     var k = x + ',' + y + ',' + d, now = FX.now(); if (k === lastPos && now - posT < 25000) return;
     if (rd && now - posT < 250) return;   // 자전거로 달릴 때는 너무 자주 보내지 않는다
@@ -294,6 +308,7 @@
     clearTimeout(beatT); beatT = setTimeout(function () { if (inVillage) { lastPos = ''; M.Family.myPos(x, y, d); } }, 30000);
   };
   M.Family.leaveVillage = function () {
+    if (M.Social && M.Social.leaveVillage) M.Social.leaveVillage();
     if (!F.ready || !inVillage) return; inVillage = false; lastPos = ''; clearTimeout(beatT);
     FX.update('family/presence/' + F.uid, { place: '', at: FX.now() });
   };
@@ -432,6 +447,7 @@
       qmiss: (function () { try { return Math.min(10, M.missedItems(P.lang, 10).length); } catch (e) { return 0; } })(),
       diary: (P.diary || []).slice(-14).map(function (d) { return { d: d.d, lang: d.lang, wx: d.wx, t: d.t, k: d.k, say: d.say, st: d.st || [], rp: d.rp || null }; }),
       who: { L: M.who('L'), A: M.who('A') },
+      kid: !!P.kid, kidChat: M.Social ? M.Social.kidInfo() : null,
       qlang: P.lang, quizRes: P.quizRes || null, quizWait: !!(P.quizIn && !P.quizIn.done)
     };
   }
@@ -474,6 +490,8 @@
     } else if (c.t === 'dyreply' && typeof c.d === 'string') {   // 남편이 그림일기에 단 하트·답글
       var pg = (P.diary || []).filter(function (d) { return d.d === c.d; })[0];
       if (pg) { pg.rp = { h: !!c.h, m: String(c.m || '').slice(0, 60), at: c.at || Date.now() }; M.toast('💌 ' + M.j(M.Family.mateName(), '이', '가') + ' 그림일기에 ' + (pg.rp.m ? '답글을 달았어요' : '하트를 보냈어요')); }
+    } else if (c.t === 'kidchat' && M.Social) {
+      M.Social.setKidChat(c.on, c.view); M.toast(c.on ? '💬 ' + whoA('가', '가') + ' 채팅을 켰어요' : '💬 ' + whoA('가', '가') + ' 채팅을 껐어요');
     } else if (c.t === 'settings') {
       P.admin.rate = num(c.rate, 1, 1000, P.admin.rate || 10); P.admin.weekBonus = num(c.weekBonus, 0, 1000, P.admin.weekBonus || 0);
     }
@@ -604,6 +622,14 @@
           '<label class="fld">주간 목표(주 5일 공부) 보너스 꽃 포인트<input id="wBonus" type="number" inputmode="numeric" min="0" max="1000" value="' + (S.weekBonus || 0) + '"></label>' +
           '<button class="btn wide" data-x="saveW">저장해서 보내기</button>' +
           '<h4>이름</h4><label class="fld">' + esc(M.who('L')) + '의 이름 (목록과 친구 창에 보여요)<input id="wName" maxlength="12" value="' + esc(TN()) + '"></label><button class="btn wide" data-x="saveName">이름 바꾸기</button>' +
+          (S.kid ? (function () {
+            var kc = S.kidChat || {}, log = kc.chatLog || [];
+            return '<h4>💬 아이 모드 채팅</h4><p class="hint">친구와 채팅할 수 있게 할지 정해요. "내가 볼 수 있게"를 켜면 최근 채팅 30개가 여기에 보여요.</p>' +
+              '<label class="tg"><span>채팅 켜기</span><input type="checkbox" id="kcOn"' + (kc.kidChat ? ' checked' : '') + '><i></i></label>' +
+              '<label class="tg"><span>내가 볼 수 있게</span><input type="checkbox" id="kcView"' + (kc.kidChatView ? ' checked' : '') + '><i></i></label>' +
+              '<button class="btn wide" data-x="kidchat">채팅 설정 보내기</button>' +
+              (log.length ? '<div class="kclog">' + log.slice().reverse().map(function (m) { return '<p><b>' + esc(m.w) + '</b> ' + esc(m.t) + ' <small>' + fmtDate(m.at) + '</small></p>'; }).join('') + '</div>' : '');
+          })() : '') +
           (TG ? '' : shareHtml()); 
       }
     };
@@ -696,6 +722,7 @@
         (S.diary || []).forEach(function (p) { if (p.d === dd) p.rp = { h: hh, m: mm, at: Date.now() }; });
       }
       else if (x === 'mclose') { cmd = { t: 'marketClose' }; ok = '장터를 닫았어요'; }
+      else if (x === 'kidchat') { cmd = { t: 'kidchat', on: !!body.querySelector('#kcOn').checked, view: !!body.querySelector('#kcView').checked }; ok = '💬 채팅 설정을 보냈어요'; S.kidChat = { kidChat: cmd.on, kidChatView: cmd.view, chatLog: cmd.view ? (S.kidChat || {}).chatLog : [] }; }
       else if (x === 'saveName') { var nn = (body.querySelector('#wName').value || '').trim().slice(0, 12); if (!nn) { M.toast('이름을 적어 주세요'); return; } FX.update(BP + 'members/' + TU, { name: nn }).then(function () { M.toast('이름을 바꿨어요'); if (TG) TG.name = nn; }).catch(function (er) { M.toast(explain(er)); }); return; }
       else if (x === 'saveW') { cmd = { t: 'settings', rate: parseInt(body.querySelector('#wRate').value, 10) || 10, weekBonus: parseInt(body.querySelector('#wBonus').value, 10) || 0 }; S.rate = cmd.rate; S.weekBonus = cmd.weekBonus; ok = '설정을 보냈어요'; }
       if (cmd) go(cmd, ok);
@@ -718,10 +745,16 @@
     M.shuffle(src).forEach(function (it) { if (out.length < n && !seen[it.k] && !seen[it.t]) { seen[it.k] = seen[it.t] = 1; out.push({ t: it.t, k: it.k, say: it.say || it.t, lang: it.lang || lang, r: it.r || '' }); } });
     return out;
   }
-  function invite(type) {
-    if (!F.ready || !F.mateUid) { M.toast('상대 폰이 아직 연결되지 않았어요'); return; }
-    var g = { id: 'g' + FX.now(), type: type, host: F.uid, guest: F.mateUid, status: 'invite', at: FX.now(), lang: M.P.lang, scores: {} };
-    g.scores[F.uid] = 0; g.scores[F.mateUid] = 0;
+  // 놀이 자리: 가족끼리는 family/game, 친구 마을에서는 visits/<주인>/game. 상대 이름은 놀이 안의 names 에 적어 둔다
+  var GP = 'family/game', OPP = '', ONM = '';
+  function ONAME() { return ONM || M.Family.mateName(); }
+  function invite(type, opt) {
+    opt = opt || {};
+    if (opt.path) { GP = opt.path; OPP = opt.opp; ONM = opt.name || ''; }
+    else { if (!F.ready || !F.mateUid) { M.toast('상대 폰이 아직 연결되지 않았어요'); return; } GP = 'family/game'; OPP = F.mateUid; ONM = ''; }
+    var g = { id: 'g' + FX.now(), type: type, host: F.uid, guest: OPP, status: 'invite', at: FX.now(), lang: M.P.lang, scores: {}, names: {} };
+    g.names[F.uid] = M.myName(); g.names[OPP] = ONAME();
+    g.scores[F.uid] = 0; g.scores[OPP] = 0;
     if (type === 'quiz') {
       var ws = pool(14);
       g.qs = ws.slice(0, 10).map(function (w) {
@@ -734,13 +767,23 @@
     } else {
       var six = pool(6), cards = [];
       six.forEach(function (w, i) { cards.push({ p: i, side: 'w', t: w.t, say: w.say, lang: w.lang }); cards.push({ p: i, side: 'k', t: w.k }); });
-      g.cards = M.shuffle(cards); g.open = {}; g.flip = []; g.turn = F.mateUid; g.flips = 0;   // 초대받은 쪽이 먼저
+      g.cards = M.shuffle(cards); g.open = {}; g.flip = []; g.turn = OPP; g.flips = 0;   // 초대받은 쪽이 먼저
     }
-    FX.set('family/game', g).then(function () { M.toast('💌 ' + M.Family.mateName() + '에게 같이 놀자고 했어요'); }).catch(function (e) { M.toast(explain(e)); });
+    FX.set(GP, g).then(function () { M.toast('💌 ' + ONAME() + '에게 같이 놀자고 했어요'); }).catch(function (e) { M.toast(explain(e)); });
   }
   M.Family.invite = invite;
   var G = null, askDlg = null, waitDlg = null, lastR = -1, resolved = {}, roundT = 0, seenFlip = '';
   function closeDlg(d) { if (d && d.close) d.close(); }
+  // 여러 자리(가족·친구 마을)를 함께 듣는다. 지금 하는 놀이의 자리가 아닌 곳에서 온 빈 값은 무시한다
+  function gameFrom(path) {
+    return function (g) {
+      if (!g || (g.host !== F.uid && g.guest !== F.uid)) { if (GP === path) onGame(null); return; }
+      if (GP !== path && G && G.status === 'play' && $('coop')) return;   // 다른 자리에서 놀이 중이다
+      GP = path; OPP = g.host === F.uid ? g.guest : g.host; ONM = (g.names && g.names[OPP]) || (path === 'family/game' ? '' : '친구');
+      onGame(g);
+    };
+  }
+  M.Family.gameFrom = gameFrom;
   function onGame(g) {
     G = g;
     if (!g || (g.host !== F.uid && g.guest !== F.uid)) { closeDlg(askDlg); closeDlg(waitDlg); closeCoop(); return; }
@@ -752,21 +795,21 @@
     if (g.status === 'invite') {
       if (!fresh) return;
       if (g.guest === F.uid && !(askDlg && askDlg.isConnected)) {
-        askDlg = M.modal('<div class="center"><div class="tbig">💌</div><h3>' + esc(M.j(M.Family.mateName(), '이', '가')) + ' 같이 놀재요!</h3><p>' + GNAME[g.type] + '</p></div><div class="row2"><button class="btn ghost" data-g="no">다음에</button><button class="btn primary" data-g="yes">좋아요!</button></div>', { sticky: true });
+        askDlg = M.modal('<div class="center"><div class="tbig">💌</div><h3>' + esc(M.j(ONAME(), '이', '가')) + ' 같이 놀재요!</h3><p>' + GNAME[g.type] + '</p></div><div class="row2"><button class="btn ghost" data-g="no">다음에</button><button class="btn primary" data-g="yes">좋아요!</button></div>', { sticky: true });
         askDlg.addEventListener('click', function (e) {
           var b = e.target.closest('[data-g]'); if (!b) return; closeDlg(askDlg);
-          FX.update('family/game', { status: b.dataset.g === 'yes' ? 'play' : 'cancel', at: FX.now() });
+          FX.update(GP, { status: b.dataset.g === 'yes' ? 'play' : 'cancel', at: FX.now() });
         });
         M.sfx && M.sfx('pop');
       }
       if (g.host === F.uid && !(waitDlg && waitDlg.isConnected)) {
-        waitDlg = M.modal('<div class="center"><div class="tbig">⏳</div><h3>' + esc(M.Family.mateName()) + '의 대답을 기다리는 중…</h3><p>' + GNAME[g.type] + '</p></div><button class="btn ghost wide" data-g="cancel">취소</button>', { sticky: true });
-        waitDlg.addEventListener('click', function (e) { if (e.target.closest('[data-g]')) { closeDlg(waitDlg); FX.update('family/game', { status: 'cancel', at: FX.now() }); } });
+        waitDlg = M.modal('<div class="center"><div class="tbig">⏳</div><h3>' + esc(ONAME()) + '의 대답을 기다리는 중…</h3><p>' + GNAME[g.type] + '</p></div><button class="btn ghost wide" data-g="cancel">취소</button>', { sticky: true });
+        waitDlg.addEventListener('click', function (e) { if (e.target.closest('[data-g]')) { closeDlg(waitDlg); FX.update(GP, { status: 'cancel', at: FX.now() }); } });
       }
       return;
     }
     closeDlg(askDlg); closeDlg(waitDlg);
-    if (g.status === 'cancel') { if (fresh && g.host === F.uid && !g.quit) M.toast(M.j(M.Family.mateName(), '이', '가') + ' 다음에 하재요'); if (g.quit && g.quit !== F.uid && $('coop')) M.toast(M.j(M.Family.mateName(), '이', '가') + ' 놀이를 그만뒀어요'); closeCoop(); return; }
+    if (g.status === 'cancel') { if (fresh && g.host === F.uid && !g.quit) M.toast(M.j(ONAME(), '이', '가') + ' 다음에 하재요'); if (g.quit && g.quit !== F.uid && $('coop')) M.toast(M.j(ONAME(), '이', '가') + ' 놀이를 그만뒀어요'); closeCoop(); return; }
     if (g.status === 'play' || g.status === 'end') { openCoop(g); if (g.type === 'quiz') quiz(g); else if (g.type === 'bugs') bugs(g); else pairs(g); }
   }
   function $(id) { return document.getElementById(id); }
@@ -777,13 +820,13 @@
     document.body.appendChild(el); document.body.classList.add('in-mini');
     $('cQuit').onclick = function () {
       if (G && G.status === 'end') { closeCoop(); return; }
-      M.confirm('그만할까요?', '둘 다 놀이가 끝나요.', '그만하기', function () { FX.update('family/game', { status: 'cancel', quit: F.uid, at: FX.now() }); closeCoop(); });
+      M.confirm('그만할까요?', '둘 다 놀이가 끝나요.', '그만하기', function () { FX.update(GP, { status: 'cancel', quit: F.uid, at: FX.now() }); closeCoop(); });
     };
     lastR = -1; seenFlip = ''; resolved = {}; lastLog = -1;
   }
   function closeCoop() { if (G && G.id && (G.status === 'end' || G.status === 'cancel')) { L.gdone = L.gdone || {}; L.gdone[G.id] = 1; var ks = Object.keys(L.gdone); if (ks.length > 40) delete L.gdone[ks[0]]; store(); } var el = $('coop'); if (el) el.remove(); document.body.classList.remove('in-mini'); clearTimeout(roundT); }
-  function names(uid) { return uid === F.uid ? '나' : M.Family.mateName(); }
-  function scoreLine(g) { var s = g.scores || {}; return '나 ' + (s[F.uid] || 0) + ' : ' + (s[F.mateUid] || 0) + ' ' + esc(M.Family.mateName()); }
+  function names(uid) { return uid === F.uid ? '나' : ONAME(); }
+  function scoreLine(g) { var s = g.scores || {}; return '나 ' + (s[F.uid] || 0) + ' : ' + (s[OPP] || 0) + ' ' + esc(ONAME()); }
   function reward(g, coins, water) {
     L.rew = L.rew || {}; if (L.rew[g.id]) return ''; L.rew[g.id] = 1; store();
     M.give({ coins: coins, water: water }); M.sfx && M.sfx('win');
@@ -802,8 +845,8 @@
     var qs = g.qs || [], r = g.r || 0, q = qs[r], body = $('cBody'); if (!body) return;
     $('cScore').textContent = (r + 1) + '/' + qs.length;
     if (g.status === 'end') {
-      var s = g.scores || {}, me = s[F.uid] || 0, you = s[F.mateUid] || 0;
-      endView(g, me > you ? '내가 이겼어요!' : me < you ? esc(M.j(M.Family.mateName(), '이', '가')) + ' 이겼어요!' : '비겼어요!', scoreLine(g), 15 + me * 4, 10);
+      var s = g.scores || {}, me = s[F.uid] || 0, you = s[OPP] || 0;
+      endView(g, me > you ? '내가 이겼어요!' : me < you ? esc(M.j(ONAME(), '이', '가')) + ' 이겼어요!' : '비겼어요!', scoreLine(g), 15 + me * 4, 10);
       return;
     }
     if (!q) return;
@@ -819,7 +862,7 @@
       b.onclick = function () {
         if (b.disabled) return; var i = +b.dataset.i, ok = i === q.a;
         M.sfx && M.sfx(ok ? 'ok' : 'bad');
-        FX.set('family/game/ans/' + r + '/' + F.uid, { i: i, ok: ok, at: FX.now() });
+        FX.set(GP + '/ans/' + r + '/' + F.uid, { i: i, ok: ok, at: FX.now() });
       };
     });
     // 판정은 초대한 쪽만 한다
@@ -828,8 +871,8 @@
       var decide = function (w) {
         if (resolved[r]) return; resolved[r] = 1; clearTimeout(roundT);
         var up = { rev: { r: r, w: w || '' } }; if (w) up['scores/' + w] = ((g.scores || {})[w] || 0) + 1;
-        FX.update('family/game', up);
-        setTimeout(function () { if (r + 1 < qs.length) FX.update('family/game', { r: r + 1 }); else FX.update('family/game', { status: 'end' }); }, 1700);
+        FX.update(GP, up);
+        setTimeout(function () { if (r + 1 < qs.length) FX.update(GP, { r: r + 1 }); else FX.update(GP, { status: 'end' }); }, 1700);
       };
       if (oks.length) decide(oks[0]);
       else if (keys.length >= 2) decide('');
@@ -845,7 +888,7 @@
     if (g.status === 'end') { endView(g, '모두 찾았어요! 👏', '뒤집은 횟수 ' + (g.flips || 0) + '번 · 내가 찾은 짝 ' + mineN + '개', 25 + mineN * 3, 15); return; }
     var fk = flip.join(','); if (fk !== seenFlip) { seenFlip = fk; var last = cards[flip[flip.length - 1]]; if (last && last.side === 'w') M.say(last.say, last.lang); }
     var myTurn = g.turn === F.uid;
-    body.innerHTML = '<p class="center ' + (myTurn ? 'cturn' : 'hint') + '">' + (myTurn ? '내 차례예요! 카드 두 장을 뒤집어요' : esc(M.Family.mateName()) + '의 차례예요…') + '</p><div class="cgrid">' + cards.map(function (c, i) {
+    body.innerHTML = '<p class="center ' + (myTurn ? 'cturn' : 'hint') + '">' + (myTurn ? '내 차례예요! 카드 두 장을 뒤집어요' : esc(ONAME()) + '의 차례예요…') + '</p><div class="cgrid">' + cards.map(function (c, i) {
       var up = open[i] || flip.indexOf(i) >= 0;
       var len = String(c.t).length, cjk = /[\u3040-\u30ff\u4e00-\u9fff]/.test(c.t), sz = len <= (cjk ? 3 : 6) ? 'l' : len <= (cjk ? 6 : 12) ? 'm' : 's';
       return '<button class="ccard' + (up ? ' up' : '') + (open[i] ? ' done' : '') + (c.side === 'w' ? ' w' : '') + '" data-i="' + i + '"><span class="cin sz-' + sz + (c.side === 'w' ? ' lang-' + c.lang : '') + '">' + (up ? esc(c.t) : '🌸') + '</span></button>';
@@ -854,14 +897,14 @@
       b.onclick = function () {
         var i = +b.dataset.i; if (!myTurn || open[i] || flip.indexOf(i) >= 0 || flip.length >= 2) return;
         var nf = flip.concat(i); M.sfx && M.sfx('pop');
-        FX.update('family/game', { flip: nf, flips: (g.flips || 0) + (nf.length === 2 ? 1 : 0) });
+        FX.update(GP, { flip: nf, flips: (g.flips || 0) + (nf.length === 2 ? 1 : 0) });
         if (nf.length === 2) setTimeout(function () {
           var a = cards[nf[0]], c = cards[nf[1]], up = { flip: [] };
           if (a.p === c.p && a.side !== c.side) {
             up['open/' + nf[0]] = F.uid; up['open/' + nf[1]] = F.uid; M.sfx && M.sfx('ok');
             if (Object.keys(open).length + 2 >= cards.length) up.status = 'end';
-          } else up.turn = F.mateUid;
-          FX.update('family/game', up);
+          } else up.turn = OPP;
+          FX.update(GP, up);
         }, 1100);
       };
     });
@@ -872,49 +915,49 @@
   var bbT0 = performance.now(), bbPow = 0.5, bbRaf = 0, lastLog = -1;
   function bugs(g) {
     var body = $('cBody'); if (!body) return;
-    var B = g.bugs || {}, mine = B[F.uid], other = B[F.mateUid], I = M.GATHER.ITEMS, lang = M.P.lang;
+    var B = g.bugs || {}, mine = B[F.uid], other = B[OPP], I = M.GATHER.ITEMS, lang = M.P.lang;
     $('cScore').textContent = g.phase === 'fight' ? (g.r + 1) + '턴' : '';
     if (g.status === 'end') {
       var win = g.winner === F.uid;
       if (win && mine) { var bb = M.P.bugBattle = M.P.bugBattle || { rank: 0, lv: {}, day: '', won: {} }; L.bwin = L.bwin || {}; if (!L.bwin[g.id]) { L.bwin[g.id] = 1; bb.lv[mine.id] = Math.min(20, (bb.lv[mine.id] || 1) + 1); M.save(); } }
-      endView(g, win ? '내 곤충이 이겼어요! 🏆' : esc(M.j(M.Family.mateName(), '이', '가')) + ' 이겼어요!', (mine ? esc(I[mine.id].ko) : '') + ' vs ' + (other ? esc(I[other.id].ko) : ''), win ? 40 : 15, 10);
+      endView(g, win ? '내 곤충이 이겼어요! 🏆' : esc(M.j(ONAME(), '이', '가')) + ' 이겼어요!', (mine ? esc(I[mine.id].ko) : '') + ' vs ' + (other ? esc(I[other.id].ko) : ''), win ? 40 : 15, 10);
       return;
     }
     if (g.phase === 'pick') {
-      if (mine) { body.innerHTML = '<p class="center">' + esc(I[mine.id].ko) + '로 정했어요! ' + esc(M.Family.mateName()) + '를 기다려요…</p><img class="bbimg" style="display:block;margin:20px auto" src="' + I[mine.id].img + '" alt="">'; }
+      if (mine) { body.innerHTML = '<p class="center">' + esc(I[mine.id].ko) + '로 정했어요! ' + esc(ONAME()) + '를 기다려요…</p><img class="bbimg" style="display:block;margin:20px auto" src="' + I[mine.id].img + '" alt="">'; }
       else {
         var bag = (M.P.gather && M.P.gather.bag) || {}, list = Object.keys(bag).filter(function (k) { return bag[k] > 0 && I[k] && I[k].cat === 'bug'; });
         if (!list.length) list = ['ladybug'];
         var lv = ((M.P.bugBattle || {}).lv) || {};
         body.innerHTML = '<p class="center">어떤 곤충으로 싸울까요?' + (Object.keys(bag).some(function (k) { return bag[k] > 0 && I[k] && I[k].cat === 'bug'; }) ? '' : ' <small>(곤충이 없어서 무당벌레를 빌려줘요)</small>') + '</p><div class="list">' + list.map(function (k) { var s = M.bugStats(k, lv[k]); return '<button class="litem" data-pb="' + k + '"><span class="le dishe"><img src="' + I[k].img + '" alt=""></span><span class="ln">' + esc(I[k].ko) + '<small>Lv.' + s.lv + ' · 체력 ' + s.hp + ' · 힘 ' + Math.round(s.atk) + ' · 특기 ' + BMV[s.style].em + BMV[s.style].ko + '</small></span></button>'; }).join('') + '</div>';
-        Array.prototype.forEach.call(body.querySelectorAll('[data-pb]'), function (b) { b.onclick = function () { var k = b.dataset.pb, s = M.bugStats(k, lv[k]); FX.update('family/game/bugs/' + F.uid, { id: k, lv: s.lv, hp: s.hp, max: s.hp, atk: s.atk * (M.buffOn && M.buffOn('power') ? 1.25 : 1), style: s.style }); }; });
+        Array.prototype.forEach.call(body.querySelectorAll('[data-pb]'), function (b) { b.onclick = function () { var k = b.dataset.pb, s = M.bugStats(k, lv[k]); FX.update(GP + '/bugs/' + F.uid, { id: k, lv: s.lv, hp: s.hp, max: s.hp, atk: s.atk * (M.buffOn && M.buffOn('power') ? 1.25 : 1), style: s.style }); }; });
       }
-      if (g.host === F.uid && mine && other) FX.update('family/game', { phase: 'fight', r: 0 });
+      if (g.host === F.uid && mine && other) FX.update(GP, { phase: 'fight', r: 0 });
       return;
     }
     // 대결
     var r = g.r || 0, mv = (g.moves && g.moves[r]) || {}, my = mv[F.uid], log = g.log;
-    if (log && log.r !== lastLog) { lastLog = log.r; var a1 = log.a[F.uid], a2 = log.a[F.mateUid]; if (a1) M.say(BMV[a1][lang] || BMV[a1].en, lang); if (a2) setTimeout(function () { M.say(BMV[a2][lang] || BMV[a2].en, lang); }, 900); }
+    if (log && log.r !== lastLog) { lastLog = log.r; var a1 = log.a[F.uid], a2 = log.a[OPP]; if (a1) M.say(BMV[a1][lang] || BMV[a1].en, lang); if (a2) setTimeout(function () { M.say(BMV[a2][lang] || BMV[a2].en, lang); }, 900); }
     var hpb = function (b) { return '<div class="bbhp"><i style="width:' + Math.max(0, b.hp / b.max * 100) + '%"></i></div>'; };
     var nm = function (k) { return '<b class="lang-' + lang + '">' + esc(BMV[k][lang] || BMV[k].en) + '</b>'; };
-    body.innerHTML = '<div class="cbb"><div class="bbside op"><div class="bbinfo"><b>' + esc(I[other.id].ko) + '</b><small>' + esc(M.Family.mateName()) + ' · Lv.' + other.lv + '</small>' + hpb(other) + '</div><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(other.id) ? ' rf' : '') + '" src="' + I[other.id].img + '" alt=""></div>' +
-      '<div class="bbmsg">' + (log ? '나: ' + BMV[log.a[F.uid]].em + ' ' + nm(log.a[F.uid]) + ' vs ' + BMV[log.a[F.mateUid]].em + ' ' + nm(log.a[F.mateUid]) + '<br>' + (log.d[F.mateUid] ? '내가 ' + log.d[F.mateUid] + ' 피해를 줬어요 ' : '') + (log.d[F.uid] ? log.d[F.uid] + ' 피해를 받았어요' : '') : '기술을 골라요! 막대가 ★일 때 세게 들어가요') + (my ? '<br><small>' + esc(M.Family.mateName()) + '의 선택을 기다려요…</small>' : '') + '</div>' +
+    body.innerHTML = '<div class="cbb"><div class="bbside op"><div class="bbinfo"><b>' + esc(I[other.id].ko) + '</b><small>' + esc(ONAME()) + ' · Lv.' + other.lv + '</small>' + hpb(other) + '</div><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(other.id) ? ' rf' : '') + '" src="' + I[other.id].img + '" alt=""></div>' +
+      '<div class="bbmsg">' + (log ? '나: ' + BMV[log.a[F.uid]].em + ' ' + nm(log.a[F.uid]) + ' vs ' + BMV[log.a[OPP]].em + ' ' + nm(log.a[OPP]) + '<br>' + (log.d[OPP] ? '내가 ' + log.d[OPP] + ' 피해를 줬어요 ' : '') + (log.d[F.uid] ? log.d[F.uid] + ' 피해를 받았어요' : '') : '기술을 골라요! 막대가 ★일 때 세게 들어가요') + (my ? '<br><small>' + esc(ONAME()) + '의 선택을 기다려요…</small>' : '') + '</div>' +
       '<div class="bbside me"><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(mine.id) ? ' rf' : '') + '" src="' + I[mine.id].img + '" alt=""><div class="bbinfo"><b>' + esc(I[mine.id].ko) + '</b><small>나 · Lv.' + mine.lv + '</small>' + hpb(mine) + '</div></div></div>' +
       '<div class="bbpow"><i id="cbPow"></i><span class="bbstar">★</span></div><div class="bbmoves">' + ['ram', 'grab', 'fly'].map(function (k) { return '<button class="bbmove' + (k === mine.style ? ' fav' : '') + '" data-cm="' + k + '"' + (my ? ' disabled' : '') + '><img class="bbic" src="img/w/bb-' + k + '.png" alt=""><b class="lang-' + lang + '">' + esc(BMV[k][lang] || BMV[k].en) + '</b><small>' + BMV[k].ko + '</small></button>'; }).join('') + '</div>';
     cancelAnimationFrame(bbRaf);
     (function loop() { var e = $('cbPow'); if (!e) return; bbPow = (Math.sin((performance.now() - bbT0) / 380) + 1) / 2; e.style.left = (bbPow * 100) + '%'; bbRaf = requestAnimationFrame(loop); })();
-    Array.prototype.forEach.call(body.querySelectorAll('[data-cm]'), function (b) { b.onclick = function () { if (b.disabled) return; FX.set('family/game/moves/' + r + '/' + F.uid, { m: b.dataset.cm, pow: bbPow }); M.sfx && M.sfx('pop'); }; });
-    if (g.host === F.uid && mv[F.uid] && mv[F.mateUid] && !resolved['b' + r]) {
+    Array.prototype.forEach.call(body.querySelectorAll('[data-cm]'), function (b) { b.onclick = function () { if (b.disabled) return; FX.set(GP + '/moves/' + r + '/' + F.uid, { m: b.dataset.cm, pow: bbPow }); M.sfx && M.sfx('pop'); }; });
+    if (g.host === F.uid && mv[F.uid] && mv[OPP] && !resolved['b' + r]) {
       resolved['b' + r] = 1;
-      var A = mv[F.uid], Bm = mv[F.mateUid], me2 = B[F.uid], ot = B[F.mateUid];
+      var A = mv[F.uid], Bm = mv[OPP], me2 = B[F.uid], ot = B[OPP];
       var res = BMV[A.m].beats === Bm.m ? 1 : BMV[Bm.m].beats === A.m ? -1 : 0;
       var dmg = function (atk, st, m, pw, side) { var acc = 1 - Math.abs(pw - 0.5) * 2, mult = acc > 0.8 ? 1.5 : acc > 0.5 ? 1.15 : 0.9; return Math.round(atk * mult * (m === st ? 1.3 : 1) * (side === 1 ? 1.6 : side === 0 ? 0.5 : 0)); };
       var dToOther = dmg(me2.atk, me2.style, A.m, A.pow, res), dToMe = dmg(ot.atk, ot.style, Bm.m, Bm.pow, -res);
-      var up = { r: r + 1, log: { r: r, a: {}, d: {} } }; up.log.a[F.uid] = A.m; up.log.a[F.mateUid] = Bm.m; up.log.d[F.mateUid] = dToOther; up.log.d[F.uid] = dToMe;
+      var up = { r: r + 1, log: { r: r, a: {}, d: {} } }; up.log.a[F.uid] = A.m; up.log.a[OPP] = Bm.m; up.log.d[OPP] = dToOther; up.log.d[F.uid] = dToMe;
       var hpMe = me2.hp - dToMe, hpOt = ot.hp - dToOther;
-      up['bugs/' + F.uid + '/hp'] = hpMe; up['bugs/' + F.mateUid + '/hp'] = hpOt;
-      if (hpMe <= 0 || hpOt <= 0) { up.status = 'end'; up.winner = hpOt <= 0 && hpMe > 0 ? F.uid : hpMe <= 0 && hpOt > 0 ? F.mateUid : (hpMe >= hpOt ? F.uid : F.mateUid); }
-      setTimeout(function () { FX.update('family/game', up); }, 400);
+      up['bugs/' + F.uid + '/hp'] = hpMe; up['bugs/' + OPP + '/hp'] = hpOt;
+      if (hpMe <= 0 || hpOt <= 0) { up.status = 'end'; up.winner = hpOt <= 0 && hpMe > 0 ? F.uid : hpMe <= 0 && hpOt > 0 ? OPP : (hpMe >= hpOt ? F.uid : OPP); }
+      setTimeout(function () { FX.update(GP, up); }, 400);
     }
   }
 
