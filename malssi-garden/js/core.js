@@ -110,14 +110,7 @@
       garden: { cells: [], open: 20 },
       pet: { lv: 1, exp: 0, full: 70, fullAt: Date.now(), petDay: '', petN: 0 },
       room: { owned: {}, placed: {} },
-      rewards: [
-        { id: 'r1', e: '💆', name: '어깨 안마 10분', price: 100 },
-        { id: 'r2', e: '🧽', name: '설거지 면제권', price: 200 },
-        { id: 'r3', e: '☕', name: '커피 기프티콘', price: 300 },
-        { id: 'r4', e: '🍰', name: '케이크 쿠폰', price: 500 },
-        { id: 'r5', e: '🍽️', name: '외식 한 번', price: 1500 },
-        { id: 'r6', e: '🎁', name: '갖고 싶은 선물', price: 3000 }
-      ],
+      rewards: [],   // 선물은 관리자가 넣는다 (예시 선물은 넣지 않는다)
       coupons: [],
       admin: { pin: '', weekBonus: 30, rate: 10 },
       requests: [],
@@ -141,7 +134,7 @@
     M.P = merge(M.defaults(), raw || {});
     var g = M.P.garden;
     if (!Array.isArray(g.cells)) g.cells = [];   // 밭 줄 수 맞추기는 garden.js 가 한다
-    migrate(M.P); migrate3(M.P);
+    migrate(M.P); migrate3(M.P); migrate4(M.P);
     Object.keys(window.LANGS || {}).forEach(function (c) { if (!M.P.prog[c]) M.P.prog[c] = {}; });   // 새 과목(아이 모드 수학·국어·영어)도 기록 자리를 만든다
     if (M.applyFonts) M.applyFonts();
   };
@@ -173,6 +166,15 @@
     });
     if (P.last) Object.keys(P.last).forEach(function (c) { var t = V2_TITLES[P.last[c]]; if (t) P.last[c] = c + ':' + t; });
     P.v = 3;
+  }
+  // v3 → v4: 처음부터 들어 있던 예시 선물을 지운다. 이름·점수를 하나라도 고쳤거나 새로 넣은 선물이 있으면 그대로 둔다
+  var SAMPLE_R = { r1: '어깨 안마 10분|100', r2: '설거지 면제권|200', r3: '커피 기프티콘|300', r4: '케이크 쿠폰|500', r5: '외식 한 번|1500', r6: '갖고 싶은 선물|3000',
+    k1: '아이스크림 하나|100', k2: '놀이터 30분 더|200', k3: '만화 한 편 더|300', k4: '좋아하는 간식|500', k5: '게임 30분|800', k6: '장난감 고르기|3000' };
+  function migrate4(P) {
+    if ((P.v || 1) >= 4) return;
+    var R = P.rewards || [];
+    if (R.length && R.every(function (r) { return SAMPLE_R[r.id] === r.name + '|' + r.price; })) P.rewards = [];
+    P.v = 4;
   }
   // 받침에 맞는 조사를 붙인다: M.j('토끼', '를', '을')가 아니라 M.j(낱말, 받침 있을 때, 받침 없을 때)
   M.j = function (w, withB, noB) {
@@ -523,8 +525,10 @@
   // 창 열기. html 안의 [data-close] 를 누르면 닫힌다.
   M.modal = function (html, opt) {
     opt = opt || {};
-    var dim = document.createElement('div'); dim.className = 'dim' + (opt.cls ? ' ' + opt.cls : '');
-    dim.innerHTML = '<div class="sheet" role="dialog">' + html + '</div>';
+    // page: 화면 전체를 쓰는 창 (도감·가방·가게처럼 오래 보는 창). 오른쪽 위에 닫기 단추를 붙인다
+    var page = opt.page || /\bbagsheet\b|\bmapsheet\b/.test(opt.cls || '');
+    var dim = document.createElement('div'); dim.className = 'dim' + (opt.cls ? ' ' + opt.cls : '') + (page ? ' page' : '');
+    dim.innerHTML = '<div class="sheet" role="dialog">' + (page ? '<button class="pgx" data-close aria-label="닫기">✕</button>' : '') + html + '</div>';
     document.body.appendChild(dim);
     var box = dim.firstChild, t0 = Date.now();
     // 창을 띄운 손가락이 떨어지며 생기는 클릭이 창 안의 버튼을 누르지 않게 잠깐 막는다

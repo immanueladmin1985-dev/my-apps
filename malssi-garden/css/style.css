@@ -2415,3 +2415,45 @@ body.admin-only #adminHome { display: flex; position: fixed; inset: 0; align-ite
   .gshell .gox, .gcloze .gropts, .gseeds .gsopts { margin-top: 4px; }
 }
 .fd .fhint { color: #8a6a3a; font-size: .66rem; line-height: 1.25; }
+
+/* ===== 화면 전체를 쓰는 창 (M.modal 의 page) ===== */
+.dim.page { background: #fbf8f3; align-items: stretch; animation: none; }
+.dim.page .sheet { position: fixed; inset: 0; width: 100%; max-width: none !important; height: 100% !important; max-height: none !important; margin: 0 !important; border-radius: 0 !important; display: flex; flex-direction: column; overflow-y: auto; background: #fbf8f3; animation: pgin .18s ease-out;
+  padding: calc(14px + env(safe-area-inset-top)) max(16px, calc((100% - 980px) / 2)) calc(18px + env(safe-area-inset-bottom)); }
+@keyframes pgin { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.dim.page .sheet > h3:first-of-type { padding-right: 52px; font-size: 1.35rem; min-height: 40px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.pgx { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: max(12px, calc((100% - 980px) / 2 - 4px)); z-index: 3; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.15); font-size: 1.2rem; font-weight: 800; color: #6b5a70; }
+.dim.page .sheet > .btn[data-close]:last-child { margin-top: auto; }
+/* 박물관 카드 */
+.mucards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 6px 0 12px; }
+@media (min-width: 600px) { .mucards { grid-template-columns: repeat(3, 1fr); } }
+@media (min-width: 900px) { .mucards { grid-template-columns: repeat(5, 1fr); gap: 12px; } }
+.mucard { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 12px 8px 10px; border-radius: 20px; border: 2px solid var(--line); background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.06); }
+.mucard:active { transform: translateY(2px); box-shadow: none; }
+.mucard .muimg { width: 100%; height: 78px; display: grid; place-items: center; border-radius: 14px; background: #f3f7fb; margin-bottom: 4px; }
+.mucard .muimg img { max-width: 80%; max-height: 66px; object-fit: contain; }
+.mucard .muimg i { font-style: normal; font-size: 2.6rem; }
+.mucard b { font-size: .95rem; } .mucard small { font-size: .7rem; color: var(--sub); line-height: 1.25; }
+.mucard .mubar { width: 86%; height: 8px; border-radius: 6px; background: #eee6ef; overflow: hidden; margin-top: 4px; }
+.mucard .mubar i { display: block; height: 100%; background: linear-gradient(90deg, #8fd6b3, #4cbf8c); border-radius: 6px; }
+.mucard .mun { font-weight: 700; color: #4a8f6e; }
+.mucard.done { border-color: #ffc94d; background: #fffaf0; }
+.mucard .nbadge { position: absolute; top: 6px; right: 8px; }
+.mu-hall .muimg { background: #fff4da; } .mu-battle .muimg { background: #eef7e6; } .mu-sticker .muimg { background: #fdeef3; }
+/* 낚시: 화면 전체를 쓴다 */
+.fishing { position: fixed; inset: 0; left: 0; right: 0; bottom: 0; z-index: 45; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; gap: 8px; animation: pgin .2s ease-out;
+  padding: calc(12px + env(safe-area-inset-top)) max(16px, calc((100% - 820px) / 2)) calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(#cfeefc 0%, #eaf8ff 22%, #fbf8f3 23%); }
+.fishing.sea { background: linear-gradient(#bfe6ff 0%, #e6f6ff 22%, #fdf3dc 23%); }
+.fhead { font-weight: 800; font-size: 1.2rem; text-align: center; color: #2f5d73; } .fhead small { font-weight: 600; color: #5f8aa0; margin-left: 4px; }
+.fishing .fwater { flex: 1; min-height: 200px; height: auto; border-radius: 26px; box-shadow: inset 0 6px 18px rgba(0,40,80,.18); }
+.fishing .fbob img { width: 64px; height: 64px; } .fishing .fexcl img { width: 84px; height: 84px; }
+.fishing .fring { width: 110px; height: 30px; margin: -15px 0 0 -55px; }
+.fwave { position: absolute; left: -10%; right: -10%; top: 30%; height: 16px; border-radius: 50%; border-top: 3px solid rgba(255,255,255,.35); animation: fwv 5s ease-in-out infinite; pointer-events: none; }
+.fwave.w2 { top: 74%; animation-duration: 6.5s; animation-direction: reverse; }
+@keyframes fwv { 50% { transform: translateX(6%); } }
+.fishing .fmsg { font-size: 1.05rem; } .fishing .fpull { font-size: 1.3rem; padding: 16px; }
+.fishing .fcatch { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; overflow-y: auto; }
+.fishing .fcatch .fbig img:not(.fsplash) { height: 140px; max-width: 260px; }
+.fishing .fcatch h3 { font-size: 1.5rem; } .fishing .fcatch > .btn, .fishing .fcatch .row2, .fishing .fcatch .copts { width: 100%; max-width: 520px; }
+@media (orientation: landscape) and (max-height: 500px) { .fishing .fcatch .fbig img:not(.fsplash) { height: 80px; } .fishing .fwater { min-height: 120px; } }
+.mucard.none .muimg img { filter: grayscale(1) brightness(.7) opacity(.35); }

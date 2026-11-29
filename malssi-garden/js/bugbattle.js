@@ -42,7 +42,7 @@
         var c = M.custOf(o.cust) || { name: o.cust }, lock = i > b.rank, it = item(o.bug);
         return '<button class="litem bbopp' + (lock ? ' lock' : '') + '" data-opp="' + i + '"' + (lock ? ' disabled' : '') + '>' + (b.rank > i || (b.champ && i === LEAGUE.length - 1) ? '<img class="bbmedal" src="img/w/' + (i >= 6 ? 'bb-trophy' : i >= 3 ? 'bb-silver' : 'bb-bronze') + '.png" alt="">' : '') + '<span class="le dishe"><img src="' + (M.custImg(o.cust) || it.img) + '" alt=""></span><span class="ln">' + (i + 1) + '단계 · ' + esc(c.name) + '<small>' + (lock ? '앞 단계를 이기면 열려요' : '🪲 ' + esc(it.ko) + ' Lv.' + o.lv + (b.won[i] ? ' · 오늘 이겼어요 ✔' : '')) + '</small></span><img class="bbbug" src="' + it.img + '" alt=""></button>';
       }).join('') + '</div>' + (mine.length ? '' : '<p class="hint center">가방에 곤충이 없어요. 마을에서 곤충을 잡아 와요!</p>') +
-      '<button class="btn ghost wide" data-close>나가기</button>', { cls: 'bagsheet' });
+      '<button class="btn ghost wide" data-close>나가기</button>', { page: true, cls: 'bagsheet' });
     d.addEventListener('click', function (e) {
       var o = e.target.closest('[data-opp]'); if (!o || o.disabled) return;
       if (!mine.length) { M.toast('가방에 곤충이 없어요. 마을에서 곤충을 잡아 와요!'); return; }
@@ -54,7 +54,7 @@
     var d = M.modal('<h3>어떤 곤충으로 싸울까요?</h3><div class="list">' + mine.map(function (k) {
       var s = stats(k, b.lv[k]), mv = MOVES.filter(function (m) { return m.id === s.style; })[0];
       return '<button class="litem" data-bug="' + k + '"><span class="le dishe"><img src="' + item(k).img + '" alt=""></span><span class="ln">' + esc(item(k).ko) + ' <small class="rs">' + M.rarity(item(k).price).stars + '</small><small>Lv.' + s.lv + ' · 체력 ' + s.hp + ' · 힘 ' + Math.round(s.atk) + ' · 특기 ' + mv.em + mv.ko + '</small></span></button>';
-    }).join('') + '</div><button class="btn ghost wide" data-close>닫기</button>', { cls: 'bagsheet' });
+    }).join('') + '</div><button class="btn ghost wide" data-close>닫기</button>', { page: true, cls: 'bagsheet' });
     d.addEventListener('click', function (e) { var x = e.target.closest('[data-bug]'); if (!x) return; d.close(); fight(oi, x.dataset.bug); });
   }
 

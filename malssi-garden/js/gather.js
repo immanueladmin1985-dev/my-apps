@@ -241,7 +241,7 @@
   // ---------- 가방 ----------
   M.gatherBag = function () {
     var g = S(), tab = 'all';
-    var d = M.modal('<h3>🧺 가방</h3><div id="gbLuck"></div><div class="fcats" id="gbCats"></div><div class="gbag" id="gbList"></div><p class="hint">누르면 팔 수 있어요. 나뭇가지·통나무·돌·점토·금광석은 집 넓히기 재료예요.</p><button class="btn ghost wide" data-close>닫기</button>', { cls: 'bagsheet' });
+    var d = M.modal('<h3>🧺 가방</h3><div id="gbLuck"></div><div class="fcats" id="gbCats"></div><div class="gbag" id="gbList"></div><p class="hint">누르면 팔 수 있어요. 나뭇가지·통나무·돌·점토·금광석은 집 넓히기 재료예요.</p><button class="btn ghost wide" data-close>닫기</button>', { page: true, cls: 'bagsheet' });
     function paint() {
       var ll = M.luckLeft();
       d.querySelector('#gbLuck').innerHTML = ll ? '<p class="luckon">✨ 행운의 향수 남은 시간 ' + Math.ceil(ll / 60000) + '분</p>' : '<button class="btn wide" data-luck><img class="inl" src="img/w/it-perfume.png" alt=""> 행운의 향수 <small>30분 동안 곤충·물건 두 배</small> ' + (M.P.luckTix ? '<b class="free">공부 선물 ' + M.P.luckTix + '개</b>' : '<img class="inl" src="img/coin.png" alt="">' + LUCK_PRICE) + '</button>';
@@ -285,7 +285,7 @@
     M.modal('<h3>' + title + ' 도감 <small>' + n + ' / ' + ks.length + '</small></h3>' + (cat === 'bug' ? '<p class="hint">시간대마다 나오는 곤충이 달라요</p>' : '') + '<div class="fdex">' + ks.map(function (k) {
       var it = ITEMS[k], got = g.dex[k], v = nm(it), b = BUGS[k];
       return '<div class="fd' + (got ? '' : ' unk') + '"' + (got ? ' data-card="' + k + '"' : '') + '><span class="fde"><img src="' + it.img + '" alt=""></span><b>' + (got ? it.ko : '???') + '</b>' + (got ? '<small class="lang-' + lang + '">' + esc(v[0]) + '</small>' : '') + (!b && M.itemHint(k) ? '<small class="fhint">' + M.itemHint(k).replace(/^\S+ /, '') + '</small>' : '') + (b ? '<small>' + wn[b[1]] + ' · ' + b[0].split('').map(function (x) { return tn[x]; }).join('·') + '</small>' : '') + '</div>';
-    }).join('') + '</div><p class="hint center">찾은 것을 누르면 세 나라 말로 들을 수 있어요</p><button class="btn primary wide" data-close>닫기</button>');
+    }).join('') + '</div><p class="hint center">찾은 것을 누르면 세 나라 말로 들을 수 있어요</p><button class="btn primary wide" data-close>닫기</button>', { page: true });
   };
   // 도감 카드: 누르면 크게 보이고 일본어·영어·중국어로 들을 수 있다
   M.dexCard = function (img, ko, names, extra) {
@@ -321,7 +321,7 @@
     var d = M.modal('<h3>🔨 집 넓히기</h3><div class="hsrow"><img src="img/w/' + M.homeImg(lv) + '.png" alt=""><span>→</span><img src="img/w/' + M.homeImg(lv + 1) + '.png" alt=""></div><p>' + HOUSE[lv].name + ' → <b>' + nx.name + '</b> · 화분 자리 ' + nx.pots + '칸까지</p><div class="hneed">' +
       Object.keys(nx.need).map(function (k) { var have = g.bag[k] || 0, it = ITEMS[k]; return '<div class="hn' + (have >= nx.need[k] ? ' ok' : '') + '" data-hint="' + k + '"><img src="' + it.img + '" alt=""><b>' + it.ko + '</b><small>' + have + ' / ' + nx.need[k] + '</small></div>'; }).join('') +
       '<div class="hn' + (M.P.coins >= nx.coins ? ' ok' : '') + '"><img src="img/coin.png" alt=""><b>코인</b><small>' + M.P.coins + ' / ' + nx.coins + '</small></div></div>' +
-      '<p class="hint">재료 그림을 누르면 어디서 얻는지 알려 줘요</p><button class="btn primary wide" data-hup' + (ok ? '' : ' disabled') + '>넓히기</button>' + styleRow() + '<button class="btn ghost wide" data-close>닫기</button>');
+      '<p class="hint">재료 그림을 누르면 어디서 얻는지 알려 줘요</p><button class="btn primary wide" data-hup' + (ok ? '' : ' disabled') + '>넓히기</button>' + styleRow() + '<button class="btn ghost wide" data-close>닫기</button>', { page: true });
     d.addEventListener('click', styleClick(d));
     d.addEventListener('click', function (e) { var h = e.target.closest('[data-hint]'); if (h) M.toast(ITEMS[h.dataset.hint].ko + ' · ' + M.itemHint(h.dataset.hint)); });
     d.querySelector('[data-hup]').onclick = function () {

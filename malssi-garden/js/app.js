@@ -192,7 +192,7 @@
       flush(); return h;
     }
     var d = M.modal('<h3>📒 ' + L.flag + ' ' + L.name + ' 단어장</h3><div class="wbtools"><input id="wbQ" type="search" placeholder="🔍 찾기 (외국어·읽기·뜻)" autocomplete="off"><div class="wbmodes"><button data-wbm="all" class="on">전체</button><button data-wbm="fav">⭐ 즐겨찾기</button><button data-wbm="weak">✏️ 잘 못 외운 것</button></div></div>' +
-      '<p class="hint">누르면 발음을 들려줘요. 점은 얼마나 잘 외웠는지 보여 줘요.</p><div class="wbook" id="wbList">' + list() + '</div><button class="btn ghost wide" data-close>닫기</button>', { cls: 'full' });
+      '<p class="hint">누르면 발음을 들려줘요. 점은 얼마나 잘 외웠는지 보여 줘요.</p><div class="wbook" id="wbList">' + list() + '</div><button class="btn ghost wide" data-close>닫기</button>', { page: true, cls: 'full' });
     var paint = function () { var el = d.querySelector('#wbList'); if (el) el.innerHTML = list(); };
     d.querySelector('#wbQ').addEventListener('input', function () { st.q = this.value; paint(); });
     d.addEventListener('click', function (e) {

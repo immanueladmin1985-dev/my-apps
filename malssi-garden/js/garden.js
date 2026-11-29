@@ -285,7 +285,7 @@
   var AWNS = [['', '딸기 분홍', 0], ['mint', '민트', 150], ['sky', '하늘', 150], ['lemon', '레몬', 200], ['lilac', '라일락', 250], ['coral', '산호', 300]];
   function decoSheet() {
     var g = G(); g.awns = g.awns || {};
-    var d = M.modal('<h3>🎨 가게 꾸미기</h3><p class="hint">차양 색을 골라요. 한 번 산 색은 언제든 바꿀 수 있어요.</p><div class="fgrid" id="awList"></div><button class="btn ghost wide" data-close>닫기</button>');
+    var d = M.modal('<h3>🎨 가게 꾸미기</h3><p class="hint">차양 색을 골라요. 한 번 산 색은 언제든 바꿀 수 있어요.</p><div class="fgrid" id="awList"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true });
     function paint() {
       d.querySelector('#awList').innerHTML = AWNS.map(function (a) {
         var own = !a[2] || g.awns[a[0]], on = (g.awn || '') === a[0];
@@ -302,9 +302,15 @@
     });
   }
   M.gardenBook = function () { bookSheet(); };
+  // 박물관 카드에 쓰는 정원 도감 채운 정도: [찾은 수, 전체 수]
+  M.gardenBookProg = function () {
+    var n = 0, t = 0;
+    Object.keys(CHAINS).filter(chainOn).forEach(function (k) { [1, 2, 3, 4, 5].forEach(function (l) { t++; if (isFound({ k: k, l: l })) n++; }); });
+    return [n, t];
+  };
   function bookSheet() {
     var g = G();
-    M.modal('<h3>📖 도감</h3><p class="hint">합쳐서 처음 만든 것은 도감에 그림이 채워져요</p><div class="gbook">' + bookHtml() + '</div><button class="btn primary wide" data-close>닫기</button>');
+    M.modal('<h3>📖 도감</h3><p class="hint">합쳐서 처음 만든 것은 도감에 그림이 채워져요</p><div class="gbook">' + bookHtml() + '</div><button class="btn primary wide" data-close>닫기</button>', { page: true });
   }
   function paintBook() {}
   function bookHtml() {
@@ -356,7 +362,7 @@
   }
   M.gardenBar = paintBar;
   function bagSheet() {
-    var d = M.modal('<h3>🎒 가방</h3><p class="hint">밭이 꽉 차면 물건을 잠시 넣어 둬요. 누르면 밭으로 꺼내요.</p><div id="bagBody"></div><button class="btn ghost wide" data-close>닫기</button>', { onClose: function () { paintBar(); } });
+    var d = M.modal('<h3>🎒 가방</h3><p class="hint">밭이 꽉 차면 물건을 잠시 넣어 둬요. 누르면 밭으로 꺼내요.</p><div id="bagBody"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true, onClose: function () { paintBar(); } });
     var paint = function () {
       var g = G(), h = '<div class="bag">';
       for (var i = 0; i < BAG; i++) { var it = g.bag[i]; h += '<button class="bslot2' + (it ? '' : ' empty') + '"' + (it ? ' data-take="' + i + '"' : '') + '>' + (it ? iconHtml(it, 'bi') : '') + '</button>'; }
@@ -396,7 +402,7 @@
       var fr = g.friends[c.id] || 0, lv = Math.min(5, Math.floor(fr / 4)), open = g.lv >= c.lv;
       return '<button class="acard' + (open ? '' : ' lock') + '" data-cust="' + c.id + '">' + (open && CUST_IMG[c.id] ? '<img src="img/cust-' + c.id + '.png" alt="">' : '<span class="cem">' + (open ? c.em : '❔') + '</span>') +
         '<b>' + (open ? esc(c.name) : '???') + '</b><small>' + (open ? '♥'.repeat(lv) + '♡'.repeat(5 - lv) : 'Lv.' + c.lv + '에 와요') + '</small></button>';
-    }).join('') + '</div><div id="albumStory"></div><button class="btn ghost wide" data-close>닫기</button>');
+    }).join('') + '</div><div id="albumStory"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true });
     d.addEventListener('click', function (e) {
       var b = e.target.closest('[data-cust]'); if (!b) return;
       var c = custOf(b.dataset.cust); if (g.lv < c.lv) { M.toast('가게 레벨 ' + c.lv + '이 되면 와요'); return; }

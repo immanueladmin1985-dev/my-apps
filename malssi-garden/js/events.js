@@ -242,6 +242,43 @@
     var ks = Object.keys(I).filter(function (k) { return cs.indexOf(I[k].cat) >= 0; });
     return [ks.filter(function (k) { return dex[k]; }).length, ks.length];
   }
+  M.dexProg = prog;
+  // ---------- 박물관: 화면 전체에 카드로 도감을 보여 준다 ----------
+  function sample(cat) {
+    if (cat === 'fish') { var d = M.P.fishDex || {}, F = M.FISH || [], got = F.filter(function (f) { return d[f.id]; }); return 'img/w/fish-' + ((got[got.length - 1] || F[0] || {}).id) + '.png'; }
+    var I = (M.GATHER && M.GATHER.ITEMS) || {}, dex = (M.P.gather && M.P.gather.dex) || {}, cs = cat === 'forest' ? ['fruit', 'forest'] : [cat];
+    var ks = Object.keys(I).filter(function (k) { return cs.indexOf(I[k].cat) >= 0; }), got2 = ks.filter(function (k) { return dex[k]; });
+    var k = got2[got2.length - 1] || ks[0]; return k ? I[k].img : '';
+  }
+  M.museum = function () {
+    var cards = [
+      ['hall', '🏆 특별 전시실', '도감을 채우면 상을 받아요', 'img/w/bb-trophy.png', null],
+      ['garden', '🌸 정원 도감', '합쳐서 만든 꽃과 물건', '', M.gardenBookProg && M.gardenBookProg()],
+      ['fish', '🐟 물고기 도감', '강과 바다에서 낚은 물고기', sample('fish'), prog('fish')],
+      ['bug', '🦋 곤충 도감', '시간대마다 다른 곤충', sample('bug'), prog('bug')],
+      ['fossil', '🦴 화석 도감', '땅을 파서 찾은 화석', sample('fossil'), prog('fossil')],
+      ['sea', '🐚 바다 도감', '바닷가에서 주운 것', sample('sea'), prog('sea')],
+      ['forest', '🌲 꽃·숲·열매 도감', '숲과 나무에서 얻은 것', sample('forest'), prog('forest')],
+      ['mineral', '💎 광물·보석 도감', '돌을 캐서 얻은 것', sample('mineral'), prog('mineral')],
+      ['battle', '🪲 곤충 배틀장', '모은 곤충으로 겨뤄요', 'img/w/bb-arena.png', null],
+      ['sticker', '🏅 스티커 앨범', '목표를 이루면 받는 스티커', 'img/w/st-trophy.png', M.stickerProg && M.stickerProg()]
+    ];
+    var d = M.modal('<h3>🏛️ 박물관</h3><p class="hint">모은 것들을 구경해요. 카드를 누르면 도감이 열려요</p><div class="mucards">' + cards.map(function (c) {
+      var p = c[4], pct = p && p[1] ? Math.round(p[0] / p[1] * 100) : -1;
+      var badge = c[0] === 'hall' && M.hallReady && M.hallReady() ? '<b class="nbadge">!</b>' : '';
+      return '<button class="mucard mu-' + c[0] + (pct >= 100 ? ' done' : '') + (p && !p[0] ? ' none' : '') + '" data-mu="' + c[0] + '">' + badge +
+        '<span class="muimg">' + (c[3] ? '<img src="' + c[3] + '" alt="">' : '<i>' + c[1].split(' ')[0] + '</i>') + '</span>' +
+        '<b>' + c[1] + '</b><small>' + c[2] + '</small>' +
+        (pct >= 0 ? '<span class="mubar"><i style="width:' + pct + '%"></i></span><small class="mun">' + p[0] + ' / ' + p[1] + (pct >= 100 ? ' · 완성!' : '') + '</small>' : '') + '</button>';
+    }).join('') + '</div>', { page: true, cls: 'museumpage' });
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mu]'); if (!b) return; var k = b.dataset.mu;
+      // 도감은 박물관 위에 열리고, 닫으면 박물관으로 돌아온다
+      if (k === 'hall') M.museumHall(); else if (k === 'garden') M.gardenBook(); else if (k === 'fish') M.fishDexSheet();
+      else if (k === 'battle') M.bugArena(); else if (k === 'sticker') M.stickerAlbum(); else M.gatherDex(k);
+    });
+    return d;
+  };
   M.museumHall = function () {
     var h = M.P.hall = M.P.hall || {};
     var d = M.modal('<h3>🏆 특별 전시실</h3><p class="hint">도감을 절반 채우면 작은 상, 전부 채우면 큰 상과 전시 트로피를 받아요</p><div class="hall" id="hallL"></div><button class="btn ghost wide" data-close>나가기</button>', { cls: 'bagsheet' });

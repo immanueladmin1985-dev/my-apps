@@ -102,9 +102,9 @@
     bait().use = bk; M.save();
     var host = document.querySelector('.world'); if (!host) return;
     var el = document.createElement('div'); el.className = 'fishing ' + where; el.id = 'fishing';
-    el.innerHTML = '<div class="fwater"><div class="fring"></div><div class="fbob" id="fBob"><img src="img/w/it-bobber.png" alt=""></div><div class="fexcl" id="fEx"><img src="img/w/fx-alert.png" alt="!"></div></div>' +
+    el.innerHTML = '<div class="fhead">🎣 ' + (where === 'river' ? '강' : '바다') + '에서 낚시 중 <small>' + TNAME[slot()] + '</small></div><div class="fwater"><div class="fwave"></div><div class="fwave w2"></div><div class="fring"></div><div class="fbob" id="fBob"><img src="img/w/it-bobber.png" alt=""></div><div class="fexcl" id="fEx"><img src="img/w/fx-alert.png" alt="!"></div></div>' +
       '<p class="fmsg" id="fMsg">' + bIcon(bk) + ' ' + BAITS[bk].name + '(남은 것 ' + baitLeft(bk) + ')로 던졌어요… 찌가 쑥 들어가면 눌러요!</p><button class="btn primary wide fpull" id="fPull">낚아채기!</button><button class="btn ghost wide" id="fStop">그만하기</button><button class="btn ghost wide" id="fBait">🪱 미끼 바꾸기</button>';
-    host.appendChild(el);
+    document.body.appendChild(el);   // 화면 전체를 덮는다 (마을 화면의 transform 영향을 받지 않게 body 에 붙인다)
     cur = { where: where, state: 'wait', fish: pick(where, BAITS[bk].mult * (bk === 'fish' && where === 'river' ? 0.6 : 1) * (M.buffOn && M.buffOn('fish') ? 1.8 : 1) * (M.weatherFishMult ? M.weatherFishMult() : 1)), timers: [], bait: bk };
     var wait = 1800 + Math.random() * 4500;
     // 입질 몇 번 (살짝 흔들림) 뒤에 진짜로 문다
@@ -180,7 +180,7 @@
       var r = d[f.id], nm = nameOf(f, lang);
       return '<div class="fd' + (r ? '' : ' unk') + '"' + (r ? ' data-fcard="' + f.id + '"' : '') + '><span class="fde">' + fimg(f) + '</span><b>' + (r ? f.ko : '???') + '</b>' + (r ? '<small class="lang-' + lang + '">' + esc(nm.t) + '</small><small>최고 ' + r.max + 'cm · ' + r.n + '마리</small>' : '') +
         '<small>' + (f.at === 'river' ? '강' : '바다') + ' · ' + f.t.split('').map(function (k) { return TNAME[k]; }).join('·') + '</small></div>';
-    }).join('') + '</div><p class="hint center">잡은 물고기를 누르면 세 나라 말로 들을 수 있어요</p><button class="btn primary wide" data-close>닫기</button>');
+    }).join('') + '</div><p class="hint center">잡은 물고기를 누르면 세 나라 말로 들을 수 있어요</p><button class="btn primary wide" data-close>닫기</button>', { page: true });
   };
   document.addEventListener('click', function (e) {
     var c = e.target.closest && e.target.closest('[data-fcard]'); if (!c) return;

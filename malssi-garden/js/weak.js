@@ -23,7 +23,7 @@
     }
     var d = M.modal('<h3>📓 약점 공책</h3><p class="hint">자주 틀린 낱말을 모았어요. 복습에서 네 번 넘게 맞히면 공책에서 빠져요. 이미 확실히 아는 낱말은 "알아요"를 눌러 빼 주세요.</p>' +
       '<div class="wkbtns"><button class="btn primary" data-wkplay><span>🎮</span> 약점 낱말로 놀이</button><button class="btn" data-wkrv' + (list.length >= 3 ? '' : ' disabled') + '><span>🎯</span> 부엉이 복습</button></div>' +
-      '<div class="wklist" id="wkList">' + list.map(row).join('') + '</div><button class="btn ghost wide" data-close>닫기</button>', { cls: 'bagsheet wkbook' });
+      '<div class="wklist" id="wkList">' + list.map(row).join('') + '</div><button class="btn ghost wide" data-close>닫기</button>', { page: true, cls: 'bagsheet wkbook' });
     d.addEventListener('click', function (e) {
       var b = e.target.closest('[data-wks]'); if (b) { var it = list[+b.dataset.wks]; M.say(it.say || it.t, lang); return; }
       b = e.target.closest('[data-wko]');

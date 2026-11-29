@@ -32,7 +32,7 @@
     var d = M.modal('<div class="center"><img class="mbx" src="img/w/mail-box.png" alt=""></div><h3>📮 우체통</h3>' + (x.mail.length ? '<div class="list">' + x.mail.slice().reverse().map(function (m, ri) {
       var i = x.mail.length - 1 - ri, c = M.custOf(m.from);
       return '<button class="litem" data-mail="' + i + '"><span class="le"><img src="img/w/mail-' + (m.read ? 'open' : 'closed') + '.png" alt=""></span><span class="ln">' + esc(c.name) + '의 ' + (m.mode === 'dict' ? '받아쓰기 편지 ✍️' : '편지') + '<small>' + (m.read ? '읽음' : '✉️ 새 편지!') + '</small></span><span class="lp' + (m.read ? ' own' : '') + '">' + (m.read ? '다시 보기' : '열기') + '</span></button>';
-    }).join('') + '</div>' : '<p class="hint center">아직 편지가 없어요. 내일 아침에 다시 확인해 보세요!</p>') + '<button class="btn ghost wide" data-close>닫기</button>');
+    }).join('') + '</div>' : '<p class="hint center">아직 편지가 없어요. 내일 아침에 다시 확인해 보세요!</p>') + '<button class="btn ghost wide" data-close>닫기</button>', { page: true });
     d.addEventListener('click', function (e) { var b = e.target.closest('[data-mail]'); if (!b) return; d.close(); readMail(+b.dataset.mail); });
   };
   // 받아쓰기 편지: 문장을 듣고 빠진 낱말을 차례로 채운다
@@ -310,7 +310,7 @@
     var x = R(); M.recipeCheck();
     var tab = 'all', TABS = [['all', '전체'], ['ok', '만들 수 있음'], ['mix', '🍱 섞어 만들기'], ['farm', '🌱 밭·화분·열매'], ['forest', '🌲 숲'], ['sea', '🐚 바다'], ['fish', '🐟 물고기']];
     var KI = { farm: '🌱', forest: '🌲', sea: '🐚', fish: '🐟' };
-    var d = M.modal('<h3>🍳 요리하기 <small id="ckCount"></small></h3><p class="hint">재료 그림을 누르면 어디서 구하는지 알려 줘요. 요리를 주민에게 주면 친밀도가 올라요.</p><button class="btn wide" data-pantry>🛒 양념 가게 <small>설탕·버터·간장·참기름·카레 가루</small></button><div class="fcats" id="ckTabs"></div><div class="list" id="ckList"></div><button class="btn ghost wide" data-close>닫기</button>');
+    var d = M.modal('<h3>🍳 요리하기 <small id="ckCount"></small></h3><p class="hint">재료 그림을 누르면 어디서 구하는지 알려 줘요. 요리를 주민에게 주면 친밀도가 올라요.</p><button class="btn wide" data-pantry>🛒 양념 가게 <small>설탕·버터·간장·참기름·카레 가루</small></button><div class="fcats" id="ckTabs"></div><div class="list" id="ckList"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true });
     // 요리에 들어가는 재료가 어디서 나는지 모두 모은다 (소금 같은 양념은 뺀다)
     function kinds(r) {
       var o = {};
@@ -351,7 +351,7 @@
     });
   };
   function pantrySheet(after) {
-    var d = M.modal('<h3>🛒 양념 가게</h3><p class="hint">하나씩 사요. 이름을 누르면 배우는 말로 들려줘요.</p><div class="list" id="pnList"></div><button class="btn ghost wide" data-close>닫기</button>', { onClose: after });
+    var d = M.modal('<h3>🛒 양념 가게</h3><p class="hint">하나씩 사요. 이름을 누르면 배우는 말로 들려줘요.</p><div class="list" id="pnList"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true, onClose: after });
     function paint() {
       var L = M.P.lang;
       d.querySelector('#pnList').innerHTML = Object.keys(PANTRY).map(function (k) {

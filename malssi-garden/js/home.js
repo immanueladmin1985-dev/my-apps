@@ -281,7 +281,7 @@
     if (M.kidMode() && !furnShop.kidSet) { fcat = 'ninja'; furnShop.kidSet = true; }   // 아이 모드는 닌자 소품부터 보여 준다
     var P = M.P;
     var tab = startTab || 'furn';
-    var d = M.modal('<h3>🛋️ 꾸미기 상점</h3><div class="tabs"><button data-st="furn">가구</button><button data-st="wall">벽지·바닥</button><button data-st="acc">👗 옷장</button><button data-st="seed">씨앗·비료</button><button data-st="ride">🚲 탈것</button></div><p class="hint" id="fHint"></p><div class="list" id="fList"></div><button class="btn ghost wide" data-close>닫기</button>', { onClose: rerender });
+    var d = M.modal('<h3>🛋️ 꾸미기 상점</h3><div class="tabs"><button data-st="furn">가구</button><button data-st="wall">벽지·바닥</button><button data-st="acc">👗 옷장</button><button data-st="seed">씨앗·비료</button><button data-st="ride">🚲 탈것</button></div><p class="hint" id="fHint"></p><div class="list" id="fList"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true, onClose: rerender });
     var tabs = function () { Array.prototype.forEach.call(d.querySelectorAll('[data-st]'), function (b) { b.classList.toggle('on', b.dataset.st === tab); }); };
     var paintOther = function () {
       var R = P.room, ow = R.walls || {}, oa = P.pet.accs || {};

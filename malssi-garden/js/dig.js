@@ -120,7 +120,7 @@
     var d = S();
     var m = M.modal('<h3>🛒 두더 영감의 도구 가게</h3><div class="list">' + Object.keys(TOOL).map(function (k) {
       return '<button class="litem" data-buy="' + k + '"><span class="le"><img src="img/w/' + TOOL[k][0] + '.png" alt="" style="width:40px;height:40px;object-fit:contain"></span><span class="ln">' + TOOL[k][1] + (k === 'shovel' ? ' 5개' : '') + '<small>가진 것 ' + d[k] + '개</small></span><span class="lp"><img src="img/coin.png" alt="">' + PRICE[k] + '</span></button>';
-    }).join('') + '</div><button class="btn ghost wide" data-close>닫기</button>', { onClose: paint });
+    }).join('') + '</div><button class="btn ghost wide" data-close>닫기</button>', { page: true, onClose: paint });
     m.addEventListener('click', function (e) {
       var b = e.target.closest('[data-buy]'); if (!b) return; var k = b.dataset.buy;
       if (!M.spend('coins', PRICE[k])) { M.toast('코인이 모자라요'); return; }

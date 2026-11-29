@@ -51,12 +51,13 @@
     var x = got[0];
     setTimeout(function () { M.fxPop({ bg: 'fx-ring', img: 'img/w/st-' + x[0] + '.png', title: '🏅 스티커: ' + x[1] + (got.length > 1 ? ' 외 ' + (got.length - 1) + '개' : ''), sub: x[2] + ' · +' + (50 * got.length) + '코인', ms: 3000 }); M.sfx && M.sfx('win'); }, 600);
   };
+  M.stickerProg = function () { var s = P().stickers || {}; return [LIST.filter(function (x) { return s[x[0]]; }).length, LIST.length]; };
   M.stickerAlbum = function () {
     M.stickerCheck();
     var s = P().stickers || {}, n = LIST.filter(function (x) { return s[x[0]]; }).length;
     var d = M.modal('<h3>🏅 스티커 앨범 <small>' + n + ' / ' + LIST.length + '</small></h3><p class="hint">목표를 이루면 스티커와 50코인을 받아요. 스티커를 누르면 목표를 볼 수 있어요</p><div class="stgrid">' + LIST.map(function (x) {
       return '<button class="stk' + (s[x[0]] ? ' got' : '') + '" data-st="' + x[0] + '"><img src="img/w/st-' + x[0] + '.png" alt=""><small>' + (s[x[0]] ? esc(x[1]) : '???') + '</small></button>';
-    }).join('') + '</div><button class="btn ghost wide" data-close>닫기</button>', { cls: 'bagsheet' });
+    }).join('') + '</div><button class="btn ghost wide" data-close>닫기</button>', { page: true, cls: 'bagsheet' });
     d.addEventListener('click', function (e) { var b = e.target.closest('[data-st]'); if (!b) return; var x = LIST.filter(function (y) { return y[0] === b.dataset.st; })[0]; M.toast((s[x[0]] ? '🏅 ' + x[1] + ' · ' : '🔒 ') + x[2] + (s[x[0]] ? ' (' + s[x[0]] + ')' : '')); });
   };
   // 저장할 때마다 조금 뒤에 확인한다

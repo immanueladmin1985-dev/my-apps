@@ -113,7 +113,7 @@
     var d = M.modal('<h3>📔 그림일기장</h3><p class="hint">지금까지 ' + L.length + '쪽을 썼어요. 문장을 누르면 읽어 줘요.</p>' +
       (todayPage() ? '' : '<button class="btn primary wide" id="dyNew">✏️ 오늘 일기 쓰기</button>') +
       (L.length ? '<div class="dybook">' + L.map(pageHtml).join('') + '</div>' : '<p class="hint center">아직 쓴 일기가 없어요.</p>') +
-      '<button class="btn ghost wide" data-close>닫기</button>', { cls: 'bagsheet dysheet' });
+      '<button class="btn ghost wide" data-close>닫기</button>', { page: true, cls: 'bagsheet dysheet' });
     d.addEventListener('click', function (e) {
       if (e.target.closest('#dyNew')) { d.close(); M.diaryWrite(); return; }
       var b = e.target.closest('[data-dysay]'); if (b) M.say(b.dataset.dysay, b.dataset.dylang);
