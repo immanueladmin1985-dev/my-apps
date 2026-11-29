@@ -107,6 +107,7 @@
     if (id === 'den') { M.digOpen(); return; }
     if (id === 'store') { M.furnShop(); return; }
     if (id === 'museum') { M.museum(); return; }
+    if (id === 'arena') { M.bugArena(); return; }
     if (id === 'gift') { M.go('shop'); return; }
     if (id === 'board') { boardSheet(); return; }
     if (id === 'pier') { M.fishStart('sea'); return; }

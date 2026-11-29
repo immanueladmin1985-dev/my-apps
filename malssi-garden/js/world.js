@@ -29,7 +29,8 @@
     { id: 'home', name: '내 집', x: 9, y: 15, w: 3, h: 2, color: '#fff', roof: '#e07a5f', em: '🐰' },
     { id: 'gift', name: '선물 교환소', x: 30, y: 15, w: 3, h: 2, color: '#fff3c9', roof: '#ffb02e', em: '🎁' },
     { id: 'den', name: '두더지 땅굴', x: 36, y: 5, w: 3, h: 2, color: '#c9a06a', roof: '#8a5a2b', em: '⛏️' },
-    { id: 'store', name: '잡화점', x: 35, y: 15, w: 3, h: 2, color: '#e9f7e4', roof: '#6cbf7a', em: '🛍️' }
+    { id: 'store', name: '잡화점', x: 35, y: 15, w: 3, h: 2, color: '#e9f7e4', roof: '#6cbf7a', em: '🛍️' },
+    { id: 'arena', name: '곤충 경기장', x: 11, y: 19, w: 5, h: 2, color: '#e6f4d8', roof: '#7fb069', em: '🪲' }
   ];
   var LOTS = [[3, 26], [8, 26], [13, 26], [25, 26], [30, 26], [35, 26], [3, 33], [8, 33], [13, 33], [25, 33], [30, 33], [35, 33],
     [12, 5], [16, 5], [25, 5], [30, 5], [3, 40], [8, 40], [13, 40], [25, 40], [30, 40], [35, 40]];   // 13번째부터는 새 주민 자리
@@ -496,9 +497,9 @@
     else if (o.kind === 'shell') { emoji('🐚', o.x * T + T / 2, (o.y - 1) * T + T / 2, 13); }
     else if (o.kind === 'mail') { if (residentAt(o.k)) sprite(['o-mail', 'o-mail1', 'o-mail2'][o.k % 3], o.x, o.y + 0.05, 0, false, 1.1); }
     else if (o.kind === 'build') {
-      var b = o.b, nm = b.id === 'home' ? 'h-pink' : 'b-' + b.id;
+      var b = o.b, nm = b.id === 'home' ? 'h-pink' : b.id === 'arena' ? 'bb-arena' : 'b-' + b.id;
       if (b.yard) { r = drawYard(b); }
-      else { var hl = b.id === 'home' && M.houseLv ? M.houseLv() : 1, hs = b.id === 'home' ? 0.95 + (hl - 1) * 0.16 : 1; nm = b.id === 'home' ? homeSprite(hl) : nm; r = sprite(nm, b.x + b.w / 2, b.y + b.h + 0.15, (b.id === 'museum' ? 5.6 : b.id === 'den' ? 4 : 3.5) * hs, false, (b.id === 'museum' ? 4.6 : b.id === 'den' ? 2.6 : 3.4) * hs); }
+      else { var hl = b.id === 'home' && M.houseLv ? M.houseLv() : 1, hs = b.id === 'home' ? 0.95 + (hl - 1) * 0.16 : 1; nm = b.id === 'home' ? homeSprite(hl) : nm; r = sprite(nm, b.x + b.w / 2, b.y + b.h + 0.15, (b.id === 'museum' ? 5.6 : b.id === 'den' ? 4 : b.id === 'arena' ? 7 : 3.5) * hs, false, (b.id === 'museum' ? 4.6 : b.id === 'den' ? 2.6 : b.id === 'arena' ? 2.4 : 3.4) * hs); }
       if (!r) { house(b.x, b.y, b.w, b.h, b.color, b.roof); emoji(b.em, (b.x + b.w / 2) * T, (b.y + b.h * 0.62) * T, 22); r = { top: b.y * T }; }
       label(b.id === 'home' && M.visitData ? M.visitData.pet + '네 집' : b.id === 'shop' && M.visitData ? M.visitData.pet + '네 뒷마당' : b.name, (b.x + b.w / 2) * T, r.top + 4);
       if ((b.id === 'shop' && M.gardenOrderReady && M.gardenOrderReady())) emoji('📦', (b.x + b.w) * T, r.top + 10, 18);

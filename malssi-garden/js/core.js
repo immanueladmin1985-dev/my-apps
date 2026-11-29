@@ -541,6 +541,8 @@
     });
     return box;
   };
+  // 열려 있는 창을 모두 닫는다 (놀이·배틀처럼 화면 전체를 쓰는 장면을 시작할 때: 창 아래에 깔리지 않게)
+  M.closeSheets = function () { Array.prototype.forEach.call(document.querySelectorAll('.dim'), function (d) { if (d.firstChild && d.firstChild.close) d.firstChild.close(); else d.remove(); }); };
   M.confirm = function (title, body, okText, fn, danger) {
     var d = M.modal('<h3>' + title + '</h3><p>' + body + '</p><div class="row2"><button class="btn ghost" data-close>취소</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" data-ok>' + okText + '</button></div>');
     d.querySelector('[data-ok]').addEventListener('click', function () { d.close(); fn(); });

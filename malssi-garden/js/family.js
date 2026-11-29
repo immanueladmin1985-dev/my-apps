@@ -815,6 +815,7 @@
   function $(id) { return document.getElementById(id); }
   function openCoop(g) {
     if ($('coop')) return;
+    M.closeSheets();
     var el = document.createElement('div'); el.id = 'coop'; el.className = 'mgame coop';
     el.innerHTML = '<div class="mhead"><button class="ib" id="cQuit" aria-label="그만하기">✕</button><span class="mgt">' + GNAME[g.type] + '</span><span class="mscore" id="cScore"></span></div><div class="mbody" id="cBody"></div>';
     document.body.appendChild(el); document.body.classList.add('in-mini');

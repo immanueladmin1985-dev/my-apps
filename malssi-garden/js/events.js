@@ -260,7 +260,6 @@
       ['sea', '🐚 바다 도감', '바닷가에서 주운 것', sample('sea'), prog('sea')],
       ['forest', '🌲 꽃·숲·열매 도감', '숲과 나무에서 얻은 것', sample('forest'), prog('forest')],
       ['mineral', '💎 광물·보석 도감', '돌을 캐서 얻은 것', sample('mineral'), prog('mineral')],
-      ['battle', '🪲 곤충 배틀장', '모은 곤충으로 겨뤄요', 'img/w/bb-arena.png', null],
       ['sticker', '🏅 스티커 앨범', '목표를 이루면 받는 스티커', 'img/w/st-trophy.png', M.stickerProg && M.stickerProg()]
     ];
     var d = M.modal('<h3>🏛️ 박물관</h3><p class="hint">모은 것들을 구경해요. 카드를 누르면 도감이 열려요</p><div class="mucards">' + cards.map(function (c) {
@@ -275,7 +274,7 @@
       var b = e.target.closest('[data-mu]'); if (!b) return; var k = b.dataset.mu;
       // 도감은 박물관 위에 열리고, 닫으면 박물관으로 돌아온다
       if (k === 'hall') M.museumHall(); else if (k === 'garden') M.gardenBook(); else if (k === 'fish') M.fishDexSheet();
-      else if (k === 'battle') M.bugArena(); else if (k === 'sticker') M.stickerAlbum(); else M.gatherDex(k);
+      else if (k === 'sticker') M.stickerAlbum(); else M.gatherDex(k);
     });
     return d;
   };

@@ -71,6 +71,7 @@
       if (had !== Object.keys(guests).length && M.render && !document.querySelector('.dim') && !room) refreshBar();
     }));
     M.Family.register(true);
+    if (M.bugPublishRep) setTimeout(M.bugPublishRep, 1500);
   }
   function watchFriend(k) {
     var pair = pairOf(me(), k);
@@ -235,6 +236,10 @@
         M.toast('🎯 ' + M.j(nm, '이', '가') + ' "' + g.name + '" 목표를 수락했어요! (' + g.price + '점)'); M.sfx && M.sfx('win');
       }
       else if (m.t === 'gno') { x.greqOut = x.greqOut.filter(function (q) { return !(q.id === m.id && q.fuid === m.from); }); M.save(); M.toast(M.j(nm, '이', '가') + ' 목표 요청을 거절했어요'); }
+      else if (m.t === 'bugres') {
+        var I = (M.GATHER && M.GATHER.ITEMS) || {}, mb = I[m.mine], tb = I[m.theirs];
+        if (mb && tb) M.toast('🪲 ' + M.j(nm, '이', '가') + ' ' + M.j(tb.ko, '으로', '로') + ' 내 대표 ' + M.j(mb.ko, '에게', '에게') + ' 도전했어요: ' + (m.win ? '내 곤충이 이겼어요! 🏆' : '졌어요 😢'));
+      }
       else if (m.t === 'gdone') { M.fxPop && M.fxPop({ bg: 'fx-ring', img: 'img/giftcard.png', title: '🎯 ' + M.j(nm, '이', '가') + ' 목표를 이뤘어요!', sub: String(m.e || '🎁') + ' ' + String(m.name || '').slice(0, 30) + ' · ' + num(m.price) + '점', ms: 3500 }); M.sfx && M.sfx('win'); }
       repaint();
     });
@@ -418,6 +423,9 @@
       if (M.paintTop) M.paintTop(); if (M.render) M.render(); repaint();
     });
   }
+  // 곤충 경기장: 친구 목록(대표 곤충 포함)과 대결 결과 알림
+  M.Social.friendList = function () { return Object.keys(friends).map(function (u) { var p = ppl[u] || {}; return { uid: u, name: friendName(u), ch: p.ch || 'rabbit', bug: p.bug && typeof p.bug.id === 'string' ? p.bug : null, on: isOnline(p) }; }); };
+  M.Social.sendBugResult = function (u, r) { if (friends[u]) send(u, { t: 'bugres', mine: String(r.mine || ''), theirs: String(r.theirs || ''), win: !!r.win, auto: !!r.auto }); };
   M.Social.goals = function () { return M.Social.active() ? S().goals : []; };
   M.Social.goalAchieve = goalAchieve;
 
