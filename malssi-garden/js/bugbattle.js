@@ -144,6 +144,12 @@
     return { win: A.hp > 0 && (Bs.hp <= 0 || A.hp / A.s.hp >= Bs.hp / Bs.s.hp), turns: t, lines: lines, a: A, b: Bs };
   }
   M.bugSim = autoFight;
+  // 같이 놀기(가족·친구 실시간 곤충 배틀)도 같은 계산을 쓴다: 서버에 둔 곤충 기록 → 계산용 모습
+  M.bugResolve = resolve;
+  M.bugSideOf = function (rec) {
+    var st = rec.st || {};
+    return { id: rec.id, s: { hp: rec.max, atk: rec.atk, style: rec.style, n: rec.n || 1, lv: rec.lv || 1, kind: rec.kind || kindOf(rec.id) }, hp: rec.hp, g: rec.g || 0, st: { shield: st.shield, blind: st.blind || 0, weak: st.weak, poison: st.poison || 0, dodge: st.dodge || 0 } };
+  };
 
   // ---------- 경기장 ----------
   var atab = 'league';
@@ -264,6 +270,7 @@
     if (s.weak && s.weak[0] > 0) out.push('🔻' + s.weak[0]); if (s.poison > 0) out.push('☠️' + s.poison);
     return out.join(' ');
   }
+  M.bugStIcons = stIcons;
   function hp() {
     var a = $('bbHpM'), o = $('bbHpO'); if (!a) return;
     a.style.width = Math.max(0, G.my.hp / G.my.s.hp * 100) + '%'; o.style.width = Math.max(0, G.op.hp / G.op.s.hp * 100) + '%';

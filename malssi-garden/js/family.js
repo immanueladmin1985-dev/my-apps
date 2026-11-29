@@ -911,9 +911,12 @@
     });
   }
 
-  // 부부 곤충 배틀: 각자 가방의 곤충을 골라 기술을 동시에 고른다. 초대한 쪽이 판정한다
+  // 같이 하는 곤충 배틀: 각자 가방의 곤충을 골라 기술을 동시에 고른다. 초대한 쪽이 판정한다.
+  // 계산은 경기장과 같다(M.bugResolve): 특성별 필살기, 게이지(맞을수록·약한 곤충일수록 빨리 참), 막기·피하기·독 같은 상태
   var BMV = { ram: { em: '💥', ko: '들이받기', beats: 'grab', ja: 'たいあたり', en: 'Tackle', zh: '冲撞' }, grab: { em: '🦀', ko: '붙잡기', beats: 'fly', ja: 'つかむ', en: 'Grab', zh: '抓住' }, fly: { em: '🌪️', ko: '날아오르기', beats: 'ram', ja: 'とびあがる', en: 'Fly up', zh: '飞起' } };
   var bbT0 = performance.now(), bbPow = 0.5, bbRaf = 0, lastLog = -1;
+  function mvLabel(k, lang) { var m = BMV[k]; if (!m) return ''; if (lang === 'kor' || lang === 'math') return m.ko; return m[lang === 'ken' ? 'en' : lang] || m.en; }
+  function sayL(lang) { return lang === 'ken' ? 'en' : lang; }
   function bugs(g) {
     var body = $('cBody'); if (!body) return;
     var B = g.bugs || {}, mine = B[F.uid], other = B[OPP], I = M.GATHER.ITEMS, lang = M.P.lang;
@@ -925,42 +928,73 @@
       return;
     }
     if (g.phase === 'pick') {
-      if (mine) { body.innerHTML = '<p class="center">' + esc(I[mine.id].ko) + '로 정했어요! ' + esc(ONAME()) + '를 기다려요…</p><img class="bbimg" style="display:block;margin:20px auto" src="' + I[mine.id].img + '" alt="">'; }
+      if (mine) { body.innerHTML = '<p class="center">' + esc(M.j(I[mine.id].ko, '으로', '로')) + ' 정했어요! ' + esc(M.j(ONAME(), '을', '를')) + ' 기다려요…</p><img class="bbimg" style="display:block;margin:20px auto" src="' + I[mine.id].img + '" alt="">'; }
       else {
         var bag = (M.P.gather && M.P.gather.bag) || {}, list = Object.keys(bag).filter(function (k) { return bag[k] > 0 && I[k] && I[k].cat === 'bug'; });
         if (!list.length) list = ['ladybug'];
         var lv = ((M.P.bugBattle || {}).lv) || {};
-        body.innerHTML = '<p class="center">어떤 곤충으로 싸울까요?' + (Object.keys(bag).some(function (k) { return bag[k] > 0 && I[k] && I[k].cat === 'bug'; }) ? '' : ' <small>(곤충이 없어서 무당벌레를 빌려줘요)</small>') + '</p><div class="list">' + list.map(function (k) { var s = M.bugStats(k, lv[k]); return '<button class="litem" data-pb="' + k + '"><span class="le dishe"><img src="' + I[k].img + '" alt=""></span><span class="ln">' + esc(I[k].ko) + '<small>Lv.' + s.lv + ' · 체력 ' + s.hp + ' · 힘 ' + Math.round(s.atk) + ' · 특기 ' + BMV[s.style].em + BMV[s.style].ko + '</small></span></button>'; }).join('') + '</div>';
-        Array.prototype.forEach.call(body.querySelectorAll('[data-pb]'), function (b) { b.onclick = function () { var k = b.dataset.pb, s = M.bugStats(k, lv[k]); FX.update(GP + '/bugs/' + F.uid, { id: k, lv: s.lv, hp: s.hp, max: s.hp, atk: s.atk * (M.buffOn && M.buffOn('power') ? 1.25 : 1), style: s.style }); }; });
+        body.innerHTML = '<p class="center">어떤 곤충으로 싸울까요?' + (Object.keys(bag).some(function (k) { return bag[k] > 0 && I[k] && I[k].cat === 'bug'; }) ? '' : ' <small>(곤충이 없어서 무당벌레를 빌려줘요)</small>') + '</p><div class="list">' + list.map(function (k) {
+          var s = M.bugStats(k, lv[k]), sp = M.bugSpecial(k);
+          return '<button class="litem" data-pb="' + k + '"><span class="le dishe"><img src="' + I[k].img + '" alt=""></span><span class="ln">' + esc(I[k].ko) + '<small>Lv.' + s.lv + ' · 체력 ' + s.hp + ' · 힘 ' + Math.round(s.atk) + ' · 특기 ' + BMV[s.style].em + BMV[s.style].ko + '</small><small class="bbsptxt">' + sp.trait + ' · 필살기 ' + sp.em + ' <b>' + sp.name + '</b>: ' + sp.desc + '</small></span></button>';
+        }).join('') + '</div>';
+        Array.prototype.forEach.call(body.querySelectorAll('[data-pb]'), function (b) { b.onclick = function () { var k = b.dataset.pb, s = M.bugStats(k, lv[k]); FX.update(GP + '/bugs/' + F.uid, { id: k, lv: s.lv, hp: s.hp, max: s.hp, atk: s.atk * (M.buffOn && M.buffOn('power') ? 1.25 : 1), style: s.style, n: s.n, kind: s.kind, g: 0 }); }; });
       }
       if (g.host === F.uid && mine && other) FX.update(GP, { phase: 'fight', r: 0 });
       return;
     }
     // 대결
     var r = g.r || 0, mv = (g.moves && g.moves[r]) || {}, my = mv[F.uid], log = g.log;
-    if (log && log.r !== lastLog) { lastLog = log.r; var a1 = log.a[F.uid], a2 = log.a[OPP]; if (a1) M.say(BMV[a1][lang] || BMV[a1].en, lang); if (a2) setTimeout(function () { M.say(BMV[a2][lang] || BMV[a2].en, lang); }, 900); }
-    var hpb = function (b) { return '<div class="bbhp"><i style="width:' + Math.max(0, b.hp / b.max * 100) + '%"></i></div>'; };
-    var nm = function (k) { return '<b class="lang-' + lang + '">' + esc(BMV[k][lang] || BMV[k].en) + '</b>'; };
-    body.innerHTML = '<div class="cbb"><div class="bbside op"><div class="bbinfo"><b>' + esc(I[other.id].ko) + '</b><small>' + esc(ONAME()) + ' · Lv.' + other.lv + '</small>' + hpb(other) + '</div><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(other.id) ? ' rf' : '') + '" src="' + I[other.id].img + '" alt=""></div>' +
-      '<div class="bbmsg">' + (log ? '나: ' + BMV[log.a[F.uid]].em + ' ' + nm(log.a[F.uid]) + ' vs ' + BMV[log.a[OPP]].em + ' ' + nm(log.a[OPP]) + '<br>' + (log.d[OPP] ? '내가 ' + log.d[OPP] + ' 피해를 줬어요 ' : '') + (log.d[F.uid] ? log.d[F.uid] + ' 피해를 받았어요' : '') : '기술을 골라요! 막대가 ★일 때 세게 들어가요') + (my ? '<br><small>' + esc(ONAME()) + '의 선택을 기다려요…</small>' : '') + '</div>' +
-      '<div class="bbside me"><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(mine.id) ? ' rf' : '') + '" src="' + I[mine.id].img + '" alt=""><div class="bbinfo"><b>' + esc(I[mine.id].ko) + '</b><small>나 · Lv.' + mine.lv + '</small>' + hpb(mine) + '</div></div></div>' +
-      '<div class="bbpow"><i id="cbPow"></i><span class="bbstar">★</span></div><div class="bbmoves">' + ['ram', 'grab', 'fly'].map(function (k) { return '<button class="bbmove' + (k === mine.style ? ' fav' : '') + '" data-cm="' + k + '"' + (my ? ' disabled' : '') + '><img class="bbic" src="img/w/bb-' + k + '.png" alt=""><b class="lang-' + lang + '">' + esc(BMV[k][lang] || BMV[k].en) + '</b><small>' + BMV[k].ko + '</small></button>'; }).join('') + '</div>';
+    var spMe = M.bugSpecial(mine.id), spOt = M.bugSpecial(other.id);
+    var label = function (uid, k) { var sp = uid === F.uid ? spMe : spOt; return k === 'sp' ? sp.em + ' <b>' + esc(sp.name) + '</b>' : (BMV[k] ? BMV[k].em + ' <b class="lang-' + lang + '">' + esc(mvLabel(k, lang)) + '</b>' : ''); };
+    if (log && log.r !== lastLog) {
+      lastLog = log.r; var a1 = log.a[F.uid], a2 = log.a[OPP];
+      if (a1 && a1 !== 'sp') M.say(mvLabel(a1, lang), sayL(lang)); if (a2 && a2 !== 'sp') setTimeout(function () { M.say(mvLabel(a2, lang), sayL(lang)); }, 900);
+      if (a1 === 'sp' || a2 === 'sp') { M.sfx && M.sfx('win'); if (M.buzz) M.buzz([20, 20, 40]); }
+    }
+    var info = function (b, who) {
+      var stTxt = M.bugStIcons ? M.bugStIcons(M.bugSideOf(b)) : '';
+      return '<b>' + esc(I[b.id].ko) + '</b><small>' + who + ' · Lv.' + b.lv + (stTxt ? ' · ' + stTxt : '') + '</small><div class="bbhp"><i style="width:' + Math.max(0, b.hp / b.max * 100) + '%"></i></div><div class="bbg"><i style="width:' + Math.min(100, b.g || 0) + '%"></i></div>';
+    };
+    var notes = function () {
+      if (!log) return '';
+      var f = log.f || {}, me = f[F.uid] || {}, ot = f[OPP] || {}, out = [];
+      if (log.a[F.uid] === 'sp') out.push('필살기! ' + spMe.desc); if (log.a[OPP] === 'sp') out.push('상대 필살기! ' + spOt.desc);
+      if (me.stun) out.push('번쩍! 내가 움직이지 못했어요'); if (ot.stun) out.push('번쩍! 상대가 움직이지 못했어요');
+      if (ot.dodge) out.push('상대가 피했어요'); if (me.dodge) out.push('내가 피했어요!');
+      if (ot.miss) out.push('상대 공격이 빗나갔어요!'); if (me.miss) out.push('내 공격이 빗나갔어요');
+      if (me.counter) out.push('받아쳤어요!'); if (ot.counter) out.push('상대가 받아쳤어요!');
+      if (me.poison) out.push('☠️ 독 ' + me.poison); if (ot.poison) out.push('상대 ☠️ 독 ' + ot.poison);
+      return out.length ? '<br><small>' + out.join(' · ') + '</small>' : '';
+    };
+    var ready = (mine.g || 0) >= 100;
+    body.innerHTML = '<div class="cbb"><div class="bbside op"><div class="bbinfo">' + info(other, esc(ONAME())) + '</div><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(other.id) ? ' rf' : '') + '" src="' + I[other.id].img + '" alt=""></div>' +
+      '<div class="bbmsg">' + (log ? '나: ' + label(F.uid, log.a[F.uid]) + ' vs ' + label(OPP, log.a[OPP]) + '<br>준 피해 ' + (log.d[OPP] || 0) + ' · 받은 피해 ' + (log.d[F.uid] || 0) + notes() : '기술을 골라요! 막대가 ★일 때 세게 들어가요. 게이지가 차면 필살기!') + (my ? '<br><small>' + esc(ONAME()) + '의 선택을 기다려요…</small>' : '') + '</div>' +
+      '<div class="bbside me"><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(mine.id) ? ' rf' : '') + '" src="' + I[mine.id].img + '" alt=""><div class="bbinfo">' + info(mine, '나') + '</div></div></div>' +
+      '<div class="bbpow"><i id="cbPow"></i><span class="bbstar">★</span></div><div class="bbmoves">' + ['ram', 'grab', 'fly'].map(function (k) { return '<button class="bbmove' + (k === mine.style ? ' fav' : '') + '" data-cm="' + k + '"' + (my ? ' disabled' : '') + '><img class="bbic" src="img/w/bb-' + k + '.png" alt=""><b class="lang-' + lang + '">' + esc(mvLabel(k, lang)) + '</b><small>' + BMV[k].ko + '</small></button>'; }).join('') +
+      '<button class="bbmove bbsp' + (ready && !my ? ' ready' : '') + '" data-cm="sp"' + (my || !ready ? ' disabled' : '') + '><span class="bbspem">' + spMe.em + '</span><b>' + esc(spMe.name) + '</b><small class="mvko">' + (ready ? '필살기 준비 완료!' : '게이지 ' + Math.floor(mine.g || 0) + '%') + '</small></button></div>';
     cancelAnimationFrame(bbRaf);
     (function loop() { var e = $('cbPow'); if (!e) return; bbPow = (Math.sin((performance.now() - bbT0) / 380) + 1) / 2; e.style.left = (bbPow * 100) + '%'; bbRaf = requestAnimationFrame(loop); })();
     Array.prototype.forEach.call(body.querySelectorAll('[data-cm]'), function (b) { b.onclick = function () { if (b.disabled) return; FX.set(GP + '/moves/' + r + '/' + F.uid, { m: b.dataset.cm, pow: bbPow }); M.sfx && M.sfx('pop'); }; });
     if (g.host === F.uid && mv[F.uid] && mv[OPP] && !resolved['b' + r]) {
       resolved['b' + r] = 1;
-      var A = mv[F.uid], Bm = mv[OPP], me2 = B[F.uid], ot = B[OPP];
-      var res = BMV[A.m].beats === Bm.m ? 1 : BMV[Bm.m].beats === A.m ? -1 : 0;
-      var dmg = function (atk, st, m, pw, side) { var acc = 1 - Math.abs(pw - 0.5) * 2, mult = acc > 0.8 ? 1.5 : acc > 0.5 ? 1.15 : 0.9; return Math.round(atk * mult * (m === st ? 1.3 : 1) * (side === 1 ? 1.6 : side === 0 ? 0.5 : 0)); };
-      var dToOther = dmg(me2.atk, me2.style, A.m, A.pow, res), dToMe = dmg(ot.atk, ot.style, Bm.m, Bm.pow, -res);
-      var up = { r: r + 1, log: { r: r, a: {}, d: {} } }; up.log.a[F.uid] = A.m; up.log.a[OPP] = Bm.m; up.log.d[OPP] = dToOther; up.log.d[F.uid] = dToMe;
-      var hpMe = me2.hp - dToMe, hpOt = ot.hp - dToOther;
-      up['bugs/' + F.uid + '/hp'] = hpMe; up['bugs/' + OPP + '/hp'] = hpOt;
-      if (hpMe <= 0 || hpOt <= 0) { up.status = 'end'; up.winner = hpOt <= 0 && hpMe > 0 ? F.uid : hpMe <= 0 && hpOt > 0 ? OPP : (hpMe >= hpOt ? F.uid : OPP); }
+      var A = M.bugSideOf(B[F.uid]), O = M.bugSideOf(B[OPP]);
+      // 게이지가 덜 찼는데 필살기를 보냈으면 들이받기로 바꾼다
+      var ok = function (m, x) { return m === 'sp' ? (x.g >= 100 ? 'sp' : 'ram') : BMV[m] ? m : 'ram'; };
+      var mA = ok(mv[F.uid].m, A), mO = ok(mv[OPP].m, O);
+      var res = M.bugResolve(A, O, mA, mO, +mv[F.uid].pow || 0.5, +mv[OPP].pow || 0.5);
+      var flags = function (L, stun) { var o = {}; if (L.dodge) o.dodge = 1; if (L.miss) o.miss = 1; if (L.counter) o.counter = L.counter; if (L.poison) o.poison = L.poison; if (stun) o.stun = 1; return o; };
+      var up = { r: r + 1, log: { r: r, a: {}, d: {}, f: {} } };
+      up.log.a[F.uid] = mA; up.log.a[OPP] = mO; up.log.d[OPP] = res.hitB; up.log.d[F.uid] = res.hitA;
+      // 피한 쪽(def)과 빗맞힌 쪽(att) 표시: log.b 는 상대(O)가 받은 쪽 기록, log.a 는 내가 받은 쪽 기록
+      up.log.f[F.uid] = flags({ dodge: res.log.a.dodge, miss: res.log.b.miss, counter: res.log.a.counter, poison: res.log.a.poison }, res.stunA);
+      up.log.f[OPP] = flags({ dodge: res.log.b.dodge, miss: res.log.a.miss, counter: res.log.b.counter, poison: res.log.b.poison }, res.stunB);
+      var put = function (uid, x) { up['bugs/' + uid + '/hp'] = x.hp; up['bugs/' + uid + '/g'] = Math.round(x.g); up['bugs/' + uid + '/st'] = { shield: x.st.shield && x.st.shield[0] > 0 ? x.st.shield : null, blind: x.st.blind || null, weak: x.st.weak && x.st.weak[0] > 0 ? x.st.weak : null, poison: x.st.poison || null, dodge: x.st.dodge || null }; };
+      put(F.uid, A); put(OPP, O);
+      if (A.hp <= 0 || O.hp <= 0) { up.status = 'end'; up.winner = O.hp <= 0 && A.hp > 0 ? F.uid : A.hp <= 0 && O.hp > 0 ? OPP : (A.hp / A.s.hp >= O.hp / O.s.hp ? F.uid : OPP); }
       setTimeout(function () { FX.update(GP, up); }, 400);
     }
   }
+
 
   // ---------- 시작 ----------
   M.Family.start = function () {
