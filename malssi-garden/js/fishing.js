@@ -166,7 +166,7 @@
   // 장비(낚싯대·찌)와 미끼 고르기: 낚시 장면 위에 뜬다. startTab 으로 처음 탭을 고른다
   function setupSheet(where, startTab) {
     var g = gear(), b = bait(), tab = startTab || 'rod';
-    var d = M.modal('<h3>🎣 ' + (where === 'river' ? '강' : '바다') + ' 낚시 준비</h3><div class="fsgear" id="fsNow"></div><div class="tabs fstabs" id="fsTabs"></div><div id="fsBody"></div>' +
+    var d = M.modal('<h3><img class="fstbox" src="img/w/it-tacklebox.png" alt=""> ' + (where === 'river' ? '강' : '바다') + ' 낚시 준비</h3><div class="fsgear" id="fsNow"></div><div class="tabs fstabs" id="fsTabs"></div><div id="fsBody"></div>' +
       '<div class="fsgo"><button class="btn primary wide big" id="fsCast">🎣 던지기!</button></div>', { page: true, cls: 'fishsetup', onClose: function () { side(); } });
     function now() {
       var r = rodNow(), fl = floatNow(), bk = b.use || 'worm', o = odds(where, bk), pc = function (x) { return x < 0.01 && x > 0 ? '1%↓' : Math.round(x * 100) + '%'; };

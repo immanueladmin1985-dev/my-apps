@@ -2678,3 +2678,4 @@ body.admin-only #masterHome { display: flex; position: fixed; inset: 0; align-it
 .ffish .fshadow { display: none; }
 .ffish.reveal .fblob { display: none; } .ffish.reveal .fshadow { display: block; animation: popin .3s; }
 .fscene .fbob img { width: auto; height: 64px; object-fit: contain; }
+.fstbox { width: 40px; height: 40px; object-fit: contain; }
