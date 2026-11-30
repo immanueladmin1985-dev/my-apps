@@ -137,17 +137,11 @@
     return r;
   }
 
-  var cur = null;
-  // 낚시하기: 먼저 장비(낚싯대·찌)와 미끼를 고르는 준비 화면을 띄운다
-  M.fishStart = function (where) {
-    if (M.visiting) { M.toast('🦝 방문 중에는 낚시할 수 없어요'); return; }
-    if (cur) return;
-    setupSheet(where);
-  };
-  function setupSheet(where) {
-    var g = gear(), b = bait(), tab = 'rod';
+  // 장비(낚싯대·찌)와 미끼 고르기: 낚시 장면 위에 뜬다. startTab 으로 처음 탭을 고른다
+  function setupSheet(where, startTab) {
+    var g = gear(), b = bait(), tab = startTab || 'rod';
     var d = M.modal('<h3>🎣 ' + (where === 'river' ? '강' : '바다') + ' 낚시 준비</h3><div class="fsgear" id="fsNow"></div><div class="tabs fstabs" id="fsTabs"></div><div id="fsBody"></div>' +
-      '<div class="fsgo"><button class="btn primary wide big" id="fsCast">🎣 던지기!</button></div>', { page: true, cls: 'fishsetup' });
+      '<div class="fsgo"><button class="btn primary wide big" id="fsCast">🎣 던지기!</button></div>', { page: true, cls: 'fishsetup', onClose: function () { side(); } });
     function now() {
       var r = rodNow(), fl = floatNow(), bk = b.use || 'worm', o = odds(where, bk), pc = function (x) { return x < 0.01 && x > 0 ? '1%↓' : Math.round(x * 100) + '%'; };
       d.querySelector('#fsNow').innerHTML = '<div class="fsnow"><span class="fsrod" style="--rc:' + r.col + '">🎣</span><span><b>' + r.name + '</b><small>' + fl.em + ' ' + fl.name + ' · ' + bIcon(bk) + ' ' + BAITS[bk].name + ' (' + baitLeft(bk) + ')</small></span></div>' +
@@ -189,44 +183,135 @@
     });
   }
   M.fishSetup = setupSheet;
-  // 바로 던지기 (준비 화면의 "던지기", 잡은 뒤 "한 번 더", "다시 던지기")
-  M.fishCast = function (where) {
-    if (cur) return;
-    var bk = bait().use || 'worm';
-    if (!baitLeft(bk) || !useBait(bk)) { M.toast(M.j(BAITS[bk].name, '이', '가') + ' 떨어졌어요. 미끼를 골라 주세요'); setupSheet(where); return; }
-    bait().use = bk; M.save();
-    var host = document.querySelector('.world'); if (!host) return;
-    var el = document.createElement('div'); el.className = 'fishing ' + where; el.id = 'fishing';
-    el.innerHTML = '<div class="fhead">🎣 ' + (where === 'river' ? '강' : '바다') + '에서 낚시 중 <small>' + TNAME[slot()] + ' · ' + rodNow().name + ' · ' + floatNow().em + '</small></div><div class="fwater"><div class="fwave"></div><div class="fwave w2"></div><div class="fring"></div><div class="fbob" id="fBob"><img src="img/w/it-bobber.png" alt=""></div><div class="fexcl" id="fEx"><img src="img/w/fx-alert.png" alt="!"></div></div>' +
-      '<p class="fmsg" id="fMsg">' + bIcon(bk) + ' ' + BAITS[bk].name + '(남은 것 ' + baitLeft(bk) + ')로 던졌어요… 찌가 쑥 들어가면 눌러요!</p><button class="btn primary wide fpull" id="fPull">낚아채기!</button><button class="btn ghost wide" id="fStop">그만하기</button><button class="btn ghost wide" id="fBait">🎣 장비·미끼 바꾸기</button>';
-    document.body.appendChild(el);   // 화면 전체를 덮는다 (마을 화면의 transform 영향을 받지 않게 body 에 붙인다)
-    cur = { where: where, state: 'wait', fish: pick(where, BAITS[bk].mult * (bk === 'fish' && where === 'river' ? 0.6 : 1) * (M.buffOn && M.buffOn('fish') ? 1.8 : 1) * (M.weatherFishMult ? M.weatherFishMult() : 1)), timers: [], bait: bk };
-    var wait = 1800 + Math.random() * 4500;
-    // 입질 몇 번 (살짝 흔들림) 뒤에 진짜로 문다
-    cur.timers.push(setTimeout(function () { nibble(); }, wait * 0.45));
-    cur.timers.push(setTimeout(function () { bite(); }, wait));
-    $('fPull').onclick = pull; $('fStop').onclick = function () { end(); }; $('fBait').onclick = function () { var w = cur.where; end(); setupSheet(w); };
-    el.querySelector('.fwater').onclick = pull;
+  // ---------- 낚시 장면 ----------
+  // 화면 전체에 하늘·물·낚싯대를 그리고, 왼쪽에 장비·미끼·도감 단추, 오른쪽 아래에 큰 둥근 단추를 둔다.
+  // 큰 단추: 던지기 → (찌를 기다리며) 당기기 → (걸리면) 꾹 눌러 감기. 줄 팽팽함은 단추 둘레의 원으로 보여 준다
+  var cur = null;   // { where, state: idle·wait·bite·fight·got·miss, fish, timers, bait, F, size }
+  var RING = 2 * Math.PI * 54;
+  M.fishStart = function (where) {
+    if (M.visiting) { M.toast('🦝 방문 중에는 낚시할 수 없어요'); return; }
+    if ($('fishing')) return;
+    scene(where);
   };
-  function nibble() { if (!cur || cur.state !== 'wait') return; var b = $('fBob'); if (b) { b.classList.remove('nib'); void b.offsetWidth; b.classList.add('nib'); } M.buzz(10); }
+  M.fishCast = function (where) { if (!$('fishing')) scene(where); cast(); };
+  function scene(where) {
+    M.closeSheets();
+    cur = { where: where, state: 'idle', timers: [], bait: bait().use || 'worm' };
+    var el = document.createElement('div'); el.className = 'fishing fscene ' + where; el.id = 'fishing';
+    el.innerHTML = '<div class="fsky"><span class="fsun">' + ({ m: '🌅', d: '☀️', e: '🌇', n: '🌙' })[slot()] + '</span><span class="fisle"></span></div>' +
+      '<div class="fsea" id="fSea"><div class="fwave"></div><div class="fwave w2"></div><div class="fwave w3"></div>' +
+      '<div class="fring" id="fRing"></div><div class="fbob" id="fBob"><img src="img/w/it-bobber.png" alt=""></div><div class="fexcl" id="fEx"><img src="img/w/fx-alert.png" alt="!"></div>' +
+      '<div class="ffish" id="fFish"><img class="fshadow" id="fSh" alt=""><span class="fsplash2" id="fSp">💦</span><span class="fdist" id="fDist"></span><span class="fhpb"><i id="fHp"></i></span></div></div>' +
+      '<svg class="frod" id="fRod"><path class="fline" id="fLine"/><path class="fpole" id="fPole"/><circle class="freel2" id="fReelC" r="14"/></svg>' +
+      '<div class="ftop"><button class="fexit" id="fExit" aria-label="그만하기">✕</button><span class="fplace">🎣 ' + (where === 'river' ? '강' : '바다') + ' · ' + TNAME[slot()] + '</span><span class="ftimer" id="fTimer"></span></div>' +
+      '<div class="fside"><button id="fGear"><span class="fsico">🎣</span><small id="fGearT"></small></button><button id="fBaitB"><span class="fsico" id="fBaitI"></span><small id="fBaitT"></small></button><button id="fDexB"><span class="fsico">📖</span><small>도감</small></button></div>' +
+      '<div class="fmsg2" id="fMsg"></div>' +
+      '<div class="fbtnwrap"><svg class="fgauge" viewBox="0 0 120 120"><circle class="fgbg" cx="60" cy="60" r="54"/><circle class="fgv" id="fGauge" cx="60" cy="60" r="54" stroke-dasharray="' + RING + '" stroke-dashoffset="' + RING + '"/></svg><button class="fbig2" id="fBtn"></button></div>' +
+      '<div class="fpanel" id="fPanel" hidden></div>';
+    document.body.appendChild(el);   // 화면 전체를 덮는다 (마을 화면의 transform 영향을 받지 않게 body 에 붙인다)
+    $('fExit').onclick = function () { if (cur && cur.state === 'fight') { M.confirm('그만할까요?', '걸린 물고기를 놓쳐요.', '그만하기', function () { end(); }); return; } end(); };
+    $('fGear').onclick = function () { if (busy()) return; setupSheet(where, 'rod'); };
+    $('fBaitB').onclick = function () { if (busy()) return; setupSheet(where, 'bait'); };
+    $('fDexB').onclick = function () { if (busy()) return; M.fishDexSheet(); };
+    var btn = $('fBtn');
+    btn.addEventListener('pointerdown', function (e) { e.preventDefault(); press(true); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (k) { btn.addEventListener(k, function () { press(false); }); });
+    btn.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    $('fSea').addEventListener('pointerdown', function () { if (cur && (cur.state === 'wait' || cur.state === 'bite')) hook(); });
+    window.addEventListener('resize', drawRod);
+    idle(); requestAnimationFrame(drawRod);
+  }
+  function busy() { return cur && (cur.state === 'wait' || cur.state === 'bite' || cur.state === 'fight'); }
+  function side() {
+    var r = rodNow(), fl = floatNow(), bk = bait().use || 'worm';
+    if ($('fGearT')) $('fGearT').textContent = r.name.replace(' 낚싯대', '') + ' ' + fl.em;
+    if ($('fBaitI')) $('fBaitI').innerHTML = bIcon(bk, '');
+    if ($('fBaitT')) $('fBaitT').textContent = BAITS[bk].name.replace(' 미끼', '') + ' ' + baitLeft(bk);
+  }
+  M.fishSide = side;
+  function msg(t) { var m = $('fMsg'); if (m) m.innerHTML = t; }
+  function setBtn(label, cls) { var b = $('fBtn'); if (!b) return; b.innerHTML = label; b.className = 'fbig2 ' + (cls || ''); }
+  function gauge(v, cls) { var g = $('fGauge'); if (!g) return; g.setAttribute('stroke-dashoffset', RING * (1 - Math.max(0, Math.min(100, v)) / 100)); g.setAttribute('class', 'fgv ' + (cls || '')); }
+  function idle() {
+    if (!cur) return;
+    cur.state = 'idle'; cur.timers.forEach(clearTimeout); cur.timers = [];
+    var el = $('fishing'); if (el) el.classList.remove('cast', 'fight', 'bite');
+    side(); setBtn('<b>던지기</b><small>START</small>', 'start'); gauge(0); $('fTimer').textContent = '';
+    var bk = bait().use || 'worm';
+    msg(baitLeft(bk) ? '왼쪽에서 장비·미끼를 고르고 <b>던지기</b>를 눌러요' : '🪱 미끼가 없어요. 왼쪽 미끼 단추를 눌러 사 주세요');
+    drawRod();
+  }
+  // 오른쪽 아래 큰 단추: 상황에 따라 던지기·당기기·감기
+  function press(down) {
+    if (!cur) return;
+    if (cur.state === 'fight') { if (cur.fightHold) cur.fightHold(down); return; }
+    if (!down) return;
+    if (cur.state === 'idle') cast();
+    else if (cur.state === 'wait' || cur.state === 'bite') hook();
+  }
+  function cast() {
+    if (!cur || cur.state !== 'idle') return;
+    var bk = bait().use || 'worm';
+    if (!baitLeft(bk) || !useBait(bk)) { M.toast(M.j(BAITS[bk].name, '이', '가') + ' 떨어졌어요. 미끼를 골라 주세요'); setupSheet(cur.where, 'bait'); return; }
+    bait().use = bk; M.save(); side();
+    var where = cur.where;
+    cur.state = 'wait'; cur.bait = bk; cur.size = 0;
+    cur.fish = pick(where, BAITS[bk].mult * (bk === 'fish' && where === 'river' ? 0.6 : 1) * (M.buffOn && M.buffOn('fish') ? 1.8 : 1) * (M.weatherFishMult ? M.weatherFishMult() : 1));
+    var el = $('fishing'); el.classList.add('cast'); el.classList.remove('bite', 'fight');
+    $('fBob').className = 'fbob drop'; $('fEx').classList.remove('on');
+    setBtn('<b>당기기</b><small>찌가 들어가면!</small>', 'hook'); msg(bIcon(bk) + ' ' + BAITS[bk].name + '로 던졌어요… 찌가 <b>쑥</b> 들어가면 당겨요!');
+    M.sfx('pop');
+    var wait = 1800 + Math.random() * 4500;
+    cur.timers.push(setTimeout(nibble, wait * 0.45));
+    cur.timers.push(setTimeout(bite, wait));
+    requestAnimationFrame(drawRod);
+  }
+  function nibble() { if (!cur || cur.state !== 'wait') return; var b = $('fBob'); if (b) { b.classList.remove('nib'); void b.offsetWidth; b.classList.add('nib'); } if (M.buzz) M.buzz(10); }
   function bite() {
     if (!cur || cur.state !== 'wait') return;
     cur.state = 'bite'; cur.biteAt = Date.now();
-    $('fBob').classList.add('down'); $('fEx').classList.add('on'); $('fMsg').textContent = '지금이에요!'; M.buzz([30, 20, 30]); M.sfx('pop');
+    $('fishing').classList.add('bite'); $('fBob').classList.add('down'); $('fEx').classList.add('on'); msg('<b>지금이에요! 당겨요!</b>'); setBtn('<b>당겨!</b><small>지금!</small>', 'hook now'); if (M.buzz) M.buzz([30, 20, 30]); M.sfx('pop');
     var win = cur.fish.r === 3 ? 650 : cur.fish.r === 2 ? 800 : 1000;   // 귀한 물고기일수록 짧다
-    cur.timers.push(setTimeout(function () { if (cur && cur.state === 'bite') { cur.state = 'miss'; $('fMsg').textContent = '앗, 물고기가 미끼만 먹고 갔어요…'; $('fBob').classList.remove('down'); $('fEx').classList.remove('on'); M.sfx('bad'); retry(); } }, win));
+    cur.timers.push(setTimeout(function () { if (cur && cur.state === 'bite') missed('앗, 물고기가 미끼만 먹고 갔어요…'); }, win));
   }
-  function pull() {
+  function hook() {
     if (!cur) return;
-    if (cur.state === 'wait') { cur.state = 'miss'; cur.timers.forEach(clearTimeout); $('fMsg').textContent = '너무 일찍 당겼어요! 물고기가 도망갔어요'; M.sfx('bad'); retry(); return; }
+    if (cur.state === 'wait') { missed('너무 일찍 당겼어요! 물고기가 도망갔어요'); return; }
     if (cur.state !== 'bite') return;
     cur.state = 'fight'; cur.timers.forEach(clearTimeout); M.sfx('ok');
     fight(cur.fish);
   }
+  function missed(t) {
+    if (!cur) return;
+    cur.state = 'miss'; cur.timers.forEach(clearTimeout); M.sfx('bad');
+    var el = $('fishing'); if (el) el.classList.remove('bite', 'cast');
+    $('fBob').className = 'fbob'; $('fEx').classList.remove('on');
+    msg(t); setBtn('<b>다시 던지기</b>', 'start');
+    cur.state = 'idle'; cur.timers = [];
+    drawRod();
+  }
+  function end() { if (cur) cur.timers.forEach(clearTimeout); cur = null; var el = $('fishing'); if (el) el.remove(); window.removeEventListener('resize', drawRod); }
+  // 낚싯대와 줄: 화면 왼쪽 아래에서 위로 뻗은 대, 대 끝에서 찌(또는 걸린 물고기)까지 줄
+  function drawRod() {
+    var el = $('fishing'), svg = $('fRod'); if (!el || !svg) return;
+    var W = el.clientWidth, H = el.clientHeight; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var base = { x: W * 0.04, y: H * 1.02 }, tip = { x: W * (W > H ? 0.3 : 0.34), y: H * (W > H ? 0.3 : 0.36) };
+    var F = cur && cur.F, bend = F ? Math.min(1, F.ten / 100) * (W > H ? 0.06 : 0.1) : 0;
+    tip.x += bend * W; tip.y += bend * H * 0.6;
+    $('fPole').setAttribute('d', 'M' + base.x + ' ' + base.y + ' Q' + (base.x + (tip.x - base.x) * 0.45) + ' ' + (base.y + (tip.y - base.y) * 0.62 - bend * H * 0.25) + ' ' + tip.x + ' ' + tip.y);
+    var rc = $('fReelC'); rc.setAttribute('cx', base.x + (tip.x - base.x) * 0.16); rc.setAttribute('cy', base.y + (tip.y - base.y) * 0.16);
+    var line = $('fLine'), target = null, er = el.getBoundingClientRect();
+    if (cur && cur.state === 'fight') { var fr = $('fSh').getBoundingClientRect(); target = { x: fr.left + fr.width / 2 - er.left, y: fr.top + fr.height * 0.3 - er.top }; }
+    else if (cur && (cur.state === 'wait' || cur.state === 'bite')) { var br = $('fBob').getBoundingClientRect(); target = { x: br.left + br.width / 2 - er.left, y: br.top + br.height * 0.2 - er.top }; }
+    if (!target) { line.setAttribute('d', 'M' + tip.x + ' ' + tip.y + ' L' + tip.x + ' ' + (tip.y + H * 0.12)); return; }
+    var sag = F ? (1 - Math.min(1, F.ten / 100)) * H * 0.12 : H * 0.05;   // 느슨할수록 줄이 처진다
+    line.setAttribute('d', 'M' + tip.x + ' ' + tip.y + ' Q' + ((tip.x + target.x) / 2) + ' ' + (Math.max(tip.y, target.y) + sag) + ' ' + target.x + ' ' + target.y);
+  }
+
   // ---------- 낚아 올리기: 줄다리기 ----------
   // 꾹 누르면 줄을 감아 물고기 힘이 줄고 거리가 가까워지지만 줄이 팽팽해진다. 손을 떼면 줄이 느슨해지는 대신 물고기가 멀어진다.
   // 줄이 끝까지 팽팽하면 끊어지고, 너무 멀어지면 놓친다. 귀한 물고기는 힘이 세고 자주 몸부림친다. 길어도 30초 안에 끝난다
-  var FIGHT_MAX = 30;
+  var FIGHT_MAX = 30, MAX_M = 60;
   function fight(f) {
     var el = $('fishing'); if (!el) return;
     var rod = rodNow(), kid = M.P.kid ? 0.75 : 1;
@@ -236,20 +321,13 @@
     var sz = Math.max(0, Math.min(1, (size - f.size[0]) / ((f.size[1] - f.size[0]) || 1)));
     var F = { hp: [0, 40, 80, 130][f.r] * (0.85 + sz * 0.4), pull: [0, 0.3, 0.55, 0.82][f.r] * kid, ten: 20, dist: 35, burst: 0, nextBurst: 1 + Math.random() * 1.5, t: 0, hold: false };
     F.max = F.hp; cur.F = F;
-    el.innerHTML = '<div class="fhead">🎣 걸렸어요! <small>' + M.rarity(f.price, f.r).stars + '</small></div>' +
-      '<div class="fwater ffight"><div class="fwave"></div><div class="fwave w2"></div><img class="fshadow" id="fSh" src="img/w/fish-' + f.id + '.png" alt=""><div class="fsplash2" id="fSp">💦</div></div>' +
-      '<div class="fbars"><div class="fbar"><span>🐟 물고기 힘</span><div class="fgb hp"><i id="fHp"></i></div></div>' +
-      '<div class="fbar"><span>🧵 줄 팽팽함</span><div class="fgb ten"><em class="fzone"></em><i id="fTen"></i></div></div>' +
-      '<div class="fbar"><span>📏 거리</span><div class="fgb dist"><i id="fDi"></i></div></div></div>' +
-      '<p class="fmsg" id="fMsg">버튼을 꾹 누르면 감고, 떼면 풀어요. 물고기가 💦 몸부림칠 때는 손을 떼요!</p>' +
-      '<div class="ftime"><i id="fTi"></i></div><button class="btn primary wide fpull freel" id="fReel">🎣 꾹 눌러 감기</button>';
-    var btn = $('fReel'), water = el.querySelector('.ffight');
-    var on = function (e) { if (e && e.preventDefault) e.preventDefault(); F.hold = true; btn.classList.add('on'); }, off = function () { F.hold = false; btn.classList.remove('on'); };
-    [btn, water].forEach(function (x) { x.addEventListener('pointerdown', on); x.addEventListener('pointerup', off); x.addEventListener('pointerleave', off); x.addEventListener('pointercancel', off); x.addEventListener('contextmenu', function (e) { e.preventDefault(); }); });
-    cur.fightOn = on; cur.fightOff = off;
+    el.classList.remove('bite', 'cast'); el.classList.add('fight'); $('fBob').className = 'fbob'; $('fEx').classList.remove('on');
+    $('fSh').src = 'img/w/fish-' + f.id + '.png';
+    setBtn('<b>꾹 눌러<br>감기</b>', 'reel'); msg('🐟 걸렸어요! ' + M.rarity(f.price, f.r).stars + ' <b>꾹 누르면 감고, 떼면 풀어요.</b> 원이 빨개지면 손을 떼요!');
+    cur.fightHold = function (v) { F.hold = !!v; var b = $('fBtn'); if (b) b.classList.toggle('on', F.hold); };
     var last = performance.now();
     (function tick() {
-      if (!cur || cur.state !== 'fight' || !$('fReel')) return;
+      if (!cur || cur.state !== 'fight' || !$('fBtn')) return;
       var t = performance.now(), dt = Math.min(0.1, (t - last) / 1000); last = t; F.t += dt;
       // 오래 끌면 물고기가 지친다
       var tired = F.t > 20 ? 0.45 : F.t > 12 ? 0.7 : 1, pull = F.pull * tired;
@@ -273,74 +351,77 @@
     })();
   }
   function paintFight(F) {
-    var w = function (id, v) { var e = $(id); if (e) e.style.width = Math.max(0, Math.min(100, v)) + '%'; };
-    w('fHp', F.hp / F.max * 100); w('fTen', F.ten); w('fDi', F.dist); w('fTi', (1 - F.t / FIGHT_MAX) * 100);
-    var tb = $('fTen'); if (tb) tb.className = F.ten > 80 ? 'hot' : F.ten > 45 ? 'good' : '';
-    var sh = $('fSh'), sp = $('fSp');
-    if (sh) { sh.style.top = (22 + F.dist * 0.55) + '%'; sh.style.left = (50 + Math.sin(F.t * (F.burst > 0 ? 9 : 2)) * (F.burst > 0 ? 14 : 8)) + '%'; sh.style.transform = 'translate(-50%,-50%) scale(' + (1.25 - F.dist / 200) + ')'; }
-    if (sp) { sp.classList.toggle('on', F.burst > 0); if (sh) { sp.style.top = sh.style.top; sp.style.left = sh.style.left; } }
-    var msg = $('fMsg'); if (msg) msg.textContent = F.ten > 82 ? '⚠️ 줄이 끊어지겠어요! 손을 떼요!' : F.dist > 80 ? '⚠️ 물고기가 멀어져요! 감아요!' : F.burst > 0 ? '💦 몸부림쳐요! 잠깐 손을 떼요' : F.hold ? '감는 중… 좋아요!' : '꾹 눌러서 감아요';
+    gauge(F.ten, F.ten > 80 ? 'hot' : F.ten > 45 ? 'good' : '');
+    var hp = $('fHp'); if (hp) hp.style.width = Math.max(0, F.hp / F.max * 100) + '%';
+    var left = Math.max(0, FIGHT_MAX - F.t), tm = $('fTimer'); if (tm) { tm.textContent = '00:' + String(Math.ceil(left)).padStart(2, '0'); tm.classList.toggle('low', left < 8); }
+    var dEl = $('fDist'); if (dEl) dEl.textContent = (F.dist / 100 * MAX_M).toFixed(1) + 'm';
+    var fishEl = $('fFish');
+    if (fishEl) { fishEl.style.top = (12 + (100 - F.dist) * 0.62) + '%'; fishEl.style.left = (50 + Math.sin(F.t * (F.burst > 0 ? 9 : 2)) * (F.burst > 0 ? 14 : 7)) + '%'; fishEl.style.setProperty('--fs', (0.55 + (100 - F.dist) / 160).toFixed(2)); }
+    var sp = $('fSp'); if (sp) sp.classList.toggle('on', F.burst > 0);
+    msg(F.ten > 82 ? '⚠️ <b>줄이 끊어지겠어요! 손을 떼요!</b>' : F.dist > 80 ? '⚠️ <b>물고기가 멀어져요! 감아요!</b>' : F.burst > 0 ? '💦 몸부림쳐요! 잠깐 손을 떼요' : F.hold ? '감는 중… 원이 <b style="color:#2f9e6e">초록</b>일 때 가장 잘 감겨요' : '꾹 눌러서 감아요');
+    drawRod();
   }
+  function panel(html) { var p = $('fPanel'); if (!p) return null; p.innerHTML = '<div class="fscard">' + html + '</div>'; p.hidden = false; return p; }
+  function closePanel() { var p = $('fPanel'); if (p) { p.hidden = true; p.innerHTML = ''; } }
+  function afterFight() { var el = $('fishing'); if (el) el.classList.remove('fight'); if (cur) { cur.F = null; cur.fightHold = null; } gauge(0); if ($('fTimer')) $('fTimer').textContent = ''; setBtn('<b>던지기</b><small>START</small>', 'start'); drawRod(); }
   function fightEnd(f, how) {
     if (!cur) return;
-    if (cur.fightOff) cur.fightOff();
+    if (cur.fightHold) cur.fightHold(false);
+    afterFight();
     if (how === 'win') { cur.state = 'got'; M.sfx('ok'); caught(f); return; }
     cur.state = 'miss'; M.sfx('bad'); if (M.buzz) M.buzz([40, 30, 40]);
-    var el = $('fishing'); if (!el) return;
-    var msg = how === 'snap' ? '줄이 끊어졌어요! 너무 세게 당겼어요' : how === 'away' ? M.j(f.ko, '이', '가') + ' 멀리 도망갔어요' : '시간이 다 됐어요. ' + M.j(f.ko, '이', '가') + ' 빠져나갔어요';
-    el.innerHTML = '<div class="fhead">🎣 아쉬워요</div><div class="fcatch"><div class="fbig"><img class="fmissimg" src="img/w/fish-' + f.id + '.png" alt=""></div><h3>' + msg + '</h3><p class="hint">' + (f.r >= 2 ? '귀한 물고기는 힘이 세요. 좋은 낚싯대를 쓰면 더 쉬워요' : '몸부림칠 때 손을 떼고, 조용할 때 감아요') + '</p>' +
-      '<button class="btn primary wide" id="fRe">다시 던지기 ' + bIcon(cur.bait) + '</button><button class="btn wide" id="fSet">🎣 장비·미끼 바꾸기</button><button class="btn ghost wide" id="fStop2">그만하기</button></div>';
-    var w = cur.where;
-    $('fRe').onclick = function () { end(); M.fishCast(w); };
-    $('fSet').onclick = function () { end(); setupSheet(w); };
-    $('fStop2').onclick = function () { end(); };
+    var t = how === 'snap' ? '줄이 끊어졌어요! 너무 세게 당겼어요' : how === 'away' ? M.j(f.ko, '이', '가') + ' 멀리 도망갔어요' : '시간이 다 됐어요. ' + M.j(f.ko, '이', '가') + ' 빠져나갔어요';
+    var p = panel('<img class="fmissimg" src="img/w/fish-' + f.id + '.png" alt=""><h3>' + t + '</h3><p class="hint">' + (f.r >= 2 ? '귀한 물고기는 힘이 세요. 좋은 낚싯대를 쓰면 더 쉬워요' : '몸부림칠 때 손을 떼고, 조용할 때 감아요') + '</p>' +
+      '<button class="btn primary wide" id="fRe">다시 던지기 ' + bIcon(cur.bait) + '</button><button class="btn ghost wide" id="fOk">닫기</button>');
+    if (!p) return;
+    $('fRe').onclick = function () { closePanel(); idle(); cast(); };
+    $('fOk').onclick = function () { closePanel(); idle(); };
   }
-  // 자동 점검용: 줄다리기를 바로 시작하고, 상태를 읽고, 누르기·떼기를 흉내 낸다
-  M.fishTest2 = { fight: function (id, where) { var fsh = FISH.filter(function (x) { return x.id === id; })[0]; cur = cur || { where: where || fsh.at, timers: [], bait: 'worm' }; cur.fish = fsh; cur.state = 'fight'; if (!$('fishing')) { var el = document.createElement('div'); el.className = 'fishing ' + cur.where; el.id = 'fishing'; document.body.appendChild(el); } fight(fsh); }, F: function () { return cur && cur.F; }, state: function () { return cur && cur.state; }, hold: function (v) { if (cur) (v ? cur.fightOn : cur.fightOff)(); } };
-  function retry() {
-    var b = $('fPull'); if (!b) return;
-    b.innerHTML = '다시 던지기 ' + bIcon(cur.bait);
-    b.onclick = function () { var w = cur.where; end(true); M.fishCast(w); };
-    var fw = document.querySelector('#fishing .fwater'); if (fw) fw.onclick = null;
-  }
-  function end() { if (cur) cur.timers.forEach(clearTimeout); cur = null; var el = $('fishing'); if (el) el.remove(); }
 
   function caught(f) {
     var d = dex(), first = !d[f.id], lang = M.P.lang, nm = nameOf(f, lang);
     var size = cur && cur.size ? cur.size : Math.round(f.size[0] + Math.pow(Math.random(), 1.6) * (f.size[1] - f.size[0]));
     var known = FISH.filter(function (x) { return d[x.id]; });
-    var el = $('fishing'); if (!el) return;
+    if (!$('fishing')) return;
     function show(bonus) {
       size = Math.round(size * (bonus ? 1.2 : 1));
       var cupMsg = M.cupFish ? M.cupFish(f, size) : '';
       var rec = d[f.id] || { n: 0, max: 0 }; rec.n++; var best = size > rec.max; rec.max = Math.max(rec.max, size); d[f.id] = rec;
       var price = Math.round(f.price * (0.7 + 0.6 * (size - f.size[0]) / (f.size[1] - f.size[0] || 1)));
-      M.save(); M.quest && M.quest('fish', 1);
-      el.innerHTML = '<div class="fcatch"><div class="fbig"><img class="fsplash" src="img/w/fx-splash.png" alt="">' + fimg(f) + '</div><h3>' + f.ko + (first ? ' <span class="newtag">처음!</span>' : '') + '</h3><p class="rar r' + M.rarity(f.price, f.r).n + '">' + M.rarity(f.price, f.r).stars + ' ' + M.rarity(f.price, f.r).name + '</p>' +
+      M.save(); if (M.quest) M.quest('fish', 1);
+      var p = panel('<div class="fbig"><img class="fsplash" src="img/w/fx-splash.png" alt="">' + fimg(f) + '</div><h3>' + f.ko + (first ? ' <span class="newtag">처음!</span>' : '') + '</h3><p class="rar r' + M.rarity(f.price, f.r).n + '">' + M.rarity(f.price, f.r).stars + ' ' + M.rarity(f.price, f.r).name + '</p>' +
         '<button class="fname lang-' + lang + '" data-fsay="' + esc(nm.t) + '">🔊 <b>' + esc(nm.t) + '</b>' + (nm.r ? '<small>' + esc(nm.r) + '</small>' : '') + '</button>' +
         '<p>' + size + 'cm' + (best && !first ? ' · 최고 기록!' : '') + (bonus ? ' · 이름 맞힘 보너스 +20%' : '') + '</p>' + (cupMsg ? '<p class="cupmsg">' + cupMsg + '</p>' : '') +
         '<button class="btn primary wide" id="fAgain">🧺 가방에 넣고 한 번 더 ' + bIcon(cur ? cur.bait : 'worm') + '</button><button class="btn wide" id="fKeep">🧺 가방에 넣고 그만하기</button>' +
-        '<div class="row2"><button class="btn ghost" id="fSell">팔기 <img class="inl" src="img/coin.png" alt="">' + price + '</button><button class="btn ghost" id="fRel">놓아주기</button></div><p class="hint">박물관 물고기 도감에 기록했어요</p></div>';
+        '<div class="row2"><button class="btn ghost" id="fSell">팔기 <img class="inl" src="img/coin.png" alt="">' + price + '</button><button class="btn ghost" id="fRel">놓아주기</button></div><p class="hint">박물관 물고기 도감에 기록했어요</p>');
+      if (!p) return;
       M.say(nm.t, lang);
-      el.querySelector('[data-fsay]').onclick = function () { M.say(nm.t, lang); };
-      $('fRel').onclick = function () { M.toast(f.em + ' 잘 가!'); M.give({ water: 1 }); end(); };
-      $('fSell').onclick = function () { M.give({ coins: price }); M.sfx('coin'); end(); };
+      p.querySelector('[data-fsay]').onclick = function () { M.say(nm.t, lang); };
       var keep = function () { var fb = M.P.fishBag = M.P.fishBag || {}; fb[f.id] = (fb[f.id] || 0) + 1; M.save(); if (M.recipeCheck) setTimeout(M.recipeCheck, 600); M.toast('🧺 ' + M.j(f.ko, '을', '를') + ' 가방에 넣었어요'); };
+      $('fRel').onclick = function () { M.toast(f.em + ' 잘 가!'); M.give({ water: 1 }); closePanel(); idle(); };
+      $('fSell').onclick = function () { M.give({ coins: price }); M.sfx('coin'); closePanel(); idle(); };
       $('fKeep').onclick = function () { keep(); end(); };
-      $('fAgain').onclick = function () { var w = cur ? cur.where : f.at; keep(); end(); M.fishCast(w); };   // 한 번 더: 잡은 물고기는 가방에 넣고 다시 던진다
+      $('fAgain').onclick = function () { keep(); closePanel(); idle(); cast(); };   // 한 번 더: 잡은 물고기는 가방에 넣고 다시 던진다
       M.sfx('win');
     }
     // 세 종류 이상 잡았으면 이름 맞히기 (맞히면 크기 보너스)
     if (known.length >= 3 && !first) {
       var opts = M.shuffle([f].concat(M.shuffle(known.filter(function (x) { return x !== f; })).slice(0, 2)));
-      el.innerHTML = '<div class="fcatch"><div class="fbig"><img class="fsplash" src="img/w/fx-splash.png" alt="">' + fimg(f) + '</div><h3>' + M.j(f.ko, '을', '를') + ' 낚았어요!</h3><p>이 물고기를 배우는 말로 뭐라고 할까요?</p><div class="copts">' +
-        opts.map(function (x, i) { var n2 = nameOf(x, lang); return '<div class="coptrow"><button class="csay" data-s="' + i + '" aria-label="듣기">🔊</button><button class="copt lang-' + lang + '" data-i="' + i + '">' + esc(n2.t) + (n2.r && n2.r !== n2.t ? ' <small>' + esc(n2.r) + '</small>' : '') + '</button></div>'; }).join('') + '</div><p class="hint">🔊를 누르면 소리를 들을 수 있어요</p></div>';
-      Array.prototype.forEach.call(el.querySelectorAll('.csay'), function (b) { b.onclick = function () { M.say(nameOf(opts[+b.dataset.s], lang).t, lang); }; });
-      Array.prototype.forEach.call(el.querySelectorAll('.copt'), function (b) {
+      var p = panel('<div class="fbig"><img class="fsplash" src="img/w/fx-splash.png" alt="">' + fimg(f) + '</div><h3>' + M.j(f.ko, '을', '를') + ' 낚았어요!</h3><p>이 물고기를 배우는 말로 뭐라고 할까요?</p><div class="copts">' +
+        opts.map(function (x, i) { var n2 = nameOf(x, lang); return '<div class="coptrow"><button class="csay" data-s="' + i + '" aria-label="듣기">🔊</button><button class="copt lang-' + lang + '" data-i="' + i + '">' + esc(n2.t) + (n2.r && n2.r !== n2.t ? ' <small>' + esc(n2.r) + '</small>' : '') + '</button></div>'; }).join('') + '</div><p class="hint">🔊를 누르면 소리를 들을 수 있어요</p>');
+      Array.prototype.forEach.call(p.querySelectorAll('.csay'), function (b) { b.onclick = function () { M.say(nameOf(opts[+b.dataset.s], lang).t, lang); }; });
+      Array.prototype.forEach.call(p.querySelectorAll('.copt'), function (b) {
         b.onclick = function () { var ok = opts[+b.dataset.i] === f; M.sfx(ok ? 'ok' : 'bad'); show(ok); };
       });
     } else show(false);
   }
+  // 자동 점검용: 줄다리기를 바로 시작하고, 상태를 읽고, 누르기·떼기를 흉내 낸다
+  M.fishTest2 = {
+    fight: function (id, where) { var fsh = FISH.filter(function (x) { return x.id === id; })[0]; if (!$('fishing')) scene(where || fsh.at); closePanel(); cur.fish = fsh; cur.state = 'fight'; fight(fsh); },
+    F: function () { return cur && cur.F; }, state: function () { return cur && cur.state; }, hold: function (v) { if (cur && cur.fightHold) cur.fightHold(v); },
+    bite: function () { if (cur && cur.state === 'wait') { cur.timers.forEach(clearTimeout); bite(); } }
+  };
+  M.fishTest = { pick: pick, caught: function (id) { if (!$('fishing')) scene('river'); caught(FISH.filter(function (f) { return f.id === id; })[0]); }, bite: function () { M.fishTest2.bite(); }, slot: slot };
 
   // 박물관 물고기 도감
   M.fishDexSheet = function () {
@@ -356,5 +437,4 @@
     var f = FISH.filter(function (x) { return x.id === c.dataset.fcard; })[0], r = dex()[f.id];
     M.dexCard('img/w/fish-' + f.id + '.png', f.ko, { ja: [f.ja[0], f.ja[1]], en: [f.en[0], ''], zh: [f.zh[0], f.zh[1]] }, M.rarity(f.price, f.r).stars + ' ' + M.rarity(f.price, f.r).name + ' · 최고 ' + r.max + 'cm · ' + r.n + '마리 · ' + (f.at === 'river' ? '강' : '바다'));
   });
-  M.fishTest = { pick: pick, caught: function (id) { cur = cur || { where: 'river', timers: [] }; caught(FISH.filter(function (f) { return f.id === id; })[0]); }, bite: function () { if (cur) { cur.timers.forEach(clearTimeout); bite(); } }, slot: slot };
 })();

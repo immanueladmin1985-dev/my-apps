@@ -2604,3 +2604,56 @@ body.admin-only #masterHome { display: flex; position: fixed; inset: 0; align-it
 .coop .bbpow { visibility: hidden; } .coop.aiming .bbpow { visibility: visible; height: 26px; } .coop.aiming .bbaimtxt { display: block; }
 .coop.aiming .bbmove:not(.picked) { opacity: .45; }
 .bbattle.aiming .bbaimtxt { display: none; }
+/* ===== 낚시 장면 (화면 전체: 하늘·물·낚싯대, 왼쪽 장비 단추, 오른쪽 아래 큰 둥근 단추) ===== */
+.fishing.fscene { padding: 0; display: block; overflow: hidden; background: #6cc4ee; gap: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fsky { position: absolute; left: 0; right: 0; top: 0; height: 34%; background: linear-gradient(#7ec8f2, #c9ecff 85%, #e8f7ff); }
+.fscene.river .fsky { background: linear-gradient(#8fd3f5, #d8f2ff 85%, #eef9ff); }
+.fsun { position: absolute; right: 22%; top: 16%; font-size: 2.4rem; }
+.fisle { position: absolute; left: 30%; right: 8%; bottom: 0; height: 30%; background: radial-gradient(60% 100% at 40% 100%, #6fa86b 60%, transparent 61%), radial-gradient(40% 80% at 80% 100%, #8bbd73 60%, transparent 61%); opacity: .9; }
+.fscene.river .fisle { left: 0; right: 0; height: 40%; background: linear-gradient(transparent 40%, #7fbf6a 41%); }
+.fsea { position: absolute; left: 0; right: 0; top: 33%; bottom: 0; background: linear-gradient(#2f9be0, #1f7cc6 45%, #165fa3); overflow: hidden; }
+.fscene.river .fsea { background: linear-gradient(#4fb3d9, #3796c2 50%, #2a7aa6); }
+.fsea .fwave { top: 12%; border-top-color: rgba(255,255,255,.35); } .fsea .fwave.w2 { top: 38%; } .fsea .fwave.w3 { top: 66%; animation-duration: 7s; }
+.fscene .fbob { left: 56%; top: 24%; display: none; } .fscene.cast .fbob { display: block; }
+.fscene .fbob img { width: 56px; height: 56px; }
+.fscene .fbob.drop { animation: fdrop .5s ease-out, float2 1.6s ease-in-out .5s infinite; } @keyframes fdrop { from { transform: translate(-50%, -260%) scale(.6); opacity: .3; } to { transform: translate(-50%, -50%); } }
+.fscene .fring { left: 56%; top: 30%; display: none; } .fscene.cast .fring { display: block; }
+.fscene .fexcl { left: 56%; top: 4%; }
+.ffish { position: absolute; left: 50%; top: 40%; display: none; transform: translate(-50%, -50%) scale(var(--fs, 1)); transition: top .1s linear; pointer-events: none; text-align: center; }
+.fscene.fight .ffish { display: block; }
+.ffish .fshadow { position: static; width: 150px; max-height: 110px; object-fit: contain; filter: brightness(.15) opacity(.55); transform: none; }
+.ffish .fsplash2 { left: 50%; top: 0; }
+.fdist { position: absolute; left: 100%; top: -6px; margin-left: 4px; background: rgba(20,40,70,.85); color: #fff; font-weight: 800; padding: 2px 8px; border-radius: 10px; font-size: .9rem; white-space: nowrap; }
+.fhpb { display: block; width: 110px; height: 8px; margin: 4px auto 0; border-radius: 6px; background: rgba(255,255,255,.4); overflow: hidden; } .fhpb i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ffb37a, #ff5d5d); }
+.frod { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+.fpole { fill: none; stroke: #2b2622; stroke-width: 10; stroke-linecap: round; } .fline { fill: none; stroke: rgba(255,255,255,.9); stroke-width: 1.6; }
+.freel2 { fill: #6b6f75; stroke: #c9ced4; stroke-width: 4; }
+.ftop { position: absolute; left: 0; right: 0; top: 0; z-index: 3; display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 12px 0; }
+.fexit { width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.92); font-size: 1.2rem; font-weight: 800; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+.fplace { background: rgba(20,60,100,.55); color: #fff; font-weight: 800; padding: 6px 12px; border-radius: 14px; font-size: .9rem; }
+.ftimer { position: absolute; left: 50%; transform: translateX(-50%); top: calc(10px + env(safe-area-inset-top)); background: rgba(20,40,70,.85); color: #fff; font: 800 1.5rem/1 system-ui, sans-serif; letter-spacing: 1px; padding: 6px 16px; border-radius: 0 0 14px 14px; }
+.ftimer:empty { display: none; } .ftimer.low { color: #ffd166; }
+.fside { position: absolute; left: 10px; top: 36%; z-index: 3; display: flex; flex-direction: column; gap: 10px; }
+.fside button { width: 64px; padding: 6px 2px; border-radius: 18px; border: 3px solid rgba(255,255,255,.85); background: rgba(16,50,90,.6); color: #fff; display: flex; flex-direction: column; align-items: center; gap: 2px; box-shadow: 0 3px 8px rgba(0,0,0,.2); }
+.fside .fsico { font-size: 1.6rem; line-height: 1; } .fside .fsico img { width: 30px; height: 30px; object-fit: contain; }
+.fside small { font-size: .62rem; font-weight: 800; line-height: 1.15; text-align: center; }
+.fscene.cast .fside button, .fscene.fight .fside button { opacity: .45; }
+.fmsg2 { position: absolute; left: 50%; top: calc(62px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 3; width: min(92%, 560px); text-align: center; background: rgba(255,255,255,.92); border-radius: 16px; padding: 8px 14px; font-weight: 700; font-size: .95rem; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+.fmsg2:empty { display: none; }
+.fbtnwrap { position: absolute; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); width: 156px; height: 156px; z-index: 3; }
+.fgauge { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.fgbg { fill: none; stroke: rgba(255,255,255,.35); stroke-width: 10; } .fgv { fill: none; stroke: #5fb8ef; stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset .08s linear, stroke .2s; }
+.fgv.good { stroke: #4cd18e; } .fgv.hot { stroke: #ff4d4d; }
+.fbig2 { position: absolute; inset: 16px; border-radius: 50%; border: 5px solid #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.25); box-shadow: 0 6px 0 rgba(0,0,0,.25), inset 0 -8px 0 rgba(0,0,0,.12); touch-action: none; -webkit-touch-callout: none; }
+.fbig2 b { font-size: 1.35rem; line-height: 1.1; } .fbig2 small { font-size: .7rem; font-weight: 800; opacity: .9; }
+.fbig2.start { background: radial-gradient(circle at 40% 35%, #ffd36b, #f59e0b 70%); }
+.fbig2.hook { background: radial-gradient(circle at 40% 35%, #7cc8ff, #2b7fd6 70%); } .fbig2.hook.now { background: radial-gradient(circle at 40% 35%, #ff8a8a, #e53935 70%); animation: fnow .35s infinite alternate; }
+@keyframes fnow { to { transform: scale(1.06); } }
+.fbig2.reel { background: radial-gradient(circle at 40% 35%, #7ee2a8, #22a35f 70%); } .fbig2.on { transform: translateY(4px) scale(.97); box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+.fpanel { position: absolute; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center; background: rgba(10,30,60,.45); padding: 16px; }
+.fpanel[hidden] { display: none; }
+.fscard { width: min(100%, 440px); max-height: 92%; overflow-y: auto; background: #fff; border-radius: 24px; padding: 18px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.3); animation: popin .25s; }
+.fscard > .btn, .fscard .row2, .fscard .copts { width: 100%; } .fscard .fbig img:not(.fsplash) { height: 120px; max-width: 240px; object-fit: contain; }
+@media (orientation: landscape) and (max-height: 560px) { .fbtnwrap { width: 128px; height: 128px; } .fside { top: 26%; } .fside button { width: 56px; } .fmsg2 { top: calc(56px + env(safe-area-inset-top)); width: min(60%, 520px); } }
+.fsun { top: 48%; }
+@media (max-width: 600px) { .ftimer { left: auto; right: 12px; transform: none; border-radius: 14px; top: calc(10px + env(safe-area-inset-top)); padding: 8px 12px; font-size: 1.25rem; } }
