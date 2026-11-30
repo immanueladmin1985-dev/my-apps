@@ -78,7 +78,33 @@
     { id: 'whaleshark', ko: '고래상어', em: '🦈', at: 'sea', t: 'd', r: 3, size: [400, 1000], price: 500, ja: ['ジンベエザメ', 'じんべえざめ'], en: ['whale shark'], zh: ['鲸鲨', 'jīngshā'] },
     { id: 'dolphin', ko: '돌고래', em: '🐬', at: 'sea', t: 'md', r: 3, size: [150, 300], price: 400, ja: ['イルカ', 'いるか'], en: ['dolphin'], zh: ['海豚', 'hǎitún'] },
     { id: 'seaturtle', ko: '바다거북', em: '🐢', at: 'sea', t: 'de', r: 3, size: [70, 150], price: 350, ja: ['ウミガメ', 'うみがめ'], en: ['sea turtle'], zh: ['海龟', 'hǎiguī'] },
-    { id: 'shark', ko: '상어', em: '🦈', at: 'sea', t: 'en', r: 3, size: [100, 300], price: 200, ja: ['サメ', 'さめ'], en: ['shark'], zh: ['鲨鱼', 'shāyú'] }
+    { id: 'shark', ko: '상어', em: '🦈', at: 'sea', t: 'en', r: 3, size: [100, 300], price: 200, ja: ['サメ', 'さめ'], en: ['shark'], zh: ['鲨鱼', 'shāyú'] },
+    // 심해어·희귀한 물고기 (그림: img/w/fish-<id>.png)
+    { id: 'anglerfish', ko: '아귀', em: '🐟', at: 'sea', t: 'en', r: 2, size: [30, 100], price: 110, ja: ['アンコウ', 'あんこう'], en: ['anglerfish'], zh: ['鮟鱇鱼', 'ānkāngyú'] },
+    { id: 'giantsquid', ko: '대왕오징어', em: '🦑', at: 'sea', t: 'n', r: 3, size: [300, 1200], price: 600, ja: ['ダイオウイカ', 'だいおういか'], en: ['giant squid'], zh: ['大王乌贼', 'dàwáng wūzéi'] },
+    { id: 'coelacanth', ko: '실러캔스', em: '🐟', at: 'sea', t: 'n', r: 3, size: [100, 200], price: 800, ja: ['シーラカンス', 'しーらかんす'], en: ['coelacanth'], zh: ['腔棘鱼', 'qiāngjíyú'] },
+    { id: 'oarfish', ko: '산갈치', em: '🐟', at: 'sea', t: 'n', r: 3, size: [200, 800], price: 550, ja: ['リュウグウノツカイ', 'りゅうぐうのつかい'], en: ['oarfish'], zh: ['皇带鱼', 'huángdàiyú'] },
+    { id: 'sunfish', ko: '개복치', em: '🐟', at: 'sea', t: 'd', r: 2, size: [100, 300], price: 160, ja: ['マンボウ', 'まんぼう'], en: ['ocean sunfish'], zh: ['翻车鱼', 'fānchēyú'] },
+    { id: 'blobfish', ko: '블롭피시', em: '🐟', at: 'sea', t: 'n', r: 2, size: [20, 40], price: 140, ja: ['ニュウドウカジカ', 'にゅうどうかじか'], en: ['blobfish'], zh: ['水滴鱼', 'shuǐdīyú'] },
+    { id: 'gulper', ko: '펠리컨장어', em: '🐍', at: 'sea', t: 'n', r: 3, size: [50, 100], price: 420, ja: ['フクロウナギ', 'ふくろうなぎ'], en: ['gulper eel'], zh: ['宽咽鱼', 'kuānyānyú'] },
+    { id: 'lionfish', ko: '쏠배감펭', em: '🐠', at: 'sea', t: 'de', r: 2, size: [20, 38], price: 130, ja: ['ミノカサゴ', 'みのかさご'], en: ['lionfish'], zh: ['狮子鱼', 'shīziyú'] },
+    { id: 'napoleon', ko: '나폴레옹피시', em: '🐠', at: 'sea', t: 'd', r: 3, size: [100, 200], price: 450, ja: ['メガネモチノウオ', 'めがねもちのうお'], en: ['humphead wrasse'], zh: ['苏眉鱼', 'sūméiyú'] },
+    { id: 'manta', ko: '만타가오리', em: '🐟', at: 'sea', t: 'md', r: 3, size: [300, 700], price: 500, ja: ['オニイトマキエイ', 'おにいとまきえい'], en: ['manta ray'], zh: ['蝠鲼', 'fúfèn'] },
+    { id: 'marlin', ko: '청새치', em: '🐟', at: 'sea', t: 'md', r: 3, size: [150, 400], price: 480, ja: ['クロカジキ', 'くろかじき'], en: ['blue marlin'], zh: ['蓝枪鱼', 'lán qiāngyú'] },
+    { id: 'swordfish', ko: '황새치', em: '🐟', at: 'sea', t: 'me', r: 3, size: [150, 450], price: 460, ja: ['メカジキ', 'めかじき'], en: ['swordfish'], zh: ['剑鱼', 'jiànyú'] },
+    { id: 'hammerhead', ko: '귀상어', em: '🦈', at: 'sea', t: 'en', r: 3, size: [200, 450], price: 420, ja: ['シュモクザメ', 'しゅもくざめ'], en: ['hammerhead shark'], zh: ['双髻鲨', 'shuāngjìshā'] },
+    { id: 'kingcrab', ko: '킹크랩', em: '🦀', at: 'sea', t: 'en', r: 2, size: [20, 40], price: 180, ja: ['タラバガニ', 'たらばがに'], en: ['king crab'], zh: ['帝王蟹', 'dìwángxiè'] },
+    { id: 'lobster', ko: '바닷가재', em: '🦞', at: 'sea', t: 'n', r: 2, size: [25, 60], price: 170, ja: ['ロブスター', 'ろぶすたー'], en: ['lobster'], zh: ['龙虾', 'lóngxiā'] },
+    { id: 'horseshoe', ko: '투구게', em: '🦀', at: 'sea', t: 'n', r: 2, size: [30, 60], price: 150, ja: ['カブトガニ', 'かぶとがに'], en: ['horseshoe crab'], zh: ['鲎', 'hòu'] },
+    { id: 'nautilus', ko: '앵무조개', em: '🐚', at: 'sea', t: 'n', r: 3, size: [15, 25], price: 400, ja: ['オウムガイ', 'おうむがい'], en: ['nautilus'], zh: ['鹦鹉螺', 'yīngwǔluó'] },
+    { id: 'goldmandarin', ko: '황쏘가리', em: '🐟', at: 'river', t: 'me', r: 3, size: [20, 50], price: 450, ja: ['キンケツギョ', 'きんけつぎょ'], en: ['golden mandarin fish'], zh: ['黄鳜鱼', 'huáng guìyú'] },
+    { id: 'lenok', ko: '열목어', em: '🐟', at: 'river', t: 'm', r: 2, size: [30, 70], price: 120, ja: ['コクチマス', 'こくちます'], en: ['lenok'], zh: ['细鳞鱼', 'xìlínyú'] },
+    { id: 'masu', ko: '산천어', em: '🐟', at: 'river', t: 'md', r: 2, size: [20, 40], price: 110, ja: ['ヤマメ', 'やまめ'], en: ['masu salmon'], zh: ['马苏大马哈鱼', 'mǎsū dàmǎhǎyú'] },
+    { id: 'arapaima', ko: '피라루쿠', em: '🐟', at: 'river', t: 'd', r: 3, size: [150, 300], price: 520, ja: ['ピラルク', 'ぴらるく'], en: ['arapaima'], zh: ['巨骨舌鱼', 'jùgǔshéyú'] },
+    { id: 'arowana', ko: '아로와나', em: '🐟', at: 'river', t: 'e', r: 3, size: [60, 100], price: 480, ja: ['アロワナ', 'あろわな'], en: ['arowana'], zh: ['银龙鱼', 'yínlóngyú'] },
+    { id: 'stickleback', ko: '가시고기', em: '🐟', at: 'river', t: 'md', r: 1, size: [4, 8], price: 25, ja: ['トゲウオ', 'とげうお'], en: ['stickleback'], zh: ['刺鱼', 'cìyú'] },
+    { id: 'softturtle', ko: '자라', em: '🐢', at: 'river', t: 'en', r: 2, size: [20, 40], price: 140, ja: ['スッポン', 'すっぽん'], en: ['soft-shelled turtle'], zh: ['甲鱼', 'jiǎyú'] },
+    { id: 'axolotl', ko: '우파루파', em: '🦎', at: 'river', t: 'n', r: 2, size: [15, 25], price: 160, ja: ['ウーパールーパー', 'うーぱーるーぱー'], en: ['axolotl'], zh: ['六角恐龙', 'liùjiǎo kǒnglóng'] }
   ];
   function fimg(f) { return '<img src="img/w/fish-' + f.id + '.png" alt="' + f.ko + '">'; }
   var TNAME = { m: '아침', d: '낮', e: '저녁', n: '밤' };
@@ -97,7 +123,7 @@
     { id: 'gold', name: '황금 낚싯대', need: 250, price: 9000, luck: 2.5, power: 1.8, line: 1.7, col: '#e0a800' }
   ];
   // 찌: 무엇을 잘 낚을지 정한다 (하나만 단다)
-  var DEEP = { squid: 1, octopus: 1, moray: 1, ray: 1, hairtail: 1, flounder: 1, shark: 1, whaleshark: 1, eel: 1, catfish: 1, sturgeon: 1, puffer: 1 };
+  var DEEP = { squid: 1, octopus: 1, moray: 1, ray: 1, hairtail: 1, flounder: 1, shark: 1, whaleshark: 1, eel: 1, catfish: 1, sturgeon: 1, puffer: 1, anglerfish: 1, giantsquid: 1, coelacanth: 1, oarfish: 1, blobfish: 1, gulper: 1, nautilus: 1, kingcrab: 1, horseshoe: 1, arapaima: 1 };
   var FLOATS = [
     { id: 'basic', name: '기본 찌', em: '🔴', need: 0, price: 0, desc: '특별한 효과는 없어요' },
     { id: 'small', name: '작은 찌', em: '🟡', need: 5, price: 120, desc: '★1 흔한 물고기가 3배 잘 물어요 (미끼용 물고기 모으기)' },
@@ -144,19 +170,19 @@
       '<div class="fsgo"><button class="btn primary wide big" id="fsCast">🎣 던지기!</button></div>', { page: true, cls: 'fishsetup', onClose: function () { side(); } });
     function now() {
       var r = rodNow(), fl = floatNow(), bk = b.use || 'worm', o = odds(where, bk), pc = function (x) { return x < 0.01 && x > 0 ? '1%↓' : Math.round(x * 100) + '%'; };
-      d.querySelector('#fsNow').innerHTML = '<div class="fsnow"><span class="fsrod" style="--rc:' + r.col + '">🎣</span><span><b>' + r.name + '</b><small>' + fl.em + ' ' + fl.name + ' · ' + bIcon(bk) + ' ' + BAITS[bk].name + ' (' + baitLeft(bk) + ')</small></span></div>' +
+      d.querySelector('#fsNow').innerHTML = '<div class="fsnow"><span class="fsrod" style="--rc:' + r.col + '"><img src="img/w/rod-' + r.id + '.png" alt=""></span><span><b>' + r.name + '</b><small>' + fl.em + ' ' + fl.name + ' · ' + bIcon(bk) + ' ' + BAITS[bk].name + ' (' + baitLeft(bk) + ')</small></span></div>' +
         '<div class="fsodds"><span class="r1">★ ' + pc(o[1]) + '</span><span class="r2">★★ ' + pc(o[2]) + '</span><span class="r3">★★★ ' + pc(o[3]) + '</span><small>지금(' + TNAME[slot()] + ') 이 장비로 물 확률 · 잡은 물고기 ' + caughtTotal() + '마리</small></div>';
       d.querySelector('#fsTabs').innerHTML = [['rod', '🎣 낚싯대'], ['float', '🔴 찌'], ['bait', '🪱 미끼']].map(function (t) { return '<button data-fst="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
       var n = caughtTotal(), coins = M.P.coins || 0, body = d.querySelector('#fsBody');
       if (tab === 'rod') body.innerHTML = '<div class="fslist">' + RODS.map(function (r) {
         var own = g.rods[r.id], use = g.rod === r.id, lock = n < r.need;
-        return '<div class="fsitem' + (use ? ' on' : '') + (lock && !own ? ' lock' : '') + '"><span class="fsrod" style="--rc:' + r.col + '">🎣</span><span class="fsin"><b>' + r.name + '</b><small>귀한 물고기 ×' + r.luck + ' · 감는 힘 ×' + r.power + ' · 줄 ×' + r.line + '</small>' +
+        return '<div class="fsitem' + (use ? ' on' : '') + (lock && !own ? ' lock' : '') + '"><span class="fsrod" style="--rc:' + r.col + '"><img src="img/w/rod-' + r.id + '.png" alt=""></span><span class="fsin"><b>' + r.name + '</b><small>귀한 물고기 ×' + r.luck + ' · 감는 힘 ×' + r.power + ' · 줄 ×' + r.line + '</small>' +
           (own ? '' : '<small>' + (lock ? '🔒 물고기 ' + r.need + '마리 잡으면 (지금 ' + n + ')' : '살 수 있어요') + '</small>') + '</span>' +
           (use ? '<b class="fsuse">쓰는 중</b>' : own ? '<button class="btn" data-rod="' + r.id + '">쓰기</button>' : '<button class="btn primary" data-rbuy="' + r.id + '"' + (lock || coins < r.price ? ' disabled' : '') + '><img class="inl" src="img/coin.png" alt="">' + M.fmt(r.price) + '</button>') + '</div>';
       }).join('') + '</div>';
       else if (tab === 'float') body.innerHTML = '<div class="fslist">' + FLOATS.map(function (f) {
         var own = g.floats[f.id], use = g.float === f.id, lock = n < f.need;
-        return '<div class="fsitem' + (use ? ' on' : '') + (lock && !own ? ' lock' : '') + '"><span class="fsrod">' + f.em + '</span><span class="fsin"><b>' + f.name + '</b><small>' + f.desc + '</small>' + (own ? '' : '<small>' + (lock ? '🔒 물고기 ' + f.need + '마리 잡으면' : '살 수 있어요') + '</small>') + '</span>' +
+        return '<div class="fsitem' + (use ? ' on' : '') + (lock && !own ? ' lock' : '') + '"><span class="fsrod"><img src="img/w/float-' + f.id + '.png" alt=""></span><span class="fsin"><b>' + f.name + '</b><small>' + f.desc + '</small>' + (own ? '' : '<small>' + (lock ? '🔒 물고기 ' + f.need + '마리 잡으면' : '살 수 있어요') + '</small>') + '</span>' +
           (use ? '<b class="fsuse">다는 중</b>' : own ? '<button class="btn" data-flt="' + f.id + '">달기</button>' : '<button class="btn primary" data-fbuy="' + f.id + '"' + (lock || coins < f.price ? ' disabled' : '') + '><img class="inl" src="img/coin.png" alt="">' + M.fmt(f.price) + '</button>') + '</div>';
       }).join('') + '</div>';
       else body.innerHTML = '<div class="fslist">' + Object.keys(BAITS).map(function (k) {
@@ -197,14 +223,14 @@
   function scene(where) {
     M.closeSheets();
     cur = { where: where, state: 'idle', timers: [], bait: bait().use || 'worm' };
-    var el = document.createElement('div'); el.className = 'fishing fscene ' + where; el.id = 'fishing';
+    var el = document.createElement('div'); el.className = 'fishing fscene hasbg ' + where; el.id = 'fishing';
     el.innerHTML = '<div class="fsky"><span class="fsun">' + ({ m: '🌅', d: '☀️', e: '🌇', n: '🌙' })[slot()] + '</span><span class="fisle"></span></div>' +
       '<div class="fsea" id="fSea"><div class="fwave"></div><div class="fwave w2"></div><div class="fwave w3"></div>' +
-      '<div class="fring" id="fRing"></div><div class="fbob" id="fBob"><img src="img/w/it-bobber.png" alt=""></div><div class="fexcl" id="fEx"><img src="img/w/fx-alert.png" alt="!"></div>' +
-      '<div class="ffish" id="fFish"><img class="fshadow" id="fSh" alt=""><span class="fsplash2" id="fSp">💦</span><span class="fdist" id="fDist"></span><span class="fhpb"><i id="fHp"></i></span></div></div>' +
+      '<div class="fring" id="fRing"></div><div class="fbob" id="fBob"><img id="fBobI" src="img/w/float-basic.png" alt=""></div><div class="fexcl" id="fEx"><img src="img/w/fx-alert.png" alt="!"></div>' +
+      '<div class="ffish" id="fFish"><span class="fblob"></span><img class="fshadow" id="fSh" alt=""><span class="fsplash2" id="fSp">💦</span><span class="fdist" id="fDist"></span><span class="fhpb"><i id="fHp"></i></span></div></div>' +
       '<svg class="frod" id="fRod"><path class="fline" id="fLine"/><path class="fpole" id="fPole"/><circle class="freel2" id="fReelC" r="14"/></svg>' +
       '<div class="ftop"><button class="fexit" id="fExit" aria-label="그만하기">✕</button><span class="fplace">🎣 ' + (where === 'river' ? '강' : '바다') + ' · ' + TNAME[slot()] + '</span><span class="ftimer" id="fTimer"></span></div>' +
-      '<div class="fside"><button id="fGear"><span class="fsico">🎣</span><small id="fGearT"></small></button><button id="fBaitB"><span class="fsico" id="fBaitI"></span><small id="fBaitT"></small></button><button id="fDexB"><span class="fsico">📖</span><small>도감</small></button></div>' +
+      '<div class="fside"><button id="fGear"><span class="fsico" id="fGearI"></span><small id="fGearT"></small></button><button id="fBaitB"><span class="fsico" id="fBaitI"></span><small id="fBaitT"></small></button><button id="fDexB"><span class="fsico">📖</span><small>도감</small></button></div>' +
       '<div class="fmsg2" id="fMsg"></div>' +
       '<div class="fbtnwrap"><svg class="fgauge" viewBox="0 0 120 120"><circle class="fgbg" cx="60" cy="60" r="54"/><circle class="fgv" id="fGauge" cx="60" cy="60" r="54" stroke-dasharray="' + RING + '" stroke-dashoffset="' + RING + '"/></svg><button class="fbig2" id="fBtn"></button></div>' +
       '<div class="fpanel" id="fPanel" hidden></div>';
@@ -224,7 +250,9 @@
   function busy() { return cur && (cur.state === 'wait' || cur.state === 'bite' || cur.state === 'fight'); }
   function side() {
     var r = rodNow(), fl = floatNow(), bk = bait().use || 'worm';
-    if ($('fGearT')) $('fGearT').textContent = r.name.replace(' 낚싯대', '') + ' ' + fl.em;
+    if ($('fGearT')) $('fGearT').textContent = r.name.replace(' 낚싯대', '');
+    if ($('fGearI')) $('fGearI').innerHTML = '<img src="img/w/rod-' + r.id + '.png" alt="">';
+    if ($('fBobI')) $('fBobI').src = 'img/w/float-' + fl.id + '.png';
     if ($('fBaitI')) $('fBaitI').innerHTML = bIcon(bk, '');
     if ($('fBaitT')) $('fBaitT').textContent = BAITS[bk].name.replace(' 미끼', '') + ' ' + baitLeft(bk);
   }
@@ -298,10 +326,11 @@
     var base = { x: W * 0.04, y: H * 1.02 }, tip = { x: W * (W > H ? 0.3 : 0.34), y: H * (W > H ? 0.3 : 0.36) };
     var F = cur && cur.F, bend = F ? Math.min(1, F.ten / 100) * (W > H ? 0.06 : 0.1) : 0;
     tip.x += bend * W; tip.y += bend * H * 0.6;
+    $('fPole').style.stroke = rodNow().col;
     $('fPole').setAttribute('d', 'M' + base.x + ' ' + base.y + ' Q' + (base.x + (tip.x - base.x) * 0.45) + ' ' + (base.y + (tip.y - base.y) * 0.62 - bend * H * 0.25) + ' ' + tip.x + ' ' + tip.y);
     var rc = $('fReelC'); rc.setAttribute('cx', base.x + (tip.x - base.x) * 0.16); rc.setAttribute('cy', base.y + (tip.y - base.y) * 0.16);
     var line = $('fLine'), target = null, er = el.getBoundingClientRect();
-    if (cur && cur.state === 'fight') { var fr = $('fSh').getBoundingClientRect(); target = { x: fr.left + fr.width / 2 - er.left, y: fr.top + fr.height * 0.3 - er.top }; }
+    if (cur && cur.state === 'fight') { var fe = $('fFish'), fr = (fe.classList.contains('reveal') ? $('fSh') : fe.querySelector('.fblob')).getBoundingClientRect(); target = { x: fr.left + fr.width / 2 - er.left, y: fr.top + fr.height * 0.3 - er.top }; }
     else if (cur && (cur.state === 'wait' || cur.state === 'bite')) { var br = $('fBob').getBoundingClientRect(); target = { x: br.left + br.width / 2 - er.left, y: br.top + br.height * 0.2 - er.top }; }
     if (!target) { line.setAttribute('d', 'M' + tip.x + ' ' + tip.y + ' L' + tip.x + ' ' + (tip.y + H * 0.12)); return; }
     var sag = F ? (1 - Math.min(1, F.ten / 100)) * H * 0.12 : H * 0.05;   // 느슨할수록 줄이 처진다
@@ -323,7 +352,10 @@
     F.max = F.hp; cur.F = F;
     el.classList.remove('bite', 'cast'); el.classList.add('fight'); $('fBob').className = 'fbob'; $('fEx').classList.remove('on');
     $('fSh').src = 'img/w/fish-' + f.id + '.png';
-    setBtn('<b>꾹 눌러<br>감기</b>', 'reel'); msg('🐟 걸렸어요! ' + M.rarity(f.price, f.r).stars + ' <b>꾹 누르면 감고, 떼면 풀어요.</b> 원이 빨개지면 손을 떼요!');
+    // 물고기 정체는 거의 잡을 때까지 숨긴다: 처음엔 물속 그림자(타원)만, 힘이 많이 빠지거나 가까이 오면 실루엣
+    var ff = $('fFish'); ff.classList.remove('reveal'); ff.style.setProperty('--blob', f.size[1] >= 150 ? 1.5 : f.size[1] >= 60 ? 1.15 : 0.8);   // 큰 물고기일수록 그림자가 크다
+    var feel = f.r === 3 ? '엄청 무거워요!' : f.r === 2 ? '묵직해요!' : '가벼워요.';
+    setBtn('<b>꾹 눌러<br>감기</b>', 'reel'); msg('🐟 걸렸어요! ' + feel + ' <b>꾹 누르면 감고, 떼면 풀어요.</b> 원이 빨개지면 손을 떼요!');
     cur.fightHold = function (v) { F.hold = !!v; var b = $('fBtn'); if (b) b.classList.toggle('on', F.hold); };
     var last = performance.now();
     (function tick() {
@@ -358,6 +390,7 @@
     var fishEl = $('fFish');
     if (fishEl) { fishEl.style.top = (12 + (100 - F.dist) * 0.62) + '%'; fishEl.style.left = (50 + Math.sin(F.t * (F.burst > 0 ? 9 : 2)) * (F.burst > 0 ? 14 : 7)) + '%'; fishEl.style.setProperty('--fs', (0.55 + (100 - F.dist) / 160).toFixed(2)); }
     var sp = $('fSp'); if (sp) sp.classList.toggle('on', F.burst > 0);
+    if (fishEl && !fishEl.classList.contains('reveal') && (F.hp < F.max * 0.35 || F.dist < 18)) { fishEl.classList.add('reveal'); if (M.sfx) M.sfx('pop'); }
     msg(F.ten > 82 ? '⚠️ <b>줄이 끊어지겠어요! 손을 떼요!</b>' : F.dist > 80 ? '⚠️ <b>물고기가 멀어져요! 감아요!</b>' : F.burst > 0 ? '💦 몸부림쳐요! 잠깐 손을 떼요' : F.hold ? '감는 중… 원이 <b style="color:#2f9e6e">초록</b>일 때 가장 잘 감겨요' : '꾹 눌러서 감아요');
     drawRod();
   }

@@ -2657,3 +2657,24 @@ body.admin-only #masterHome { display: flex; position: fixed; inset: 0; align-it
 @media (orientation: landscape) and (max-height: 560px) { .fbtnwrap { width: 128px; height: 128px; } .fside { top: 26%; } .fside button { width: 56px; } .fmsg2 { top: calc(56px + env(safe-area-inset-top)); width: min(60%, 520px); } }
 .fsun { top: 48%; }
 @media (max-width: 600px) { .ftimer { left: auto; right: 12px; transform: none; border-radius: 14px; top: calc(10px + env(safe-area-inset-top)); padding: 8px 12px; font-size: 1.25rem; } }
+/* 낚시터 배경 그림 (세로·가로, 바다·강) 과 물 영역 */
+.fscene.hasbg .fsky { display: none; }
+.fscene.hasbg.sea { background: #2aa6e6 url(../img/w/fish-bg-sea-p.webp) center / cover no-repeat; }
+.fscene.hasbg.river { background: #3fa4dc url(../img/w/fish-bg-river-p.webp) center / cover no-repeat; }
+.fscene.hasbg .fsea { background: none; top: 40%; bottom: 21%; overflow: visible; }
+.fscene.hasbg.river .fsea { top: 50%; }
+.fscene.hasbg .fwave { display: none; }
+@media (orientation: landscape) {
+  .fscene.hasbg.sea { background-image: url(../img/w/fish-bg-sea-l.webp); }
+  .fscene.hasbg.river { background-image: url(../img/w/fish-bg-river-l.webp); }
+  .fscene.hasbg.sea .fsea { top: 46%; bottom: 17%; }
+  .fscene.hasbg.river .fsea { top: 66%; bottom: 6%; }
+}
+.fsrod img { width: 40px; height: 40px; object-fit: contain; }
+.fside .fsico img { width: 34px; height: 34px; object-fit: contain; }
+/* 걸린 물고기: 처음엔 물속 그림자, 가까이 오면 실루엣 */
+.ffish .fblob { display: block; width: calc(110px * var(--blob, 1)); height: calc(38px * var(--blob, 1)); margin: 0 auto; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(10,30,60,.6), rgba(10,30,60,.25) 60%, transparent 72%); animation: fblob 1.2s ease-in-out infinite alternate; }
+@keyframes fblob { to { transform: scaleX(1.12); } }
+.ffish .fshadow { display: none; }
+.ffish.reveal .fblob { display: none; } .ffish.reveal .fshadow { display: block; animation: popin .3s; }
+.fscene .fbob img { width: auto; height: 64px; object-fit: contain; }

@@ -3,10 +3,10 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v145';
-const IMG = 'malssi-img-v3';
+const CODE = 'malssi-code-v146';
+const IMG = 'malssi-img-v4';
 const KEEP = [CODE, IMG];
-const FRESH = ['./img/w/pot-empty.png', './img/w/plant-carrot-2.png', './img/w/plant-carrot-3.png', './img/w/plant-carrot-4.png', './img/w/plant-carrot-5.png', './img/w/plant-corn-2.png', './img/w/plant-corn-3.png', './img/w/plant-corn-4.png', './img/w/plant-corn-5.png', './img/w/plant-lemon-2.png', './img/w/plant-lemon-3.png', './img/w/plant-lemon-4.png', './img/w/plant-lemon-5.png', './img/w/plant-pepper-2.png', './img/w/plant-pepper-3.png', './img/w/plant-pepper-4.png', './img/w/plant-pepper-5.png', './img/w/plant-potato-2.png', './img/w/plant-potato-3.png', './img/w/plant-potato-4.png', './img/w/plant-potato-5.png', './img/w/plant-pumpkin-2.png', './img/w/plant-pumpkin-3.png', './img/w/plant-pumpkin-4.png', './img/w/plant-pumpkin-5.png', './img/w/plant-rice-2.png', './img/w/plant-rice-3.png', './img/w/plant-rice-4.png', './img/w/plant-rice-5.png', './img/w/plant-rose-2.png', './img/w/plant-rose-3.png', './img/w/plant-rose-4.png', './img/w/plant-rose-5.png', './img/w/plant-strawberry-2.png', './img/w/plant-strawberry-3.png', './img/w/plant-strawberry-4.png', './img/w/plant-strawberry-5.png', './img/w/plant-sunflower-2.png', './img/w/plant-sunflower-3.png', './img/w/plant-sunflower-4.png', './img/w/plant-sunflower-5.png', './img/w/plant-tomato-2.png', './img/w/plant-tomato-3.png', './img/w/plant-tomato-4.png', './img/w/plant-tomato-5.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
+const FRESH = [];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
 const CORE = [
   './',
   './index.html',
@@ -103,6 +103,47 @@ const CORE = [
   './sfx/soft/success.mp3'
 ];
 const IMGS = [
+  './img/w/fish-anglerfish.png',
+  './img/w/fish-arapaima.png',
+  './img/w/fish-arowana.png',
+  './img/w/fish-axolotl.png',
+  './img/w/fish-bg-river-l.webp',
+  './img/w/fish-bg-river-p.webp',
+  './img/w/fish-bg-sea-l.webp',
+  './img/w/fish-bg-sea-p.webp',
+  './img/w/fish-blobfish.png',
+  './img/w/fish-coelacanth.png',
+  './img/w/fish-giantsquid.png',
+  './img/w/fish-goldmandarin.png',
+  './img/w/fish-gulper.png',
+  './img/w/fish-hammerhead.png',
+  './img/w/fish-horseshoe.png',
+  './img/w/fish-kingcrab.png',
+  './img/w/fish-lenok.png',
+  './img/w/fish-lionfish.png',
+  './img/w/fish-lobster.png',
+  './img/w/fish-manta.png',
+  './img/w/fish-marlin.png',
+  './img/w/fish-masu.png',
+  './img/w/fish-napoleon.png',
+  './img/w/fish-nautilus.png',
+  './img/w/fish-oarfish.png',
+  './img/w/fish-softturtle.png',
+  './img/w/fish-stickleback.png',
+  './img/w/fish-sunfish.png',
+  './img/w/fish-swordfish.png',
+  './img/w/float-basic.png',
+  './img/w/float-big.png',
+  './img/w/float-deep.png',
+  './img/w/float-shine.png',
+  './img/w/float-small.png',
+  './img/w/it-tacklebox.png',
+  './img/w/rod-bamboo.png',
+  './img/w/rod-carbon.png',
+  './img/w/rod-fiber.png',
+  './img/w/rod-gold.png',
+  './img/w/rod-silver.png',
+  './img/w/rod-wood.png',
   './img/dress-apron.png',
   './img/wear-apron.png',
   './img/dress-raincoat.png',
