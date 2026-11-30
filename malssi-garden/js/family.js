@@ -914,7 +914,7 @@
   // 같이 하는 곤충 배틀: 각자 가방의 곤충을 골라 기술을 동시에 고른다. 초대한 쪽이 판정한다.
   // 계산은 경기장과 같다(M.bugResolve): 특성별 필살기, 게이지(맞을수록·약한 곤충일수록 빨리 참), 막기·피하기·독 같은 상태
   var BMV = { ram: { em: '💥', ko: '들이받기', beats: 'grab', ja: 'たいあたり', en: 'Tackle', zh: '冲撞' }, grab: { em: '🦀', ko: '붙잡기', beats: 'fly', ja: 'つかむ', en: 'Grab', zh: '抓住' }, fly: { em: '🌪️', ko: '날아오르기', beats: 'ram', ja: 'とびあがる', en: 'Fly up', zh: '飞起' } };
-  var bbT0 = performance.now(), bbPow = 0.5, bbRaf = 0, lastLog = -1;
+  var bbPow = 0.5, bbRaf = 0, lastLog = -1, coopAim = null;   // coopAim: 고른 기술과 막대가 움직이기 시작한 때
   function mvLabel(k, lang) { var m = BMV[k]; if (!m) return ''; if (lang === 'kor' || lang === 'math') return m.ko; return m[lang === 'ken' ? 'en' : lang] || m.en; }
   function sayL(lang) { return lang === 'ken' ? 'en' : lang; }
   function bugs(g) {
@@ -970,11 +970,26 @@
     body.innerHTML = '<div class="cbb"><div class="bbside op"><div class="bbinfo">' + info(other, esc(ONAME())) + '</div><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(other.id) ? ' rf' : '') + '" src="' + I[other.id].img + '" alt=""></div>' +
       '<div class="bbmsg">' + (log ? '나: ' + label(F.uid, log.a[F.uid]) + ' vs ' + label(OPP, log.a[OPP]) + '<br>준 피해 ' + (log.d[OPP] || 0) + ' · 받은 피해 ' + (log.d[F.uid] || 0) + notes() : '기술을 골라요! 막대가 ★일 때 세게 들어가요. 게이지가 차면 필살기!') + (my ? '<br><small>' + esc(ONAME()) + '의 선택을 기다려요…</small>' : '') + '</div>' +
       '<div class="bbside me"><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(mine.id) ? ' rf' : '') + '" src="' + I[mine.id].img + '" alt=""><div class="bbinfo">' + info(mine, '나') + '</div></div></div>' +
-      '<div class="bbpow"><i id="cbPow"></i><span class="bbstar">★</span></div><div class="bbmoves">' + ['ram', 'grab', 'fly'].map(function (k) { return '<button class="bbmove' + (k === mine.style ? ' fav' : '') + '" data-cm="' + k + '"' + (my ? ' disabled' : '') + '><img class="bbic" src="img/w/bb-' + k + '.png" alt=""><b class="lang-' + lang + '">' + esc(mvLabel(k, lang)) + '</b><small>' + BMV[k].ko + '</small></button>'; }).join('') +
+      '<div class="bbpow"><i id="cbPow"></i><span class="bbstar">★</span><b class="bbaimtxt">★에서 화면을 눌러요!</b></div><div class="bbmoves">' + ['ram', 'grab', 'fly'].map(function (k) { return '<button class="bbmove' + (k === mine.style ? ' fav' : '') + '" data-cm="' + k + '"' + (my ? ' disabled' : '') + '><img class="bbic" src="img/w/bb-' + k + '.png" alt=""><b class="lang-' + lang + '">' + esc(mvLabel(k, lang)) + '</b><small>' + BMV[k].ko + '</small></button>'; }).join('') +
       '<button class="bbmove bbsp' + (ready && !my ? ' ready' : '') + '" data-cm="sp"' + (my || !ready ? ' disabled' : '') + '><span class="bbspem">' + spMe.em + '</span><b>' + esc(spMe.name) + '</b><small class="mvko">' + (ready ? '필살기 준비 완료!' : '게이지 ' + Math.floor(mine.g || 0) + '%') + '</small></button></div>';
+    // 힘 막대: 기술을 고른 뒤에 나타나고, 화면을 눌러 멈춘 자리로 세기가 정해진다 (3초 지나면 그 자리)
     cancelAnimationFrame(bbRaf);
-    (function loop() { var e = $('cbPow'); if (!e) return; bbPow = (Math.sin((performance.now() - bbT0) / 380) + 1) / 2; e.style.left = (bbPow * 100) + '%'; bbRaf = requestAnimationFrame(loop); })();
-    Array.prototype.forEach.call(body.querySelectorAll('[data-cm]'), function (b) { b.onclick = function () { if (b.disabled) return; FX.set(GP + '/moves/' + r + '/' + F.uid, { m: b.dataset.cm, pow: bbPow }); M.sfx && M.sfx('pop'); }; });
+    var coop = $('coop');
+    function aimUI() {
+      if (!coopAim || coopAim.r !== r || my) { coop.classList.remove('aiming'); return; }
+      coop.classList.add('aiming');
+      Array.prototype.forEach.call(body.querySelectorAll('[data-cm]'), function (x) { x.classList.toggle('picked', x.dataset.cm === coopAim.m); });
+      (function loop() {
+        var e = $('cbPow'); if (!e || !coopAim) return;
+        bbPow = (Math.sin((performance.now() - coopAim.t0) / 300 - Math.PI / 2) + 1) / 2; e.style.left = (bbPow * 100) + '%';
+        if (performance.now() - coopAim.t0 > 3000) { sendAim(); return; }
+        bbRaf = requestAnimationFrame(loop);
+      })();
+    }
+    function sendAim() { if (!coopAim) return; var a = coopAim; coopAim = null; cancelAnimationFrame(bbRaf); coop.classList.remove('aiming'); FX.set(GP + '/moves/' + a.r + '/' + F.uid, { m: a.m, pow: bbPow }); M.sfx && M.sfx('pop'); }
+    coop.onclick = function (e) { if (coopAim && performance.now() - coopAim.t0 > 200 && !e.target.closest('#cQuit')) sendAim(); };
+    Array.prototype.forEach.call(body.querySelectorAll('[data-cm]'), function (b) { b.onclick = function () { if (b.disabled || coopAim) return; coopAim = { m: b.dataset.cm, r: r, t0: performance.now() }; aimUI(); }; });
+    aimUI();
     if (g.host === F.uid && mv[F.uid] && mv[OPP] && !resolved['b' + r]) {
       resolved['b' + r] = 1;
       var A = M.bugSideOf(B[F.uid]), O = M.bugSideOf(B[OPP]);

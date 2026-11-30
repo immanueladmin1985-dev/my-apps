@@ -254,7 +254,7 @@
       '<img class="bbfx me" id="bbFxM" alt=""><img class="bbfx op" id="bbFxO" alt=""><span class="bbspfx me" id="bbSpM"></span><span class="bbspfx op" id="bbSpO"></span></div>' +
       '<img class="bbcoach me" src="img/w/' + (M.avName ? M.avName('front', 1) : 'ch-rabbit1-front1') + '.png" alt=""><img class="bbcoach op" src="' + coachOp + '" alt=""></div>' +
       '<div class="bbmsg" id="bbMsg">기술을 골라요! 막대가 ★일 때 누르면 세게 들어가요</div>' +
-      '<div class="bbpow"><i id="bbPow"></i><span class="bbstar">★</span></div>' +
+      '<div class="bbpow" id="bbAim"><i id="bbPow"></i><span class="bbstar">★</span><b class="bbaimtxt">★에서 눌러 멈춰요!</b></div>' +
       '<div class="bbmoves">' + MOVES.map(function (m) { var n = mvName(m); return '<button class="bbmove' + (m.id === me.style ? ' fav' : '') + '" data-mv="' + m.id + '"><img class="bbic" src="img/w/bb-' + m.id + '.png" alt=""><b class="lang-' + M.P.lang + '">' + esc(n.t) + '</b>' + (n.r && n.r !== n.t ? '<small>' + esc(n.r) + '</small>' : '') + '<small class="mvko">' + m.ko + '</small></button>'; }).join('') +
       '<button class="bbmove bbsp" data-mv="sp" id="bbSpBtn" disabled><span class="bbspem">' + sp.em + '</span><b>' + sp.name + '</b><small class="mvko" id="bbSpTxt">게이지를 채워요</small></button></div>';
     document.body.appendChild(el); document.body.classList.add('in-mini');
@@ -262,7 +262,26 @@
     Array.prototype.forEach.call(el.querySelectorAll('.bbmove'), function (bt) { bt.onclick = function () { if (!bt.disabled) choose(bt.dataset.mv); }; });
     hp(); M.say(bugName(o.bug), sayLang());
     var vs = document.createElement('img'); vs.className = 'bbvs'; vs.src = 'img/w/bb-vs.png'; el.appendChild(vs); setTimeout(function () { vs.remove(); }, 1300);
-    (function loop() { if (!G || !G.alive) return; var p = (Math.sin((performance.now() - G.t0) / 380) + 1) / 2, bar = $('bbPow'); if (bar) bar.style.left = (p * 100) + '%'; G.pow = p; G.raf = requestAnimationFrame(loop); })();
+    // 막대가 나온 동안에는 화면 어디를 눌러도 멈춘다 (기술 단추를 누른 그 손가락은 빼고)
+    el.addEventListener('click', function (e) { if (G && G.aim && performance.now() - G.aimAt > 200 && !e.target.closest('#bbQuit')) stopAim(); });
+  }
+  // 힘 막대: 기술을 고른 뒤에 나타나고, 눌러서 멈춘 자리로 세기가 정해진다 (★ 가운데일수록 세다). 3초 안에 안 누르면 그 자리에서 멈춘다
+  function startAim(mid) {
+    var el = $('bbattle'); if (!el) return;
+    G.aim = mid; G.t0 = G.aimAt = performance.now(); el.classList.add('aiming');
+    $('bbMsg').innerHTML = '막대가 <b>★</b>에 오면 화면을 눌러요! 가운데일수록 세게 들어가요';
+    var started = performance.now();
+    (function loop() {
+      if (!G || !G.alive || !G.aim) return;
+      var p = (Math.sin((performance.now() - G.t0) / 300 - Math.PI / 2) + 1) / 2, bar = $('bbPow'); if (bar) bar.style.left = (p * 100) + '%'; G.pow = p;
+      if (performance.now() - started > 3000) { stopAim(); return; }
+      G.raf = requestAnimationFrame(loop);
+    })();
+  }
+  function stopAim() {
+    if (!G || !G.aim) return; var mid = G.aim; G.aim = null; cancelAnimationFrame(G.raf);
+    var el = $('bbattle'); if (el) el.classList.remove('aiming');
+    doTurn(mid, G.pow);
   }
   function stIcons(x) {
     var s = x.st, out = [];
@@ -283,7 +302,13 @@
   function spFx(id, em) { var e = $(id); if (!e) return; e.textContent = em; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   function choose(mid) {
     if (!G || G.busy || !G.alive) return; G.busy = true;
-    var om = ai(G.op, G.my), r = resolve(G.my, G.op, mid, om, G.pow, null);
+    var b = document.querySelector('#bbattle [data-mv="' + mid + '"]'); Array.prototype.forEach.call(document.querySelectorAll('#bbattle .bbmove'), function (x) { x.classList.toggle('picked', x === b); });
+    startAim(mid);
+  }
+  function doTurn(mid, pow) {
+    if (!G || !G.alive) return; G.pow = pow;
+    Array.prototype.forEach.call(document.querySelectorAll('#bbattle .bbmove'), function (x) { x.classList.remove('picked'); });
+    var om = ai(G.op, G.my), r = resolve(G.my, G.op, mid, om, pow, null);
     var mine = r.spA ? r.spA.em + ' <b>' + r.spA.name + '</b>' : r.mvA.em + ' <b class="lang-' + M.P.lang + '">' + esc(mvName(r.mvA).t) + '</b>';
     var theirs = r.spB ? r.spB.em + ' <b>' + r.spB.name + '</b>' : r.mvB.em + ' <b class="lang-' + M.P.lang + '">' + esc(mvName(r.mvB).t) + '</b>';
     if (r.mvA) M.say(mvName(r.mvA).t, sayLang());
@@ -344,6 +369,6 @@
     $('bbOut').onclick = function () { close(); M.bugArena(); };
   }
   function close() { var el = $('bbattle'); if (el) el.remove(); document.body.classList.remove('in-mini'); var g = G; G = null; return g; }
-  M.bugBattleTest = function (oi, id) { fight(typeof oi === 'object' ? oi : { league: oi }, id); return function (mv) { G.pow = 0.5; choose(mv); }; };   // 자동 점검용
+  M.bugBattleTest = function (oi, id) { fight(typeof oi === 'object' ? oi : { league: oi }, id); return function (mv) { G.busy = true; doTurn(mv, 0.5); }; };   // 자동 점검용
   M.bugBattleState = function () { return G && { my: G.my.hp, op: G.op.hp, turn: G.turn, alive: G.alive, g: G.my.g, og: G.op.g }; };
 })();

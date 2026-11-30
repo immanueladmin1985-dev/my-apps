@@ -2593,3 +2593,14 @@ body.admin-only #masterHome { display: flex; position: fixed; inset: 0; align-it
 #gbLuck .luckon { margin: 0 0 12px; }
 .dim.page .sheet { gap: 8px; }   /* 화면 전체 창: 칸 사이 간격을 일정하게 (붙어 보이지 않게) */
 .dim.page .sheet > .tabs, .dim.page .sheet > .fcats { margin-top: 2px; margin-bottom: 4px; }
+/* 곤충 배틀 힘 막대: 기술을 고른 뒤에만 보이고, 눌러서 멈춘다 */
+.bbattle .bbpow { visibility: hidden; cursor: pointer; }
+.bbattle.aiming .bbpow { visibility: visible; animation: popin .2s; height: 26px; }
+.bbattle.aiming .bbpow i { height: 32px; top: -5px; }
+.bbaimtxt { position: absolute; left: 50%; top: -24px; transform: translateX(-50%); font-size: .8rem; color: #6b4a22; white-space: nowrap; display: none; }
+.bbattle.aiming .bbaimtxt { display: block; }
+.bbattle.aiming .bbmove:not(.picked) { opacity: .45; } .bbmove.picked { border-color: #ffb02e !important; box-shadow: 0 4px 0 #e0a100 !important; transform: translateY(-2px); }
+.bbattle.aiming .bbmoves::after { content: '👆 ★에서 화면을 눌러요'; grid-column: 1 / -1; text-align: center; font-weight: 800; color: #6b4a22; }
+.coop .bbpow { visibility: hidden; } .coop.aiming .bbpow { visibility: visible; height: 26px; } .coop.aiming .bbaimtxt { display: block; }
+.coop.aiming .bbmove:not(.picked) { opacity: .45; }
+.bbattle.aiming .bbaimtxt { display: none; }
