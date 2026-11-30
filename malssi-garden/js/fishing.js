@@ -170,9 +170,9 @@
       '<div class="fsgo"><button class="btn primary wide big" id="fsCast">🎣 던지기!</button></div>', { page: true, cls: 'fishsetup', onClose: function () { side(); } });
     function now() {
       var r = rodNow(), fl = floatNow(), bk = b.use || 'worm', o = odds(where, bk), pc = function (x) { return x < 0.01 && x > 0 ? '1%↓' : Math.round(x * 100) + '%'; };
-      d.querySelector('#fsNow').innerHTML = '<div class="fsnow"><span class="fsrod" style="--rc:' + r.col + '"><img src="img/w/rod-' + r.id + '.png" alt=""></span><span><b>' + r.name + '</b><small>' + fl.em + ' ' + fl.name + ' · ' + bIcon(bk) + ' ' + BAITS[bk].name + ' (' + baitLeft(bk) + ')</small></span></div>' +
+      d.querySelector('#fsNow').innerHTML = '<div class="fsnow"><span class="fsrod" style="--rc:' + r.col + '"><img src="img/w/rod-' + r.id + '.png" alt=""></span><span><b>' + r.name + '</b><small>' + '<img class="inl" src="img/w/float-' + fl.id + '.png" alt=""> ' + fl.name + ' · ' + bIcon(bk) + ' ' + BAITS[bk].name + ' (' + baitLeft(bk) + ')</small></span></div>' +
         '<div class="fsodds"><span class="r1">★ ' + pc(o[1]) + '</span><span class="r2">★★ ' + pc(o[2]) + '</span><span class="r3">★★★ ' + pc(o[3]) + '</span><small>지금(' + TNAME[slot()] + ') 이 장비로 물 확률 · 잡은 물고기 ' + caughtTotal() + '마리</small></div>';
-      d.querySelector('#fsTabs').innerHTML = [['rod', '🎣 낚싯대'], ['float', '🔴 찌'], ['bait', '🪱 미끼']].map(function (t) { return '<button data-fst="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
+      d.querySelector('#fsTabs').innerHTML = [['rod', '<img class="fsti" src="img/w/rod-' + r.id + '.png" alt=""> 낚싯대'], ['float', '<img class="fsti" src="img/w/float-' + fl.id + '.png" alt=""> 찌'], ['bait', bIcon(bk, 'fsti') + ' 미끼']].map(function (t) { return '<button data-fst="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
       var n = caughtTotal(), coins = M.P.coins || 0, body = d.querySelector('#fsBody');
       if (tab === 'rod') body.innerHTML = '<div class="fslist">' + RODS.map(function (r) {
         var own = g.rods[r.id], use = g.rod === r.id, lock = n < r.need;
@@ -405,10 +405,10 @@
     cur.state = 'miss'; M.sfx('bad'); if (M.buzz) M.buzz([40, 30, 40]);
     var t = how === 'snap' ? '줄이 끊어졌어요! 너무 세게 당겼어요' : how === 'away' ? M.j(f.ko, '이', '가') + ' 멀리 도망갔어요' : '시간이 다 됐어요. ' + M.j(f.ko, '이', '가') + ' 빠져나갔어요';
     var p = panel('<img class="fmissimg" src="img/w/fish-' + f.id + '.png" alt=""><h3>' + t + '</h3><p class="hint">' + (f.r >= 2 ? '귀한 물고기는 힘이 세요. 좋은 낚싯대를 쓰면 더 쉬워요' : '몸부림칠 때 손을 떼고, 조용할 때 감아요') + '</p>' +
-      '<button class="btn primary wide" id="fRe">다시 던지기 ' + bIcon(cur.bait) + '</button><button class="btn ghost wide" id="fOk">닫기</button>');
+      '<button class="btn primary wide" id="fRe">🎣 계속 낚시하기</button><button class="btn ghost wide" id="fOk">그만하기</button>');
     if (!p) return;
-    $('fRe').onclick = function () { closePanel(); idle(); cast(); };
-    $('fOk').onclick = function () { closePanel(); idle(); };
+    $('fRe').onclick = function () { closePanel(); idle(); };
+    $('fOk').onclick = function () { end(); };
   }
 
   function caught(f) {
@@ -425,7 +425,7 @@
       var p = panel('<div class="fbig"><img class="fsplash" src="img/w/fx-splash.png" alt="">' + fimg(f) + '</div><h3>' + f.ko + (first ? ' <span class="newtag">처음!</span>' : '') + '</h3><p class="rar r' + M.rarity(f.price, f.r).n + '">' + M.rarity(f.price, f.r).stars + ' ' + M.rarity(f.price, f.r).name + '</p>' +
         '<button class="fname lang-' + lang + '" data-fsay="' + esc(nm.t) + '">🔊 <b>' + esc(nm.t) + '</b>' + (nm.r ? '<small>' + esc(nm.r) + '</small>' : '') + '</button>' +
         '<p>' + size + 'cm' + (best && !first ? ' · 최고 기록!' : '') + (bonus ? ' · 이름 맞힘 보너스 +20%' : '') + '</p>' + (cupMsg ? '<p class="cupmsg">' + cupMsg + '</p>' : '') +
-        '<button class="btn primary wide" id="fAgain">🧺 가방에 넣고 한 번 더 ' + bIcon(cur ? cur.bait : 'worm') + '</button><button class="btn wide" id="fKeep">🧺 가방에 넣고 그만하기</button>' +
+        '<button class="btn primary wide" id="fAgain">🧺 가방에 넣고 계속 낚시하기</button><button class="btn wide" id="fKeep">🧺 가방에 넣고 그만하기</button>' +
         '<div class="row2"><button class="btn ghost" id="fSell">팔기 <img class="inl" src="img/coin.png" alt="">' + price + '</button><button class="btn ghost" id="fRel">놓아주기</button></div><p class="hint">박물관 물고기 도감에 기록했어요</p>');
       if (!p) return;
       M.say(nm.t, lang);
@@ -434,7 +434,7 @@
       $('fRel').onclick = function () { M.toast(f.em + ' 잘 가!'); M.give({ water: 1 }); closePanel(); idle(); };
       $('fSell').onclick = function () { M.give({ coins: price }); M.sfx('coin'); closePanel(); idle(); };
       $('fKeep').onclick = function () { keep(); end(); };
-      $('fAgain').onclick = function () { keep(); closePanel(); idle(); cast(); };   // 한 번 더: 잡은 물고기는 가방에 넣고 다시 던진다
+      $('fAgain').onclick = function () { keep(); closePanel(); idle(); };   // 가방에 넣고 낚시 화면으로 돌아간다. 장비·미끼를 바꾼 뒤 직접 던진다
       M.sfx('win');
     }
     // 세 종류 이상 잡았으면 이름 맞히기 (맞히면 크기 보너스)
