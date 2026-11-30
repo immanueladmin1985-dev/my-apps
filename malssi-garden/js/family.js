@@ -220,7 +220,7 @@
   M.Family.sendGift = function (g) {
     if (!M.Family.canGift()) return false;
     var P = M.P, info = giftInfo(g); if (!info) return false;
-    if (g.k === 'item') { if (!(P.gather.bag[g.id] > 0)) return false; P.gather.bag[g.id]--; }
+    if (g.k === 'item') { if (!(P.gather.bag[g.id] > 0)) return false; if (M.bugKeep && M.bugKeep(g.id) && P.gather.bag[g.id] <= 1) { M.toast('🔒 키우는 곤충이라 마지막 한 마리는 보낼 수 없어요'); return false; } P.gather.bag[g.id]--; }
     else if (g.k === 'fish') { if (!((P.fishBag || {})[g.id] > 0)) return false; P.fishBag[g.id]--; }
     else if (g.k === 'dish') { var x = P.extra; if (!(x.dishes[g.id] > 0)) return false; x.dishes[g.id]--; }
     M.save();

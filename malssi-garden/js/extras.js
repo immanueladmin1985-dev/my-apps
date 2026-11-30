@@ -538,6 +538,7 @@
         if (!M.spend('coins', s.price)) { M.toast('코인이 모자라요'); return; }
         hGive(s.k, s.id); s.n--; h.sold++; M.save(); M.sfx('coin'); if (M.paintTop) M.paintTop(); M.toast(f.name + '을(를) 샀어요!' + (s.k === 'furn' ? ' 방에 놓았어요' : '')); paint(); if (M.recipeCheck) setTimeout(M.recipeCheck, 600); return; }
       if (b && !b.disabled) { var o = h.buy.filter(function (z) { return z.id === b.dataset.hb; })[0], have = bag[o.id] || 0; if (!have || o.n <= 0) return;
+        if (M.bugKeep && M.bugKeep(o.id) && have <= 1) { M.toast('🔒 키우는 곤충이라 마지막 한 마리는 팔 수 없어요'); return; }
         bag[o.id]--; o.n--; h.bought++; M.give({ coins: o.price }); M.sfx('coin'); M.save(); if (M.paintTop) M.paintTop(); paint(); }
     });
   }

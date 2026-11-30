@@ -281,11 +281,24 @@
     if (M.kidMode() && !furnShop.kidSet) { fcat = 'ninja'; furnShop.kidSet = true; }   // 아이 모드는 닌자 소품부터 보여 준다
     var P = M.P;
     var tab = startTab || 'furn';
-    var d = M.modal('<h3>🛋️ 꾸미기 상점</h3><div class="tabs"><button data-st="furn">가구</button><button data-st="wall">벽지·바닥</button><button data-st="acc">👗 옷장</button><button data-st="seed">씨앗·비료</button><button data-st="ride">🚲 탈것</button></div><p class="hint" id="fHint"></p><div class="list" id="fList"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true, onClose: rerender });
+    var d = M.modal('<h3>🛋️ 꾸미기 상점</h3><div class="tabs"><button data-st="furn">가구</button><button data-st="wall">벽지·바닥</button><button data-st="acc">👗 옷장</button><button data-st="seed">씨앗·비료</button><button data-st="ride">🚲 탈것</button><button data-st="misc">🧴 잡화</button></div><p class="hint" id="fHint"></p><div class="list" id="fList"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true, onClose: rerender });
     var tabs = function () { Array.prototype.forEach.call(d.querySelectorAll('[data-st]'), function (b) { b.classList.toggle('on', b.dataset.st === tab); }); };
     var paintOther = function () {
       var R = P.room, ow = R.walls || {}, oa = P.pet.accs || {};
       if (tab === 'seed') { M.seedTab(d.querySelector('#fList'), d.querySelector('#fHint')); return; }
+      if (tab === 'misc') {   // 잡화: 행운의 향수, 미끼 (가방에 있던 향수 사기를 여기로 옮겼다)
+        var ll = M.luckLeft ? M.luckLeft() : 0, tix = P.luckTix || 0;
+        d.querySelector('#fHint').textContent = '마을에서 쓰는 물건이에요. 향수는 공부 목표를 채우면 선물로도 받아요';
+        d.querySelector('#fList').innerHTML = '<div class="fgrid">' +
+          '<button class="fcard" data-misc="luck"><img src="img/w/it-perfume.png" alt=""><b>행운의 향수</b><small>30분 동안 곤충·물건 두 배</small>' + (ll ? '<small class="rnow">✨ ' + Math.ceil(ll / 60000) + '분 남음</small>' : tix ? '<small class="rnow">공부 선물 ' + tix + '개 · 눌러서 쓰기</small>' : '<small class="price"><img src="img/coin.png" alt="">80</small>') + '</button>' +
+          '<button class="fcard" data-misc="bait"><img src="img/w/it-wormbox.png" alt=""><b>낚시 미끼</b><small>지렁이·통통 지렁이·황금 지렁이</small><small>눌러서 고르기</small></button></div>';
+        d.querySelector('#fList').onclick = function (e) {
+          var b = e.target.closest('[data-misc]'); if (!b) return;
+          if (b.dataset.misc === 'luck') { if (M.luckLeft && M.luckLeft()) { M.toast('✨ 향수가 아직 남아 있어요'); return; } if (M.luckBuy()) paintOther(); }
+          else M.baitSheet(null, paintOther);
+        };
+        return;
+      }
       if (tab === 'ride') {
         var big = M.isRabbit() && M.avStage() >= 3, now = M.rideNow();
         d.querySelector('#fHint').textContent = '마을에서 멀리 갈 때나 🗺️ 지도에서 고른 곳으로 갈 때 탈것을 타고 빨리 가요. 가진 탈것을 누르면 그걸 타요';

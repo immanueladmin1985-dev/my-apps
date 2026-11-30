@@ -92,7 +92,7 @@
     if (!g.gensPlaced) { g.gensPlaced = true; giveGen(g, 'seed', 0); giveGen(g, 'acorn', 1); }
     if (!g.gotGens) { g.gotGens = {}; Object.keys(GENS).forEach(function (id) { if (GENS[id].lv <= g.lv && GENS[id].lv <= 10) g.gotGens[id] = 1; }); }   // 예전 생산기는 이미 받았다고 본다
     Object.keys(GENS).forEach(function (id) { if (GENS[id].lv <= g.lv && !g.gotGens[id]) { g.gotGens[id] = 1; giveGen(g, id); } });
-    var slots = g.lv >= 10 ? 2 : 1; while (g.bench.slots.length < slots) g.bench.slots.push(null);
+    var slots = (g.lv >= 10 ? 2 : 1) + (g.bench.extra || 0); while (g.bench.slots.length < slots) g.bench.slots.push(null);
     return g;
   }
   function giveGen(g, id, prefer) {
@@ -444,7 +444,19 @@
       if (left <= 0) return '<div class="bslot done">' + pim + '<b>' + P.name + ' 완성!</b><button class="btn primary" data-bget="' + i + '">받기</button></div>';
       var pct = Math.round((1 - left / Math.max(1, s.until - s.at)) * 100);
       return '<div class="bslot run">' + pim + '<div class="bmid"><b>' + P.name + '</b><div class="mbar"><i style="width:' + pct + '%"></i></div><small data-left="' + i + '">' + fmtLeft(left) + ' 남음</small></div><button class="btn" data-bnow="' + i + '">바로 완성<br><span class="mini">' + M.rewardHtml({ coins: rushCost(left) }) + '</span></button></div>';
-    }).join('') + storeHtml() + '</div>';
+    }).join('') + (function () {
+      var ex = g.bench.extra || 0; if (ex >= BENCH_COST.length) return '';
+      return '<button class="bslot empty bmore" data-bmore>➕ 작업대 칸 늘리기 <span class="mini">' + M.rewardHtml({ coins: BENCH_COST[ex] }) + '</span></button>';
+    })() + storeHtml() + '</div>';
+  }
+  // 작업대 칸 늘리기: 게임 코인으로만 산다 (가게 레벨 10의 무료 칸과 별개로 3칸까지)
+  var BENCH_COST = [800, 2000, 4000];
+  function benchMore() {
+    var g = G(), ex = g.bench.extra || 0, c = BENCH_COST[ex]; if (c == null) return;
+    M.confirm('작업대 칸 늘리기', '코인 ' + M.fmt(c) + '개로 작업대 칸을 하나 늘릴까요? 동시에 하나 더 만들 수 있어요.', '늘리기', function () {
+      if (!M.spend('coins', c)) { M.toast('코인이 모자라요 (' + M.fmt(c) + '개 필요)'); return; }
+      g.bench.extra = ex + 1; g.bench.slots.push(null); M.save(); M.sfx('win'); M.toast('🛠️ 작업대 칸이 ' + g.bench.slots.length + '개가 됐어요!'); paintBench(); if (M.paintTop) M.paintTop();
+    });
   }
   function storeHtml() {
     var g = G(), ks = Object.keys(g.store).filter(function (k) { return g.store[k] > 0; });
@@ -746,6 +758,7 @@
     if (t.closest('#gRow')) { var g = G();
       if (g.rows >= MAX_ROWS) { M.toast('밭을 끝까지 넓혔어요'); return; }
       if (g.rows >= maxRows()) { lockedInfo('밭 넓히기', '가게 레벨 ' + (g.rows - 2) + '이 되면 밭을 한 줄 더 넓힐 수 있어요. 손님 의뢰를 채우면 가게 레벨이 올라요.'); return; } M.confirm('밭 넓히기', '<img class="inl" src="img/coin.png" alt="">' + ROW_COST[g.rows] + '코인으로 밭을 한 줄(' + COLS + '칸) 넓힐까요?', '넓히기', M.gardenExpand); return; }
+    if (t.closest('[data-bmore]')) { benchMore(); return; }
     var bn = t.closest('[data-bnew]'); if (bn) { recipeSheet(+bn.dataset.bnew); return; }
     var bg = t.closest('[data-bget]'); if (bg) { M.gardenCollect(+bg.dataset.bget); return; }
     var bw = t.closest('[data-bnow]'); if (bw) { rush(+bw.dataset.bnow); return; }

@@ -2584,3 +2584,12 @@ body.admin-only #masterHome { display: flex; position: fixed; inset: 0; align-it
 @media (orientation: landscape) and (max-height: 600px) { .bbattle .bbmove.bbsp { grid-column: auto; } }
 .bbmove.bbsp { min-height: 0 !important; max-height: 64px; padding: 8px 10px; } .bbmoves { align-content: start; }
 .bbinfo .bbg { height: 6px; margin-top: 3px; border-radius: 4px; background: #efe6d6; overflow: hidden; } .bbinfo .bbg i { display: block; height: 100%; background: linear-gradient(90deg, #ffd166, #ff9f1c); transition: width .3s; }
+/* 글씨 칸 맞추기: 긴 낱말은 줄을 바꾸고(M.fitText 가 크기도 줄인다) 칸 밖으로 나가지 않게 */
+.rsign .sw { height: 40%; justify-content: center; overflow: hidden; }
+.rsign .sw b, .gplate b, .gflagtxt b, .gbw b { white-space: normal; overflow-wrap: anywhere; line-height: 1.12; }
+.gplate, .gflagtxt { overflow: hidden; }
+.gbspot .gbw { white-space: normal; width: 118%; max-height: 3.2em; overflow: hidden; text-align: center; line-height: 1.12; }
+.gbi .gkeep { position: absolute; top: 3px; left: 4px; font-style: normal; font-size: .62rem; font-weight: 800; background: #fff3c4; color: #8a5a00; border-radius: 8px; padding: 0 5px; }
+#gbLuck .luckon { margin: 0 0 12px; }
+.dim.page .sheet { gap: 8px; }   /* 화면 전체 창: 칸 사이 간격을 일정하게 (붙어 보이지 않게) */
+.dim.page .sheet > .tabs, .dim.page .sheet > .fcats { margin-top: 2px; margin-bottom: 4px; }

@@ -244,7 +244,7 @@
     var d = M.modal('<h3>🧺 가방</h3><div id="gbLuck"></div><div class="fcats" id="gbCats"></div><div class="gbag" id="gbList"></div><p class="hint">누르면 팔 수 있어요. 나뭇가지·통나무·돌·점토·금광석은 집 넓히기 재료예요.</p><button class="btn ghost wide" data-close>닫기</button>', { page: true, cls: 'bagsheet' });
     function paint() {
       var ll = M.luckLeft();
-      d.querySelector('#gbLuck').innerHTML = ll ? '<p class="luckon">✨ 행운의 향수 남은 시간 ' + Math.ceil(ll / 60000) + '분</p>' : '<button class="btn wide" data-luck><img class="inl" src="img/w/it-perfume.png" alt=""> 행운의 향수 <small>30분 동안 곤충·물건 두 배</small> ' + (M.P.luckTix ? '<b class="free">공부 선물 ' + M.P.luckTix + '개</b>' : '<img class="inl" src="img/coin.png" alt="">' + LUCK_PRICE) + '</button>';
+      d.querySelector('#gbLuck').innerHTML = ll ? '<p class="luckon">✨ 행운의 향수 남은 시간 ' + Math.ceil(ll / 60000) + '분</p>' : '';   // 향수는 잡화점에서 산다
       d.querySelector('#gbCats').innerHTML = '<button data-gc="all" class="' + (tab === 'all' ? 'on' : '') + '">전체</button>' + Object.keys(CATS).concat(['fish', 'bait']).map(function (c) { return '<button data-gc="' + c + '" class="' + (tab === c ? 'on' : '') + '">' + (CATS[c] || (c === 'fish' ? '🐟 물고기' : '🪱 미끼')) + '</button>'; }).join('');
       if (tab === 'fish' || tab === 'bait') {
         var fb = M.P.fishBag || {}, bt = M.P.bait || {};
@@ -254,11 +254,10 @@
       }
       var ks = Object.keys(g.bag).filter(function (k) { return g.bag[k] > 0 && ITEMS[k] && (tab === 'all' || ITEMS[k].cat === tab); });
       var arena = tab === 'bug' && M.bugArena ? '<button class="btn primary wide" data-arena style="grid-column:1/-1">🪲 곤충 배틀장 가기</button>' : '';
-      d.querySelector('#gbList').innerHTML = ks.length ? ks.map(function (k) { var it = ITEMS[k]; var ra = M.rarity(it.price); return '<button class="gbi r' + ra.n + '" data-gi="' + k + '"><img src="' + it.img + '" alt=""><b>' + it.ko + '</b><small class="rs">' + ra.stars + '</small><i>' + g.bag[k] + '</i></button>'; }).join('') + arena : arena + '<p class="hint center">아직 비어 있어요. 마을에서 나무를 흔들거나 바닥을 살펴보세요!</p>';
+      d.querySelector('#gbList').innerHTML = ks.length ? ks.map(function (k) { var it = ITEMS[k]; var ra = M.rarity(it.price); var pt = M.bugKeep ? M.bugKeep(k) : ''; return '<button class="gbi r' + ra.n + '" data-gi="' + k + '"><img src="' + it.img + '" alt=""><b>' + it.ko + '</b><small class="rs">' + ra.stars + '</small><i>' + g.bag[k] + '</i>' + (pt ? '<em class="gkeep">' + pt + '</em>' : '') + '</button>'; }).join('') + arena : arena + '<p class="hint center">아직 비어 있어요. 마을에서 나무를 흔들거나 바닥을 살펴보세요!</p>';
     }
     paint();
     d.addEventListener('click', function (e) {
-      if (e.target.closest('[data-luck]')) { if (M.luckBuy()) paint(); return; }
       var c = e.target.closest('[data-gc]'); if (c) { tab = c.dataset.gc; paint(); return; }
       if (e.target.closest('[data-gbait]')) { M.baitSheet(null, paint); return; }
       if (e.target.closest('[data-arena]')) { d.close(); M.bugArena(); return; }
@@ -269,14 +268,32 @@
         return; }
       var b = e.target.closest('[data-gi]'); if (!b) return;
       var it = ITEMS[b.dataset.gi], v = nm(it), n = g.bag[it.id];
-      var s = M.modal('<div class="center"><img class="gbig" src="' + it.img + '" alt=""><h3>' + it.ko + '</h3><button class="gname lang-' + M.P.lang + '" data-gsay="' + esc(v[0]) + '">🔊 ' + esc(v[0]) + (v[1] ? ' <small>' + esc(v[1]) + '</small>' : '') + '</button>' + (M.itemHint(it.id) ? '<p class="hint">' + M.itemHint(it.id) + '</p>' : '') + '<p>' + n + '개 · 하나에 <img class="inl" src="img/coin.png" alt="">' + it.price + '</p></div><div class="row2"><button class="btn" data-s1>1개 팔기</button><button class="btn primary" data-sa>모두 팔기</button></div><button class="btn ghost wide" data-close>닫기</button>');
+      var s = M.modal('<div class="center"><img class="gbig" src="' + it.img + '" alt=""><h3>' + it.ko + '</h3><button class="gname lang-' + M.P.lang + '" data-gsay="' + esc(v[0]) + '">🔊 ' + esc(v[0]) + (v[1] ? ' <small>' + esc(v[1]) + '</small>' : '') + '</button>' + (M.itemHint(it.id) ? '<p class="hint">' + M.itemHint(it.id) + '</p>' : '') + '<p>' + n + '개 · 하나에 <img class="inl" src="img/coin.png" alt="">' + it.price + '</p></div>' + (it.cat === 'bug' ? bugKeepHtml(it.id) : '') + '<div class="row2"><button class="btn" data-s1' + (sellable(it.id) ? '' : ' disabled') + '>1개 팔기</button><button class="btn primary" data-sa' + (sellable(it.id) ? '' : ' disabled') + '>' + (keepOne(it.id) && g.bag[it.id] > 1 ? '하나 남기고 팔기' : '모두 팔기') + '</button></div><button class="btn ghost wide" data-close>닫기</button>');
       s.addEventListener('click', function (e2) {
         if (e2.target.closest('[data-gsend]')) { if (M.Family.sendGift({ k: 'item', id: it.id })) { s.close(); paint(); } return; }
-        var m = e2.target.closest('[data-s1]') ? 1 : e2.target.closest('[data-sa]') ? g.bag[it.id] : 0; if (!m) return;
+        if (e2.target.closest('[data-glock]')) { var lk = M.P.bugLock = M.P.bugLock || {}; if (lk[it.id]) delete lk[it.id]; else lk[it.id] = 1; M.save(); M.sfx('tap'); s.close(); paint(); M.toast(lk[it.id] ? '🔒 ' + M.j(it.ko, '을', '를') + ' 잠갔어요. 마지막 한 마리는 팔리지 않아요' : '🔓 잠금을 풀었어요'); return; }
+        if (e2.target.closest('button[disabled]')) return;
+        // 키운 곤충·대표 곤충·잠근 곤충은 마지막 한 마리를 남긴다
+        var keepN = keepOne(it.id) ? 1 : 0, can = Math.max(0, g.bag[it.id] - keepN);
+        var m = e2.target.closest('[data-s1]') ? Math.min(1, can) : e2.target.closest('[data-sa]') ? can : 0; if (!m) { if (keepN) M.toast('🔒 키우는 곤충이라 마지막 한 마리는 팔 수 없어요'); return; }
         g.bag[it.id] -= m; M.give({ coins: it.price * m }); M.sfx('coin'); M.save(); s.close(); paint();
       });
     });
   };
+  // ---------- 키우는 곤충 지키기 ----------
+  // 배틀로 키운 곤충(Lv.2 이상)·대표 곤충·잠근 곤충은 팔 때 마지막 한 마리를 남긴다
+  function keepOne(id) {
+    var it = ITEMS[id]; if (!it || it.cat !== 'bug') return false;
+    var bb = M.P.bugBattle || {}, lv = (bb.lv || {})[id] || 1;
+    return lv > 1 || bb.rep === id || !!(M.P.bugLock || {})[id];
+  }
+  function sellable(id) { return S().bag[id] > (keepOne(id) ? 1 : 0); }
+  M.bugKeep = function (id) { if (!keepOne(id)) return ''; var bb = M.P.bugBattle || {}, lv = (bb.lv || {})[id] || 1; return bb.rep === id ? '⭐' : lv > 1 ? 'Lv.' + lv : '🔒'; };
+  function bugKeepHtml(id) {
+    var bb = M.P.bugBattle || {}, lv = (bb.lv || {})[id] || 1, lock = !!(M.P.bugLock || {})[id];
+    return '<p class="hint center">' + (lv > 1 ? '🪲 배틀로 키운 곤충이에요 (Lv.' + lv + '). ' : '') + (bb.rep === id ? '⭐ 대표 곤충이에요. ' : '') + (keepOne(id) ? '마지막 한 마리는 팔리지 않아요.' : '잠그면 마지막 한 마리는 팔리지 않아요.') + '</p>' +
+      '<button class="btn wide" data-glock>' + (lock ? '🔓 잠금 풀기' : '🔒 잠그기') + '</button>';
+  }
   // ---------- 박물관 도감 ----------
   M.gatherDex = function (cat) {
     var cs = cat === 'forest' ? ['fruit', 'forest'] : [cat], title = cat === 'forest' ? '🌲 꽃·숲·열매' : cat === 'mineral' ? '💎 광물·보석' : CATS[cat];

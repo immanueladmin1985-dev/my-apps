@@ -541,6 +541,27 @@
     });
     return box;
   };
+  // ---------- 글씨를 칸에 맞추기 ----------
+  // 그림 위 이름표·표지판·깃발처럼 크기가 정해진 칸에 낱말을 쓰는 곳. 낱말이 길면(일본어 문장, 중국어 병음 등) 칸을 넘지 않을 때까지 글씨를 줄인다
+  var FIT_SEL = '.rsign .sw, .gplate, .gflagtxt, .gbspot .gbw, .fishb .fw, .balloon, .acorn, .pot .face, .rword, [data-fit]';
+  function overflows(box) {
+    if (box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1) return true;
+    var q = box.getBoundingClientRect();
+    return Array.prototype.some.call(box.querySelectorAll('b, small'), function (t) { var r = t.getBoundingClientRect(); return r.width && (r.left < q.left - 1 || r.right > q.right + 1 || r.top < q.top - 1 || r.bottom > q.bottom + 1); });
+  }
+  M.fitText = function (root) {
+    Array.prototype.forEach.call((root || document).querySelectorAll(FIT_SEL), function (box) {
+      if (!box.clientWidth || box.dataset.fitDone === box.textContent) return;
+      var ts = box.querySelectorAll('b, small'); if (!ts.length) return;
+      Array.prototype.forEach.call(ts, function (t) { t.style.fontSize = ''; });
+      for (var n = 0; n < 14 && overflows(box); n++) Array.prototype.forEach.call(ts, function (t) { t.style.fontSize = (parseFloat(getComputedStyle(t).fontSize) * 0.88) + 'px'; t.style.lineHeight = '1.12'; });
+      box.dataset.fitDone = box.textContent;
+    });
+  };
+  // 놀이 화면이 바뀔 때마다 맞춘다 (한 프레임에 한 번)
+  var fitRaf = 0;
+  if (window.MutationObserver) new MutationObserver(function () { if (!fitRaf) fitRaf = requestAnimationFrame(function () { fitRaf = 0; M.fitText(document.body); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener('resize', function () { Array.prototype.forEach.call(document.querySelectorAll('[data-fit-done]'), function (b) { delete b.dataset.fitDone; }); M.fitText(document.body); });
   // 열려 있는 창을 모두 닫는다 (놀이·배틀처럼 화면 전체를 쓰는 장면을 시작할 때: 창 아래에 깔리지 않게)
   M.closeSheets = function () { Array.prototype.forEach.call(document.querySelectorAll('.dim'), function (d) { if (d.firstChild && d.firstChild.close) d.firstChild.close(); else d.remove(); }); };
   M.confirm = function (title, body, okText, fn, danger) {
