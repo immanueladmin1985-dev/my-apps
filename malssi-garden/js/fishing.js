@@ -228,7 +228,7 @@
       '<div class="fsea" id="fSea"><div class="fwave"></div><div class="fwave w2"></div><div class="fwave w3"></div>' +
       '<div class="fring" id="fRing"></div><div class="fbob" id="fBob"><img id="fBobI" src="img/w/float-basic.png" alt=""></div><div class="fexcl" id="fEx"><img src="img/w/fx-alert.png" alt="!"></div>' +
       '<div class="ffish" id="fFish"><span class="fblob"></span><img class="fshadow" id="fSh" alt=""><span class="fsplash2" id="fSp">💦</span><span class="fdist" id="fDist"></span><span class="fhpb"><i id="fHp"></i></span></div></div>' +
-      '<svg class="frod" id="fRod"><path class="fline" id="fLine"/><path class="fpole" id="fPole"/><circle class="freel2" id="fReelC" r="14"/></svg>' +
+      '<img class="frodimg" id="fRodImg" alt=""><svg class="frod" id="fRod"><path class="fline" id="fLine"/></svg>' +
       '<div class="ftop"><button class="fexit" id="fExit" aria-label="그만하기">✕</button><span class="fplace">🎣 ' + (where === 'river' ? '강' : '바다') + ' · ' + TNAME[slot()] + '</span><span class="ftimer" id="fTimer"></span></div>' +
       '<div class="fside"><button id="fGear"><span class="fsico" id="fGearI"></span><small id="fGearT"></small></button><button id="fBaitB"><span class="fsico" id="fBaitI"></span><small id="fBaitT"></small></button><button id="fDexB"><span class="fsico">📖</span><small>도감</small></button></div>' +
       '<div class="fmsg2" id="fMsg"></div>' +
@@ -252,6 +252,7 @@
     var r = rodNow(), fl = floatNow(), bk = bait().use || 'worm';
     if ($('fGearT')) $('fGearT').textContent = r.name.replace(' 낚싯대', '');
     if ($('fGearI')) $('fGearI').innerHTML = '<img src="img/w/rod-' + r.id + '.png" alt="">';
+    var ri = $('fRodImg'); if (ri && ri.dataset.rod !== r.id) { ri.dataset.rod = r.id; ri.onload = drawRod; ri.src = 'img/w/rod-' + r.id + '-big.png'; }   // 화면 속 낚싯대: 받은 그림(줄·찌를 지운 장면용)
     if ($('fBobI')) $('fBobI').src = 'img/w/float-' + fl.id + '.png';
     if ($('fBaitI')) $('fBaitI').innerHTML = bIcon(bk, '');
     if ($('fBaitT')) $('fBaitT').textContent = BAITS[bk].name.replace(' 미끼', '') + ' ' + baitLeft(bk);
@@ -292,13 +293,13 @@
     var wait = 1800 + Math.random() * 4500;
     cur.timers.push(setTimeout(nibble, wait * 0.45));
     cur.timers.push(setTimeout(bite, wait));
-    requestAnimationFrame(drawRod);
+    requestAnimationFrame(drawRod); cur.timers.push(setTimeout(drawRod, 560));   // 찌가 물에 떨어진 뒤 줄을 다시 그린다
   }
-  function nibble() { if (!cur || cur.state !== 'wait') return; var b = $('fBob'); if (b) { b.classList.remove('nib'); void b.offsetWidth; b.classList.add('nib'); } if (M.buzz) M.buzz(10); }
+  function nibble() { if (!cur || cur.state !== 'wait') return; var b = $('fBob'); if (b) { b.classList.remove('nib'); void b.offsetWidth; b.classList.add('nib'); } if (M.buzz) M.buzz(10); drawRod(); }
   function bite() {
     if (!cur || cur.state !== 'wait') return;
     cur.state = 'bite'; cur.biteAt = Date.now();
-    $('fishing').classList.add('bite'); $('fBob').classList.add('down'); $('fEx').classList.add('on'); msg('<b>지금이에요! 당겨요!</b>'); setBtn('<b>당겨!</b><small>지금!</small>', 'hook now'); if (M.buzz) M.buzz([30, 20, 30]); M.sfx('pop');
+    $('fishing').classList.add('bite'); $('fBob').classList.add('down'); setTimeout(drawRod, 150); $('fEx').classList.add('on'); msg('<b>지금이에요! 당겨요!</b>'); setBtn('<b>당겨!</b><small>지금!</small>', 'hook now'); if (M.buzz) M.buzz([30, 20, 30]); M.sfx('pop');
     var win = cur.fish.r === 3 ? 650 : cur.fish.r === 2 ? 800 : 1000;   // 귀한 물고기일수록 짧다
     cur.timers.push(setTimeout(function () { if (cur && cur.state === 'bite') missed('앗, 물고기가 미끼만 먹고 갔어요…'); }, win));
   }
@@ -319,16 +320,15 @@
     drawRod();
   }
   function end() { if (cur) cur.timers.forEach(clearTimeout); cur = null; var el = $('fishing'); if (el) el.remove(); window.removeEventListener('resize', drawRod); }
-  // 낚싯대와 줄: 화면 왼쪽 아래에서 위로 뻗은 대, 대 끝에서 찌(또는 걸린 물고기)까지 줄
+  // 낚싯대와 줄: 왼쪽 아래의 낚싯대 그림(줄이 팽팽할수록 앞으로 휘듯 기울인다)의 끝에서 찌나 걸린 물고기까지 줄을 그린다
+  var ROD_TIP = { x: 0.982, y: 0.01 };   // 장면용 낚싯대 그림에서 대 끝의 위치 (그림 너비·높이에 대한 비율)
   function drawRod() {
-    var el = $('fishing'), svg = $('fRod'); if (!el || !svg) return;
+    var el = $('fishing'), svg = $('fRod'), img = $('fRodImg'); if (!el || !svg || !img) return;
     var W = el.clientWidth, H = el.clientHeight; svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    var base = { x: W * 0.04, y: H * 1.02 }, tip = { x: W * (W > H ? 0.3 : 0.34), y: H * (W > H ? 0.3 : 0.36) };
-    var F = cur && cur.F, bend = F ? Math.min(1, F.ten / 100) * (W > H ? 0.06 : 0.1) : 0;
-    tip.x += bend * W; tip.y += bend * H * 0.6;
-    $('fPole').style.stroke = rodNow().col;
-    $('fPole').setAttribute('d', 'M' + base.x + ' ' + base.y + ' Q' + (base.x + (tip.x - base.x) * 0.45) + ' ' + (base.y + (tip.y - base.y) * 0.62 - bend * H * 0.25) + ' ' + tip.x + ' ' + tip.y);
-    var rc = $('fReelC'); rc.setAttribute('cx', base.x + (tip.x - base.x) * 0.16); rc.setAttribute('cy', base.y + (tip.y - base.y) * 0.16);
+    var F = cur && cur.F, deg = F ? Math.min(1, F.ten / 100) * 10 : 0, th = deg * Math.PI / 180;
+    img.style.transform = 'rotate(' + deg.toFixed(2) + 'deg)';
+    var w = img.offsetWidth, h = img.offsetHeight, vx = ROD_TIP.x * w, vy = ROD_TIP.y * h - h;
+    var tip = { x: img.offsetLeft + vx * Math.cos(th) - vy * Math.sin(th), y: img.offsetTop + h + vx * Math.sin(th) + vy * Math.cos(th) };
     var line = $('fLine'), target = null, er = el.getBoundingClientRect();
     if (cur && cur.state === 'fight') { var fe = $('fFish'), fr = (fe.classList.contains('reveal') ? $('fSh') : fe.querySelector('.fblob')).getBoundingClientRect(); target = { x: fr.left + fr.width / 2 - er.left, y: fr.top + fr.height * 0.3 - er.top }; }
     else if (cur && (cur.state === 'wait' || cur.state === 'bite')) { var br = $('fBob').getBoundingClientRect(); target = { x: br.left + br.width / 2 - er.left, y: br.top + br.height * 0.2 - er.top }; }

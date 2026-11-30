@@ -2679,3 +2679,7 @@ body.admin-only #masterHome { display: flex; position: fixed; inset: 0; align-it
 .ffish.reveal .fblob { display: none; } .ffish.reveal .fshadow { display: block; animation: popin .3s; }
 .fscene .fbob img { width: auto; height: 64px; object-fit: contain; }
 .fstbox { width: 40px; height: 40px; object-fit: contain; }
+/* 화면 속 낚싯대 그림 */
+.frodimg { position: absolute; left: -4%; bottom: -2%; height: 46%; width: auto; max-width: 92%; object-fit: contain; z-index: 2; pointer-events: none; transform-origin: 0 100%; transition: transform .1s linear; filter: drop-shadow(0 6px 6px rgba(0,0,0,.25)); }
+@media (orientation: landscape) { .frodimg { height: 60%; left: -2%; } }
+@media (orientation: portrait) { .frodimg { height: 34%; left: -6%; bottom: -1%; } }
