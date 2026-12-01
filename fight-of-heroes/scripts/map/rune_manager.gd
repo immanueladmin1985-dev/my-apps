@@ -94,6 +94,10 @@ func _draw() -> void:
 		# 세워서 그리는 빛나는 수정
 		draw_set_transform(p + Vector2(0, -26 + bob), 0.0, Vector2(1.0, View.upright()))
 		draw_texture_rect(SkillFx.tex("dot"), Rect2(Vector2(-46, -46), Vector2(92, 92)), false, Color(c, 0.7))
+		if Art.draw_ui(self, "rune_" + s.kind, Vector2(0, -6), 70.0):
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			draw_arc(p, 30.0 + fmod(t * 20.0, 14.0), 0, TAU, 40, Color(c, 0.6), 2.0)
+			continue
 		var pts := PackedVector2Array([Vector2(0, -26), Vector2(14, 0), Vector2(0, 26), Vector2(-14, 0)])
 		draw_colored_polygon(pts, c)
 		pts.append(pts[0])

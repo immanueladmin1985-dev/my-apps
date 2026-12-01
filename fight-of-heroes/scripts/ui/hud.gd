@@ -284,6 +284,22 @@ func _build() -> void:
 	root.add_child(kill_feed)
 	banner_label = _label("", 40, HORIZONTAL_ALIGNMENT_CENTER)
 	banner_label.add_theme_constant_override("outline_size", 10)
+	var ribbon := Art.ui("panel_banner")
+	if ribbon != null:
+		# 처치 알림 뒤의 붉은 리본
+		var rb := TextureRect.new()
+		rb.name = "Ribbon"
+		rb.texture = ribbon
+		rb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		rb.stretch_mode = TextureRect.STRETCH_SCALE
+		rb.show_behind_parent = true
+		rb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		rb.offset_left = 90
+		rb.offset_right = -90
+		rb.offset_top = -14
+		rb.offset_bottom = 14
+		banner_label.add_child(rb)
 	banner_label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_place(banner_label, Vector2(0.5, 0), Vector2(-400, 160), Vector2(800, 60))
 	banner_label.visible = false
@@ -295,6 +311,7 @@ func _build() -> void:
 	pause_button = TouchButton.new()
 	pause_button.name = "PauseButton"
 	pause_button.setup("II", 26)
+	pause_button.icon = "icon_pause"
 	_place(pause_button, Vector2(1, 0), Vector2(-84, 10), Vector2(70, 58))
 	pause_button.pressed.connect(set_paused.bind(true))
 	root.add_child(pause_button)
@@ -302,6 +319,7 @@ func _build() -> void:
 	score_button = TouchButton.new()
 	score_button.name = "ScoreButton"
 	score_button.setup("점수", 18)
+	score_button.icon = "icon_scoreboard"
 	_place(score_button, Vector2(1, 0), Vector2(-160, 10), Vector2(70, 58))
 	score_button.pressed.connect(toggle_scoreboard)
 	root.add_child(score_button)
@@ -309,6 +327,7 @@ func _build() -> void:
 	gather_button = TouchButton.new()
 	gather_button.name = "GatherButton"
 	gather_button.setup("모여!", 19)
+	gather_button.icon = "icon_gather"
 	_place(gather_button, Vector2(1, 0), Vector2(-84, 76), Vector2(70, 52))
 	gather_button.pressed.connect(call_gather)
 	root.add_child(gather_button)
@@ -316,6 +335,7 @@ func _build() -> void:
 	ping_button = TouchButton.new()
 	ping_button.name = "PingButton"
 	ping_button.setup("신호", 19, Color(0.3, 0.2, 0.12, 0.88))
+	ping_button.icon = "icon_ping"
 	_place(ping_button, Vector2(1, 0), Vector2(-84, 134), Vector2(70, 52))
 	ping_button.pressed.connect(toggle_ping_menu)
 	root.add_child(ping_button)
@@ -330,6 +350,8 @@ func _build() -> void:
 		var b := TouchButton.new()
 		b.name = "Ping_" + kinds[i]
 		b.setup(AIManager.PING_KINDS[kinds[i]], 18, PingMarker.color_of(kinds[i]).darkened(0.45))
+		b.icon = "ping_" + kinds[i]
+		b.icon_badge = false
 		_place(b, Vector2(0, 0), Vector2(i * 78, 0), Vector2(72, 52))
 		b.pressed.connect(choose_ping.bind(kinds[i]))
 		ping_menu.add_child(b)
@@ -339,6 +361,8 @@ func _build() -> void:
 	shop_button = TouchButton.new()
 	shop_button.name = "ShopButton"
 	shop_button.setup("상점", 17, Color(0.35, 0.28, 0.1, 0.92))
+	shop_button.icon = "icon_shop"
+	shop_button.icon_badge = false
 	# 아이템 칸 왼쪽: "모여!" 버튼과 떨어뜨리고, 골드를 크게 보여 준다.
 	_place(shop_button, Vector2(0.5, 1), Vector2(-264, -160), Vector2(104, 64))
 	shop_button.pressed.connect(toggle_shop)
@@ -815,6 +839,7 @@ func _build_chat_menu() -> void:
 	chat_button = TouchButton.new()
 	chat_button.name = "ChatButton"
 	chat_button.setup("대화", 19, Color(0.14, 0.26, 0.24, 0.88))
+	chat_button.icon = "icon_chat"
 	_place(chat_button, Vector2(1, 0), Vector2(-84, 192), Vector2(70, 52))
 	chat_button.pressed.connect(toggle_chat_menu)
 	root.add_child(chat_button)

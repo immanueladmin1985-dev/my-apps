@@ -32,6 +32,22 @@ static func texture(kind: String, id: String) -> Texture2D:
 	return tex
 
 
+## 화면(UI) 그림 (assets/ui). 없으면 null.
+static func ui(id: String) -> Texture2D:
+	return texture("ui", id)
+
+
+## UI 그림을 가운데 c 에 한 변 side 로 그린다 (가로세로 비율 유지). 그림이 없으면 false.
+static func draw_ui(ci: CanvasItem, id: String, c: Vector2, side: float, modulate := Color.WHITE) -> bool:
+	var tex := ui(id)
+	if tex == null:
+		return false
+	var s := Vector2(tex.get_width(), tex.get_height())
+	var k := side / maxf(s.x, s.y)
+	ci.draw_texture_rect(tex, Rect2(c - s * k * 0.5, s * k), false, modulate)
+	return true
+
+
 static func has(kind: String, id: String) -> bool:
 	return texture(kind, id) != null
 

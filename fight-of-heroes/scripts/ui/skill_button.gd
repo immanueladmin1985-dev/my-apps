@@ -127,7 +127,8 @@ func _draw() -> void:
 		AttackIcon.draw(self, hero, c, r)
 		if hero.is_dead or hero.status.is_stunned():
 			draw_circle(c, r - 3.0, Color(0.15, 0.15, 0.15, 0.6))
-		draw_arc(c, r - 1.5, 0, TAU, 48, Color(1, 1, 1, 0.9 if is_held() else 0.35), 3.0 if is_held() else 2.0)
+		if not Art.draw_ui(self, "frame_attack", c, r * 2.36, Color(1.25, 1.2, 1.1) if is_held() else Color.WHITE):
+			draw_arc(c, r - 1.5, 0, TAU, 48, Color(1, 1, 1, 0.9 if is_held() else 0.35), 3.0 if is_held() else 2.0)
 		return
 	var text := glyph
 	var fs := int(r * 0.62)
@@ -182,14 +183,16 @@ func _draw() -> void:
 		if _can_learn():
 			var lc := learn_center_global() - global_position
 			var pulse := 0.85 + 0.15 * sin(Time.get_ticks_msec() / 150.0)
-			draw_circle(lc, 18.0 * pulse, Color(0.2, 0.75, 0.3))
-			draw_arc(lc, 18.0 * pulse, 0, TAU, 24, Color(1, 1, 1, 0.9), 2.0)
-			draw_line(lc - Vector2(8, 0), lc + Vector2(8, 0), Color.WHITE, 3.5)
-			draw_line(lc - Vector2(0, 8), lc + Vector2(0, 8), Color.WHITE, 3.5)
+			if not Art.draw_ui(self, "icon_plus", lc, 40.0 * pulse):
+				draw_circle(lc, 18.0 * pulse, Color(0.2, 0.75, 0.3))
+				draw_arc(lc, 18.0 * pulse, 0, TAU, 24, Color(1, 1, 1, 0.9), 2.0)
+				draw_line(lc - Vector2(8, 0), lc + Vector2(8, 0), Color.WHITE, 3.5)
+				draw_line(lc - Vector2(0, 8), lc + Vector2(0, 8), Color.WHITE, 3.5)
 	if key_label != "":
 		var ks := int(maxf(11.0, r * 0.28))
 		var kw := FONT.get_string_size(key_label, HORIZONTAL_ALIGNMENT_LEFT, -1, ks).x
 		draw_string(FONT, c + Vector2(-kw * 0.5, r - 6.0), key_label, HORIZONTAL_ALIGNMENT_LEFT, -1, ks, Color(1, 1, 1, 0.7))
-	draw_arc(c, r - 1.5, 0, TAU, 48, Color(1, 1, 1, 0.9 if is_held() else 0.35), 3.0 if is_held() else 2.0)
+	if not Art.draw_ui(self, "frame_skill", c, r * 2.3, Color(1.25, 1.2, 1.1) if is_held() else Color.WHITE):
+		draw_arc(c, r - 1.5, 0, TAU, 48, Color(1, 1, 1, 0.9 if is_held() else 0.35), 3.0 if is_held() else 2.0)
 	if dragged and is_held():
 		draw_circle(c + drag_vec * r * 0.6, r * 0.22, Color(1, 1, 1, 0.8))

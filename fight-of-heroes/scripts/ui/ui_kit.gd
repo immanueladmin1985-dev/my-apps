@@ -38,9 +38,48 @@ static func make_theme() -> Theme:
 	t.set_color("font_color", "Button", TEXT)
 	t.set_color("font_pressed_color", "Button", ACCENT)
 	t.set_color("font_hover_pressed_color", "Button", ACCENT)
+	# 버튼 판 그림이 있으면: 보통은 남색 판, 눌림(고른 상태)은 금색 판. 금색 판 위 글자는 어두운 색.
+	var plate := _plate_texture("panel_button")
+	var plate_on := _plate_texture("panel_button_active")
+	if plate != null and plate_on != null:
+		for st in ["normal", "hover", "disabled"]:
+			var sbt := _plate_box(plate)
+			sbt.modulate_color = Color(1.12, 1.12, 1.12) if st == "hover" else (Color(0.6, 0.6, 0.62) if st == "disabled" else Color.WHITE)
+			t.set_stylebox(st, "Button", sbt)
+		t.set_stylebox("pressed", "Button", _plate_box(plate_on))
+		t.set_stylebox("hover_pressed", "Button", _plate_box(plate_on))
+		t.set_color("font_pressed_color", "Button", Color(0.22, 0.12, 0.02))
+		t.set_color("font_hover_pressed_color", "Button", Color(0.22, 0.12, 0.02))
+		t.set_color("font_outline_color", "Button", Color(0, 0, 0, 0.55))
+		t.set_constant("outline_size", "Button", 4)
 	t.set_color("font_disabled_color", "Button", Color(0.5, 0.52, 0.55))
 	t.set_color("font_color", "Label", TEXT)
 	return t
+
+
+## 버튼 판 그림을 반으로 줄여 쓴다 (늘려 그릴 때 테두리를 작은 버튼에도 맞게).
+static func _plate_texture(id: String) -> Texture2D:
+	var tex := Art.ui(id)
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img == null:
+		return null
+	img = img.duplicate()
+	if img.is_compressed():
+		img.decompress()
+	img.resize(maxi(8, img.get_width() / 2), maxi(8, img.get_height() / 2), Image.INTERPOLATE_LANCZOS)
+	return ImageTexture.create_from_image(img)
+
+
+static func _plate_box(tex: Texture2D) -> StyleBoxTexture:
+	var sb := StyleBoxTexture.new()
+	sb.texture = tex
+	var m := float(mini(tex.get_height(), tex.get_width())) * 0.3
+	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
+		sb.set_texture_margin(side, m)
+		sb.set_content_margin(side, 10.0)
+	return sb
 
 
 static func background(parent: Control) -> void:
@@ -235,8 +274,17 @@ static func mastery_badge(level: int, size := 22.0) -> Control:
 	c.size = Vector2(size, size)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var col := ProgressMeta.tier_color(level)
+	var medal := "medal_bronze" if level <= 2 else ("medal_silver" if level <= 4 else ("medal_gold" if level <= 6 else "medal_master"))
 	c.draw.connect(func():
 		var r := size * 0.5
+		if Art.draw_ui(c, medal, Vector2(r, r), size * 1.25):
+			var fs2 := int(size * 0.5)
+			var t2 := str(level)
+			var w2 := FONT.get_string_size(t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
+			var p2 := Vector2(r - w2 * 0.5, r + fs2 * 0.3)
+			c.draw_string_outline(FONT, p2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, 3, Color(0, 0, 0, 0.9))
+			c.draw_string(FONT, p2, t2, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1, 0.95, 0.8))
+			return
 		c.draw_circle(Vector2(r, r), r, Color(0.08, 0.06, 0.04, 0.9))
 		c.draw_circle(Vector2(r, r), r - 2.0, col)
 		c.draw_circle(Vector2(r, r), r - 4.0, col.darkened(0.2))

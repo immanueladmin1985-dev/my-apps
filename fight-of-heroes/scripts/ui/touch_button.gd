@@ -17,6 +17,9 @@ var sub_text := ""
 var sub_color := Color(1, 0.85, 0.3)
 ## 테두리 강조 (상점에서 살 수 있을 때 등)
 var highlight := false
+## UI 그림 아이콘 (assets/ui/<icon>.png). 있으면 글자 대신 그린다. 둥근 받침이 있는 아이콘은 배경 상자도 그리지 않는다.
+var icon := ""
+var icon_badge := true
 
 
 func setup(label: String, size_px := 20, color := Color(0.12, 0.14, 0.18, 0.85)) -> void:
@@ -44,6 +47,27 @@ func _input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
+	if icon != "" and Art.ui(icon) != null:
+		var pressed_k := 0.9 if _down >= 0 else 1.0
+		if icon_badge:
+			# 둥근 받침이 있는 아이콘 버튼: 그림만 그린다 (누르면 살짝 작아짐)
+			Art.draw_ui(self, icon, size * 0.5, minf(size.x, size.y) * 1.08 * pressed_k, Color(1.2, 1.15, 1.05) if highlight else Color.WHITE)
+			return
+		var st := StyleBoxFlat.new()
+		st.bg_color = bg.lightened(0.25) if _down >= 0 else bg
+		st.set_corner_radius_all(10)
+		st.border_color = Color(1, 0.85, 0.3, 0.95) if highlight else Color(1, 1, 1, 0.35)
+		st.set_border_width_all(4 if highlight else 2)
+		draw_style_box(st, r)
+		var side := minf(size.x, size.y) * (0.62 if sub_text != "" else 0.8) * pressed_k
+		Art.draw_ui(self, icon, Vector2(size.x * 0.5, size.y * (0.36 if sub_text != "" else 0.5)), side)
+		if sub_text != "":
+			var ss2 := font_size + 4
+			var sw2 := FONT.get_string_size(sub_text, HORIZONTAL_ALIGNMENT_LEFT, -1, ss2).x
+			var sp2 := Vector2((size.x - sw2) * 0.5, size.y * 0.8 + ss2 * 0.36)
+			draw_string_outline(FONT, sp2, sub_text, HORIZONTAL_ALIGNMENT_LEFT, -1, ss2, 4, Color(0, 0, 0, 0.8))
+			draw_string(FONT, sp2, sub_text, HORIZONTAL_ALIGNMENT_LEFT, -1, ss2, sub_color)
+		return
 	var style := StyleBoxFlat.new()
 	style.bg_color = bg.lightened(0.25) if _down >= 0 else bg
 	style.set_corner_radius_all(10)

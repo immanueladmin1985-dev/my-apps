@@ -353,7 +353,35 @@ def _defringe(img: Image.Image, bgs: list) -> Image.Image:
 
 
 # 배경(마젠타)과 색이 가까운 효과
-FX_FLOOD = {"dark", "star", "soul", "shadow"}
+FX_FLOOD = {"dark", "star", "soul", "shadow", "earth", "tide"}
+# 단단한 물체(바위·물보라)와 빛 번짐이 섞인 효과: 바깥 배경은 지우고, 분홍빛으로 물든 빛 번짐만 흐리게 한다.
+FX_DESPILL = {"earth", "tide"}
+
+
+def despill_magenta(img: Image.Image) -> Image.Image:
+    """빨강·파랑이 초록보다 훨씬 큰(마젠타에 물든) 픽셀만, 물든 정도만큼 투명하게 하고 색을 되돌린다."""
+    import numpy as np
+    a = np.array(img.convert("RGBA")).astype(np.float32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    spill = np.clip((np.minimum(r, b) - g) / 255.0, 0.0, 1.0)
+    spill = np.where(spill > 0.25, spill, 0.0)
+    a[..., 3] = a[..., 3] * (1.0 - spill)
+    m = np.minimum(r, b)
+    a[..., 0] = np.where(spill > 0, r - (m - g) * spill, r)
+    a[..., 2] = np.where(spill > 0, b - (m - g) * spill, b)
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), "RGBA")
+
+
+def clear_key_color(img: Image.Image, tol: int = 70) -> Image.Image:
+    """바깥과 이어지지 않은 안쪽 배경(마젠타)만 지운다. 그림 자체의 불투명도는 그대로 둔다."""
+    import numpy as np
+    a = np.array(img.convert("RGBA")).astype(np.int32)
+    d = np.abs(a[..., 0] - 255) + a[..., 1] + np.abs(a[..., 2] - 255)
+    a[..., 3] = np.where(d < tol, 0, a[..., 3])
+    # 마젠타가 조금 섞인 가장자리는 반쯤 투명하게
+    edge = (d >= tol) & (d < tol * 2)
+    a[..., 3] = np.where(edge, (a[..., 3] * (d - tol) / tol).astype(np.int32), a[..., 3])
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
 
 
 def color_to_alpha(img: Image.Image) -> Image.Image:
@@ -414,6 +442,11 @@ def process(img: Image.Image, kind: str, cell: bool = False, id_: str = "") -> I
         r0, g0, b0 = img.convert("RGB").getpixel((2, 2))
         green_bg = g0 > 150 and r0 < 110 and b0 < 110
         img = trim(remove_background(img, cell=cell) if style in FX_FLOOD and not green_bg else color_to_alpha(img))
+        if style in FX_DESPILL:
+            img = despill_magenta(img)
+    elif kind == "ui_frame":
+        # 고리·테두리는 가운데 배경이 바깥과 이어지지 않으므로, 배경색(마젠타)을 모두 지운다.
+        img = trim(clear_key_color(remove_background(img, cell=cell)))
     else:
         img = trim(remove_background(img, cell=cell))
     if kind in ("heroes", "monsters") and id_ in FACING_LEFT:
@@ -431,7 +464,7 @@ def process(img: Image.Image, kind: str, cell: bool = False, id_: str = "") -> I
 
 # 자세가 넓어 머리를 자동으로 못 찾는 영웅의 얼굴 가운데 (그림 너비·높이에 대한 비율, 뒤집은 뒤 기준)
 FACE_CENTER = {"ninja": (0.36, 0.27), "reaper": (0.4, 0.3), "ki_master": (0.42, 0.2), "gunslinger": (0.42, 0.24),
-               "mechanic": (0.6, 0.22), "star_girl": (0.47, 0.27)}
+               "mechanic": (0.6, 0.22), "star_girl": (0.47, 0.27), "colossus": (0.6, 0.17)}
 
 
 def make_face(img: Image.Image, side: int = 128, hero_id: str = "") -> Image.Image:

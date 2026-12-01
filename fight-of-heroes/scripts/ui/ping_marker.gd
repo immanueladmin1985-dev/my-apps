@@ -46,6 +46,9 @@ func _draw() -> void:
 	var up := View.upright()
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, up))
 	var bob := sin(_age * 6.0) * 4.0
+	if Art.draw_ui(self, "ping_" + kind, Vector2(0, -44.0 + bob), 64.0, Color(1, 1, 1, fade)):
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	var text: String = LABELS.get(kind, "!")
 	var w := FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
 	var p := Vector2(-w * 0.5, -42.0 + bob)

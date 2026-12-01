@@ -68,6 +68,10 @@ func _update() -> void:
 func _draw() -> void:
 	var active := touch_index >= 0
 	var bc := (base_center if active else rest_center()) - global_position
-	draw_circle(bc, radius, Color(0, 0, 0, 0.28 if active else 0.18))
-	draw_arc(bc, radius, 0, TAU, 48, Color(1, 1, 1, 0.45 if active else 0.25), 3.0)
-	draw_circle(bc + output * radius, knob_radius, Color(1, 1, 1, 0.55 if active else 0.3))
+	var alpha := 0.85 if active else 0.5
+	if Art.draw_ui(self, "joystick_base", bc, radius * 2.15, Color(1, 1, 1, alpha)):
+		Art.draw_ui(self, "joystick_knob", bc + output * radius, knob_radius * 2.3, Color(1, 1, 1, minf(1.0, alpha + 0.15)))
+	else:
+		draw_circle(bc, radius, Color(0, 0, 0, 0.28 if active else 0.18))
+		draw_arc(bc, radius, 0, TAU, 48, Color(1, 1, 1, 0.45 if active else 0.25), 3.0)
+		draw_circle(bc + output * radius, knob_radius, Color(1, 1, 1, 0.55 if active else 0.3))

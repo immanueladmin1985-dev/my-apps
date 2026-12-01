@@ -30,10 +30,21 @@ func _ready() -> void:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 12)
 	left.add_child(box)
-	box.add_child(UiKit.label("FIGHT OF HEROES", 56, UiKit.ACCENT))
-	var title: Label = box.get_child(0)
-	title.add_theme_constant_override("outline_size", 12)
-	title.add_theme_color_override("font_outline_color", Color(0.35, 0.18, 0.05, 0.9))
+	var logo := Art.ui("logo")
+	if logo != null:
+		var lr := TextureRect.new()
+		lr.name = "Logo"
+		lr.texture = logo
+		lr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		lr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+		lr.custom_minimum_size = Vector2(520, 150)
+		lr.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		box.add_child(lr)
+	else:
+		box.add_child(UiKit.label("FIGHT OF HEROES", 56, UiKit.ACCENT))
+		var title: Label = box.get_child(0)
+		title.add_theme_constant_override("outline_size", 12)
+		title.add_theme_color_override("font_outline_color", Color(0.35, 0.18, 0.05, 0.9))
 	box.add_child(UiKit.label("3대3 영웅 대전 · 혼자 또는 같은 와이파이의 친구와", 22, UiKit.MUTED))
 	box.add_child(_lineup())
 	var r := SaveManager.records()

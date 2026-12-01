@@ -47,6 +47,9 @@ func _draw() -> void:
 	var blink := 1.0 if _age < life - 4.0 else (0.4 + 0.6 * absf(sin(_age * 8.0)))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, View.upright()))
 	var bob := sin(_age * 6.0) * 3.0
+	if Art.draw_ui(self, "icon_gold", Vector2(0, -12 + bob), 30.0, Color(1, 1, 1, blink)):
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	draw_circle(Vector2(0, -12 + bob), 11.0, Color(0.35, 0.25, 0.05, blink))
 	draw_circle(Vector2(0, -12 + bob), 9.0, Color(1, 0.82, 0.25, blink))
 	draw_circle(Vector2(-3, -15 + bob), 3.0, Color(1, 1, 0.8, 0.8 * blink))
