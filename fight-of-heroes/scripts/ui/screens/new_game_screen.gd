@@ -114,6 +114,7 @@ func _ready() -> void:
 	for id in MatchConfig.RAID_LEVEL_IDS:
 		var b := UiKit.toggle(MatchConfig.RAID_LEVEL_NAMES[id], Vector2(96, 46), 16)
 		b.name = "RaidLevel_" + id
+		UiKit.set_icon(b, {"hard": "raid_hard", "hell": "raid_hell"}.get(id, ""), 28)
 		b.set_meta("id", id)
 		b.pressed.connect(set_raid_level.bind(id))
 		raid_row.add_child(b)
@@ -209,6 +210,7 @@ func _ready() -> void:
 	brow.add_child(UiKit.label("  밴", 18, UiKit.MUTED))
 	ban_button = UiKit.toggle("", Vector2(96, 54))
 	ban_button.name = "BanToggle"
+	UiKit.set_icon(ban_button, "icon_ban", 26)
 	ban_button.pressed.connect(func(): set_ban_on(not ban_on))
 	brow.add_child(ban_button)
 	brow.add_child(UiKit.spacer())

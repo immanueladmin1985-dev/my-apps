@@ -12,6 +12,8 @@ func _ready() -> void:
 	head.add_child(UiKit.spacer())
 	star_label = UiKit.label("", 26, UiKit.ACCENT)
 	star_label.name = "Stars"
+	if Art.ui("icon_star") != null:
+		head.add_child(UiKit.icon("icon_star", 32.0))
 	head.add_child(star_label)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 18)
@@ -37,7 +39,7 @@ func _ready() -> void:
 func _fill() -> void:
 	for c in left.get_children() + right.get_children():
 		c.queue_free()
-	star_label.text = "★ 별 %d개" % ProgressMeta.stars()
+	star_label.text = ("별 %d개" if Art.ui("icon_star") != null else "★ 별 %d개") % ProgressMeta.stars()
 	_fill_daily()
 	_fill_mastery()
 	_fill_achievements()
@@ -61,7 +63,8 @@ func _fill_daily() -> void:
 		v.add_child(top)
 		var t := UiKit.wrap_label(c.text, 18, UiKit.TEXT)
 		top.add_child(t)
-		top.add_child(UiKit.label("★ %d" % int(c.stars), 18, UiKit.ACCENT))
+		top.add_child(UiKit.icon("icon_star", 22.0, "★"))
+		top.add_child(UiKit.label("%d" % int(c.stars), 18, UiKit.ACCENT))
 		var bot := HBoxContainer.new()
 		bot.add_theme_constant_override("separation", 10)
 		v.add_child(bot)
@@ -130,7 +133,7 @@ func _fill_achievements() -> void:
 		var top := HBoxContainer.new()
 		top.add_theme_constant_override("separation", 6)
 		v.add_child(top)
-		top.add_child(UiKit.label("★" if has else "☆", 18, UiKit.ACCENT if has else UiKit.MUTED))
+		top.add_child(UiKit.icon("badge_unlocked" if has else "badge_locked", 30.0, "★" if has else "☆"))
 		top.add_child(UiKit.label(a.name, 18, UiKit.ACCENT if has else UiKit.TEXT))
 		if has:
 			top.add_child(UiKit.spacer())

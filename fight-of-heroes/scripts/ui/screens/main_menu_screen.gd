@@ -81,12 +81,16 @@ func _ready() -> void:
 		var info := UiKit.label("%d:%02d · 블루 %d : %d 레드" % [t / 60, t % 60, int(k[0]), int(k[1])], 17, UiKit.MUTED)
 		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		menu.add_child(info)
+	var icons := {"새 게임": "icon_kill", "같은 와이파이 대전": "icon_wifi", "영웅 도감": "icon_mvp", "아이템 도감": "icon_shop",
+		"도전과 업적": "icon_trophy", "게임 기록": "icon_scoreboard", "설정": "icon_settings"}
 	for m in MENU:
 		var b := UiKit.button(m[0], Vector2(340, 54), 22)
 		b.name = m[0]
+		UiKit.set_icon(b, icons.get(m[0], ""), 34)
 		b.pressed.connect(open.bind(m[1]))
 		menu.add_child(b)
 	var q := UiKit.button("게임 종료", Vector2(340, 54), 20)
+	UiKit.set_icon(q, "icon_close", 34)
 	q.pressed.connect(on_back)
 	menu.add_child(q)
 

@@ -70,9 +70,10 @@ func _draw() -> void:
 	draw_circle(c, radius, Color(0, 0, 0, 0.55))
 	draw_circle(c, radius - 3.0, Color(0.25, 0.15, 0.2, 0.9) if it == null else Color(it.color.darkened(0.45), 0.92))
 	if it == null:
-		var t := "물약"
-		var w := FONT.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		draw_string(FONT, c + Vector2(-w * 0.5, 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.4))
+		if not Art.draw_ui(self, "icon_hp", c, radius * 1.1, Color(1, 1, 1, 0.35)):
+			var t := "물약"
+			var w := FONT.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+			draw_string(FONT, c + Vector2(-w * 0.5, 5), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 1, 1, 0.4))
 	else:
 		var icon := Art.item_icon(it)
 		if icon != null:
@@ -88,4 +89,5 @@ func _draw() -> void:
 			var nt := str(n)
 			var nw := FONT.get_string_size(nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 			draw_string(FONT, p + Vector2(-nw * 0.5, 5), nt, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(1, 0.9, 0.5))
-	draw_arc(c, radius - 1.5, 0, TAU, 40, Color(1, 1, 1, 0.9 if _down >= 0 else 0.35), 3.0 if _down >= 0 else 2.0)
+	if not Art.draw_ui(self, "frame_small", c, radius * 2.15, Color(1.25, 1.2, 1.1) if _down >= 0 else Color.WHITE):
+		draw_arc(c, radius - 1.5, 0, TAU, 40, Color(1, 1, 1, 0.9 if _down >= 0 else 0.35), 3.0 if _down >= 0 else 2.0)

@@ -53,8 +53,14 @@ func _draw() -> void:
 	_text(r.position + Vector2(r.size.x - 200, 40), "아무 곳이나 누르면 닫힘", 14, Color(1, 1, 1, 0.5))
 	var y := r.position.y + 70.0
 	var cols := [Vector2(24, 0), Vector2(84, 0), Vector2(320, 0), Vector2(450, 0), Vector2(560, 0)]
-	_text(Vector2(r.position.x + 320, y), "처치/죽음/도움", 14, Color(1, 1, 1, 0.55))
-	_text(Vector2(r.position.x + 450, y), "골드", 14, Color(1, 1, 1, 0.55))
+	if Art.ui("icon_kill") != null:
+		# 처치·죽음·도움·골드 머리줄은 아이콘으로
+		for j in 3:
+			Art.draw_ui(self, ["icon_kill", "icon_death", "icon_assist"][j], Vector2(r.position.x + 330 + j * 34, y - 6), 26.0)
+		Art.draw_ui(self, "icon_gold", Vector2(r.position.x + 462, y - 6), 26.0)
+	else:
+		_text(Vector2(r.position.x + 320, y), "처치/죽음/도움", 14, Color(1, 1, 1, 0.55))
+		_text(Vector2(r.position.x + 450, y), "골드", 14, Color(1, 1, 1, 0.55))
 	_text(Vector2(r.position.x + 560, y), "아이템", 14, Color(1, 1, 1, 0.55))
 	y += 10.0
 	for team in [Enums.Team.BLUE, Enums.Team.RED]:

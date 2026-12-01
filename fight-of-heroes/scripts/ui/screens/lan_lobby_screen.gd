@@ -250,6 +250,8 @@ func _build_room() -> void:
 		for id in MatchConfig.RAID_BOSSES + ["random"]:
 			var b := UiKit.toggle(MatchConfig.raid_boss_name(id), Vector2(112, 40), 16)
 			b.name = "RaidBoss_" + id
+			if id == "random":
+				UiKit.set_icon(b, "icon_random", 26)
 			b.button_pressed = Net.raid_boss == id
 			b.disabled = not Net.is_host()
 			b.pressed.connect(Net.set_raid_boss.bind(id))
@@ -389,6 +391,7 @@ func _spectator_row() -> Control:
 	row.add_child(UiKit.spacer())
 	if not Net.is_host() and not Net.is_spectator():
 		var b := UiKit.button("관전으로", Vector2(150, 46), 17)
+		UiKit.set_icon(b, "icon_spectate", 26)
 		b.name = "SpectateButton"
 		b.disabled = Net.spectators.size() >= Net.MAX_SPECTATORS
 		b.pressed.connect(Net.request_spectate)

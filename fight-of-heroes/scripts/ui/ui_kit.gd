@@ -105,11 +105,38 @@ static func page(parent: Control, gap := 10) -> VBoxContainer:
 
 
 ## 제목 줄: "◀ 뒤로" 버튼과 제목
+## 버튼에 UI 그림 아이콘을 붙인다 (그림이 없으면 그대로).
+static func set_icon(b: Button, id: String, max_w := 30) -> void:
+	var tex := Art.ui(id)
+	if tex == null:
+		return
+	b.icon = tex
+	b.expand_icon = false
+	b.add_theme_constant_override("icon_max_width", max_w)
+	b.add_theme_constant_override("h_separation", 8)
+
+
+## UI 그림 아이콘 하나 (작은 크기). 그림이 없으면 fallback 글자.
+static func icon(id: String, side := 24.0, fallback := "") -> Control:
+	var tex := Art.ui(id)
+	if tex == null:
+		return label(fallback, int(side * 0.8), ACCENT)
+	var r := TextureRect.new()
+	r.texture = tex
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	r.custom_minimum_size = Vector2(side, side)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return r
+
+
 static func header(box: Control, title: String, on_back: Callable) -> HBoxContainer:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	box.add_child(row)
-	var back := button("◀ 뒤로", Vector2(120, 52))
+	var back := button("뒤로" if Art.ui("icon_back") != null else "◀ 뒤로", Vector2(120, 52))
+	set_icon(back, "icon_back", 34)
 	back.pressed.connect(on_back)
 	row.add_child(back)
 	row.add_child(label(title, 30, ACCENT))

@@ -77,7 +77,13 @@ func _ready() -> void:
 					tile.set_item(it)
 					items.add_child(tile)
 			grid.add_child(items)
-			grid.add_child(UiKit.label("MVP" if h.id == s.mvp else "", 18, UiKit.ACCENT))
+			if h.id == s.mvp and Art.ui("icon_mvp") != null:
+				var mvp := HBoxContainer.new()
+				mvp.add_child(UiKit.icon("icon_mvp", 26.0))
+				mvp.add_child(UiKit.label("MVP", 18, UiKit.ACCENT))
+				grid.add_child(mvp)
+			else:
+				grid.add_child(UiKit.label("MVP" if h.id == s.mvp else "", 18, UiKit.ACCENT))
 	box.add_child(UiKit.spacer(false))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END

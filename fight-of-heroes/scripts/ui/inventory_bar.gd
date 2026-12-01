@@ -38,6 +38,15 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if hero == null:
 		return
+	_draw_slots()
+	var frame := Art.ui("frame_minimap")
+	if frame != null:
+		# 칸마다 금테 (네모 테두리 그림)
+		for i in InventoryComponent.SIZE:
+			draw_texture_rect(frame, slot_rect(i).grow(4), false, Color(1, 1, 1, 0.95))
+
+
+func _draw_slots() -> void:
 	for i in InventoryComponent.SIZE:
 		var r := slot_rect(i)
 		var it: ItemData = hero.inventory.item_at(i)
