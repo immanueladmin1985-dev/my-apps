@@ -581,6 +581,42 @@ def split_by_nearest_cell(sheet: Image.Image, cols: int, rows: int) -> list:
                 sel = dist < best
                 best = np.where(sel, dist, best)
                 owner = np.where(sel, r * cols + c, owner)
+    # 이어진 덩어리는 통째로 (덩어리 가운데에 가까운 칸에) 준다. 큰 그림의 가장자리가 옆 칸에 더 가깝더라도 잘리지 않게.
+    # 두 칸 이상에 걸친 덩어리(빛 번짐으로 붙은 두 그림)만 픽셀마다 가까운 칸으로 나눈다.
+    from collections import deque
+    k = 4
+    h4, w4 = H // k, W // k
+    small = fg[:h4 * k, :w4 * k].reshape(h4, k, w4, k).any(axis=(1, 3))
+    lab = np.zeros((h4, w4), np.int32)
+    n = 0
+    comps = []
+    for y in range(h4):
+        for x in range(w4):
+            if small[y, x] and not lab[y, x]:
+                n += 1
+                q = deque([(y, x)])
+                lab[y, x] = n
+                pts = []
+                while q:
+                    cy0, cx0 = q.popleft()
+                    pts.append((cy0, cx0))
+                    for ny, nx in ((cy0 + 1, cx0), (cy0 - 1, cx0), (cy0, cx0 + 1), (cy0, cx0 - 1)):
+                        if 0 <= ny < h4 and 0 <= nx < w4 and small[ny, nx] and not lab[ny, nx]:
+                            lab[ny, nx] = n
+                            q.append((ny, nx))
+                comps.append(pts)
+    big_lab = np.kron(lab, np.ones((k, k), np.int32))
+    full_lab = np.zeros((H, W), np.int32)
+    full_lab[:h4 * k, :w4 * k] = big_lab
+    for idx, pts in enumerate(comps, start=1):
+        ys_, xs_ = np.array([p[0] for p in pts]) * k, np.array([p[1] for p in pts]) * k
+        span_x = (xs_.max() - xs_.min()) / cw
+        span_y = (ys_.max() - ys_.min()) / ch
+        if span_x > 1.25 or span_y > 1.25:
+            continue  # 붙은 그림: 픽셀마다 나눈 것을 그대로 둔다
+        c_ = int(np.clip(xs_.mean() // cw, 0, cols - 1))
+        r_ = int(np.clip(ys_.mean() // ch, 0, rows - 1))
+        owner = np.where(full_lab == idx, r_ * cols + c_, owner)
     out = []
     for i in range(cols * rows):
         mask = fg & (owner == i)
