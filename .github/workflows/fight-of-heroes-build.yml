@@ -81,6 +81,7 @@ jobs:
           cat ~/.config/godot/editor_settings-4.7.tres
 
       - name: 자동 시험
+        timeout-minutes: 30
         run: GODOT=godot fight-of-heroes/tools/run_tests.sh
 
       - name: 내보낸 패키지 점검 (내보낼 때 데이터가 빠지지 않았는지)
