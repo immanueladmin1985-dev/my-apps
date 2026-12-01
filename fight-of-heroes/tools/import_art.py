@@ -38,14 +38,30 @@ KINDS = {
     "skills": ("assets/skills", 128),
     "effects": ("assets/effects", 256),
     "attack": ("assets/attack", 192),
+    "ui_icon": ("assets/ui", 128),
+    "ui_frame": ("assets/ui", 256),
+    "ui_panel": ("assets/ui", 256),
 }
+
+# 화면(UI) 그림 묶음: 파일 이름 -> (격자, 칸마다 id). `python3 tools/import_art.py sheet <파일> <격자> <id...>` 로 자르거나,
+# 폴더째 넣으면 파일 이름을 보고 알아서 자른다 (docs/ART_PROMPTS.md 14번).
+UI_SHEETS = {
+    "ui_icons_a": ("4x4", ["icon_pause", "icon_scoreboard", "icon_gather", "icon_ping", "icon_chat", "icon_shop", "icon_fullscreen", "icon_fullscreen_exit",
+                           "icon_settings", "icon_back", "icon_home", "icon_lock", "icon_check", "icon_close", "icon_plus", "icon_replay"]),
+    "ui_icons_b": ("4x4", ["icon_gold", "icon_star", "icon_kill", "icon_death", "icon_assist", "icon_clock", "icon_mvp", "icon_trophy",
+                           "icon_armor", "icon_hp", "icon_mana", "icon_levelup", "icon_wifi", "icon_spectate", "icon_ban", "icon_random"]),
+    "ui_marks": ("4x2", ["ping_attack", "ping_danger", "ping_gather", "star_empty", "rune_power", "rune_haste", "rune_regen", "rune_gold"]),
+    "ui_medals": ("4x2", ["medal_bronze", "medal_silver", "medal_gold", "medal_master", "badge_locked", "badge_unlocked", "raid_hard", "raid_hell"]),
+    "ui_frames": ("3x2", ["frame_skill", "frame_attack", "frame_small", "joystick_base", "joystick_knob", "frame_minimap"]),
+    "ui_panels": ("2x2", ["panel_button", "panel_button_active", "panel_dialog", "panel_banner"]),
+}
+UI_KIND_OF = {"ui_frames": "ui_frame", "ui_panels": "ui_panel"}
 
 # 스킬 효과 그림 묶음 (효과 종류마다 가로 3칸: 바닥 무늬, 터짐, 투사체)
 FX_STYLES = {"fire": "불", "ice": "얼음", "holy": "빛", "heal": "치유", "poison": "독", "dark": "어둠",
              "nature": "자연", "steel": "칼날", "impact": "충격", "arcane": "기본",
              "star": "별빛", "ki": "기공", "bullet": "총알", "shadow": "그림자", "soul": "영혼", "tech": "기계",
              "time": "시간", "tide": "심해"}
-             "star": "별빛", "ki": "기공", "bullet": "총알", "shadow": "그림자", "soul": "영혼", "tech": "기계"}
 # ---- 음유시인·거신 (tools/gen_heroes5.py) 의 효과 종류 ----
 FX_STYLES.update({"music": "음표", "earth": "바위"})
 FX_PARTS = ["ground", "burst", "projectile"]
@@ -144,6 +160,11 @@ def catalog() -> dict:
         cat[norm(ko + " 효과")] = ("fx_sheet", st)
         for part in FX_PARTS:
             cat[norm(f"{st}_{part}")] = ("effects", f"{st}_{part}")
+    for sheet, (_grid, ids) in UI_SHEETS.items():
+        cat[norm(sheet)] = ("ui_sheet", sheet)
+        for i in ids:
+            cat[norm(i)] = (UI_KIND_OF.get(sheet, "ui_icon"), i)
+    cat[norm("logo")] = ("ui_panel", "logo")
     for i in MAP_TILES:
         cat[norm(i)] = ("map_tile", i)
     for i in MAP_OBJECTS:
@@ -401,6 +422,10 @@ def process(img: Image.Image, kind: str, cell: bool = False, id_: str = "") -> I
         return fit(img, size)
     if kind == "skills":
         return square(img, size, 0.0)
+    if kind == "ui_panel":
+        # 늘려 쓰는 판(9칸 나누기)은 가로세로 비율을 그대로 두고 긴 쪽만 맞춘다.
+        k = size * 2 / max(img.width, img.height)
+        return img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS)
     return square(img, size)
 
 
@@ -492,6 +517,12 @@ def main() -> int:
                     out = save(process(cell, "effects", True, f"{id_}_{part}"), "effects", f"{id_}_{part}")
                     done.append(f"{p.name} [{n + 1}칸] -> {out.relative_to(ROOT)}")
             continue
+        if kind == "ui_sheet":
+            grid, ids = UI_SHEETS[id_]
+            if not dry:
+                cmd_sheet([str(p), grid] + ids)
+            done.append(f"{p.name} -> assets/ui ({grid}, {len(ids)}개)")
+            continue
         if kind == "skill_sheet":
             if not dry:
                 passive = {h: p for h, _n, p in hero_skill_entries()}.get(id_)
@@ -506,7 +537,7 @@ def main() -> int:
         print("넣음:", d)
     if unknown:
         print("어디에 쓸지 모르는 파일 (이름을 확인해 주세요):", ", ".join(unknown))
-    ids = sorted({v for v in cat.values() if not v[1].endswith("_dragon") and v[0] not in ("skill_sheet", "fx_sheet", "effects")})
+    ids = sorted({v for v in cat.values() if not v[1].endswith("_dragon") and v[0] not in ("skill_sheet", "fx_sheet", "effects", "ui_sheet")})
     missing = [i for k, i in ids if not (ROOT / KINDS[k][0] / (i + ".png")).exists()]
     print(f"넣은 파일 {len(done)}개, 아직 없는 그림 {len(missing)}개")
     if missing and "--missing" in argv:

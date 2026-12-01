@@ -450,3 +450,49 @@ Single fantasy monster, full body, chunky stylized proportions matching the hero
 | `void_mirror.png` | 거울 눈 (공허의 눈의 졸개) | `Monster: a smaller floating eyeball that looks like a reflection in cracked glass, semi-transparent violet body with mirror-shard edges, glowing magenta iris, three short shadow tentacles below.` |
 
 - 아직 넣지 않았습니다. 그림이 없는 동안은 위에 적은 도형 그림으로 나옵니다.
+
+---
+
+## 14. 화면(UI) 그림 (6장 + 선택 1장)
+
+버튼·아이콘처럼 작은 그림이라 **한 장에 여러 개**를 격자로 만듭니다. 정리 도구가 파일 이름을 보고 격자대로 잘라 `assets/ui/` 에 넣습니다.
+격자 칸 순서는 **왼쪽 위부터 오른쪽으로, 줄이 끝나면 다음 줄**입니다. 칸 크기가 서로 같고, 그림이 칸 경계를 넘지 않아야 잘 잘립니다.
+배경은 단색 마젠타(#FF00FF)로 요청합니다(투명 체크무늬가 그려져 나오면 다시 요청).
+
+### 14-0. 공통 앞부분 (6장 모두 앞에 붙임)
+
+```
+Original UI art set for a 2D fantasy mobile action game (not copied from any existing game).
+Style: hand-painted, bold dark outline, bright saturated colors, soft light from the upper left, matching chibi fantasy heroes.
+Palette: deep navy and slate panels, warm gold trim (#F2C773), small accents of teal and crimson.
+Flat solid magenta (#FF00FF) background everywhere, no checkerboard, no shadows on the background.
+Items are arranged in an exact grid of equal square cells; each item is centered in its own cell with a clear magenta margin and never touches the cell edges or other items.
+No text, no letters, no numbers, no labels, no watermark.
+Square 1024x1024 PNG.
+```
+
+### 14-1. 그림별 뒷부분
+
+| 파일 이름 | 격자 | 뒷부분 |
+|---|---|---|
+| `ui_icons_a.png` | 4x4 | `16 flat game UI icons, each a bold white-and-gold glyph on a small round dark-navy badge with gold rim, readable at 48 pixels. Order left to right, top to bottom: 1 pause (two vertical bars), 2 scoreboard (list with three lines), 3 gather (raised war horn), 4 signal ping (flare burst with a small flag), 5 quick chat (speech bubble with three dots), 6 shop (leather bag with coin), 7 enter fullscreen (four outward corner arrows), 8 exit fullscreen (four inward corner arrows), 9 settings (gear), 10 back (left-pointing arrow), 11 home (small castle), 12 lock (padlock), 13 check mark, 14 close (X), 15 plus sign (level up skill), 16 replay (circular arrow).` |
+| `ui_icons_b.png` | 4x4 | `16 small colorful game UI icons without badges, each a single object: 1 gold coin, 2 gold star, 3 crossed swords (kills), 4 small skull (deaths), 5 two clasped hands (assists), 6 small clock (time), 7 golden crown (MVP), 8 golden trophy cup, 9 steel shield (armor), 10 red heart (health), 11 blue water drop (mana), 12 green up arrow with sparkle (level up), 13 wifi signal waves, 14 open eye (spectate), 15 red crossed-out circle (ban), 16 white dice (random).` |
+| `ui_marks.png` | 4x2 | `8 map marker and rune icons, glowing, seen slightly from above. Top row: 1 attack ping (red crossed swords with a red glow ring), 2 danger ping (yellow warning triangle with an exclamation shape made of a bar and dot, no letters), 3 gather ping (blue banner flag on a pole with blue glow ring), 4 empty star outline (gray). Bottom row runes, each a floating stone rune tablet with a glowing symbol: 5 power rune (red, flexing fist), 6 haste rune (cyan, winged boot), 7 regeneration rune (green, leaf and heart), 8 gold rune (yellow, coin stack).` |
+| `ui_medals.png` | 4x2 | `8 medals and badges. Top row: hero mastery medals with a laurel wreath around an empty center circle, 1 bronze, 2 silver, 3 gold, 4 radiant purple-amethyst master medal with small wings. Bottom row: 5 locked achievement badge (gray stone hexagon with a small padlock), 6 unlocked achievement badge (gold hexagon with a sparkle burst), 7 hard raid emblem (blue-steel shield with one horned skull), 8 hell raid emblem (black and crimson shield with a flaming horned skull).` |
+| `ui_frames.png` | 3x2 | `6 round and square HUD frames, ornate gold and dark-steel rims with completely empty magenta centers (the center must stay pure flat magenta so it can be cut out). Top row: 1 skill button ring (medium thin gold ring with four small gem studs), 2 attack button ring (large thick ornate gold ring with crossed-blade motifs on the rim), 3 small round button ring (simple thin gold ring). Bottom row: 4 virtual joystick base (large translucent-looking dark navy disc with a thin gold rim and four small direction notches), 5 joystick knob (small glossy gold-and-navy round knob), 6 square minimap frame (thin gold square frame with small corner ornaments, empty center).` |
+| `ui_panels.png` | 2x2 | `4 stretchable UI panels for a 9-slice layout: ornaments ONLY on the borders and corners, the inner area is a perfectly flat even color with no pattern so it can be stretched. 1 wide button plate (dark navy with thin gold border, rounded corners), 2 the same wide button plate in its selected state (warm gold fill with brighter gold border), 3 dialog window panel (deep navy, double gold border, small gem in each corner), 4 wide ribbon banner for announcements (crimson ribbon with gold edges and folded tails on both ends, flat center).` |
+
+### 14-2. 선택: 게임 제목 로고 (한 장)
+
+공통 앞부분에서 마지막 두 줄(격자, "No text")을 빼고 붙입니다.
+
+| 파일 이름 | 뒷부분 |
+|---|---|
+| `logo.png` | `A game title logo that reads exactly "FIGHT OF HEROES" in bold fantasy capital letters, warm gold metal letters with a dark navy outline, a sword crossing behind the word OF, small sparkles. Wide horizontal layout centered on a flat magenta (#FF00FF) background. 1536x768 PNG.` |
+
+### 14-3. 그 밖에 아직 없는 그림
+
+| 파일 이름 | 쓰는 곳 | 뒷부분 (1번 영웅 공통 앞부분에서 첫 줄을 "Single game prop" 으로 바꿔 붙임) |
+|---|---|---|
+| `decoy_log.png` | 닌자 바꿔치기 통나무 미끼 | `A short wooden log stump wrapped with a ninja scarf and a paper talisman, standing upright like a decoy, cute chibi style.` |
+| `holy_brand.png` | 성기사 패시브 아이콘 (5번 스킬 아이콘 공통 앞부분) | `Icon: a glowing golden holy sigil branded on a dark surface, small green healing motes rising from it, white and gold palette.` |
