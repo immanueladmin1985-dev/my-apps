@@ -494,18 +494,139 @@ def save(img: Image.Image, kind: str, id_: str) -> Path:
     return out
 
 
+def find_items(sheet: Image.Image, want: int) -> list:
+    """묶음 그림에서 그림 하나하나의 자리(상자)를 찾는다. 배경(가장자리 색)과 다른 픽셀 덩어리를 이어 붙여 센다.
+    그림 생성기는 칸을 고르게 나누지 않으므로, 격자로 자르면 그림이 잘린다. 읽는 순서(위→아래, 왼→오른)로 돌려준다.
+    want 개를 찾지 못하면 빈 목록."""
+    import numpy as np
+    from collections import deque
+    a = np.array(sheet.convert("RGB")).astype(np.int32)
+    bg = a[2, 2]
+    d = np.abs(a - bg).sum(axis=2)
+    k = 4
+    H, W = a.shape[0] // k, a.shape[1] // k
+    m = (d[:H * k, :W * k] > 120).reshape(H, k, W, k).mean(axis=(1, 3)) > 0.25
+    for dil in (1, 2, 3, 5, 8):
+        mm = m.copy()
+        for dy in range(-dil, dil + 1):
+            for dx in range(-dil, dil + 1):
+                mm |= np.roll(np.roll(m, dy, 0), dx, 1)
+        lab = np.zeros((H, W), np.int32)
+        boxes = []
+        n = 0
+        for y in range(H):
+            for x in range(W):
+                if mm[y, x] and not lab[y, x]:
+                    n += 1
+                    q = deque([(y, x)])
+                    lab[y, x] = n
+                    x0 = x1 = x
+                    y0 = y1 = y
+                    cnt = 0
+                    while q:
+                        cy, cx = q.popleft()
+                        cnt += 1
+                        x0, x1, y0, y1 = min(x0, cx), max(x1, cx), min(y0, cy), max(y1, cy)
+                        for ny, nx in ((cy + 1, cx), (cy - 1, cx), (cy, cx + 1), (cy, cx - 1)):
+                            if 0 <= ny < H and 0 <= nx < W and mm[ny, nx] and not lab[ny, nx]:
+                                lab[ny, nx] = n
+                                q.append((ny, nx))
+                    boxes.append((cnt, (x0 * k, y0 * k, (x1 + 1) * k, (y1 + 1) * k)))
+        if not boxes:
+            continue
+        big = max(c for c, _b in boxes)
+        main = [b for c, b in boxes if c >= big * 0.08]
+        if len(main) == want:
+            # 줄 나누기: 위쪽 끝이 비슷하면 같은 줄
+            main.sort(key=lambda b: (b[1] + b[3]) / 2)
+            rows, cur = [], [main[0]]
+            for b in main[1:]:
+                ref = cur[0]
+                if (b[1] + b[3]) / 2 - (ref[1] + ref[3]) / 2 < (ref[3] - ref[1]) * 0.5:
+                    cur.append(b)
+                else:
+                    rows.append(cur)
+                    cur = [b]
+            rows.append(cur)
+            out = []
+            for r in rows:
+                out += sorted(r, key=lambda b: b[0])
+            pad = 6
+            return [(max(0, b[0] - pad), max(0, b[1] - pad), min(sheet.width, b[2] + pad), min(sheet.height, b[3] + pad)) for b in out]
+    return []
+
+
+def split_by_nearest_cell(sheet: Image.Image, cols: int, rows: int) -> list:
+    """칸마다 그 칸에 가장 가까운 그림 픽셀만 남긴 조각(배경색으로 채움)을 돌려준다. 그림이 없는 칸은 None."""
+    import numpy as np
+    a = np.array(sheet.convert("RGBA"))
+    rgb = a[..., :3].astype(np.int32)
+    bg = rgb[2, 2]
+    fg = np.abs(rgb - bg).sum(axis=2) > 60
+    H, W = fg.shape
+    ys, xs = np.mgrid[0:H, 0:W]
+    cw, ch = W / cols, H / rows
+    # 가장 가까운 칸 가운데 (가로세로 비율을 고려해 칸 크기로 나눈 거리)
+    cx = np.clip(np.floor(xs / cw), 0, cols - 1)
+    cy = np.clip(np.floor(ys / ch), 0, rows - 1)
+    best = None
+    owner = np.zeros((H, W), np.int32)
+    for r in range(rows):
+        for c in range(cols):
+            dist = ((xs - (c + 0.5) * cw) / cw) ** 2 + ((ys - (r + 0.5) * ch) / ch) ** 2
+            if best is None:
+                best = dist
+                owner[:] = 0
+            else:
+                sel = dist < best
+                best = np.where(sel, dist, best)
+                owner = np.where(sel, r * cols + c, owner)
+    out = []
+    for i in range(cols * rows):
+        mask = fg & (owner == i)
+        if mask.sum() < 200:
+            out.append(None)
+            continue
+        yy, xx = np.nonzero(mask)
+        pad = 8
+        x0, x1 = max(0, xx.min() - pad), min(W, xx.max() + 1 + pad)
+        y0, y1 = max(0, yy.min() - pad), min(H, yy.max() + 1 + pad)
+        piece = a[y0:y1, x0:x1].copy()
+        keep = mask[y0:y1, x0:x1]
+        # 다른 칸의 픽셀은 배경색으로 덮는다 (자기 칸 픽셀 둘레의 번짐은 남긴다)
+        near = keep.copy()
+        for _ in range(6):
+            near = near | np.roll(near, 1, 0) | np.roll(near, -1, 0) | np.roll(near, 1, 1) | np.roll(near, -1, 1)
+        other = (owner[y0:y1, x0:x1] != i) & ~near
+        piece[other, 0] = bg[0]
+        piece[other, 1] = bg[1]
+        piece[other, 2] = bg[2]
+        out.append(Image.fromarray(piece, "RGBA"))
+    return out
+
+
 def cmd_sheet(args: list) -> int:
     path, grid, ids = Path(args[0]), args[1], args[2:]
     cols, rows = (int(v) for v in grid.lower().split("x"))
     sheet = Image.open(path).convert("RGBA")
     cw, ch = sheet.width / cols, sheet.height / rows
     cat = catalog()
+    # 빈칸("-")을 빼고 그림 수만큼 덩어리를 찾는다. 찾으면 그 상자로, 못 찾으면 격자로 자른다.
+    # (빈칸이 끝에만 있을 때만 덩어리 순서와 id 순서가 맞는다.)
+    # 그림 생성기는 칸을 고르게 나누지 않으므로 격자로 그냥 자르면 그림이 잘리거나 옆 그림이 섞인다.
+    # 배경이 아닌 픽셀마다 가장 가까운 칸(가운데 기준)에 주고, 칸마다 자기 픽셀만 남겨 그 범위를 자른다.
+    # 그림이 서로 떨어져 있어 칸 수만큼 정확히 찾으면 그 상자를 쓰고(크기가 제각각인 판 등), 아니면 가까운 칸으로 나눈다.
+    found = find_items(sheet, len(ids))
+    real_ids = [i for i in ids if i != "-"]
+    if not found and ids[:len(real_ids)] == real_ids:
+        found = find_items(sheet, len(real_ids))
+    owned = [sheet.crop(b) for b in found] + [None] * (len(ids) - len(found)) if found else split_by_nearest_cell(sheet, cols, rows)
     for n, id_ in enumerate(ids):
         if id_ == "-":
             continue
         kind, real = cat.get(norm(id_), ("items", id_))
         c, r = n % cols, n // cols
-        cell = sheet.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
+        cell = owned[n] if owned[n] is not None else sheet.crop((round(c * cw), round(r * ch), round((c + 1) * cw), round((r + 1) * ch)))
         out = save(process(cell, kind, True, real), kind, real)
         print("넣음:", f"{path.name} [{r + 1}줄 {c + 1}칸] -> {out.relative_to(ROOT)}")
     return 0

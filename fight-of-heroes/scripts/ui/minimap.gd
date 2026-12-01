@@ -122,13 +122,7 @@ func _draw() -> void:
 			draw_circle(rp, 5.0, Color(0, 0, 0, 0.7))
 			draw_circle(rp, 3.5, RuneManager.COLORS[s.kind])
 	_draw_pings()
-	var frame := Art.ui("frame_minimap")
-	if frame != null:
-		# 테두리 그림은 지도보다 조금 크게 둘러 그린다
-		var pad := size * 0.07
-		draw_texture_rect(frame, Rect2(-pad, size + pad * 2.0), false)
-	else:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.35), false, 1.5)
+	draw_rect(Rect2(Vector2.ZERO, size), Color(1, 1, 1, 0.35), false, 1.5)
 
 
 func _draw_pings() -> void:
