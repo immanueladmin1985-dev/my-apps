@@ -121,22 +121,28 @@ func _ready() -> void:
 		raid_level_buttons.append(b)
 
 	var grid := GridContainer.new()
+	grid.name = "HeroGrid"
 	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
 	box.add_child(grid)
+	# 넓은 휴대폰에서는 한 줄에 더 많이 놓아 줄 수를 줄인다 (영웅 칸 폭 210 + 간격 8)
+	var fit_cols := func(): grid.columns = clampi(int((get_viewport_rect().size.x - 56.0 + 8.0) / 218.0), 3, 10)
+	fit_cols.call()
+	get_viewport().size_changed.connect(fit_cols)
 	var heroes: Array = DataRegistry.get_all("heroes")
 	heroes.sort_custom(func(a, b): return a.display_name < b.display_name)
 	for h: HeroData in heroes:
-		var b := UiKit.toggle("", Vector2(196, 60), 15)
+		var b := UiKit.toggle("", Vector2(210, 56), 14)
+		b.clip_text = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.set_meta("id", h.id)
 		b.pressed.connect(_on_hero.bind(h.id))
 		var badge := UiKit.hero_badge(h, 40.0)
-		badge.position = Vector2(8, 12)
+		badge.position = Vector2(10, 8)
 		b.add_child(badge)
-		var mb := UiKit.mastery_badge(ProgressMeta.mastery_level(h.id), 20.0)
-		mb.position = Vector2(32, 34)
+		var mb := UiKit.mastery_badge(ProgressMeta.mastery_level(h.id), 16.0)
+		mb.position = Vector2(36, 34)
 		mb.visible = ProgressMeta.mastery_points(h.id) > 0  # 아직 안 해 본 영웅은 메달을 숨긴다
 		b.add_child(mb)
 		b.text = h.display_name + "\n" + h.role
@@ -179,14 +185,21 @@ func _ready() -> void:
 	art_rect.name = "HeroArt"
 	art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	art_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	art_rect.custom_minimum_size = Vector2(220, 0)
+	art_rect.custom_minimum_size = Vector2(160, 0)
 	art_rect.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	preview.add_child(art_rect)
-	preview.resized.connect(func(): art_rect.custom_minimum_size.x = clampf(preview.size.y * 0.8, 160.0, 520.0))
+	preview.custom_minimum_size = Vector2(0, 0)
+	preview.clip_contents = true
+	preview.resized.connect(func(): art_rect.custom_minimum_size.x = clampf(preview.size.y * 0.8, 100.0, 520.0))
 	skills_label = UiKit.wrap_label("", 15, UiKit.MUTED)
 	skills_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	skills_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	preview.add_child(skills_label)
+	# 스킬 설명이 길어도 아래 줄(난이도·시작)을 밀어내지 않도록, 남는 높이 안에서 스크롤한다.
+	var sk_scroll := UiKit.scroll()
+	sk_scroll.name = "SkillScroll"
+	sk_scroll.custom_minimum_size = Vector2(0, 0)
+	sk_scroll.add_child(skills_label)
+	preview.add_child(sk_scroll)
 	var brow := HBoxContainer.new()
 	brow.add_theme_constant_override("separation", 8)
 	box.add_child(brow)

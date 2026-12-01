@@ -78,7 +78,7 @@ static func _plate_box(tex: Texture2D) -> StyleBoxTexture:
 	var m := float(mini(tex.get_height(), tex.get_width())) * 0.3
 	for side in [SIDE_LEFT, SIDE_RIGHT, SIDE_TOP, SIDE_BOTTOM]:
 		sb.set_texture_margin(side, m)
-		sb.set_content_margin(side, 10.0)
+		sb.set_content_margin(side, 16.0 if side == SIDE_LEFT or side == SIDE_RIGHT else 6.0)
 	return sb
 
 

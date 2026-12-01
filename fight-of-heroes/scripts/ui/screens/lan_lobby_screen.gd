@@ -316,19 +316,26 @@ func _build_room() -> void:
 	var my_hero: String = Net.slots[mine].hero if Net.slots.has(mine) else ""
 	for id in DataRegistry.ids("heroes"):
 		var d := DataRegistry.hero(id)
-		var b := UiKit.toggle("", Vector2(142, 56), 16)
+		var b := UiKit.toggle("", Vector2(150, 52), 16)
 		b.name = "Hero_" + id
 		b.button_pressed = id == my_hero
 		b.disabled = used.has(id) or Net.bans.has(id)
 		if Net.bans.has(id):
 			b.modulate = Color(0.45, 0.45, 0.48)
+		# 버튼 판 양쪽 보석을 피해 안쪽에 얼굴과 이름
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row.offset_left = 16
+		row.offset_right = -16
 		row.add_theme_constant_override("separation", 4)
-		row.add_child(UiKit.hero_badge(d, 44))
+		var face := UiKit.hero_badge(d, 38)
+		face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(face)
 		var l := UiKit.label(d.display_name, 14)
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		l.clip_text = true
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
 		b.add_child(row)
 		b.pressed.connect(func(): Net.request_hero(id); SaveManager.set_setting("last_hero", id))

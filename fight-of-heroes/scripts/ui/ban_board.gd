@@ -47,25 +47,39 @@ func _init() -> void:
 	grid.name = "BanGrid"
 	grid.columns = 8
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
 	sc.add_child(grid)
+	# 화면 폭에 맞춰 칸 수를 정한다 (칸 최소 폭 112 + 간격 6)
+	_grid = grid
+	tree_entered.connect(_fit_columns, CONNECT_ONE_SHOT)
 	var heroes: Array = DataRegistry.get_all("heroes")
 	heroes.sort_custom(func(a, b): return a.display_name < b.display_name)
 	for h: HeroData in heroes:
-		var b := UiKit.toggle("", Vector2(136, 96), 15)
+		var b := UiKit.toggle("", Vector2(112, 104), 15)
 		b.name = "Ban_" + h.id
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var row := HBoxContainer.new()
-		row.name = "Row"
-		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.set_anchors_preset(Control.PRESET_FULL_RECT)
-		row.add_theme_constant_override("separation", 6)
-		row.add_child(UiKit.hero_badge(h, 60))
-		var l := UiKit.wrap_label(h.display_name, 17)
+		# 버튼 판의 양쪽 보석을 피해, 얼굴은 위 가운데, 이름은 그 아래 한 줄
+		var col := VBoxContainer.new()
+		col.name = "Row"
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.set_anchors_preset(Control.PRESET_FULL_RECT)
+		col.offset_left = 18
+		col.offset_right = -18
+		col.offset_top = 8
+		col.offset_bottom = -8
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_theme_constant_override("separation", 2)
+		var face := UiKit.hero_badge(h, 54)
+		face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		col.add_child(face)
+		var l := UiKit.label(h.display_name, 14)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.clip_text = true
+		l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		row.add_child(l)
-		b.add_child(row)
+		col.add_child(l)
+		b.add_child(col)
 		var x := Control.new()
 		x.name = "Cross"
 		x.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -93,6 +107,19 @@ func _init() -> void:
 
 ## 화면을 지금 상태로 맞춘다. bans: 금지한 순서대로의 영웅 id, turn: 몇 번째 차례(끝났으면 ORDER 크기 이상),
 ## can_act: 이 화면의 사람이 지금 금지할 차례인지, who: 누가 고르는지 설명.
+var _grid: GridContainer
+
+
+## 화면에 붙은 뒤, 화면 폭에 맞춰 칸 수를 정한다 (칸 최소 폭 112 + 간격 6)
+func _fit_columns() -> void:
+	var vp := get_viewport()
+	if vp == null or _grid == null:
+		return
+	_grid.columns = clampi(int((vp.get_visible_rect().size.x - 90.0) / 118.0), 5, 12)
+	if not vp.size_changed.is_connected(_fit_columns):
+		vp.size_changed.connect(_fit_columns)
+
+
 func show_state(bans: Array, turn: int, can_act: bool, who: String) -> void:
 	_bans = bans.duplicate()
 	_can_act = can_act

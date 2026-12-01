@@ -29,16 +29,17 @@ func _ready() -> void:
 		var b := UiKit.toggle(h.display_name, Vector2(230, 56), 19)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		var badge := UiKit.hero_badge(h, 36.0)
-		badge.position = Vector2(8, 10)
+		badge.position = Vector2(20, 10)
 		b.add_child(badge)
-		var mb := UiKit.mastery_badge(ProgressMeta.mastery_level(h.id), 22.0)
-		mb.position = Vector2(30, 30)
+		var mb := UiKit.mastery_badge(ProgressMeta.mastery_level(h.id), 16.0)
+		mb.position = Vector2(44, 32)
 		mb.visible = ProgressMeta.mastery_points(h.id) > 0  # 아직 안 해 본 영웅은 메달을 숨긴다
 		b.add_child(mb)
 		b.set_meta("id", h.id)
 		b.pressed.connect(show_hero.bind(h.id))
 		list.add_child(b)
-		UiKit.indent_button(b, 54.0)
+		UiKit.indent_button(b, 66.0)
+		b.clip_text = true
 		list_buttons.append(b)
 	var ds := UiKit.scroll()
 	body.add_child(ds)
