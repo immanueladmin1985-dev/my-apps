@@ -1674,6 +1674,8 @@
     modal(`<h3>홈 화면에 설치하기</h3><p class="msg">설치하면 아이콘으로 바로 열리고, 주소창 없이 화면을 넓게 쓸 수 있어요. 인터넷이 안 되는 곳에서도 저장해 둔 기록을 볼 수 있어요.</p>${how}`, [{ label: '알겠어요', val: true, cls: 'pri' }]);
   }
   // 자동 전체화면: 화면을 처음 누를 때 (버튼으로 직접 끈 뒤에는 다시 켜지 않음)
+  // 전체화면이 단추가 아닌 방법(옆에서 밀어 뒤로 가기 등)으로 풀리면, 이번에는 다시 자동으로 켜지 않는다 (누를 때마다 화면 크기가 바뀌어 터치가 씹히던 문제)
+  ;['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { if (!(document.fullscreenElement || document.webkitFullscreenElement)) FS.userExit = true; }); });
   document.addEventListener('click', e => {
     if (!C.autoFS || FS.userExit || FS.on() || !FS.supported()) return;
     if (e.target.closest && e.target.closest('#tFS,#banner,dialog,#sFS,#sAuto,#bInst,#hInst2,#sInst,input,textarea,select')) return;

@@ -1817,6 +1817,8 @@
         a.onclick = () => a.remove(); document.body.appendChild(a); setTimeout(() => a.remove(), 12000);
       });
   }
+  // 전체화면이 단추가 아닌 방법(옆에서 밀어 뒤로 가기 등)으로 풀리면, 이번에는 다시 자동으로 켜지 않는다 (누를 때마다 화면 크기가 바뀌어 터치가 씹히던 문제)
+  ;['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { if (!(document.fullscreenElement || document.webkitFullscreenElement)) FS.userExit = true; }); });
   document.addEventListener('click', e => {
     if (!C.autoFS || FS.userExit || FS.on() || !FS.supported() || isStandalone()) return;
     if (e.target.closest && e.target.closest('#tFS,#banner,dialog,input,textarea,select,.tour,.ios-arrow')) return;

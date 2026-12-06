@@ -8,7 +8,6 @@
   "fullscreen",
   "standalone"
  ],
- "orientation": "any",
  "background_color": "#eafaf3",
  "theme_color": "#7ed5b2",
  "lang": "ko",

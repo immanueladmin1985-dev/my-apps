@@ -448,6 +448,8 @@ function installSheet(){
 $('#hFS').onclick = FS.toggle; $('#hInst').onclick = installSheet;
 $('#bInst').onclick = installSheet; $('#bFs').onclick = FS.toggle;
 $('#bLater').onclick = () => { S.installDismissed = true; save(); paintInstall(); toast('설정에서 언제든 설치할 수 있습니다'); };
+// 전체화면이 단추가 아닌 방법(옆에서 밀어 뒤로 가기 등)으로 풀리면, 이번에는 다시 자동으로 켜지 않는다 (누를 때마다 화면 크기가 바뀌어 터치가 씹히던 문제)
+;['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { if (!(document.fullscreenElement || document.webkitFullscreenElement)) FS.userExit = true; }); });
 document.addEventListener('click', e => {   // 자동 전체화면: 화면을 처음 누를 때 (버튼으로 직접 끈 뒤에는 다시 켜지 않음)
   if (!S.autoFS || FS.userExit || FS.on() || !FS.supported()) return;
   if (e.target.closest && e.target.closest('#hFS,#hInst,#banner,#modal,#hSet')) return;

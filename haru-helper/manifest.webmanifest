@@ -5,7 +5,6 @@
  "scope": "./",
  "display": "fullscreen",
  "display_override": ["fullscreen", "standalone"],
- "orientation": "any",
  "background_color": "#f5f6fb",
  "theme_color": "#f5f6fb",
  "lang": "ko",
