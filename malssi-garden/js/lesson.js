@@ -207,7 +207,7 @@
   function sayBtn(text, big) {
     if (!M.ttsOK()) return '';
     return '<button class="say' + (big ? ' big' : '') + '" data-say="' + esc(text) + '" aria-label="발음 듣기">🔊</button>' +
-      (big ? '<button class="say slow" data-say="' + esc(text) + '" data-slow="1" aria-label="천천히 듣기">🐢</button>' : '');
+      (big ? '<button class="say slow" data-say="' + esc(text) + '" data-slow="1" aria-label="천천히 듣기">' + M.ic('ic-slow') + '</button>' : '');
   }
   // 긴 낱말은 글씨를 줄여서 잘리지 않게 한다
   function sizeCls(t) { var n = String(t).replace(/\s/g, '').length; return n > 9 ? ' xl' : n > 5 ? ' lg' : n > 3 ? ' md' : ''; }
@@ -260,7 +260,7 @@
       var pa = q.pair;
       h = '<div class="qt"><span class="newtag">두 소리를 비교해요</span></div><div class="pairt lang-' + pa[0].lang + '">' + pa.map(function (x) {
         return '<button class="pw" data-say="' + esc(x.say) + '">' + (x.e ? '<span class="bigE">' + x.e + '</span>' : '') + '<b>' + esc(x.t) + '</b><small>' + esc(x.k) + '</small><em>' + esc(x.r) + '</em>' + (/^\[(R|L)\]/.test(x.r) ? '<span class="mbox">' + mouthSvg(x.r.charAt(1)) + '</span>' : '') + '</button>';
-      }).join('') + '</div><div class="tsay"><button class="btn" data-pairplay="1">▶ 번갈아 듣기</button><button class="btn ghost" data-pairplay="slow">🐢 천천히</button></div>';
+      }).join('') + '</div><div class="tsay"><button class="btn" data-pairplay="1">▶ 번갈아 듣기</button><button class="btn ghost" data-pairplay="slow">' + M.ic('ic-slow') + ' 천천히</button></div>';
     } else if (q.type === 'dialog') {
       var dg = q.stage;
       h = '<div class="qt"><span class="newtag">대화를 들어 봐요</span> <button class="say mini" data-sayall="1">▶ 전체 듣기</button></div><div class="dlg lang-' + dg.lang + '"><h3>' + esc(dg.title) + '</h3><p class="dlgme">오른쪽 초록 말풍선이 내 역할이에요. 잘 듣고 내 대사를 익혀 두세요</p>' +

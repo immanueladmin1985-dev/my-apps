@@ -44,7 +44,7 @@
     var tiles = M.shuffle(ans.concat(decoy)), filled = [];
     var d = M.modal('<div class="letter"><img class="lt-env" src="img/w/mail-open.png" alt=""><div class="lt-from"><img src="' + M.custImg(m.from) + '" alt=""><b>' + esc(c.name) + '</b><small class="lt-tag">✍️ 받아쓰기 편지</small></div>' +
       '<p class="lt-body lang-' + lang + '">' + esc(o[0]) + '<br><span class="lt-line" id="ldS"></span><br>' + esc(cl[0]) + '</p></div>' +
-      '<div class="center"><button class="btn" data-ldsay>🔊 편지 듣기</button> <button class="btn ghost" data-ldslow>🐢 천천히</button></div>' +
+      '<div class="center"><button class="btn" data-ldsay>🔊 편지 듣기</button> <button class="btn ghost" data-ldslow>' + M.ic('ic-slow') + ' 천천히</button></div>' +
       '<p class="hint center">편지를 듣고 빈칸에 들어갈 낱말을 차례로 눌러요</p><div class="ldtiles lang-' + lang + '">' + tiles.map(function (t, j) { return '<button class="tile" data-ld="' + j + '">' + M.fz(t, lang) + '</button>'; }).join('') + '</div>' +
       '<div class="row2"><button class="btn ghost" data-ldundo>↩ 하나 빼기</button><button class="btn primary" data-ldgo>답장 보내기</button></div>');
     function paint() {

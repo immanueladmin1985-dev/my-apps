@@ -935,7 +935,7 @@
         var lv = ((M.P.bugBattle || {}).lv) || {};
         body.innerHTML = '<p class="center">어떤 곤충으로 싸울까요?' + (Object.keys(bag).some(function (k) { return bag[k] > 0 && I[k] && I[k].cat === 'bug'; }) ? '' : ' <small>(곤충이 없어서 무당벌레를 빌려줘요)</small>') + '</p><div class="list">' + list.map(function (k) {
           var s = M.bugStats(k, lv[k]), sp = M.bugSpecial(k);
-          return '<button class="litem" data-pb="' + k + '"><span class="le dishe"><img src="' + I[k].img + '" alt=""></span><span class="ln">' + esc(I[k].ko) + '<small>Lv.' + s.lv + ' · 체력 ' + s.hp + ' · 힘 ' + Math.round(s.atk) + ' · 특기 ' + BMV[s.style].em + BMV[s.style].ko + '</small><small class="bbsptxt">' + sp.trait + ' · 필살기 ' + sp.em + ' <b>' + sp.name + '</b>: ' + sp.desc + '</small></span></button>';
+          return '<button class="litem" data-pb="' + k + '"><span class="le dishe"><img src="' + I[k].img + '" alt=""></span><span class="ln">' + esc(I[k].ko) + '<small>Lv.' + s.lv + ' · 체력 ' + s.hp + ' · 힘 ' + Math.round(s.atk) + ' · 특기 ' + BMV[s.style].em + BMV[s.style].ko + '</small><small class="bbsptxt">' + sp.trait + ' · 필살기 ' + sp.ic + ' <b>' + sp.name + '</b>: ' + sp.desc + '</small></span></button>';
         }).join('') + '</div>';
         Array.prototype.forEach.call(body.querySelectorAll('[data-pb]'), function (b) { b.onclick = function () { var k = b.dataset.pb, s = M.bugStats(k, lv[k]); FX.update(GP + '/bugs/' + F.uid, { id: k, lv: s.lv, hp: s.hp, max: s.hp, atk: s.atk * (M.buffOn && M.buffOn('power') ? 1.25 : 1), style: s.style, n: s.n, kind: s.kind, g: 0 }); }; });
       }
@@ -945,7 +945,7 @@
     // 대결
     var r = g.r || 0, mv = (g.moves && g.moves[r]) || {}, my = mv[F.uid], log = g.log;
     var spMe = M.bugSpecial(mine.id), spOt = M.bugSpecial(other.id);
-    var label = function (uid, k) { var sp = uid === F.uid ? spMe : spOt; return k === 'sp' ? sp.em + ' <b>' + esc(sp.name) + '</b>' : (BMV[k] ? BMV[k].em + ' <b class="lang-' + lang + '">' + esc(mvLabel(k, lang)) + '</b>' : ''); };
+    var label = function (uid, k) { var sp = uid === F.uid ? spMe : spOt; return k === 'sp' ? sp.ic + ' <b>' + esc(sp.name) + '</b>' : (BMV[k] ? BMV[k].em + ' <b class="lang-' + lang + '">' + esc(mvLabel(k, lang)) + '</b>' : ''); };
     if (log && log.r !== lastLog) {
       lastLog = log.r; var a1 = log.a[F.uid], a2 = log.a[OPP];
       if (a1 && a1 !== 'sp') M.say(mvLabel(a1, lang), sayL(lang)); if (a2 && a2 !== 'sp') setTimeout(function () { M.say(mvLabel(a2, lang), sayL(lang)); }, 900);
@@ -971,7 +971,7 @@
       '<div class="bbmsg">' + (log ? '나: ' + label(F.uid, log.a[F.uid]) + ' vs ' + label(OPP, log.a[OPP]) + '<br>준 피해 ' + (log.d[OPP] || 0) + ' · 받은 피해 ' + (log.d[F.uid] || 0) + notes() : '기술을 골라요! 막대가 ★일 때 세게 들어가요. 게이지가 차면 필살기!') + (my ? '<br><small>' + esc(ONAME()) + '의 선택을 기다려요…</small>' : '') + '</div>' +
       '<div class="bbside me"><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(mine.id) ? ' rf' : '') + '" src="' + I[mine.id].img + '" alt=""><div class="bbinfo">' + info(mine, '나') + '</div></div></div>' +
       '<div class="bbpow"><i id="cbPow"></i><span class="bbstar">★</span><b class="bbaimtxt">★에서 화면을 눌러요!</b></div><div class="bbmoves">' + ['ram', 'grab', 'fly'].map(function (k) { return '<button class="bbmove' + (k === mine.style ? ' fav' : '') + '" data-cm="' + k + '"' + (my ? ' disabled' : '') + '><img class="bbic" src="img/w/bb-' + k + '.png" alt=""><b class="lang-' + lang + '">' + esc(mvLabel(k, lang)) + '</b><small>' + BMV[k].ko + '</small></button>'; }).join('') +
-      '<button class="bbmove bbsp' + (ready && !my ? ' ready' : '') + '" data-cm="sp"' + (my || !ready ? ' disabled' : '') + '><span class="bbspem">' + spMe.em + '</span><b>' + esc(spMe.name) + '</b><small class="mvko">' + (ready ? '필살기 준비 완료!' : '게이지 ' + Math.floor(mine.g || 0) + '%') + '</small></button></div>';
+      '<button class="bbmove bbsp' + (ready && !my ? ' ready' : '') + '" data-cm="sp"' + (my || !ready ? ' disabled' : '') + '><span class="bbspem">' + spMe.ic + '</span><b>' + esc(spMe.name) + '</b><small class="mvko">' + (ready ? '필살기 준비 완료!' : '게이지 ' + Math.floor(mine.g || 0) + '%') + '</small></button></div>';
     // 힘 막대: 기술을 고른 뒤에 나타나고, 화면을 눌러 멈춘 자리로 세기가 정해진다 (3초 지나면 그 자리)
     cancelAnimationFrame(bbRaf);
     var coop = $('coop');

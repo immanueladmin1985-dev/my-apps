@@ -541,6 +541,59 @@
     });
     return box;
   };
+  // ---------- 아이콘 그림 (img/ui) ----------
+  // 화면에 나오는 글 속 이모지를 그림 아이콘으로 바꿔 끼운다. 코드에서는 이모지를 그대로 써도 되고, M.ic('ic-이름')으로 직접 넣어도 된다.
+  // 레슨·미니게임 안에서는 낱말 그림(내용) 이모지를 건드리지 않고 단추 아이콘(UI)만 바꾼다. 같은 그림이 보기 둘에 나오는 일을 막는다
+  M.ic = function (name, cls) { return '<img class="ic' + (cls ? ' ' + cls : '') + '" src="img/ui/' + name + '.png" alt="" draggable="false">'; };
+  var IC_UI = { '⚙': 'ic-settings', '✕': 'ic-close', '✖': 'ic-close', '🔊': 'ic-speaker', '🎤': 'ic-mic', '🔁': 'ic-retry', '🔒': 'ic-lock', '🔓': 'ic-unlock', '✔': 'ic-check', '✅': 'ic-check', '➕': 'ic-plus',
+    '💾': 'ic-save', '🔄': 'ic-refresh', '💡': 'ic-tip', '✏': 'ic-pencil', '📝': 'ic-pencil', '⏳': 'ic-hourglass', '⌛': 'ic-hourglass', '❗': 'ic-alert', '🔥': 'ic-fire', '🎯': 'ic-target', '🏆': 'ic-trophy',
+    '🎉': 'ic-party', '🎊': 'ic-party', '🔍': 'ic-search', '🔎': 'ic-search', '❓': 'ic-help' };
+  var IC_ALL = { '📷': 'ic-camera', '📸': 'ic-camera', '🗺': 'ic-map', '🧺': 'ic-basket', '🎒': 'ic-backpack', '💬': 'ic-chat', '🧑‍🤝‍🧑': 'ic-friends', '👫': 'ic-friends', '👨‍👩‍👧': 'ic-family', '👨‍👩‍👦': 'ic-family', '👨‍👩': 'ic-family', '👪': 'ic-family', '👑': 'ic-crown',
+    '🏅': 'ic-medal', '🎖': 'ic-medal', '✨': 'ic-sparkle', '🎁': 'ic-gift', '💌': 'ic-letter', '📓': 'ic-weaknote', '📒': 'ic-wordbook', '📗': 'ic-wordbook', '📔': 'ic-diary', '📊': 'ic-report', '📋': 'ic-board',
+    '🧊': 'ic-freeze', '📮': 'ic-mail', '✉': 'ic-letter', '📬': 'ic-mail', '📨': 'ic-mail', '⚠': 'ic-alert', '💤': 'ic-sleep', '🎂': 'ic-cake', '⭐': 'ic-star', '🌟': 'ic-star', '♥': 'ic-heart', '❤': 'ic-heart', '♡': 'ic-heart-empty', '🤍': 'ic-heart-empty',
+    '🏠': 'ic-home', '🏡': 'ic-village', '🏪': 'ic-gardenshop', '🛒': 'ic-store', '🏛': 'ic-museum', '🪲': 'ic-arena', '🎣': 'ic-pier', '⛏': 'ic-den', '📌': 'ic-noticeboard', '🏬': 'ic-giftshop', '🔨': 'ic-hammer',
+    '🛠': 'ic-workbench', '🔧': 'ic-workbench', '🍳': 'ic-cook', '🎨': 'ic-palette', '🛋': 'ic-sofa', '👗': 'ic-wardrobe', '🚲': 'ic-bike', '🗂': 'ic-album', '📱': 'ic-phone', '📦': 'ic-package', '🚧': 'ic-movein', '🚚': 'ic-movein',
+    '🌱': 'ic-learn', '📜': 'ic-quest', '🛍': 'ic-shopbag', '🍎': 'cat-fruit', '🌲': 'cat-forest', '🪨': 'cat-mineral', '🐚': 'cat-sea', '🦋': 'cat-bug', '🦴': 'cat-fossil', '🐟': 'cat-fish', '🪱': 'cat-bait',
+    '☀': 'wx-clear', '☁': 'wx-cloud', '🌧': 'wx-rain', '❄': 'wx-snow', '🌈': 'wx-rainbow', '🌅': 'tm-morning', '🌞': 'tm-day', '🌇': 'tm-evening', '🌙': 'tm-night', '🟢': 'ic-online', '⚪': 'ic-offline',
+    '👋': 'ic-wave', '💕': 'ic-love', '💞': 'ic-love', '⚡': 'ic-quiz', '🃏': 'ic-pairs', '👥': 'ic-guests', '🚫': 'ic-block', '⛔': 'ic-block' };
+  Object.keys(IC_UI).forEach(function (k) { IC_ALL[k] = IC_UI[k]; });
+  M.IC = IC_ALL;
+  var icKeys = Object.keys(IC_ALL).sort(function (a, b) { return b.length - a.length; });
+  var IC_RE = new RegExp('(' + icKeys.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')️?', 'g');
+  var IC_SKIP = 'script,style,textarea,input,select,option,title,svg,[data-noicon]';
+  var IC_LEARN = '#lesson,#mini,.mgame,.lt,.bbattle';   // 낱말 그림이 나오는 곳: 단추 아이콘만 바꾼다
+  function iconText(node) {
+    var t = node.nodeValue; if (!t || t.length > 4000) return;
+    IC_RE.lastIndex = 0; if (!IC_RE.test(t)) return;
+    var el = node.parentElement; if (!el || el.closest(IC_SKIP)) return;
+    var learn = !!el.closest(IC_LEARN), frag = document.createDocumentFragment(), last = 0, hit = false, m;
+    IC_RE.lastIndex = 0;
+    while ((m = IC_RE.exec(t))) {
+      var name = learn ? IC_UI[m[1]] : IC_ALL[m[1]]; if (!name) continue;
+      if (m.index > last) frag.appendChild(document.createTextNode(t.slice(last, m.index)));
+      var im = document.createElement('img'); im.className = 'ic'; im.src = 'img/ui/' + name + '.png'; im.alt = ''; im.draggable = false; im.dataset.e = m[1];
+      frag.appendChild(im); last = m.index + m[0].length; hit = true;
+    }
+    if (!hit) return;
+    if (last < t.length) frag.appendChild(document.createTextNode(t.slice(last)));
+    node.parentNode.replaceChild(frag, node);
+  }
+  M.iconize = function (root) {
+    if (!root) return;
+    if (root.nodeType === 3) { iconText(root); return; }
+    if (root.nodeType !== 1) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), list = [], n;
+    while ((n = w.nextNode())) list.push(n);
+    list.forEach(iconText);
+  };
+  if (window.MutationObserver) new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      if (m.type === 'characterData') iconText(m.target);
+      else Array.prototype.forEach.call(m.addedNodes, function (nd) { if (nd.nodeType === 1 && nd.tagName === 'IMG') return; M.iconize(nd); });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  document.addEventListener('DOMContentLoaded', function () { M.iconize(document.body); });
+
   // ---------- 글씨를 칸에 맞추기 ----------
   // 그림 위 이름표·표지판·깃발처럼 크기가 정해진 칸에 낱말을 쓰는 곳. 낱말이 길면(일본어 문장, 중국어 병음 등) 칸을 넘지 않을 때까지 글씨를 줄인다
   var FIT_SEL = '.rsign .sw, .gplate, .gflagtxt, .gbspot .gbw, .fishb .fw, .balloon, .acorn, .pot .face, .rword, [data-fit]';

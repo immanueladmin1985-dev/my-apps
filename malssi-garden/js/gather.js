@@ -133,7 +133,8 @@
   function S() {
     var g = M.P.gather = M.P.gather || { bag: {}, dex: {}, trees: {}, rocks: {}, picked: {}, day: '' };
     if (g.day !== M.today()) { g.day = M.today(); g.picked = {}; g.rocks = {}; g.wood = {}; }
-    g.wood = g.wood || {};
+    // 서버를 거치면 빈 칸({})이 사라지므로 빠진 칸을 채운다
+    ['bag', 'dex', 'trees', 'rocks', 'picked', 'wood'].forEach(function (k) { if (!g[k] || typeof g[k] !== 'object') g[k] = {}; });
     return g;
   }
   function slot() { var h = new Date().getHours(); return h >= 5 && h < 10 ? 'm' : h >= 10 && h < 17 ? 'd' : h >= 17 && h < 20 ? 'e' : 'n'; }

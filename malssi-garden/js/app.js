@@ -19,7 +19,7 @@
   M.render = function () {
     P = M.P;
     M.paintTop();
-    var np = document.getElementById('navPet'); if (np && M.look) np.textContent = M.isRabbit() ? '🐰' : M.lookEmoji(M.look().ch);   // 아래 메뉴 집 단추는 내 캐릭터 얼굴
+    var np = document.getElementById('navPet'); if (np && M.look && M.lookImg) { var src = M.lookImg(M.look().ch); if (np.dataset.src !== src) { np.dataset.src = src; np.innerHTML = '<img class="ic navpet" src="' + src + '" alt="" draggable="false">'; } }   // 아래 메뉴 집 단추는 내 캐릭터 얼굴
     if (!P.started) { intro(); return; }
     $('intro').classList.add('hidden');
     $('app').classList.remove('hidden');
@@ -31,7 +31,7 @@
     else if (tab === 'garden') (M.renderVillage || M.renderGarden)($('gardenView'));
     else if (tab === 'home') M.renderHome($('homeView'));
     else if (tab === 'shop') M.renderShop($('shopView'));
-    if (tab !== 'garden') { var sec = $(tab + 'View'), hb = document.createElement('button'); hb.className = 'helpbtn float'; hb.dataset.help = tab; hb.textContent = '?'; hb.setAttribute('aria-label', '도움말'); var room = tab === 'home' && $('room'); if (room) { hb.className = 'helpbtn inroom'; room.appendChild(hb); } else sec.insertBefore(hb, sec.firstChild); }
+    if (tab !== 'garden') { var sec = $(tab + 'View'), hb = document.createElement('button'); hb.className = 'helpbtn float'; hb.dataset.help = tab; hb.innerHTML = M.ic('ic-help'); hb.setAttribute('aria-label', '도움말'); var room = tab === 'home' && $('room'); if (room) { hb.className = 'helpbtn inroom'; room.appendChild(hb); } else sec.insertBefore(hb, sec.firstChild); }
     paintInstall();
     M.paintBadges();
   };
@@ -447,7 +447,7 @@
     var top = $('bFsTop');
     if (top) {
       top.classList.toggle('hidden', sa);
-      top.innerHTML = FS.on() ? '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>';
+      top.innerHTML = M.ic(FS.on() ? 'ic-fs-off' : 'ic-fs-on');
       top.setAttribute('aria-label', FS.on() ? '전체화면 끄기' : '전체화면 켜기');
     }
   }

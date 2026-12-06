@@ -40,6 +40,8 @@
     strider: 'water', divingbeetle: 'water', waterbug: 'water', mantis: 'counter', stick: 'camo',
     cicada: 'sound', higurashi: 'sound', cricket: 'sound', katydid: 'sound', grasshopper: 'kick', ricegrass: 'kick', firefly: 'flash', ladybug: 'smell'
   };
+  // 필살기 아이콘 그림 (img/ui/sp-<종류>.png)
+  Object.keys(SPECIAL).forEach(function (k) { SPECIAL[k].ic = M.ic('sp-' + k, 'spic'); });
   function kindOf(id) { return TRAIT[String(id).replace(/^bug-/, '')] || 'kick'; }
   M.bugSpecial = function (id) { return SPECIAL[kindOf(id)]; };
 
@@ -174,13 +176,13 @@
     var b = B(), mine = myBugs();
     return '<div class="list">' + LEAGUE.map(function (o, i) {
       var c = M.custOf(o.cust) || { name: o.cust }, lock = i > b.rank, it = item(o.bug), sp = SPECIAL[kindOf(o.bug)];
-      return '<button class="litem bbopp' + (lock ? ' lock' : '') + '" data-opp="' + i + '"' + (lock ? ' disabled' : '') + '>' + (b.rank > i || (b.champ && i === LEAGUE.length - 1) ? '<img class="bbmedal" src="img/w/' + (i >= 6 ? 'bb-trophy' : i >= 3 ? 'bb-silver' : 'bb-bronze') + '.png" alt="">' : '') + '<span class="le dishe"><img src="' + (M.custImg(o.cust) || it.img) + '" alt=""></span><span class="ln">' + (i + 1) + '단계 · ' + esc(c.name) + '<small>' + (lock ? '앞 단계를 이기면 열려요' : '🪲 ' + esc(it.ko) + ' Lv.' + o.lv + ' · ' + sp.em + ' ' + sp.name + (b.won[i] ? ' · 오늘 이겼어요 ✔' : '')) + '</small></span><img class="bbbug" src="' + it.img + '" alt=""></button>';
+      return '<button class="litem bbopp' + (lock ? ' lock' : '') + '" data-opp="' + i + '"' + (lock ? ' disabled' : '') + '>' + (b.rank > i || (b.champ && i === LEAGUE.length - 1) ? '<img class="bbmedal" src="img/w/' + (i >= 6 ? 'bb-trophy' : i >= 3 ? 'bb-silver' : 'bb-bronze') + '.png" alt="">' : '') + '<span class="le dishe"><img src="' + (M.custImg(o.cust) || it.img) + '" alt=""></span><span class="ln">' + (i + 1) + '단계 · ' + esc(c.name) + '<small>' + (lock ? '앞 단계를 이기면 열려요' : '🪲 ' + esc(it.ko) + ' Lv.' + o.lv + ' · ' + sp.ic + ' ' + sp.name + (b.won[i] ? ' · 오늘 이겼어요 ✔' : '')) + '</small></span><img class="bbbug" src="' + it.img + '" alt=""></button>';
     }).join('') + '</div>' + (mine.length ? '' : '<p class="hint center">가방에 곤충이 없어요. 마을에서 곤충을 잡아 와요!</p>');
   }
   function bugCard(k, extra) {
     var b = B(), s = stats(k, b.lv[k]), sp = SPECIAL[s.kind], mv = MOVES.filter(function (m) { return m.id === s.style; })[0];
     return '<span class="le dishe"><img src="' + item(k).img + '" alt=""></span><span class="ln">' + esc(item(k).ko) + ' <small class="rs">' + M.rarity(item(k).price).stars + '</small>' +
-      '<small>Lv.' + s.lv + ' · 체력 ' + s.hp + ' · 힘 ' + Math.round(s.atk) + ' · 특기 ' + mv.em + mv.ko + '</small><small class="bbsptxt">' + sp.trait + ' · 필살기 ' + sp.em + ' <b>' + sp.name + '</b>: ' + sp.desc + '</small>' + (extra || '') + '</span>';
+      '<small>Lv.' + s.lv + ' · 체력 ' + s.hp + ' · 힘 ' + Math.round(s.atk) + ' · 특기 ' + mv.em + mv.ko + '</small><small class="bbsptxt">' + sp.trait + ' · 필살기 ' + sp.ic + ' <b>' + sp.name + '</b>: ' + sp.desc + '</small>' + (extra || '') + '</span>';
   }
   function mineHtml() {
     var b = B(), mine = myBugs().sort(function (x, y) { return stats(y, b.lv[y]).hp - stats(x, b.lv[x]).hp; });
@@ -212,7 +214,7 @@
     return rep + '<p class="hint">친구가 등록한 대표 곤충과 겨뤄요. 직접 싸우거나, 자동으로 겨뤄 결과만 볼 수 있어요. 결과는 친구에게도 알려 줘요.</p>' +
       (l.length ? '<div class="list">' + l.map(function (f) {
         var bug = f.bug && item(f.bug.id), sp = bug && SPECIAL[kindOf(f.bug.id)];
-        return '<div class="litem bbfr"><span class="le dishe"><img src="' + M.lookImg(f.ch || 'rabbit') + '" alt=""></span><span class="ln">' + esc(f.name) + (b.fwon[f.uid] ? ' <small>오늘 이겼어요 ✔</small>' : '') + '<small>' + (bug ? '🪲 ' + esc(bug.ko) + ' Lv.' + (f.bug.lv || 1) + ' · ' + sp.em + ' ' + sp.name : '대표 곤충이 아직 없어요') + '</small></span>' +
+        return '<div class="litem bbfr"><span class="le dishe"><img src="' + M.lookImg(f.ch || 'rabbit') + '" alt=""></span><span class="ln">' + esc(f.name) + (b.fwon[f.uid] ? ' <small>오늘 이겼어요 ✔</small>' : '') + '<small>' + (bug ? '🪲 ' + esc(bug.ko) + ' Lv.' + (f.bug.lv || 1) + ' · ' + sp.ic + ' ' + sp.name : '대표 곤충이 아직 없어요') + '</small></span>' +
           (bug ? '<img class="bbbug" src="' + bug.img + '" alt=""><span class="bbfbtn"><button class="btn primary" data-ffight="' + esc(f.uid) + '">직접 싸우기</button><button class="btn" data-fauto="' + esc(f.uid) + '">자동 대결</button></span>' : '') + '</div>';
       }).join('') + '</div>' : '<p class="hint center">아직 친구가 없어요.</p>');
   }
@@ -256,7 +258,7 @@
       '<div class="bbmsg" id="bbMsg">기술을 골라요! 막대가 ★일 때 누르면 세게 들어가요</div>' +
       '<div class="bbpow" id="bbAim"><i id="bbPow"></i><span class="bbstar">★</span><b class="bbaimtxt">★에서 눌러 멈춰요!</b></div>' +
       '<div class="bbmoves">' + MOVES.map(function (m) { var n = mvName(m); return '<button class="bbmove' + (m.id === me.style ? ' fav' : '') + '" data-mv="' + m.id + '"><img class="bbic" src="img/w/bb-' + m.id + '.png" alt=""><b class="lang-' + M.P.lang + '">' + esc(n.t) + '</b>' + (n.r && n.r !== n.t ? '<small>' + esc(n.r) + '</small>' : '') + '<small class="mvko">' + m.ko + '</small></button>'; }).join('') +
-      '<button class="bbmove bbsp" data-mv="sp" id="bbSpBtn" disabled><span class="bbspem">' + sp.em + '</span><b>' + sp.name + '</b><small class="mvko" id="bbSpTxt">게이지를 채워요</small></button></div>';
+      '<button class="bbmove bbsp" data-mv="sp" id="bbSpBtn" disabled><span class="bbspem">' + sp.ic + '</span><b>' + sp.name + '</b><small class="mvko" id="bbSpTxt">게이지를 채워요</small></button></div>';
     document.body.appendChild(el); document.body.classList.add('in-mini');
     $('bbQuit').onclick = function () { M.confirm('그만할까요?', '이 대결은 진 것으로 쳐요.', '그만하기', function () { end(false); }); };
     Array.prototype.forEach.call(el.querySelectorAll('.bbmove'), function (bt) { bt.onclick = function () { if (!bt.disabled) choose(bt.dataset.mv); }; });
@@ -284,9 +286,9 @@
     doTurn(mid, G.pow);
   }
   function stIcons(x) {
-    var s = x.st, out = [];
-    if (s.shield && s.shield[0] > 0) out.push('🛡️' + s.shield[0]); if (s.dodge > 0) out.push('🌿' + s.dodge); if (s.blind > 0) out.push('✨' + s.blind);
-    if (s.weak && s.weak[0] > 0) out.push('🔻' + s.weak[0]); if (s.poison > 0) out.push('☠️' + s.poison);
+    var s = x.st, out = [], ic = function (n, v) { return '<span class="bbsti">' + M.ic('st-' + n) + v + '</span>'; };
+    if (s.shield && s.shield[0] > 0) out.push(ic('shield', s.shield[0])); if (s.dodge > 0) out.push(ic('dodge', s.dodge)); if (s.blind > 0) out.push(ic('blind', s.blind));
+    if (s.weak && s.weak[0] > 0) out.push(ic('weak', s.weak[0])); if (s.poison > 0) out.push(ic('poison', s.poison));
     return out.join(' ');
   }
   M.bugStIcons = stIcons;
@@ -295,11 +297,11 @@
     a.style.width = Math.max(0, G.my.hp / G.my.s.hp * 100) + '%'; o.style.width = Math.max(0, G.op.hp / G.op.s.hp * 100) + '%';
     $('bbGM').style.width = G.my.g + '%'; $('bbGO').style.width = G.op.g + '%';
     $('bbTurn').textContent = (G.turn + 1) + '턴'; $('bbHtM').textContent = Math.max(0, G.my.hp) + ' / ' + G.my.s.hp; $('bbHtO').textContent = Math.max(0, G.op.hp) + ' / ' + G.op.s.hp;
-    $('bbStM').textContent = stIcons(G.my); $('bbStO').textContent = stIcons(G.op);
+    $('bbStM').innerHTML = stIcons(G.my); $('bbStO').innerHTML = stIcons(G.op);
     var sb = $('bbSpBtn'), ready = G.my.g >= 100; sb.disabled = !ready; sb.classList.toggle('ready', ready); $('bbSpTxt').textContent = ready ? '필살기 준비 완료!' : '게이지 ' + Math.floor(G.my.g) + '%';
   }
   function fx(id, src) { var e = $(id); if (!e) return; e.src = 'img/w/' + src + '.png'; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
-  function spFx(id, em) { var e = $(id); if (!e) return; e.textContent = em; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
+  function spFx(id, em) { var e = $(id); if (!e) return; e.innerHTML = em; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   function choose(mid) {
     if (!G || G.busy || !G.alive) return; G.busy = true;
     var b = document.querySelector('#bbattle [data-mv="' + mid + '"]'); Array.prototype.forEach.call(document.querySelectorAll('#bbattle .bbmove'), function (x) { x.classList.toggle('picked', x === b); });
@@ -309,8 +311,8 @@
     if (!G || !G.alive) return; G.pow = pow;
     Array.prototype.forEach.call(document.querySelectorAll('#bbattle .bbmove'), function (x) { x.classList.remove('picked'); });
     var om = ai(G.op, G.my), r = resolve(G.my, G.op, mid, om, pow, null);
-    var mine = r.spA ? r.spA.em + ' <b>' + r.spA.name + '</b>' : r.mvA.em + ' <b class="lang-' + M.P.lang + '">' + esc(mvName(r.mvA).t) + '</b>';
-    var theirs = r.spB ? r.spB.em + ' <b>' + r.spB.name + '</b>' : r.mvB.em + ' <b class="lang-' + M.P.lang + '">' + esc(mvName(r.mvB).t) + '</b>';
+    var mine = r.spA ? r.spA.ic + ' <b>' + r.spA.name + '</b>' : r.mvA.em + ' <b class="lang-' + M.P.lang + '">' + esc(mvName(r.mvA).t) + '</b>';
+    var theirs = r.spB ? r.spB.ic + ' <b>' + r.spB.name + '</b>' : r.mvB.em + ' <b class="lang-' + M.P.lang + '">' + esc(mvName(r.mvB).t) + '</b>';
     if (r.mvA) M.say(mvName(r.mvA).t, sayLang());
     if (r.mvB) { G.seen = G.seen || {}; G.seen[r.mvB.id] = 1; var on = mvName(r.mvB); setTimeout(function () { if (G && G.alive) M.say(on.t, sayLang()); }, 900); }
     var acc = 1 - Math.abs(G.pow - 0.5) * 2, note = [];
@@ -326,7 +328,7 @@
     mi.classList.remove('hit', 'atk'); oi.classList.remove('hit', 'atk'); void mi.offsetWidth;
     if (r.hitB) { mi.classList.add('atk'); oi.classList.add('hit'); fx('bbFxO', acc > 0.8 && r.win === 1 ? 'bb-crit' : 'bb-hit'); }
     if (r.hitA) { oi.classList.add('atk'); mi.classList.add('hit'); fx('bbFxM', 'bb-hit'); }
-    if (r.spA) spFx('bbSpM', r.spA.em); if (r.spB) spFx('bbSpO', r.spB.em);
+    if (r.spA) spFx('bbSpM', r.spA.ic); if (r.spB) spFx('bbSpO', r.spB.ic);
     M.sfx(r.hitB > r.hitA ? 'ok' : r.hitA > r.hitB ? 'bad' : 'pop'); if (M.buzz) M.buzz(r.hitA > r.hitB ? [30, 30, 30] : 20);
     G.turn++;
     setTimeout(function () {

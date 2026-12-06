@@ -73,7 +73,7 @@
       return '<button class="vplace' + (p.soon ? ' soon' : '') + '" data-place="' + p.id + '" style="left:' + p.x + '%;top:' + p.y + '%;width:' + p.w + '%">' +
         (p.img ? '<img src="' + p.img + '" alt="">' : '<span class="pem">' + p.em + '</span>') + '<span class="vlabel">' + p.name + '</span>' + badge + '</button>';
     }).join('');
-    root.innerHTML = '<div class="village tint-' + timeTint() + '"><div class="vbar"><b>🏡 ' + esc(M.P.petName) + '네 마을</b><small>주민 ' + res.length + '명' + (nm ? ' · Lv.' + nm.lv + '에 새로운 친구 이사' : '') + '</small><button class="helpbtn" id="vHelp" aria-label="도움말">?</button></div>' +
+    root.innerHTML = '<div class="village tint-' + timeTint() + '"><div class="vbar"><b>🏡 ' + esc(M.P.petName) + '네 마을</b><small>주민 ' + res.length + '명' + (nm ? ' · Lv.' + nm.lv + '에 새로운 친구 이사' : '') + '</small><button class="helpbtn" id="vHelp" aria-label="도움말">' + M.ic('ic-help') + '</button></div>' +
       '<div class="vworld" id="vWorld" style="aspect-ratio:' + MAP_W + '/' + MAP_H + '">' + (MAP_IMG ? '<img class="vmap" src="' + MAP_IMG + '" alt="">' : mapSvg()) +
       placeHtml + lotHtml +
       '<div class="vme" id="vMe" style="left:' + v.x + '%;top:' + v.y + '%"><img src="' + M.petImg('normal') + '" alt=""></div>' +
