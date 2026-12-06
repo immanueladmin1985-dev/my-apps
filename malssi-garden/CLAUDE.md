@@ -47,4 +47,4 @@
 - 주말 대회: 친구 기록은 `people/<uid>/cup {now, last}`. 끝난 대회는 나·배우자·친구 순위로 1~3등에게 트로피 장식(`dc-trophy-*`)과 상금을 준다(`P.cupWins`).
 - 날씨: 비 오는 날만 나오는 곤충은 `BUGS`의 네 번째 칸 `'rain'`(청개구리·민달팽이), 무지개 날만 나오는 물고기는 `FISH`의 `wx:'rainbow'`(무지개 물고기). 눈 오는 날 풀밭 눈뭉치 3개로 눈사람 장식을 만든다.
 - 별자리: 맑은 밤(20~5시) 하룻밤 한 번. 별을 눌러 찾고 하늘 낱말 퀴즈(`SKYW`, 아이 과목은 그림 고르기)를 풀면 별의 조각을 준다. 수첩은 박물관 카드.
-- 임시 그림(나중에 받은 그림으로 바꾸면 sw.js `FRESH`에 넣기): `dc-trophy-*`, `dc-starlamp`, `dc-starstatue`, `dc-telescope`, `bug-treefrog`, `bug-slug`, `fish-rainbowfish`.
+- 새 장식 그림은 `dc-<이름>.png`(img/w)로 넣고 `DECO`에 줄을 더한다. 그림판은 scratchpad 의 `slice2.sheet()`로 자르고 바탕 무늬 점은 `despeck.py`로 지운다.
