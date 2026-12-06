@@ -555,13 +555,14 @@
     '🛠': 'ic-workbench', '🔧': 'ic-workbench', '🍳': 'ic-cook', '🎨': 'ic-palette', '🛋': 'ic-sofa', '👗': 'ic-wardrobe', '🚲': 'ic-bike', '🗂': 'ic-album', '📱': 'ic-phone', '📦': 'ic-package', '🚧': 'ic-movein', '🚚': 'ic-movein',
     '🌱': 'ic-learn', '📜': 'ic-quest', '🛍': 'ic-shopbag', '🍎': 'cat-fruit', '🌲': 'cat-forest', '🪨': 'cat-mineral', '🐚': 'cat-sea', '🦋': 'cat-bug', '🦴': 'cat-fossil', '🐟': 'cat-fish', '🪱': 'cat-bait',
     '☀': 'wx-clear', '☁': 'wx-cloud', '🌧': 'wx-rain', '❄': 'wx-snow', '🌈': 'wx-rainbow', '🌅': 'tm-morning', '🌞': 'tm-day', '🌇': 'tm-evening', '🌙': 'tm-night', '🟢': 'ic-online', '⚪': 'ic-offline',
+    '💧': 'ic-water', '🪙': 'ic-coin', '🌸': 'ic-fpoint', '☠': 'st-poison', '🛡': 'st-shield', '🕳': 'sp-burrow', '🕸': 'sp-web', '💨': 'sp-smell', '🦵': 'sp-kick', '🗡': 'sp-counter', '💎': 'cat-mineral', '🌳': 'cat-forest', '🍰': 'ic-cake',
     '👋': 'ic-wave', '💕': 'ic-love', '💞': 'ic-love', '⚡': 'ic-quiz', '🃏': 'ic-pairs', '👥': 'ic-guests', '🚫': 'ic-block', '⛔': 'ic-block' };
   Object.keys(IC_UI).forEach(function (k) { IC_ALL[k] = IC_UI[k]; });
   M.IC = IC_ALL;
   var icKeys = Object.keys(IC_ALL).sort(function (a, b) { return b.length - a.length; });
   var IC_RE = new RegExp('(' + icKeys.map(function (k) { return k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')️?', 'g');
   var IC_SKIP = 'script,style,textarea,input,select,option,title,svg,[data-noicon]';
-  var IC_LEARN = '#lesson,#mini,.mgame,.lt,.bbattle';   // 낱말 그림이 나오는 곳: 단추 아이콘만 바꾼다
+  var IC_LEARN = '#lesson,#mini,.mgame,.lt,.bbattle,.wbook,.wklist';   // 낱말 그림이 나오는 곳: 단추 아이콘만 바꾼다
   function iconText(node) {
     var t = node.nodeValue; if (!t || t.length > 4000) return;
     IC_RE.lastIndex = 0; if (!IC_RE.test(t)) return;
