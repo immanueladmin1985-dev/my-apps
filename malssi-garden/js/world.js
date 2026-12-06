@@ -480,7 +480,7 @@
       if (tint === 'night' || tint === 'dusk') {   // 가로등과 집 창문 불빛
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; var a0 = tint === 'night' ? 0.55 : 0.28, fl = 0.92 + Math.sin(now / 300) * 0.08;
         var glow = function (x, y, r, a) { var X = x * T - cam.x, Y = y * T - cam.y; if (X < -r || Y < -r || X > vw + r || Y > vh + r) return; var gr = ctx.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, 'rgba(255,214,120,' + a + ')'); gr.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = gr; ctx.fillRect(X - r, Y - r, r * 2, r * 2); };
-        OBJ.forEach(function (o) { if (o.kind === 'img' && /o-lamp|dc-starlamp|x-lamp|x-lantern/.test(o.src)) glow(o.x, o.y - 1.35, T * 2.2, a0 * fl); });
+        OBJ.forEach(function (o) { if (o.kind === 'img' && /o-lamp|dc-starlamp|x-lamp|x-lantern|dc-stonelantern|dc-mushlamp|dc-campfire/.test(o.src)) glow(o.x, o.y - 1.35, T * 2.2, a0 * fl); });
         LOTS.forEach(function (l, k) { if (residentAt(k) && !(npcs.filter(function (n) { return n.k === k; })[0] || {}).asleep) glow(l[0] + 1.5, l[1] + 1.6, T * 1.6, a0 * 0.8); });
         BUILD.forEach(function (b) { if (b.id === 'home' || b.id === 'store' || b.id === 'gift') glow(b.x + b.w / 2, b.y + b.h * 0.6, T * 1.8, a0 * 0.8); });
         ctx.restore();

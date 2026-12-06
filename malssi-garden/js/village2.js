@@ -6,27 +6,52 @@
   // ==================== 마을 꾸미기 ====================
   // kind: shop 코인으로 산다 / star 별의 조각으로 만든다 / cup 주말 대회 상품 / snow 눈 오는 날 만든다
   var DECO = [
-    { id: 'o-planter', name: '작은 화분', kind: 'shop', price: 60, h: 0.9 },
-    { id: 'x-tulipbox', name: '튤립 상자', kind: 'shop', price: 70, h: 0.9 },
-    { id: 'o-flowerbed', name: '꽃밭', kind: 'shop', price: 80, h: 0.9 },
-    { id: 'd-flowerbush', name: '꽃덤불', kind: 'shop', price: 40, h: 1 },
-    { id: 'x-bushpink', name: '분홍 덤불', kind: 'shop', price: 50, h: 1 },
-    { id: 'x-hedge', name: '산울타리', kind: 'shop', price: 60, h: 0.9 },
-    { id: 'o-picket', name: '나무 울타리', kind: 'shop', price: 40, h: 0.9 },
-    { id: 'x-barrel', name: '나무통', kind: 'shop', price: 50, h: 1 },
-    { id: 'x-applecrate', name: '사과 상자', kind: 'shop', price: 60, h: 0.9 },
-    { id: 'x-signpost', name: '이정표', kind: 'shop', price: 80, h: 1.4 },
-    { id: 'x-flag', name: '깃발', kind: 'shop', price: 90, h: 1.6 },
-    { id: 'x-lantern', name: '등불', kind: 'shop', price: 100, h: 1.3 },
-    { id: 'o-lamp1', name: '가로등', kind: 'shop', price: 150, h: 1.6 },
-    { id: 'x-lamp', name: '깃발 가로등', kind: 'shop', price: 180, h: 1.6 },
-    { id: 'o-bench', name: '나무 벤치', kind: 'shop', price: 120, h: 1.1, w: 2 },
-    { id: 'x-bench1', name: '공원 벤치', kind: 'shop', price: 150, h: 1.1, w: 2 },
-    { id: 'x-topiary', name: '모양 나무', kind: 'shop', price: 200, h: 1.3 },
-    { id: 'x-flowercart', name: '꽃수레', kind: 'shop', price: 180, h: 1.1 },
-    { id: 'o-well', name: '우물', kind: 'shop', price: 300, h: 1.5 },
-    { id: 'x-arch', name: '꽃 아치', kind: 'shop', price: 400, h: 1.8, w: 2 },
-    { id: 'x-fountain', name: '분수', kind: 'shop', price: 800, h: 1.7, w: 2 },
+    { id: 'o-planter', cat: 'nature', name: '작은 화분', kind: 'shop', price: 60, h: 0.9 },
+    { id: 'x-tulipbox', cat: 'nature', name: '튤립 상자', kind: 'shop', price: 70, h: 0.9 },
+    { id: 'o-flowerbed', cat: 'nature', name: '꽃밭', kind: 'shop', price: 80, h: 0.9 },
+    { id: 'd-flowerbush', cat: 'nature', name: '꽃덤불', kind: 'shop', price: 40, h: 1 },
+    { id: 'x-bushpink', cat: 'nature', name: '분홍 덤불', kind: 'shop', price: 50, h: 1 },
+    { id: 'x-hedge', cat: 'nature', name: '산울타리', kind: 'shop', price: 60, h: 0.9 },
+    { id: 'o-picket', cat: 'build', name: '나무 울타리', kind: 'shop', price: 40, h: 0.9 },
+    { id: 'x-barrel', cat: 'stall', name: '나무통', kind: 'shop', price: 50, h: 1 },
+    { id: 'x-applecrate', cat: 'stall', name: '사과 상자', kind: 'shop', price: 60, h: 0.9 },
+    { id: 'x-signpost', cat: 'build', name: '이정표', kind: 'shop', price: 80, h: 1.4 },
+    { id: 'x-flag', cat: 'build', name: '깃발', kind: 'shop', price: 90, h: 1.6 },
+    { id: 'x-lantern', cat: 'light', name: '등불', kind: 'shop', price: 100, h: 1.3 },
+    { id: 'o-lamp1', cat: 'light', name: '가로등', kind: 'shop', price: 150, h: 1.6 },
+    { id: 'x-lamp', cat: 'light', name: '깃발 가로등', kind: 'shop', price: 180, h: 1.6 },
+    { id: 'o-bench', cat: 'rest', name: '나무 벤치', kind: 'shop', price: 120, h: 1.1, w: 2 },
+    { id: 'x-bench1', cat: 'rest', name: '공원 벤치', kind: 'shop', price: 150, h: 1.1, w: 2 },
+    { id: 'x-topiary', cat: 'nature', name: '모양 나무', kind: 'shop', price: 200, h: 1.3 },
+    { id: 'x-flowercart', cat: 'stall', name: '꽃수레', kind: 'shop', price: 180, h: 1.1 },
+    { id: 'o-well', cat: 'build', name: '우물', kind: 'shop', price: 300, h: 1.5 },
+    { id: 'x-arch', cat: 'nature', name: '꽃 아치', kind: 'shop', price: 400, h: 1.8, w: 2 },
+    { id: 'x-fountain', cat: 'build', name: '분수', kind: 'shop', price: 800, h: 1.7, w: 2 },
+    { id: 'dc-pinkbench', cat: 'rest', name: '꽃 벤치', kind: 'shop', price: 160, h: 1.1, w: 2 },
+    { id: 'dc-swing', cat: 'play', name: '그네', kind: 'shop', price: 300, h: 1.4, w: 2 },
+    { id: 'dc-slide', cat: 'play', name: '미끄럼틀', kind: 'shop', price: 350, h: 1.5, w: 2 },
+    { id: 'dc-seesaw', cat: 'play', name: '시소', kind: 'shop', price: 250, h: 1.0 },
+    { id: 'dc-sandbox', cat: 'play', name: '모래놀이터', kind: 'shop', price: 220, h: 1.0 },
+    { id: 'dc-picnic', cat: 'rest', name: '피크닉 테이블', kind: 'shop', price: 260, h: 1.2, w: 2 },
+    { id: 'dc-parasol', cat: 'rest', name: '파라솔 테이블', kind: 'shop', price: 280, h: 1.5, w: 2 },
+    { id: 'dc-birdhouse', cat: 'nature', name: '새집', kind: 'shop', price: 120, h: 1.5 },
+    { id: 'dc-windmill', cat: 'build', name: '작은 풍차', kind: 'shop', price: 450, h: 1.9 },
+    { id: 'dc-clockpost', cat: 'build', name: '시계 기둥', kind: 'shop', price: 300, h: 1.8 },
+    { id: 'dc-icecart', cat: 'stall', name: '아이스크림 수레', kind: 'shop', price: 380, h: 1.6 },
+    { id: 'dc-lemonade', cat: 'stall', name: '레모네이드 가판대', kind: 'shop', price: 380, h: 1.6, w: 2 },
+    { id: 'dc-pond', cat: 'nature', name: '작은 연못', kind: 'shop', price: 400, h: 1.2, w: 2 },
+    { id: 'dc-stonelantern', cat: 'light', name: '돌 등롱', kind: 'shop', price: 200, h: 1.6 },
+    { id: 'dc-sunflower', cat: 'nature', name: '해바라기 화단', kind: 'shop', price: 150, h: 1.4 },
+    { id: 'dc-rosebush', cat: 'nature', name: '장미 덤불', kind: 'shop', price: 120, h: 1.1 },
+    { id: 'dc-mushlamp', cat: 'light', name: '버섯 램프', kind: 'shop', price: 180, h: 1.4 },
+    { id: 'dc-bearstatue', cat: 'build', name: '곰 동상', kind: 'shop', price: 500, h: 1.7 },
+    { id: 'dc-rabbitstatue', cat: 'build', name: '토끼 동상', kind: 'shop', price: 500, h: 1.7 },
+    { id: 'dc-hammock', cat: 'rest', name: '해먹', kind: 'shop', price: 260, h: 1.3, w: 2 },
+    { id: 'dc-campfire', cat: 'light', name: '모닥불', kind: 'shop', price: 200, h: 1.0 },
+    { id: 'dc-tent', cat: 'rest', name: '텐트', kind: 'shop', price: 300, h: 1.5, w: 2 },
+    { id: 'dc-balloons', cat: 'play', name: '풍선 기둥', kind: 'shop', price: 150, h: 1.8 },
+    { id: 'dc-harvest', cat: 'season', name: '가을 수확 장식', kind: 'shop', price: 220, h: 1.3 },
+    { id: 'dc-carousel', cat: 'play', name: '회전목마', kind: 'shop', price: 1200, h: 2.1, w: 2 },
     { id: 'dc-starlamp', name: '별빛 가로등', kind: 'star', star: 3, price: 100, h: 1.9 },
     { id: 'dc-starstatue', name: '별 조각상', kind: 'star', star: 5, price: 200, h: 1.5 },
     { id: 'dc-telescope', name: '망원경', kind: 'star', star: 8, price: 300, h: 1.5 },
@@ -36,7 +61,7 @@
     { id: 'ev-snowman', name: '눈사람', kind: 'snow', h: 1.4 }
   ];
   var DMAP = {}; DECO.forEach(function (d) { DMAP[d.id] = d; });
-  var MAX_PLACED = 60, STAR = 'min-starpiece';
+  var MAX_PLACED = 100, STAR = 'min-starpiece';
   M.decoInfo = function (id) { return DMAP[id] || null; };
   function V() {
     var v = M.P.vdeco = M.P.vdeco || { own: {}, at: [] };
@@ -49,7 +74,7 @@
     if (away()) { var d = M.visitData && M.visitData.deco; return Array.isArray(d) ? d : d && typeof d === 'object' ? Object.keys(d).map(function (k) { return d[k]; }) : []; }
     return V().at;
   };
-  M.decoPub = function () { return V().at.slice(0, 80).map(function (d) { return { id: d.id, x: d.x, y: d.y }; }); };
+  M.decoPub = function () { return V().at.slice(0, 100).map(function (d) { return { id: d.id, x: d.x, y: d.y }; }); };
   M.decoGive = function (id, n) { if (!DMAP[id]) return; var v = V(); v.own[id] = (v.own[id] || 0) + (n || 1); M.save(); };
   function owned(id) { var v = V(); return (v.own[id] || 0) + v.at.filter(function (d) { return d.id === id; }).length; }
   function starCount() { var g = M.P.gather; return (g && g.bag && g.bag[STAR]) || 0; }
@@ -97,15 +122,17 @@
   }
 
   // ---------- 장식 가게 ----------
-  var shopTab = 'shop';
+  var shopTab = 'shop', shopCat = 'all';
+  var CATS = [['all', '전체'], ['nature', '🌷 꽃·나무'], ['rest', '🪑 쉼터'], ['play', '🎠 놀이'], ['light', '💡 불빛'], ['build', '🗿 조형물'], ['stall', '🍦 가게·소품'], ['season', '🎃 계절']];
   M.decoShop = function () {
     var d = M.modal('<h3>🪑 마을 꾸미기 <small>놓은 장식 ' + V().at.length + ' / ' + MAX_PLACED + '</small></h3><div class="tabs dctabs"></div><div class="dcgrid"></div><button class="btn primary wide" data-dcgo>🪑 마을에 놓으러 가기</button>', { page: true, cls: 'dcpage' });
     function paint() {
       d.querySelector('.dctabs').innerHTML = [['shop', '🛒 가게'], ['star', '⭐ 별 공방'], ['mine', '📦 내 장식']].map(function (t) { return '<button data-dct="' + t[0] + '" class="' + (shopTab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
-      var v = V(), list = shopTab === 'mine' ? DECO.filter(function (x) { return owned(x.id) > 0; }) : DECO.filter(function (x) { return x.kind === shopTab; });
+      var v = V(), list = shopTab === 'mine' ? DECO.filter(function (x) { return owned(x.id) > 0; }) : DECO.filter(function (x) { return x.kind === shopTab && (shopTab !== 'shop' || shopCat === 'all' || x.cat === shopCat); });
+      var chips = shopTab === 'shop' ? '<div class="dccats dcfull">' + CATS.filter(function (c) { return c[0] === 'all' || DECO.some(function (x) { return x.kind === 'shop' && x.cat === c[0]; }); }).map(function (c) { return '<button data-dccat="' + c[0] + '" class="' + (shopCat === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' : '';
       var head = shopTab === 'star' ? '<p class="hint dcfull">밤하늘 별자리를 찾거나 별똥별에 소원을 빌면 <b>별의 조각</b>을 얻어요. 지금 가진 별의 조각 ⭐' + starCount() + '개</p>' :
         shopTab === 'mine' ? '<p class="hint dcfull">🏆 트로피는 주말 대회 1~3등 상품, ⛄ 눈사람은 눈 오는 날 눈뭉치 세 개로 만들어요.</p>' : '<p class="hint dcfull">산 장식은 마을 풀밭이나 광장 빈칸에 놓을 수 있어요. 친구가 놀러 오면 같이 보여요.</p>';
-      d.querySelector('.dcgrid').innerHTML = head + (list.length ? list.map(function (x) {
+      d.querySelector('.dcgrid').innerHTML = head + chips + (list.length ? list.map(function (x) {
         var have = owned(x.id), cost = x.kind === 'star' ? '⭐' + x.star + ' + ' + x.price + '코인' : x.kind === 'shop' ? M.fmt(x.price) + '코인' : x.kind === 'cup' ? '대회 상품' : '눈 오는 날';
         var can = x.kind === 'shop' ? M.P.coins >= x.price : x.kind === 'star' ? M.P.coins >= x.price && starCount() >= x.star : false;
         return '<div class="dccard"><img src="img/w/' + x.id + '.png" alt=""><b>' + esc(x.name) + '</b><small>' + (have ? '가진 것 ' + have + '개 · 상자 ' + (v.own[x.id] || 0) : cost) + '</small>' +
@@ -116,6 +143,7 @@
     paint();
     d.addEventListener('click', function (e) {
       var t = e.target.closest('[data-dct]'); if (t) { shopTab = t.dataset.dct; paint(); return; }
+      var ct = e.target.closest('[data-dccat]'); if (ct) { shopCat = ct.dataset.dccat; paint(); return; }
       var b = e.target.closest('[data-dcbuy]');
       if (b) {
         var x = DMAP[b.dataset.dcbuy]; if (!x) return;

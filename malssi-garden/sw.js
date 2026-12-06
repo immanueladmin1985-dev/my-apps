@@ -3,8 +3,8 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v160';
-const IMG = 'malssi-img-v10';
+const CODE = 'malssi-code-v161';
+const IMG = 'malssi-img-v11';
 const KEEP = [CODE, IMG];
 const FRESH = ['./img/ui/ic-coin.png', './img/ui/ic-water.png', './img/w/dc-trophy-gold.png', './img/w/dc-trophy-silver.png', './img/w/dc-trophy-bronze.png', './img/w/dc-starlamp.png', './img/w/dc-starstatue.png', './img/w/dc-telescope.png', './img/w/bug-treefrog.png', './img/w/bug-slug.png', './img/w/fish-rainbowfish.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
 const CORE = [
@@ -287,6 +287,31 @@ const IMGS = [
   './img/w/fish-arapaima.png',
   './img/w/fish-arowana.png',
   './img/w/fish-axolotl.png',
+  './img/w/dc-pinkbench.png',
+  './img/w/dc-swing.png',
+  './img/w/dc-slide.png',
+  './img/w/dc-seesaw.png',
+  './img/w/dc-sandbox.png',
+  './img/w/dc-picnic.png',
+  './img/w/dc-parasol.png',
+  './img/w/dc-birdhouse.png',
+  './img/w/dc-windmill.png',
+  './img/w/dc-clockpost.png',
+  './img/w/dc-icecart.png',
+  './img/w/dc-lemonade.png',
+  './img/w/dc-pond.png',
+  './img/w/dc-stonelantern.png',
+  './img/w/dc-sunflower.png',
+  './img/w/dc-rosebush.png',
+  './img/w/dc-mushlamp.png',
+  './img/w/dc-bearstatue.png',
+  './img/w/dc-rabbitstatue.png',
+  './img/w/dc-hammock.png',
+  './img/w/dc-campfire.png',
+  './img/w/dc-tent.png',
+  './img/w/dc-balloons.png',
+  './img/w/dc-harvest.png',
+  './img/w/dc-carousel.png',
   './img/w/dc-trophy-gold.png',
   './img/w/dc-trophy-silver.png',
   './img/w/dc-trophy-bronze.png',
