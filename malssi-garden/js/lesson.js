@@ -559,8 +559,9 @@
       (perk.length ? '<p class="perk">🏡 마을 선물: ' + perk.join(' · ') + '</p>' : '') +
       '</div>';
     var nextSt = st ? window.LANGS[lang].stages[st.idx + 1] : null;
-    foot(nextSt ? '<div class="row2 fin"><button class="btn" id="lDone">지도로</button><button class="btn primary" id="lGo">다음 단계 ▶<br><small>' + esc(nextSt.title) + '</small></button></div>'
-      : '<button class="btn primary wide" id="lDone">계속하기</button>');
+    // 다시 하기: 같은 단계(복습이면 같은 복습)를 처음부터
+    foot(nextSt ? '<div class="row3 fin"><button class="btn" id="lDone">지도로</button><button class="btn" id="lAgain">🔁 다시 하기</button><button class="btn primary" id="lGo">다음 단계 ▶<br><small>' + esc(nextSt.title) + '</small></button></div>'
+      : '<div class="row2 fin"><button class="btn" id="lAgain">🔁 다시 하기</button><button class="btn primary" id="lDone">계속하기</button></div>');
     var done = S; S = null;
     var after = function () {
       if (goalHit && M.queuePopup) M.queuePopup(function () { return M.openChest(M.rollChest(false), '오늘 목표 달성 상자'); });
@@ -568,6 +569,8 @@
     };
     $('lDone').addEventListener('click', function () { closeLesson(); after(); });
     if (nextSt) $('lGo').addEventListener('click', function () { after(); M.startLesson(lang, nextSt); });
+    var wasWrong = M.wrongMode;
+    $('lAgain').addEventListener('click', function () { after(); M.startLesson(lang, st || null, wasWrong); });
   }
   function closeLesson() {
     S = null;

@@ -191,8 +191,8 @@ small { font-size: .78rem; }
 .unit.udone { opacity: .9; }
 .btn.cont { margin-top: 10px; flex-direction: column; gap: 0; line-height: 1.25; }
 .btn.cont small { font-weight: 600; opacity: .9; }
-.row2.fin .btn { flex-direction: column; gap: 0; line-height: 1.2; }
-.row2.fin small { font-weight: 600; opacity: .85; font-size: .75rem; }
+.row2.fin .btn, .row3.fin .btn { flex-direction: column; gap: 0; line-height: 1.2; }
+.row2.fin small, .row3.fin small { font-weight: 600; opacity: .85; font-size: .75rem; }
 .ssheet { text-align: center; }
 .ssheet small { color: var(--sub); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 12px 0; }
