@@ -630,14 +630,21 @@
 
   // ---------- 시야 옮기기: 한 손가락으로 끌거나 두 손가락으로 밀기 ----------
   var freeCam = null, camEase = false, ptrs = {}, panFrom = null, panned = 0;
-  function onDown(e) { ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; panFrom = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, n: Object.keys(ptrs).length }; }
+  // 손짓 하나마다 처음 12px 안쪽 움직임은 누르기로 본다. 예전에는 한 번 지도를 끌고 나면(freeCam) 이 기준이 꺼져서,
+  // 그 뒤로는 누를 때 손가락이 1px만 흔들려도 끌기로 처리되어 눌러서 걷기가 안 됐다
+  function onDown(e) {
+    if (e.isPrimary) ptrs = {};   // 새 손짓: 손 뗌을 놓친 예전 손가락은 지운다
+    ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
+    panFrom = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, n: Object.keys(ptrs).length, pan: !!(panFrom && panFrom.pan && Object.keys(ptrs).length > 1) };
+  }
   function onMove(e) {
     if (!ptrs[e.pointerId]) return;
     ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
     var ks = Object.keys(ptrs), mx = 0, my = 0; ks.forEach(function (k) { mx += ptrs[k].x; my += ptrs[k].y; }); mx /= ks.length; my /= ks.length;
-    if (!panFrom || panFrom.n !== ks.length) { panFrom = { x: mx, y: my, cx: cam.x, cy: cam.y, n: ks.length }; return; }
+    if (!panFrom || panFrom.n !== ks.length) { panFrom = { x: mx, y: my, cx: cam.x, cy: cam.y, n: ks.length, pan: !!(panFrom && panFrom.pan) }; return; }
     var dx = mx - panFrom.x, dy = my - panFrom.y;
-    if (!freeCam && Math.abs(dx) + Math.abs(dy) < 12) return;   // 조금 움직인 건 누르기로 본다
+    if (!panFrom.pan && Math.abs(dx) + Math.abs(dy) < 12) return;
+    panFrom.pan = true;
     freeCam = { x: panFrom.cx - dx, y: panFrom.cy - dy }; panned = Date.now(); e.preventDefault();
   }
   function onUp(e) { delete ptrs[e.pointerId]; panFrom = null; }
