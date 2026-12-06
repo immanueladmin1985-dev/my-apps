@@ -61,14 +61,16 @@
       var pool = X.words(16, function (it) { return !!it.e && it.t.length <= 8; });
       if (pool.length < 4) pool = X.words(16);
       if (!X.need(pool, 4)) return;
-      var n = 0, total = 10, roofs = ['#d9534f', '#3f8f5a', '#3b6fb6', '#b5733d'];
+      // 집 그림: 빈집(파랑·초록·분홍) + 우리 마을 주민 집. 판마다 다른 집 넷을 고른다
+      var homes = ['h-blue', 'h-green', 'h-pink'].concat((M.V ? M.V.residents() : []).map(function (c) { return 'h-' + c.id; }));
+      var n = 0, total = 10;
       function round() {
         if (!g.alive || !$('mBody')) return;
         if (n >= total) { X.finish(g, total * 10); return; }
         n++;
-        var four = M.shuffle(pool).slice(0, 4), want = four[0]; four = M.shuffle(four);
-        $('mBody').innerHTML = '<div class="rcwrap"><div class="rcsky"><img class="rcsled" id="rcS" src="' + WI + 'ch-rudolph-jump.png" alt=""><div class="gbub rcq"><small>' + n + ' / ' + total + ' · 이 뜻의 낱말이 적힌 집에 선물을 넣어요</small>' + (want.e ? '<span class="ge">' + want.e + '</span>' : '') + '<b>' + esc(want.k) + '</b></div></div>' +
-          '<div class="rchouses">' + four.map(function (it, i) { return '<button class="rchouse" data-i="' + i + '" style="--rf:' + roofs[i] + '"><i class="rcchim"></i><span class="rcroof"></span><span class="rcwall"><b class="wtag">' + X.wordHtml(it) + '</b></span></button>'; }).join('') + '</div></div>';
+        var four = M.shuffle(pool).slice(0, 4), want = four[0], hs = M.shuffle(homes).slice(0, 4); four = M.shuffle(four);
+        $('mBody').innerHTML = '<div class="rcwrap"><div class="rcsky"><div class="gbub rcq"><small>' + n + ' / ' + total + ' · 이 뜻의 낱말이 적힌 집에 선물을 넣어요</small>' + '<span class="rcqm">' + (want.e ? '<span class="rcqe">' + want.e + '</span>' : '') + '<b>' + esc(want.k) + '</b></span></div><img class="rcsled" id="rcS" src="' + WI + 'ch-rudolph-jump.png" alt=""></div>' +
+          '<div class="rchouses">' + four.map(function (it, i) { return '<button class="rchouse" data-i="' + i + '"><img class="rchimg" src="' + WI + hs[i] + '.png" alt=""><i class="rcchim"></i><span class="rcsign">' + X.wordHtml(it) + '</span></button>'; }).join('') + '</div></div>';
         Array.prototype.forEach.call(document.querySelectorAll('.rchouse'), function (b) {
           b.onclick = function () {
             if (!g.alive || b.disabled) return;
