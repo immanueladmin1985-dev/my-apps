@@ -605,9 +605,18 @@
     var q = box.getBoundingClientRect();
     return Array.prototype.some.call(box.querySelectorAll('b, small'), function (t) { var r = t.getBoundingClientRect(); return r.width && (r.left < q.left - 1 || r.right > q.right + 1 || r.top < q.top - 1 || r.bottom > q.bottom + 1); });
   }
+  // 그림이 늦게 불러와져 칸 크기가 바뀌면(첫 판에 그림이 아직 없어서 칸이 작았을 때 등) 다시 맞춘다
+  var fitRO = window.ResizeObserver ? new ResizeObserver(function (es) {
+    var again = false;
+    es.forEach(function (e) { var b = e.target, k = b.clientWidth + 'x' + b.clientHeight; if (b.dataset.fitSize && b.dataset.fitSize !== k) { delete b.dataset.fitDone; again = true; } else if (!b.dataset.fitDone && b.clientHeight) again = true; });
+    if (again) requestAnimationFrame(function () { M.fitText(document.body); });
+  }) : null;
   M.fitText = function (root) {
     Array.prototype.forEach.call((root || document).querySelectorAll(FIT_SEL), function (box) {
-      if (!box.clientWidth || box.dataset.fitDone === box.textContent) return;
+      if (fitRO && !box._fitObs) { box._fitObs = true; fitRO.observe(box); }
+      // 아직 칸 크기가 정해지지 않았으면(그림을 불러오는 중) 기다린다. 크기가 생기면 위 ResizeObserver 가 다시 부른다
+      if (!box.clientWidth || !box.clientHeight || box.dataset.fitDone === box.textContent) return;
+      box.dataset.fitSize = box.clientWidth + 'x' + box.clientHeight;
       var ts = box.querySelectorAll('b, small'); if (!ts.length) return;
       Array.prototype.forEach.call(ts, function (t) { t.style.fontSize = ''; });
       for (var n = 0; n < 14 && overflows(box); n++) Array.prototype.forEach.call(ts, function (t) { t.style.fontSize = (parseFloat(getComputedStyle(t).fontSize) * 0.88) + 'px'; t.style.lineHeight = '1.12'; });
