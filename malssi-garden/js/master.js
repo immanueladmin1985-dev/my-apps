@@ -279,11 +279,18 @@
     function paint(fromServer) {
       paintSub();
       Array.prototype.forEach.call(d.querySelectorAll('[data-ajt]'), function (b) { b.classList.toggle('on', b.dataset.ajt === tab); });
-      if (fromServer && (dirty || (tab === 'mail' && document.activeElement && body.contains(document.activeElement)))) return;   // 고르는 중에는 다시 그리지 않는다
+      if (fromServer && (dirty || (tab === 'mail' && document.activeElement && body.contains(document.activeElement)))) {   // 고르는 중에는 다시 그리지 않는다 (보내기 단추만 맞춘다)
+        Array.prototype.forEach.call(body.querySelectorAll('[data-ajsend]'), function (b) { b.disabled = !ready(); });
+        if (ready()) Array.prototype.forEach.call(body.querySelectorAll('.mslock'), function (x) { x.remove(); });
+        return;
+      }
       body.innerHTML = tab === 'lv' ? lvHtml() : tab === 'prog' ? progHtml() : mailHtml();
       if (tab === 'mail') paintMail();
     }
-    function old() { return S ? '' : '<p class="mslock">이 사람 폰에서 아직 지금 값이 올라오지 않았어요. 앱을 새 버전으로 한 번 열면 보여요. 그래도 골라서 보낼 수는 있어요.</p>'; }
+    // 옛 버전 앱은 모르는 요청을 반영하지 않고 지워 버리므로, 새 버전이 지금 값(pg)을 올린 뒤에만 보낸다
+    var READY_MSG = '이 사람 폰의 앱이 아직 새 버전으로 열리지 않았어요. 앱을 완전히 껐다가 다시 열게 해 주세요. 새 버전이 열리면 여기에 지금 값이 보이고, 그때부터 보낼 수 있어요.';
+    function ready() { return !!(S && S.pg); }
+    function old() { return ready() ? '' : '<p class="mslock">🔒 ' + READY_MSG + '</p>'; }
     var keep = function (txt) { return '<option value="">' + (txt ? '그대로 · 지금 ' + txt : '그대로 두기') + '</option>'; };
     function lvHtml() {
       var s = S || {}, inv = (s.inv && s.inv.item) || {}, Is = I();
@@ -295,7 +302,7 @@
         '<label class="sel"><span>🐰 ' + esc(s.pet || '말랑이') + ' 레벨<small>Lv.5와 Lv.10에서 모습이 자라요</small></span><select id="ajP">' + keep(s.plv ? 'Lv.' + s.plv : '') + opts(1, 30) + '</select></label>' +
         '<label class="sel"><span>🏠 집</span><select id="ajH">' + keep(s.hlv ? hname(s.hlv) : '') + opts(1, M.HOUSE_MAX || 1, hname) + '</select></label>' +
         (bugs.length ? '<h4>🪲 곤충 배틀 레벨</h4>' + bugs.map(function (id) { var cur = (s.blv || {})[id] || 1; return '<label class="sel"><span><img class="msajimg" src="' + Is[id].img + '" alt="">' + esc(Is[id].ko) + '</span><select data-ajbug="' + esc(id) + '">' + keep('Lv.' + cur) + opts(1, 20) + '</select></label>'; }).join('') : '') +
-        '<button class="btn primary wide" data-ajsend="lv">⭐ 레벨 맞추기</button>';
+        '<button class="btn primary wide" data-ajsend="lv"' + (ready() ? '' : ' disabled') + '>⭐ 레벨 맞추기</button>';
     }
     // 진도: 과정마다 "몇 단원 몇 단계까지 끝냈는지"를 두 칸으로 고른다
     function units(tr) { var us = []; tr.stages.forEach(function (st, i) { var last = us[us.length - 1]; if (!last || last.u !== st.unit) us.push({ u: st.unit, from: i, n: 0 }); us[us.length - 1].n++; }); return us; }
@@ -320,7 +327,7 @@
             '<small>지금: <b>' + esc(cur == null ? '알 수 없음' : cutText(L, tr, cur)) + '</b> · 모두 ' + tr.stages.length + '단계</small>' +
             '<div class="msajsel"><select data-aju>' + keep('') + '<option value="none">처음부터 (하나도 안 함)</option>' + order.map(function (lv) { return '<optgroup label="' + esc(M.lvName(lang, lv)) + '">' + groups[lv].join('') + '</optgroup>'; }).join('') + '</select>' +
             '<select data-ajs disabled><option value="">단원을 먼저 골라요</option></select></div></div>';
-        }).join('') + '<button class="btn primary wide" data-ajsend="prog">📚 ' + esc(L.name) + ' 진도 맞추기</button>';
+        }).join('') + '<button class="btn primary wide" data-ajsend="prog"' + (ready() ? '' : ' disabled') + '>📚 ' + esc(L.name) + ' 진도 맞추기</button>';
     }
     function stageOpts(tr, k) {
       var x = units(tr)[k], L = window.LANGS[lang], h = '<option value="' + (x.from + x.n) + '">이 단원 전부 끝냄</option>';
@@ -330,12 +337,12 @@
     // 우편: 종류별 목록에서 개수를 적으면 고른 물건에 들어간다
     function mailHtml() {
       var cats = Object.keys(M.GIFT_KINDS || {});
-      return '<p class="hint">보낼 물건의 개수를 적어요. 여러 종류에서 골라 한 번에 보낼 수 있어요. 받는 사람은 우체통(편지)에서 "모두 받기"를 눌러 받아요.</p>' +
+      return old() + '<p class="hint">보낼 물건의 개수를 적어요. 여러 종류에서 골라 한 번에 보낼 수 있어요. 받는 사람은 우체통(편지)에서 "모두 받기"를 눌러 받아요.</p>' +
         '<div class="fcats">' + cats.map(function (c) { return '<button data-ajc="' + c + '" class="' + (mk.cat === c ? 'on' : '') + '">' + M.GIFT_KINDS[c] + '</button>'; }).join('') + '</div>' +
         '<div class="hmtools"><input id="ajQ" type="search" placeholder="🔍 이름 찾기" value="' + esc(mk.q) + '" autocomplete="off"></div>' +
         '<div class="hmlist msajlist"></div><div class="msajpick"></div>' +
         '<label class="fld">한마디 (선물 상자에 함께 보여요)<input id="ajMsg" maxlength="80" value="' + esc(mk.msg) + '" placeholder="예: 잃어버린 기록을 채워 줄게요!"></label>' +
-        '<button class="btn primary wide" data-ajsend="mail">📮 우편으로 보내기</button>';
+        '<button class="btn primary wide" data-ajsend="mail"' + (ready() ? '' : ' disabled') + '>📮 우편으로 보내기</button>';
     }
     function haveText(r) {
       var s = S || {}, inv = s.inv || {}, m = { item: inv.item, seed: inv.seed, pan: inv.pan, bait: inv.bait }[r.k];
@@ -358,6 +365,7 @@
       box.innerHTML = ks.length ? '<b>보낼 물건 ' + ks.length + '가지</b>' + ks.map(function (key) { var pk = mk.pick[key], fi = M.giftInfo(pk.k, pk.id) || { name: pk.id }; return '<button data-ajdel="' + esc(key) + '">' + esc(fi.name) + ' ×' + M.fmt(pk.n) + ' ✕</button>'; }).join('') : '<small class="hint">아직 고른 물건이 없어요</small>';
     }
     function send(cmd, ok) {
+      if (!ready()) { M.modal('<h3>아직 보낼 수 없어요</h3><p>' + READY_MSG + '</p><p class="hint">옛 버전 앱은 이 요청을 알아듣지 못하고 지워 버려요.</p><button class="btn primary wide" data-close>알겠어요</button>'); return Promise.reject(new Error('old')); }
       cmd.at = Date.now(); cmd.by = 'master';
       return fx().push(base + 'cmds/' + u, cmd).then(function () { M.toast(ok); if (M.sfx) M.sfx('pop'); }, function (e) { M.toast('보내지 못했어요'); sub.innerHTML = M.Family.explain(e); throw e; });
     }
