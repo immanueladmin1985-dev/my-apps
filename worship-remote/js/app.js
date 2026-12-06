@@ -9,7 +9,7 @@ const KEY = 'worshipRemote';
 const S = Object.assign({ room: '', name: '', tab: 'show', autoFS: true, installDismissed: false }, (() => { try{ return JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ return {}; } })());
 const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} };
 const code4 = uid => { let h = 0; for (const c of String(uid)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return String(h % 10000).padStart(4, '0'); };   // PC 창에도 같은 번호가 보임
-const V = { screen: 'boot', uid: '', db: null, pc: null, st: null, pages: [], thumb: null, offs: [], wait: {}, yt: { list: null, loading: false, err: '' }, vmt: { list: null, loading: false, err: '' }, rs: { plan: null, loading: false, err: '' }, q: { plan: null, list: null, loading: false, err: '' }, noteAt: 0, req: null, err: '' };
+const V = { screen: 'boot', uid: '', db: null, pc: null, st: null, pages: [], thumb: null, offs: [], wait: {}, yt: { list: null, loading: false, err: '' }, vmt: { list: null, loading: false, err: '' }, rs: { plan: null, loading: false, err: '' }, q: { plan: null, list: null, loading: false, err: '' }, noteAt: 0, req: null, err: '', pw: { at: '', until: '22:40' } };
 
 /* ---------- 주소의 방 이름 (#r=…) ---------- */
 (() => {
@@ -107,6 +107,7 @@ function paintPc(){
   const on = !!(V.pc && V.pc.on); $('#pcDot').className = 'dot ' + (on ? 'on' : 'off'); $('#pcTxt').textContent = on ? 'PC 켜짐' : 'PC 꺼짐';
 }
 function render(){
+  const ae = document.activeElement; if (ae && ae.dataset && ae.dataset.pw && V.screen === 'main' && S.tab === 'setup') return;   // 전원 시각을 고르는 중이면 화면을 다시 그리지 않음
   paintPc();
   const shortsOn = S.tab === 'shorts' && (V.screen === 'main' || V.shortsOnly);
   $('#tabs').classList.toggle('hidden', V.screen !== 'main' && !V.shortsOnly);
@@ -230,8 +231,37 @@ function setupHtml(st){
       ${bad.length && !U.busy ? `<button class="btn wide" style="margin-top:8px" data-c="suRun" data-a='${q({ id: sel.id, items: bad.map(x => x[0]) })}' data-ask="안 된 ${bad.length}개 항목만 다시 실행할까요?">⚠ 안 된 것 ${bad.length}개만 다시</button>` : ''}
       <div style="margin-top:8px">${its.map(x => `<div class="li"><div class="t"><b style="${x[2] ? '' : 'opacity:.55'}">${mark(x[0])} ${esc(x[1])}</b>${x[2] ? '' : '<small>꺼 둔 항목</small>'}</div><button class="btn sm" data-c="suRun" data-a='${q({ id: sel.id, items: [x[0]] })}' data-ask="'${esc(x[1])}' 항목만 실행할까요?" ${U.busy ? 'disabled' : ''}>${showRes && R[x[0]] === 'err' ? '다시' : '▶'}</button></div>`).join('')}</div>` : '<div class="dim">PC [예배 세팅]에 만든 묶음이 없습니다.</div>'}
       ${U.busy || U.log.length ? `<div class="log">${U.busy ? '<div>⏳ 켜는 중…</div>' : ''}${U.log.map(([k, t]) => `<div class="${esc(k)}">${esc(t)}</div>`).join('')}</div>` : ''}</div>
+    ${pwHtml(st)}
     <div class="card"><h2>Zoom</h2><div class="grid2"><button class="btn" data-c="zoom" data-a='{"op":"start"}' data-ms="60000" data-ask="Zoom 새 회의를 열까요?">새 회의 열기</button><button class="btn" data-c="zoom" data-a='{"op":"secure"}' data-ms="60000">참가자 권한 끄기</button></div></div>
     ${nx ? `<div class="card"><h2>다음 예약</h2><div><b>${esc(nx.name)}</b> · ${esc(whenTxt(nx.at))}</div><div class="dim">${esc(nx.what || '')}</div></div>` : ''}`;
+}
+/* ---------- 컴퓨터 전원: 지금 끄기 · 다시 켜져도 꺼 두기 · 시각에 끄기 ---------- */
+const pwTs = hm => { const m = /^(\d{1,2}):(\d{2})$/.exec(hm || ''); if (!m) return 0; const d = new Date(); d.setHours(+m[1], +m[2], 0, 0); if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d.getTime(); };
+const pwHm = t => new Date(t).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+const pwDay = t => new Date(t).toDateString() === new Date().toDateString() ? '오늘' : '내일';
+function pwHtml(st){
+  const P = st.power; if (!P) return '<div class="card"><h2>컴퓨터 전원</h2><div class="dim">PC 프로그램을 새 버전(10.98 이상)으로 바꾸면 여기서 컴퓨터를 끌 수 있습니다.</div></div>';
+  const W = V.pw, pend = P.pending > Date.now();
+  return `<div class="card"><h2>컴퓨터 전원</h2>
+    ${pend ? `<div class="warnbox">⏻ ${esc(pwHm(P.pending))}에 꺼집니다</div><button class="btn pri wide" data-c="power" data-a='{"op":"cancel"}'>끄기 취소</button>` : '<button class="btn red wide" data-x="pwNow">지금 끄기</button>'}
+    <div class="dim" style="margin-top:14px">이 시각까지는 다시 켜져도 바로 끄기<br><small>저절로 켜지는 날, 켜진 뒤 1분 지나면 다시 끕니다 (PC 앞에서 [끄기 취소]를 누르면 안 꺼짐)</small></div>
+    <div class="row" style="margin-top:6px"><input type="time" data-pw="until" value="${esc(W.until)}" style="flex:1"><button class="btn sm" data-x="pwUntil">정하기</button></div>
+    <div class="dim" style="margin-top:14px">이 시각에 끄기</div>
+    <div class="row" style="margin-top:6px"><input type="time" data-pw="at" value="${esc(W.at)}" style="flex:1"><button class="btn sm" data-x="pwAt">정하기</button></div>
+    ${P.offAt || P.offUntil ? `<div class="dim" style="margin-top:12px">${P.offAt ? `· ${pwDay(P.offAt)} ${esc(pwHm(P.offAt))}에 끕니다<br>` : ''}${P.offUntil ? `· ${pwDay(P.offUntil)} ${esc(pwHm(P.offUntil))}까지는 켜지면 다시 끕니다` : ''}</div><button class="btn sm" style="margin-top:8px" data-c="power" data-a='{"op":"set","offAt":0,"offUntil":0}' data-ask="전원 예약을 모두 지울까요?">예약 지우기</button>` : ''}
+  </div>`;
+}
+async function pwX(k){
+  const P = (V.st && V.st.power) || {};
+  if (k === 'pwNow'){
+    const u = pwTs(V.pw.until);
+    const v = await modal('<p class="msg">PC를 지금 끌까요?<br>30초 뒤에 꺼집니다. 그 사이 [끄기 취소]로 멈출 수 있습니다.</p>', [{ label: '취소', val: 0 }, { label: '끄기', val: 1, cls: 'red' }].concat(u ? [{ label: `끄고 ${pwHm(u)}까지 꺼 두기`, val: 2, cls: 'pri' }] : []));
+    if (!v) return;
+    await act('power', v === 2 ? { op: 'now', offUntil: u, offAt: P.offAt || 0 } : { op: 'now' }).catch(() => {});
+    return;
+  }
+  if (k === 'pwUntil'){ const u = pwTs(V.pw.until); if (!u) return toast('시각을 골라 주세요', 'warn'); await act('power', { op: 'set', offAt: P.offAt || 0, offUntil: u }).catch(() => {}); return; }
+  if (k === 'pwAt'){ const t = pwTs(V.pw.at); if (!t) return toast('시각을 골라 주세요', 'warn'); if (!(await modal(`<p class="msg">${pwDay(t)} ${esc(pwHm(t))}에 PC를 끌까요?</p>`, [{ label: '취소', val: false }, { label: '예약', val: true, cls: 'pri' }]))) return; await act('power', { op: 'set', offAt: t, offUntil: P.offUntil || 0 }).catch(() => {}); }
 }
 function autoHtml(st){
   const A = st.vm; if (!A) return '';
@@ -340,7 +370,7 @@ async function ytLoad(){
 }
 $('#main').addEventListener('click', async e => {
   const x = e.target.closest('[data-x]');
-  if (x){ const k = x.dataset.x; if (k === 'retry') boot(); else if (k === 'shorts'){ V.shortsOnly = true; S.tab = 'shorts'; save(); render(); } else if (k === 'join') askJoin(); else if (k === 'ytLoad') ytLoad(); else if (k === 'vmLoad') vmLoad(); else if (k === 'rsLoad') rsLoad(); else if (k === 'qLoad') qRun('list'); else if (k === 'qPlanShuffle') qRun('shuffle'); else if (k === 'qPlanKeep') qRun('keep'); else if (k === 'qCancel'){ V.q.plan = null; render(); } else if (k === 'grid') gridOpen(); return; }
+  if (x){ const k = x.dataset.x; if (/^pw/.test(k)){ pwX(k); return; } if (k === 'retry') boot(); else if (k === 'shorts'){ V.shortsOnly = true; S.tab = 'shorts'; save(); render(); } else if (k === 'join') askJoin(); else if (k === 'ytLoad') ytLoad(); else if (k === 'vmLoad') vmLoad(); else if (k === 'rsLoad') rsLoad(); else if (k === 'qLoad') qRun('list'); else if (k === 'qPlanShuffle') qRun('shuffle'); else if (k === 'qPlanKeep') qRun('keep'); else if (k === 'qCancel'){ V.q.plan = null; render(); } else if (k === 'grid') gridOpen(); return; }
   const g = e.target.closest('[data-go]'); if (g){ V.plKeep = true; act('go', { i: +g.dataset.go }).catch(() => {}); return; }
   const b = e.target.closest('[data-c]'); if (!b || b.disabled) return;
   if (b.dataset.arm && !b.classList.contains('arm')){ const t = b.textContent; b.classList.add('arm'); b.textContent = b.dataset.arm; setTimeout(() => { if (b.isConnected){ b.classList.remove('arm'); b.textContent = t; } }, 4000); return; }
@@ -351,6 +381,7 @@ $('#main').addEventListener('click', async e => {
   try{ await act(b.dataset.c, a, { ms: +b.dataset.ms || undefined, quiet: quick }); if (b.dataset.yt) setTimeout(ytLoad, 1500); if (b.dataset.c === 'vmAuto') V.vmt.list = null; if (b.dataset.c === 'vmRsApply') V.rs.plan = null; if (b.dataset.c === 'vmQApply'){ V.q.plan = null; V.q.list = null; setTimeout(() => qRun('list'), 1500); } }catch(err){}
   if (!quick && b.isConnected){ b.disabled = false; b.innerHTML = label; }
 });
+$('#main').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.pw; if (k) V.pw[k] = e.target.value; });
 $('#main').addEventListener('change', e => { if (e.target.id === 'suRun' || e.target.id === 'suSel'){ V.suSel = e.target.value; render(); } });
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = async () => { if (S.tab === 'shorts' && b.dataset.tab !== 'shorts' && Shorts.busy){ if (!(await modal('<p class="msg">쇼츠를 만드는 중입니다. 그만둘까요?</p>', [{ label: '계속 만들기', val: false }, { label: '그만두기', val: true, cls: 'pri' }]))) return; Shorts.stop(); } if (b.dataset.tab !== 'shorts' && V.shortsOnly && V.screen !== 'main'){ V.shortsOnly = false; S.tab = 'show'; save(); render(); return; } S.tab = b.dataset.tab; save(); render(); window.scrollTo(0, 0); if (S.tab === 'yt' && !V.yt.list && !V.yt.loading) ytLoad(); });
 // 볼륨 단추·키보드(블루투스 리모컨)로도 넘김
