@@ -140,6 +140,49 @@
     if (M.seasonObjs) M.seasonObjs(function (x2, y2) { return G[y2 * W + x2] === 0 && !SOLID[y2 * W + x2] && !DOORS[x2 + ',' + y2]; }).forEach(function (o) { solid(o.x, o.y); OBJ.push({ kind: 'img', src: o.src, x: o.x + 0.5, y: o.y + 1, h: o.h, season: true, tx: o.x, ty: o.y }); });
     for (x = 0; x < W; x++) if (r() < 0.2 && G[(SAND_Y + 1) * W + x] === 3 && x !== 21 && x !== 22) OBJ.push({ kind: 'shell', x: x, y: SAND_Y + 1 });
   }
+  // ---------- 마을 꾸미기: 내가 놓은 장식 (친구 마을에 놀러 가면 친구 장식) ----------
+  var DSOL = [];
+  function decoFree(x, y) {
+    if (x < 2 || y < 3 || x > W - 3 || y >= RIVER_Y - 1) return false;
+    var i = y * W + x, g = G[i];
+    return (g === 0 || g === 5) && !SOLID[i] && !DOORS[x + ',' + y];
+  }
+  function decoApply() {
+    if (!built) return;
+    DSOL.forEach(function (i) { if (SOLID[i] === 1) SOLID[i] = 0; }); DSOL = [];
+    for (var i = OBJ.length - 1; i >= 0; i--) if (OBJ[i].deco) OBJ.splice(i, 1);
+    (M.decoPlaced ? M.decoPlaced() : []).forEach(function (d) {
+      var it = M.decoInfo && M.decoInfo(d.id), w = it ? it.w || 1 : 1, k;
+      if (!it || typeof d.x !== 'number' || typeof d.y !== 'number') return;
+      for (k = 0; k < w; k++) if (!decoFree(d.x + k, d.y)) return;
+      for (k = 0; k < w; k++) { SOLID[d.y * W + d.x + k] = 1; DSOL.push(d.y * W + d.x + k); }
+      OBJ.push({ kind: 'img', src: it.id, x: d.x + w / 2, y: d.y + 1, h: it.h, deco: d, tx: d.x, ty: d.y, dw: w });
+    });
+    cands = null;
+  }
+  // 마을 가운데에서 걸어갈 수 있는 칸 (장식이 길을 막는지 볼 때 쓴다)
+  function reachSet() {
+    var seen = {}, q = [[22, 24]], n = 0; seen[24 * W + 22] = 1;
+    while (q.length && n < 4000) {
+      var c = q.shift(); n++;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var x = c[0] + d[0], y = c[1] + d[1], i = y * W + x; if (!seen[i] && walkable(x, y)) { seen[i] = 1; q.push([x, y]); } });
+    }
+    return seen;
+  }
+  function decoCanPlace(x, y, w) {
+    var k, i;
+    for (k = 0; k < w; k++) {
+      if (!decoFree(x + k, y)) return '여기에는 놓을 수 없어요 (풀밭이나 광장 빈칸에 놓아요)';
+      if (me && ((me.x === x + k && me.y === y) || (me.tx === x + k && me.ty === y))) return '토끼가 서 있는 칸이에요';
+      if (npcs.some(function (n) { return (n.x === x + k && n.y === y) || (n.tx === x + k && n.ty === y); })) return '주민이 서 있는 칸이에요';
+      if (daily().some(function (d) { return d.x === x + k && d.y === y; })) return '주울 물건이 놓인 칸이에요';
+    }
+    var before = reachSet(), lose = 0, cntB = Object.keys(before).length;
+    for (k = 0; k < w; k++) { i = y * W + x + k; if (before[i]) lose++; SOLID[i] = 1; }
+    var cntA = Object.keys(reachSet()).length;
+    for (k = 0; k < w; k++) SOLID[y * W + x + k] = 0;
+    return cntA === cntB - lose ? '' : '여기에 놓으면 길이 막혀요';
+  }
   function walkable(x, y) {
     if (x < 0 || y < 0 || x >= W || y >= H) return false;
     var g = G[y * W + x]; if (g === 2) return false;
@@ -417,6 +460,11 @@
       else if (it.b) { var fl = Math.sin(now / 120 + it.b.ph) * 0.12; sprite(M.GATHER.ITEMS[it.b.id].img.replace('img/w/', '').replace('.png', ''), it.b.x, it.b.y + fl, 0, (it.b.vx > 0) !== !!(M.bugFacesRight && M.bugFacesRight(it.b.id)), 0.62); if (it.b.id === 'firefly' && M.V.tint() !== 'day') { ctx.fillStyle = 'rgba(255,240,120,.35)'; ctx.beginPath(); ctx.arc(it.b.x * T, (it.b.y + fl - 0.3) * T, 12, 0, 7); ctx.fill(); } }
       else drawActor(it.a, it.p, now);
     });
+    if (M.decoEditing && M.decoEditing()) {
+      ctx.lineWidth = 2;
+      OBJ.forEach(function (o) { if (o.deco) { ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.setLineDash([5, 4]); ctx.strokeRect(o.tx * T + 2, o.ty * T + 2, o.dw * T - 4, T - 4); ctx.setLineDash([]); } });
+    }
+    snowDraw();
     if (tapMark && now - tapMark.t < 600) { ctx.strokeStyle = 'rgba(255,255,255,' + (1 - (now - tapMark.t) / 600) + ')'; ctx.lineWidth = 3; ctx.strokeRect(tapMark.x * T + 3, tapMark.y * T + 3, T - 6, T - 6); }
     // 시간대 빛깔
     ctx.setTransform(sc, 0, 0, sc, 0, 0);
@@ -432,7 +480,7 @@
       if (tint === 'night' || tint === 'dusk') {   // 가로등과 집 창문 불빛
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; var a0 = tint === 'night' ? 0.55 : 0.28, fl = 0.92 + Math.sin(now / 300) * 0.08;
         var glow = function (x, y, r, a) { var X = x * T - cam.x, Y = y * T - cam.y; if (X < -r || Y < -r || X > vw + r || Y > vh + r) return; var gr = ctx.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, 'rgba(255,214,120,' + a + ')'); gr.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = gr; ctx.fillRect(X - r, Y - r, r * 2, r * 2); };
-        OBJ.forEach(function (o) { if (o.kind === 'img' && /o-lamp/.test(o.src)) glow(o.x, o.y - 1.35, T * 2.2, a0 * fl); });
+        OBJ.forEach(function (o) { if (o.kind === 'img' && /o-lamp|dc-starlamp|x-lamp|x-lantern/.test(o.src)) glow(o.x, o.y - 1.35, T * 2.2, a0 * fl); });
         LOTS.forEach(function (l, k) { if (residentAt(k) && !(npcs.filter(function (n) { return n.k === k; })[0] || {}).asleep) glow(l[0] + 1.5, l[1] + 1.6, T * 1.6, a0 * 0.8); });
         BUILD.forEach(function (b) { if (b.id === 'home' || b.id === 'store' || b.id === 'gift') glow(b.x + b.w / 2, b.y + b.h * 0.6, T * 1.8, a0 * 0.8); });
         ctx.restore();
@@ -542,7 +590,7 @@
       var alts = a.kind === 'me' || a.kind === 'mate' ? [M.avName(view, 1, mch, stg), M.avName('front', 1, mch, stg)] : ['ch-' + a.id + '-front', 'ch-' + a.id + '-side'];
       for (var k = 0; k < alts.length && !r; k++) r = sprite(alts[k], p.x + 0.5, p.y + 1 - bob / T, 0, flip, hh);
     }
-    if (a.kind === 'mate') label((a.tag || '💕') + ' ' + (a.name || ''), X + T / 2, (r ? r.top : Y - T) - 2);
+    if (a.kind === 'mate') { label((a.tag || '💕') + ' ' + (a.name || ''), X + T / 2, (r ? r.top : Y - T) - 2); if (a.tt) label('🏅 ' + a.tt, X + T / 2, (r ? r.top : Y - T) - 22, '#b07a00'); }
     if (a.say) {   // 말풍선
       var top = (r ? r.top : Y - T) - 6, cx = X + T / 2;
       ctx.font = '700 12px ' + (M.uiFont || 'system-ui, sans-serif'); var tw = Math.max(ctx.measureText(a.say.t).width, ctx.measureText(a.say.k).width * 0.85) + 14;
@@ -577,7 +625,7 @@
     var luck = (M.luckOn && M.luckOn()) || (M.buffOn && M.buffOn('bug'));
     if (!bugNext) bugNext = now + 30000 + Math.random() * 30000;   // 마을에 들어오고 30~60초 뒤에 첫 곤충
     if (now > bugNext && bugs.length < (luck ? 2 : 1)) {
-      bugNext = now + (luck ? 0.5 : 1) * (90000 + Math.random() * 90000);   // 평소 1분 30초~3분에 한 마리(한 번에 한 마리만), 향수를 쓰면 두 배
+      bugNext = now + (luck ? 0.5 : 1) * (M.weather && M.weather() === 'rain' ? 0.6 : 1) * (90000 + Math.random() * 90000);   // 평소 1분 30초~3분에 한 마리(한 번에 한 마리만), 향수를 쓰면 두 배
       var where = ['flower', 'flower', 'tree', 'water'][Math.floor(Math.random() * 4)], id = M.bugNow(where);
       if (id) {
         var pool = where === 'tree' ? OBJ.filter(function (o) { return o.kind === 'tree' && o.tx > 2 && o.tx < W - 3 && o.ty > 3; }) : where === 'water' ? [{ x: 4 + Math.random() * (W - 8), y: RIVER_Y + 0.5 }] : OBJ.filter(function (o) { return o.kind === 'img' && o.flat; });
@@ -593,6 +641,33 @@
       if (Math.abs(b.x - b.hx) > 2) b.vx = -Math.sign(b.x - b.hx) * Math.abs(b.vx || 0.5);
       if (Math.abs(b.y - b.hy) > 1.2) b.vy = -Math.sign(b.y - b.hy) * Math.abs(b.vy || 0.4);
     });
+  }
+  // 눈 오는 날: 풀밭에 눈뭉치가 생긴다 (4시간 칸마다 4개). 세 개 모으면 눈사람을 만든다
+  var snowCache = null, snowKey = '';
+  function snowBalls() {
+    if (!M.weather || M.weather() !== 'snow' || M.visiting || M.friendVisit || !M.snowPicked) return [];
+    var key = M.today() + ':' + Math.floor(M.now().getHours() / 4);
+    if (snowKey !== key || !snowCache) {
+      snowKey = key; snowCache = [];
+      daily();
+      var seed = parseInt(key.replace(/\D/g, ''), 10) % 2147483646 + 1, r = rnd(seed), list = cands ? cands.grass : [];
+      for (var i = 0; i < 4 && list.length; i++) { var c = list[Math.floor(r() * list.length)]; snowCache.push({ x: c[0], y: c[1], key: key + ':' + i }); }
+    }
+    return snowCache.filter(function (b) { return !M.snowPicked(b.key) && !SOLID[b.y * W + b.x]; });
+  }
+  function snowDraw() {
+    snowBalls().forEach(function (b) {
+      var X = (b.x + 0.5) * T, Y = (b.y + 0.7) * T;
+      ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.beginPath(); ctx.ellipse(X, Y + 6, 11, 4, 0, 0, 7); ctx.fill();
+      var gr = ctx.createRadialGradient(X - 4, Y - 5, 2, X, Y, 12); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, '#cfe0f0');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(X, Y, 10, 0, 7); ctx.fill(); ctx.strokeStyle = '#a9bfd6'; ctx.lineWidth = 1.5; ctx.stroke();
+    });
+  }
+  function snowTap(tx, ty) {
+    var b = snowBalls().filter(function (s) { return s.x === tx && (s.y === ty || s.y === ty + 1); })[0];
+    if (!b) return false;
+    goTo(b.x, b.y, function () { M.snowGot(b.key); });
+    return true;
   }
   function gatherTap(tx, ty, wx, wy) {
     if (M.visiting) return false;   // 방문 중에는 채집하지 않는다
@@ -712,6 +787,15 @@
     var r = cv.getBoundingClientRect(), wx = e.clientX - r.left + cam.x, wy = e.clientY - r.top + cam.y;
     if (freeCam) { freeCam = null; camEase = true; }   // 옮긴 시야에서 누르면 토끼 쪽으로 돌아가며 걸어간다
     var tx = Math.floor(wx / T), ty = Math.floor(wy / T);
+    if (M.decoEditing && M.decoEditing() && !M.friendVisit && !M.visiting) {
+      var dob = OBJ.filter(function (o) { return o.deco && ty >= o.ty - 1 && ty <= o.ty && tx >= o.tx && tx < o.tx + o.dw; })[0];
+      if (dob) { M.decoTake(dob.deco); return; }
+      var pid = M.decoPicking && M.decoPicking(); if (!pid) { M.toast('아래에서 놓을 장식을 골라 주세요'); return; }
+      var inf = M.decoInfo(pid), why = decoCanPlace(tx, ty, inf.w || 1);
+      if (why) { M.toast(why); return; }
+      M.decoPut(pid, tx, ty); tapMark = { x: tx, y: ty, t: performance.now() }; return;
+    }
+    if (snowTap(tx, ty)) return;
     // 주민을 눌렀나 (그림이 칸보다 커서 조금 넉넉하게 본다)
     var hit = npcs.filter(function (n) { if (n.asleep) return false; var p = pos(n); return wx > p.x * T - 8 && wx < p.x * T + T + 8 && wy > (p.y + 1 - Math.max(1, CH_H * sizeOf(n))) * T - 4 && wy < p.y * T + T + 4; })[0];
     if (hit) { talkTo(hit); return; }
@@ -792,6 +876,7 @@
     mount: function (root) {
       build(); if (ground && M.V && (groundRes !== M.V.residents().length || (M.weather && (groundWx === 'rain') !== (M.weather() === 'rain')))) ground = null;
       if (!ground) { if (!tilesReady) { loadTiles(function () { tilesReady = true; ground = null; drawGround(); }); } drawGround(); }
+      decoApply();
       var w = Wst();
       if (!me) { me = mkActor(w.x, w.y, 'me'); me.d = w.d || 'down'; if (!walkable(me.x, me.y)) { me.x = me.px = me.tx = 22; me.y = me.py = me.ty = 24; } }
       syncNpcs();
@@ -819,6 +904,9 @@
     state: function () { return { me: me && { x: me.x, y: me.y, moving: me.t < 1 || me.path.length > 0 }, npcs: npcs.map(function (n) { return { id: n.id, x: n.x, y: n.y }; }) }; },
     tapTile: function (x, y) { onTap({ clientX: cv.getBoundingClientRect().left + x * T - cam.x + T / 2, clientY: cv.getBoundingClientRect().top + y * T - cam.y + T / 2 }); },
     objs: function () { return { ftree: OBJ.filter(function (o) { return o.kind === 'ftree'; }).map(function (o) { return [o.tx, o.ty, o.fk]; }), rock: OBJ.filter(function (o) { return o.kind === 'rock'; }).slice(0, 3).map(function (o) { return [o.tx, o.ty]; }), tree: OBJ.filter(function (o) { return o.kind === 'tree' && o.tx > 2 && o.tx < W - 3 && o.ty > 3; }).slice(0, 3).map(function (o) { return [o.tx, o.ty]; }), daily: daily().map(function (d) { return [d.x, d.y, d.type, d.id]; }), bugs: bugs.length }; },
+    decoApply: function () { decoApply(); },
+    decoObjs: function () { return OBJ.filter(function (o) { return o.deco; }).map(function (o) { return [o.src, o.x, o.y, o.h]; }); },
+    decoCanPlace: function (x, y, w) { return decoCanPlace(x, y, w || 1); },
     teleport: function (x, y) { me.x = me.px = me.tx = x; me.y = me.py = me.ty = y; me.path = []; },
     setMate: function (m) {
       if (!m) { mate = null; return; }
@@ -834,7 +922,7 @@
       var o = others[uid];
       if (!o || Math.abs(o.x - m.x) + Math.abs(o.y - m.y) > 30) { o = others[uid] = mkActor(m.x, m.y, 'mate', 'mate'); o.uid = uid; }
       else { var pth = findPath(o.t < 1 ? o.tx : o.x, o.t < 1 ? o.ty : o.y, m.x, m.y, o); if (pth) o.path = pth; else { o.x = o.px = o.tx = m.x; o.y = o.py = o.ty = m.y; o.path = []; } }
-      o.stage = m.stage || 1; o.ch = typeof m.ch === 'string' && /^[a-z0-9]{2,12}$/.test(m.ch) ? m.ch : 'rabbit'; o.name = String(m.name || '').slice(0, 12); o.tag = m.tag || '🙂'; o.av = ''; o.riding = !!m.rd; o.rv = typeof m.rv === 'string' ? m.rv : 'bike'; if (!o.path.length) o.d = m.d || o.d;
+      o.stage = m.stage || 1; o.ch = typeof m.ch === 'string' && /^[a-z0-9]{2,12}$/.test(m.ch) ? m.ch : 'rabbit'; o.name = String(m.name || '').slice(0, 12); o.tt = String(m.tt || '').slice(0, 12); o.tag = m.tag || '🙂'; o.av = ''; o.riding = !!m.rd; o.rv = typeof m.rv === 'string' ? m.rv : 'bike'; if (!o.path.length) o.d = m.d || o.d;
     },
     clearOthers: function () { others = {}; },
     others: function () { return Object.keys(others); },

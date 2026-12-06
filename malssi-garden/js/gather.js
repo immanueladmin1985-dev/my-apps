@@ -53,6 +53,7 @@
     'bug-waterbug': ['물장군', 'bug', 120, 'タガメ', '田鳖|tiánbiē', 'giant water bug'], 'bug-damselfly': ['실잠자리', 'bug', 30, 'イトトンボ', '豆娘|dòuniáng', 'damselfly'],
     'bug-ant': ['개미', 'bug', 8, 'アリ', '蚂蚁|mǎyǐ', 'ant'], 'bug-spider': ['거미', 'bug', 20, 'クモ', '蜘蛛|zhīzhū', 'spider'],
     'bug-dung': ['쇠똥구리', 'bug', 60, 'フンコロガシ', '屎壳郎|shǐkelàng', 'dung beetle'], 'bug-goldstag': ['황금 사슴벌레', 'bug', 600, 'おうごんのクワガタ', '黄金锹形虫|huángjīn qiāoxíngchóng', 'golden stag beetle'],
+    'bug-treefrog': ['청개구리', 'bug', 70, 'アマガエル', '树蛙|shùwā', 'tree frog'], 'bug-slug': ['민달팽이', 'bug', 45, 'ナメクジ', '蛞蝓|kuòyú', 'slug'],
     'bug-rainbowbf': ['무지개 나비', 'bug', 500, 'にじいろのちょうちょ', '彩虹蝴蝶|cǎihóng húdié', 'rainbow butterfly'],
     'sea-clam': ['바지락', 'sea', 10, 'アサリ', '花蛤|huāgé', 'clam'], 'sea-mussel': ['홍합', 'sea', 10, 'ムールがい', '青口贝|qīngkǒubèi', 'mussel'],
     'sea-oyster': ['굴', 'sea', 15, 'カキ', '牡蛎|mǔlì', 'oyster'], 'sea-abalone': ['전복', 'sea', 60, 'アワビ', '鲍鱼|bàoyú', 'abalone'],
@@ -115,13 +116,17 @@
     'bug-grasshopper': ['md', 'flower', 3], 'bug-cricket': ['en', 'flower', 3], 'bug-mantis': ['de', 'flower', 2], 'bug-ricegrass': ['d', 'flower', 2], 'bug-katydid': ['den', 'flower', 2],
     'bug-longhorn': ['de', 'tree', 2], 'bug-chafer': ['md', 'tree', 2], 'bug-jewel': ['d', 'tree', 1], 'bug-higurashi': ['me', 'tree', 2], 'bug-stick': ['dn', 'tree', 1],
     'bug-strider': ['md', 'water', 3], 'bug-divingbeetle': ['en', 'water', 2], 'bug-redfly': ['de', 'water', 2], 'bug-waterbug': ['n', 'water', 1], 'bug-damselfly': ['md', 'water', 2],
-    'bug-ant': ['mde', 'flower', 3], 'bug-spider': ['en', 'tree', 2], 'bug-dung': ['d', 'flower', 1], 'bug-goldstag': ['n', 'tree', 0.25], 'bug-rainbowbf': ['d', 'flower', 0.25] };
+    'bug-ant': ['mde', 'flower', 3], 'bug-spider': ['en', 'tree', 2], 'bug-dung': ['d', 'flower', 1], 'bug-goldstag': ['n', 'tree', 0.25], 'bug-rainbowbf': ['d', 'flower', 0.25],
+    'bug-treefrog': ['mden', 'flower', 2, 'rain'], 'bug-slug': ['mden', 'flower', 2, 'rain'] };   // 네 번째 칸: 그 날씨에만 나온다
   var CATS = { fruit: '🍎 열매', forest: '🌲 숲', mineral: '🪨 광물', sea: '🐚 바다', bug: '🦋 곤충', fossil: '🦴 화석' };
   M.GATHER = { ITEMS: ITEMS, BUGS: BUGS };
   // 재료를 어디서 얻는지 짧게 알려 준다 (가방·도감·집 넓히기 재료에서 쓴다)
   M.itemHint = function (id) {
     var it = ITEMS[id]; if (!it) return '';
     var tn = { m: '아침', d: '낮', e: '저녁', n: '밤' }, wn = { flower: '꽃·풀밭', tree: '나무 줄기', water: '물가' }, b = BUGS[id];
+    if (b && b[3] === 'rain') return '🌧️ 비 오는 날에만 꽃·풀밭 근처에 나와요';
+    if (id === 'snail') return '🐌 아침·저녁 꽃·풀밭 근처. 비 오는 날에는 하루 종일 자주 나와요';
+    if (id === 'bug-rainbowbf') return '🦋 낮에 꽃·풀밭 근처 (아주 드물어요). 무지개가 뜬 날에는 훨씬 잘 나와요';
     if (b) return '🦋 ' + b[0].split('').map(function (x) { return tn[x]; }).join('·') + '에 ' + wn[b[1]] + ' 근처에서 잠자리채로 잡아요' + (b[2] < 1 ? ' (아주 드물어요)' : '');
     if (id === 'branch' || id === 'leaf') return '🌳 나무를 흔들거나 숲 바닥에서 주워요 (나무마다 하루 한 번)';
     if (id === 'log' || id === 'acorn' || id === 'pinecone') return '🌲 숲 섬의 나무를 흔들면 떨어져요 (소나무에서는 솔방울)';
@@ -235,7 +240,9 @@
   };
   // 곤충: 지금 시간대에 나올 수 있는 것
   M.bugNow = function (where) {
-    var t = slot(), list = Object.keys(BUGS).filter(function (k) { return BUGS[k][0].indexOf(t) >= 0 && BUGS[k][1] === where; }).map(function (k) { return [k, BUGS[k][2]]; });
+    var t = slot(), wx = M.weather ? M.weather() : 'clear';
+    var list = Object.keys(BUGS).filter(function (k) { var b = BUGS[k]; if (b[3] && b[3] !== wx) return false; return (b[0].indexOf(t) >= 0 || (k === 'snail' && wx === 'rain')) && b[1] === where; })
+      .map(function (k) { var w = BUGS[k][2]; if (wx === 'rain' && (k === 'snail' || BUGS[k][3] === 'rain')) w *= 4; if (wx === 'rainbow' && k === 'bug-rainbowbf') w *= 6; return [k, w]; });
     return list.length ? pickW(lucky(list)) : null;
   };
 

@@ -1,0 +1,354 @@
+// 마을 꾸미기·칭호·친구와 함께 하는 주간 목표·눈사람 만들기·밤하늘 별자리 관찰 (말씨정원).
+// 장식은 P.vdeco { own: { id: 개수 }, at: [{ id, x, y }] } 에 둔다. 친구가 놀러 오면 visSnap 의 deco 로 같은 장식을 본다.
+(function () {
+  var M = window.M, esc = M.esc;
+
+  // ==================== 마을 꾸미기 ====================
+  // kind: shop 코인으로 산다 / star 별의 조각으로 만든다 / cup 주말 대회 상품 / snow 눈 오는 날 만든다
+  var DECO = [
+    { id: 'o-planter', name: '작은 화분', kind: 'shop', price: 60, h: 0.9 },
+    { id: 'x-tulipbox', name: '튤립 상자', kind: 'shop', price: 70, h: 0.9 },
+    { id: 'o-flowerbed', name: '꽃밭', kind: 'shop', price: 80, h: 0.9 },
+    { id: 'd-flowerbush', name: '꽃덤불', kind: 'shop', price: 40, h: 1 },
+    { id: 'x-bushpink', name: '분홍 덤불', kind: 'shop', price: 50, h: 1 },
+    { id: 'x-hedge', name: '산울타리', kind: 'shop', price: 60, h: 0.9 },
+    { id: 'o-picket', name: '나무 울타리', kind: 'shop', price: 40, h: 0.9 },
+    { id: 'x-barrel', name: '나무통', kind: 'shop', price: 50, h: 1 },
+    { id: 'x-applecrate', name: '사과 상자', kind: 'shop', price: 60, h: 0.9 },
+    { id: 'x-signpost', name: '이정표', kind: 'shop', price: 80, h: 1.4 },
+    { id: 'x-flag', name: '깃발', kind: 'shop', price: 90, h: 1.6 },
+    { id: 'x-lantern', name: '등불', kind: 'shop', price: 100, h: 1.3 },
+    { id: 'o-lamp1', name: '가로등', kind: 'shop', price: 150, h: 1.6 },
+    { id: 'x-lamp', name: '깃발 가로등', kind: 'shop', price: 180, h: 1.6 },
+    { id: 'o-bench', name: '나무 벤치', kind: 'shop', price: 120, h: 1.1, w: 2 },
+    { id: 'x-bench1', name: '공원 벤치', kind: 'shop', price: 150, h: 1.1, w: 2 },
+    { id: 'x-topiary', name: '모양 나무', kind: 'shop', price: 200, h: 1.3 },
+    { id: 'x-flowercart', name: '꽃수레', kind: 'shop', price: 180, h: 1.1 },
+    { id: 'o-well', name: '우물', kind: 'shop', price: 300, h: 1.5 },
+    { id: 'x-arch', name: '꽃 아치', kind: 'shop', price: 400, h: 1.8, w: 2 },
+    { id: 'x-fountain', name: '분수', kind: 'shop', price: 800, h: 1.7, w: 2 },
+    { id: 'dc-starlamp', name: '별빛 가로등', kind: 'star', star: 3, price: 100, h: 1.9 },
+    { id: 'dc-starstatue', name: '별 조각상', kind: 'star', star: 5, price: 200, h: 1.5 },
+    { id: 'dc-telescope', name: '망원경', kind: 'star', star: 8, price: 300, h: 1.5 },
+    { id: 'dc-trophy-gold', name: '금 트로피', kind: 'cup', h: 1.2 },
+    { id: 'dc-trophy-silver', name: '은 트로피', kind: 'cup', h: 1.15 },
+    { id: 'dc-trophy-bronze', name: '동 트로피', kind: 'cup', h: 1.1 },
+    { id: 'ev-snowman', name: '눈사람', kind: 'snow', h: 1.4 }
+  ];
+  var DMAP = {}; DECO.forEach(function (d) { DMAP[d.id] = d; });
+  var MAX_PLACED = 60, STAR = 'min-starpiece';
+  M.decoInfo = function (id) { return DMAP[id] || null; };
+  function V() {
+    var v = M.P.vdeco = M.P.vdeco || { own: {}, at: [] };
+    if (!v.own || typeof v.own !== 'object') v.own = {};
+    if (!Array.isArray(v.at)) v.at = v.at && typeof v.at === 'object' ? Object.keys(v.at).map(function (k) { return v.at[k]; }) : [];
+    return v;
+  }
+  function away() { return !!(M.friendVisit || M.visiting); }
+  M.decoPlaced = function () {
+    if (away()) { var d = M.visitData && M.visitData.deco; return Array.isArray(d) ? d : d && typeof d === 'object' ? Object.keys(d).map(function (k) { return d[k]; }) : []; }
+    return V().at;
+  };
+  M.decoPub = function () { return V().at.slice(0, 80).map(function (d) { return { id: d.id, x: d.x, y: d.y }; }); };
+  M.decoGive = function (id, n) { if (!DMAP[id]) return; var v = V(); v.own[id] = (v.own[id] || 0) + (n || 1); M.save(); };
+  function owned(id) { var v = V(); return (v.own[id] || 0) + v.at.filter(function (d) { return d.id === id; }).length; }
+  function starCount() { var g = M.P.gather; return (g && g.bag && g.bag[STAR]) || 0; }
+  function useStar(n) { var g = M.P.gather; if (!g || !g.bag || (g.bag[STAR] || 0) < n) return false; g.bag[STAR] -= n; return true; }
+
+  // ---------- 꾸미기 모드: 마을 아래쪽 막대에서 장식을 고르고, 칸을 눌러 놓는다 ----------
+  var editing = false, picking = '';
+  M.decoEditing = function () { return editing; };
+  M.decoPicking = function () { return picking && (V().own[picking] || 0) > 0 ? picking : ''; };
+  M.decoStart = function (id) {
+    if (away()) { M.toast('내 마을에서만 꾸밀 수 있어요'); return; }
+    editing = true; picking = id || picking || firstOwned();
+    if (!document.querySelector('.village.world')) { M.go('garden'); M.render(); }
+    paintBar();
+  };
+  function firstOwned() { var v = V(); return Object.keys(v.own).filter(function (k) { return v.own[k] > 0 && DMAP[k]; })[0] || ''; }
+  function endEdit() { editing = false; picking = ''; var b = document.getElementById('dcBar'); if (b) b.remove(); M.save(); if (M.titleCheck) M.titleCheck(); }
+  M.decoPut = function (id, x, y) {
+    var v = V(); if ((v.own[id] || 0) <= 0) return;
+    if (v.at.length >= MAX_PLACED) { M.toast('장식은 ' + MAX_PLACED + '개까지 놓을 수 있어요'); return; }
+    v.own[id]--; v.at.push({ id: id, x: x, y: y }); M.save();
+    if (M.World && M.World.decoApply) M.World.decoApply();
+    M.sfx && M.sfx('pop');
+    if (!v.own[id]) picking = firstOwned();
+    paintBar();
+  };
+  M.decoTake = function (d) {
+    var v = V(), i = v.at.indexOf(d);
+    if (i < 0) i = v.at.map(function (a) { return a.id + a.x + ',' + a.y; }).indexOf(d.id + d.x + ',' + d.y);
+    if (i < 0) return;
+    v.at.splice(i, 1); v.own[d.id] = (v.own[d.id] || 0) + 1; picking = d.id; M.save();
+    if (M.World && M.World.decoApply) M.World.decoApply();
+    M.toast('📦 ' + (DMAP[d.id] || {}).name + '을(를) 장식 상자에 넣었어요');
+    paintBar();
+  };
+  function paintBar() {
+    if (!editing) return;
+    var host = document.querySelector('.village.world'); if (!host) return;
+    var b = document.getElementById('dcBar'); if (!b) { b = document.createElement('div'); b.id = 'dcBar'; b.className = 'dcbar'; host.appendChild(b); }
+    var v = V(), ks = DECO.filter(function (d) { return (v.own[d.id] || 0) > 0; });
+    var cur = M.decoPicking();
+    b.innerHTML = '<div class="dchead"><b>🪑 마을 꾸미기</b><small>' + (cur ? '빈 풀밭이나 광장을 누르면 <b>' + esc(DMAP[cur].name) + '</b>을(를) 놓아요. 놓인 장식을 누르면 상자에 다시 넣어요' : '놓인 장식을 누르면 상자에 넣어요. 장식이 없으면 가게에서 사 주세요') + '</small></div>' +
+      '<div class="dcitems">' + (ks.length ? ks.map(function (d) { return '<button class="dcit' + (d.id === cur ? ' on' : '') + '" data-dcpick="' + d.id + '"><img src="img/w/' + d.id + '.png" alt=""><i>' + v.own[d.id] + '</i></button>'; }).join('') : '<span class="hint">장식 상자가 비었어요</span>') + '</div>' +
+      '<div class="dcbtns"><button class="btn" data-dcshop>🛒 장식 가게</button><button class="btn primary" data-dcend>✔ 다 했어요</button></div>';
+  }
+
+  // ---------- 장식 가게 ----------
+  var shopTab = 'shop';
+  M.decoShop = function () {
+    var d = M.modal('<h3>🪑 마을 꾸미기 <small>놓은 장식 ' + V().at.length + ' / ' + MAX_PLACED + '</small></h3><div class="tabs dctabs"></div><div class="dcgrid"></div><button class="btn primary wide" data-dcgo>🪑 마을에 놓으러 가기</button>', { page: true, cls: 'dcpage' });
+    function paint() {
+      d.querySelector('.dctabs').innerHTML = [['shop', '🛒 가게'], ['star', '⭐ 별 공방'], ['mine', '📦 내 장식']].map(function (t) { return '<button data-dct="' + t[0] + '" class="' + (shopTab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
+      var v = V(), list = shopTab === 'mine' ? DECO.filter(function (x) { return owned(x.id) > 0; }) : DECO.filter(function (x) { return x.kind === shopTab; });
+      var head = shopTab === 'star' ? '<p class="hint dcfull">밤하늘 별자리를 찾거나 별똥별에 소원을 빌면 <b>별의 조각</b>을 얻어요. 지금 가진 별의 조각 ⭐' + starCount() + '개</p>' :
+        shopTab === 'mine' ? '<p class="hint dcfull">🏆 트로피는 주말 대회 1~3등 상품, ⛄ 눈사람은 눈 오는 날 눈뭉치 세 개로 만들어요.</p>' : '<p class="hint dcfull">산 장식은 마을 풀밭이나 광장 빈칸에 놓을 수 있어요. 친구가 놀러 오면 같이 보여요.</p>';
+      d.querySelector('.dcgrid').innerHTML = head + (list.length ? list.map(function (x) {
+        var have = owned(x.id), cost = x.kind === 'star' ? '⭐' + x.star + ' + ' + x.price + '코인' : x.kind === 'shop' ? M.fmt(x.price) + '코인' : x.kind === 'cup' ? '대회 상품' : '눈 오는 날';
+        var can = x.kind === 'shop' ? M.P.coins >= x.price : x.kind === 'star' ? M.P.coins >= x.price && starCount() >= x.star : false;
+        return '<div class="dccard"><img src="img/w/' + x.id + '.png" alt=""><b>' + esc(x.name) + '</b><small>' + (have ? '가진 것 ' + have + '개 · 상자 ' + (v.own[x.id] || 0) : cost) + '</small>' +
+          (x.kind === 'shop' || x.kind === 'star' ? '<button class="btn' + (can ? ' primary' : '') + '" data-dcbuy="' + x.id + '"' + (can ? '' : ' disabled') + '>' + (have ? '하나 더 · ' + cost : x.kind === 'star' ? '만들기' : '사기') + '</button>' : '') +
+          ((v.own[x.id] || 0) > 0 ? '<button class="btn ghost" data-dcplace="' + x.id + '">놓기</button>' : '') + '</div>';
+      }).join('') : '<p class="hint center dcfull">아직 가진 장식이 없어요. 가게에서 골라 보세요.</p>');
+    }
+    paint();
+    d.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-dct]'); if (t) { shopTab = t.dataset.dct; paint(); return; }
+      var b = e.target.closest('[data-dcbuy]');
+      if (b) {
+        var x = DMAP[b.dataset.dcbuy]; if (!x) return;
+        if (x.kind === 'star' && starCount() < x.star) { M.toast('별의 조각이 모자라요'); return; }
+        if (!M.spend('coins', x.price)) { M.toast('코인이 모자라요'); return; }
+        if (x.kind === 'star') useStar(x.star);
+        M.decoGive(x.id, 1); M.sfx && M.sfx('win'); M.toast('🪑 ' + x.name + '을(를) 장식 상자에 넣었어요. "놓기"를 눌러 마을에 놓아요');
+        paint(); return;
+      }
+      var p = e.target.closest('[data-dcplace]'); if (p) { d.close(); M.decoStart(p.dataset.dcplace); return; }
+      if (e.target.closest('[data-dcgo]')) { d.close(); M.decoStart(); }
+    });
+  };
+
+  // ==================== 칭호 ====================
+  function dex(cat, half) { var p = M.dexProg ? M.dexProg(cat) : [0, 1]; return [p[0], half ? Math.ceil(p[1] / 2) : p[1]]; }
+  function cupW() { var c = M.P.cupWins || {}; return (c[1] || 0) + (c[2] || 0) + (c[3] || 0); }
+  var TITLES = [
+    { id: 'fish1', name: '낚시꾼', em: '🎣', how: '물고기 도감 절반 채우기', p: function () { return dex('fish', 1); } },
+    { id: 'fish2', name: '낚시 명인', em: '🎣', top: 1, how: '물고기 도감 모두 채우기', p: function () { return dex('fish'); } },
+    { id: 'bug1', name: '곤충 수집가', em: '🦋', how: '곤충 도감 절반 채우기', p: function () { return dex('bug', 1); } },
+    { id: 'bug2', name: '곤충 박사', em: '🦋', top: 1, how: '곤충 도감 모두 채우기', p: function () { return dex('bug'); } },
+    { id: 'fossil1', name: '화석 탐험가', em: '🦴', how: '화석 도감 절반 채우기', p: function () { return dex('fossil', 1); } },
+    { id: 'fossil2', name: '화석 박사', em: '🦴', top: 1, how: '화석 도감 모두 채우기', p: function () { return dex('fossil'); } },
+    { id: 'sea1', name: '바닷가 수집가', em: '🐚', how: '바다 도감 절반 채우기', p: function () { return dex('sea', 1); } },
+    { id: 'sea2', name: '바다 박사', em: '🐚', top: 1, how: '바다 도감 모두 채우기', p: function () { return dex('sea'); } },
+    { id: 'forest1', name: '숲 산책가', em: '🌲', how: '꽃·숲·열매 도감 절반 채우기', p: function () { return dex('forest', 1); } },
+    { id: 'forest2', name: '숲의 현자', em: '🌲', top: 1, how: '꽃·숲·열매 도감 모두 채우기', p: function () { return dex('forest'); } },
+    { id: 'mineral1', name: '광물 수집가', em: '💎', how: '광물·보석 도감 절반 채우기', p: function () { return dex('mineral', 1); } },
+    { id: 'mineral2', name: '보석 장인', em: '💎', top: 1, how: '광물·보석 도감 모두 채우기', p: function () { return dex('mineral'); } },
+    { id: 'cup1', name: '대회 입상자', em: '🏆', how: '주말 대회 1~3등 한 번', p: function () { return [cupW(), 1]; } },
+    { id: 'cup2', name: '대회 챔피언', em: '🏆', top: 1, how: '주말 대회 1등 세 번', p: function () { return [(M.P.cupWins || {})[1] || 0, 3]; } },
+    { id: 'star1', name: '별 관찰자', em: '🔭', how: '별자리 세 개 찾기', p: function () { return [skyFound(), 3]; } },
+    { id: 'star2', name: '별 박사', em: '🌌', top: 1, how: '별자리 모두 찾기', p: function () { return [skyFound(), SKY.length]; } },
+    { id: 'study1', name: '꾸준한 학생', em: '🔥', how: '연속 공부 7일', p: function () { return [Math.max(M.P.best || 0, M.P.streak || 0), 7]; } },
+    { id: 'study2', name: '공부의 달인', em: '🔥', top: 1, how: '연속 공부 30일', p: function () { return [Math.max(M.P.best || 0, M.P.streak || 0), 30]; } },
+    { id: 'snow1', name: '눈사람 장인', em: '⛄', how: '눈사람 세 개 만들기', p: function () { return [SN().made || 0, 3]; } },
+    { id: 'team1', name: '좋은 이웃', em: '🤝', how: '친구와 주간 목표 한 번 채우기', p: function () { return [WG().n || 0, 1]; } },
+    { id: 'team2', name: '함께하는 이웃', em: '🤝', top: 1, how: '친구와 주간 목표 다섯 번 채우기', p: function () { return [WG().n || 0, 5]; } },
+    { id: 'deco1', name: '꾸미기 장인', em: '🪑', how: '마을에 장식 열 개 놓기', p: function () { return [V().at.length, 10]; } }
+  ];
+  function TS() { var t = M.P.titles = M.P.titles || { got: {}, on: '' }; if (!t.got || typeof t.got !== 'object') t.got = {}; return t; }
+  M.titleName = function () { var t = TS(), x = TITLES.filter(function (q) { return q.id === t.on && t.got[q.id]; })[0]; return x ? x.name : ''; };
+  var checkT = 0;
+  M.titleCheck = function () {
+    if (away() || !M.P || !M.P.started) return;
+    var t = TS(), news = [];
+    TITLES.forEach(function (x) { if (t.got[x.id]) return; var p = x.p(); if (p[1] > 0 && p[0] >= p[1]) { t.got[x.id] = M.today(); news.push(x); } });
+    if (!news.length) return;
+    var coins = news.reduce(function (a, x) { return a + (x.top ? 800 : 200); }, 0);
+    if (!t.on) t.on = news[news.length - 1].id;
+    M.give({ coins: coins, water: 10 * news.length }); M.save(); M.sfx && M.sfx('win');
+    M.fxPop({ bg: 'fx-burst', img: 'img/w/bb-trophy.png', title: '🏅 새 칭호를 얻었어요!', sub: news.map(function (x) { return x.em + ' <b>' + esc(x.name) + '</b> · ' + esc(x.how); }).join('<br>') + '<br>+' + coins + '코인 · 칭호는 친구에게도 보여요', ms: 3800 });
+    if (M.Family && M.Family.register) setTimeout(function () { M.Family.register(true); }, 500);
+  };
+  M.titleSheet = function () {
+    var d = M.modal('<h3>🏅 칭호</h3><p class="hint">얻은 칭호를 하나 골라 달면 친구 목록, 대회 순위표, 친구 마을에서 이름과 같이 보여요.</p><div class="ttlist"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true, cls: 'ttpage' });
+    function paint() {
+      var t = TS();
+      d.querySelector('.ttlist').innerHTML = '<button class="ttrow' + (!t.on ? ' on' : '') + '" data-tton=""><span class="tte">🚫</span><span class="ttin"><b>칭호 안 달기</b></span></button>' + TITLES.map(function (x) {
+        var got = !!t.got[x.id], p = x.p(), pct = Math.min(100, Math.round(p[0] / Math.max(1, p[1]) * 100));
+        return '<button class="ttrow' + (got ? ' got' : '') + (t.on === x.id ? ' on' : '') + '"' + (got ? ' data-tton="' + x.id + '"' : ' disabled') + '><span class="tte">' + x.em + '</span><span class="ttin"><b>' + esc(x.name) + (t.on === x.id ? ' <small>· 달고 있어요</small>' : '') + '</b><small>' + esc(x.how) + ' · 상 ' + (x.top ? 800 : 200) + '코인</small>' +
+          (got ? '' : '<span class="mbar"><i style="width:' + pct + '%"></i></span><small>' + Math.min(p[0], p[1]) + ' / ' + p[1] + '</small>') + '</span>' + (got ? '<span class="ttok">✔</span>' : '') + '</button>';
+      }).join('');
+    }
+    paint();
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-tton]'); if (!b) return;
+      TS().on = b.dataset.tton; M.save(); paint();
+      M.toast(b.dataset.tton ? '🏅 ' + M.titleName() + ' 칭호를 달았어요' : '칭호를 뗐어요');
+      if (M.Family && M.Family.register) M.Family.register(true);
+    });
+  };
+
+  // ==================== 친구와 함께 하는 주간 목표 ====================
+  // 이번 주(월~일)에 나와 친구들이 끝낸 레슨 수를 모아 게이지를 채운다. 다 차면 모두 같은 선물을 받는다(각자 한 번)
+  function weekStart() { return M.weekStart(M.today()); }
+  function myWeek() { var ws = weekStart(), n = 0, lg = M.P.log || {}; for (var i = 0; i < 7; i++) n += ((lg[M.addDays(ws, i)] || {}).l) || 0; return n; }
+  M.weekPub = function () { return { w: weekStart(), l: myWeek() }; };
+  function WG() { var g = M.P.wgoal = M.P.wgoal || { w: '', got: 0, n: 0 }; if (g.w !== weekStart()) { g.w = weekStart(); g.got = 0; } return g; }
+  function weekState() {
+    var ws = weekStart(), ppl = M.Social && M.Social.people ? M.Social.people() : {}, us = Object.keys(ppl);
+    var rows = [{ name: M.myName ? M.myName() : '나', l: myWeek(), me: true }];
+    us.forEach(function (u) { var w = ppl[u].wk; rows.push({ name: String(ppl[u].name || '친구').slice(0, 12), l: w && w.w === ws ? Math.min(200, +w.l || 0) : 0 }); });
+    var total = rows.reduce(function (a, r) { return a + r.l; }, 0), goal = Math.max(20, Math.min(150, 10 * rows.length));
+    return { rows: rows, total: total, goal: goal, friends: us.length };
+  }
+  function weekOn() { return !!(M.Social && M.Social.active && M.Social.active() && M.Social.people && Object.keys(M.Social.people()).length); }
+  function weekReady() { if (!weekOn()) return false; var s = weekState(); return s.total >= s.goal && !WG().got; }
+  M.weekGoalHtml = function () {
+    if (!weekOn()) return '';
+    var s = weekState(), g = WG(), pct = Math.min(100, Math.round(s.total / s.goal * 100));
+    var top = s.rows.slice().sort(function (a, b) { return b.l - a.l; }).slice(0, 6);
+    return '<div class="wgcard' + (s.total >= s.goal ? ' full' : '') + '"><h4>🤝 이번 주 마을 목표 <small>월요일마다 새로 시작</small></h4><p>나와 친구들이 이번 주에 끝낸 레슨 <b>' + s.total + ' / ' + s.goal + '</b>개</p>' +
+      '<div class="mbar"><i style="width:' + pct + '%"></i></div><p class="wgwho">' + top.map(function (r) { return esc(r.name) + (r.me ? '(나)' : '') + ' ' + r.l; }).join(' · ') + '</p>' +
+      (g.got ? '<p class="hint">🎁 이번 주 선물을 받았어요. 다음 주에도 같이 해요!</p>' : s.total >= s.goal ? '<button class="btn primary wide" data-wgclaim>🎁 다 같이 받는 선물 받기</button>' : '<p class="hint">다 채우면 모두 💧20 · 300코인 · 꽃 포인트 5 · ⭐별의 조각 1개를 받아요</p>') + '</div>';
+  };
+  function weekClaim(btn) {
+    if (!weekReady()) return;
+    var g = WG(); g.got = 1; g.n = (g.n || 0) + 1;
+    M.give({ water: 20, coins: 300, fp: 5 }); if (M.gatherGot) M.gatherGot(STAR, 1); M.save();
+    M.fxPop({ bg: 'fx-burst', img: 'img/w/ev-gift.png', title: '🤝 이번 주 마을 목표 달성!', sub: '친구들과 함께 채웠어요<br>💧20 · 300코인 · 꽃 포인트 5 · ⭐별의 조각', ms: 3200 });
+    if (btn) btn.outerHTML = '<p class="hint">🎁 이번 주 선물을 받았어요. 다음 주에도 같이 해요!</p>';
+    setTimeout(function () { if (M.titleCheck) M.titleCheck(); refreshSide(); }, 3400);
+  }
+
+  // ==================== 눈사람 만들기 (눈 오는 날) ====================
+  function SN() { var s = M.P.snowv = M.P.snowv || { picked: {}, balls: 0, made: 0 }; if (!s.picked || typeof s.picked !== 'object') s.picked = {}; return s; }
+  M.snowPicked = function (key) { return !!SN().picked[key]; };
+  M.snowGot = function (key) {
+    var s = SN(); if (s.picked[key]) return;
+    Object.keys(s.picked).forEach(function (k) { if (k.indexOf(M.today()) !== 0) delete s.picked[k]; });
+    s.picked[key] = 1; s.balls = (s.balls || 0) + 1; M.save(); M.sfx && M.sfx('pop');
+    M.toast('❄️ 눈뭉치 ' + s.balls + '개' + (s.balls >= 3 ? ' · 눈사람을 만들 수 있어요!' : ' · 세 개 모으면 눈사람을 만들어요'));
+    refreshSide();
+  };
+  var SNOWMAN = { ja: ['ゆきだるま', ''], en: ['snowman', ''], zh: ['雪人', 'xuěrén'], ken: ['snowman', ''], kor: ['눈사람', ''], math: ['눈사람', ''] };
+  function snowMake() {
+    var s = SN(); if ((s.balls || 0) < 3) { M.toast('눈뭉치가 세 개 있어야 해요. 눈 오는 날 풀밭의 눈뭉치를 주워요'); return; }
+    s.balls -= 3; s.made = (s.made || 0) + 1; M.decoGive('ev-snowman', 1); M.give({ coins: 30 }); M.save();
+    var L = M.P.lang, w = SNOWMAN[L] || SNOWMAN.en; M.say(w[0], L);
+    M.fxPop({ bg: 'fx-burst', img: 'img/w/ev-snowman.png', title: '⛄ 눈사람을 만들었어요!', sub: '<span class="lang-' + L + '">' + esc(w[0]) + '</span>' + (w[1] ? ' (' + w[1] + ')' : '') + ' = 눈사람<br>장식 상자에 넣었어요. 마을 꾸미기에서 놓아 보세요 · +30코인', ms: 3400 });
+    setTimeout(function () { if (M.titleCheck) M.titleCheck(); refreshSide(); }, 3600);
+  }
+
+  // ==================== 밤하늘 별자리 관찰 ====================
+  // 맑은 밤(저녁 8시~새벽 5시)에 하룻밤 한 번. 빛나는 별을 눌러 별자리를 찾고, 하늘 낱말 퀴즈를 풀면 별의 조각을 받는다
+  var SKY = [
+    { id: 'dipper', ko: '북두칠성', fact: '국자 모양의 일곱 별이에요. 국자 끝을 따라가면 북극성을 찾을 수 있어요.', s: [[10, 22], [22, 18], [33, 22], [43, 27], [47, 41], [63, 45], [67, 30]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },
+    { id: 'cassio', ko: '카시오페이아자리', fact: 'W 모양으로 보이는 별자리예요. 북쪽 하늘에서 일 년 내내 볼 수 있어요.', s: [[10, 18], [26, 40], [42, 24], [58, 42], [74, 16]], l: [[0, 1], [1, 2], [2, 3], [3, 4]] },
+    { id: 'orion', ko: '오리온자리', fact: '사냥꾼 모양의 겨울 별자리예요. 가운데 나란히 선 세 별이 허리띠예요.', s: [[30, 10], [62, 8], [41, 32], [47, 33], [53, 34], [32, 58], [64, 56]], l: [[0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6]] },
+    { id: 'cygnus', ko: '백조자리', fact: '날개를 펼친 백조 모양이에요. 십자가처럼 보여서 북십자성이라고도 해요.', s: [[48, 6], [48, 28], [48, 56], [22, 22], [76, 34]], l: [[0, 1], [1, 2], [3, 1], [1, 4]] },
+    { id: 'leo', ko: '사자자리', fact: '봄 하늘의 사자예요. 물음표를 뒤집은 모양이 사자의 머리예요.', s: [[20, 22], [24, 10], [35, 6], [41, 16], [38, 28], [60, 32], [80, 38], [64, 48], [42, 42]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 4]] },
+    { id: 'scorpius', ko: '전갈자리', fact: '여름 남쪽 하늘의 전갈이에요. 빨간 별 안타레스가 전갈의 심장이에요.', s: [[14, 12], [22, 6], [24, 18], [34, 24], [44, 31], [50, 42], [52, 55], [62, 60], [73, 54], [76, 44]], l: [[0, 2], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9]] },
+    { id: 'ursamin', ko: '작은곰자리', fact: '작은 국자 모양이에요. 손잡이 끝의 별이 길잡이별인 북극성이에요.', s: [[12, 8], [26, 16], [37, 22], [49, 30], [62, 27], [68, 40], [55, 44]], l: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },
+    { id: 'lyra', ko: '거문고자리', fact: '작은 평행사변형 별자리예요. 아주 밝은 별 직녀성이 있어요.', s: [[50, 8], [43, 28], [58, 30], [39, 54], [54, 56]], l: [[0, 1], [0, 2], [1, 2], [1, 3], [2, 4], [3, 4]] }
+  ];
+  // 하늘 낱말: [한국어, 그림, ja(글자|읽기), en, zh(글자|병음)]
+  var SKYW = [['별', '⭐', '星|ほし', 'star', '星星|xīngxing'], ['달', '🌙', '月|つき', 'moon', '月亮|yuèliang'], ['하늘', '🌌', '空|そら', 'sky', '天空|tiānkōng'], ['밤', '🌃', '夜|よる', 'night', '夜晚|yèwǎn'],
+    ['구름', '☁️', '雲|くも', 'cloud', '云|yún'], ['해', '☀️', '太陽|たいよう', 'sun', '太阳|tàiyáng'], ['무지개', '🌈', '虹|にじ', 'rainbow', '彩虹|cǎihóng'], ['소원', '🙏', '願い|ねがい', 'wish', '愿望|yuànwàng'],
+    ['우주', '🪐', '宇宙|うちゅう', 'space', '宇宙|yǔzhòu'], ['빛', '✨', '光|ひかり', 'light', '光|guāng']];
+  function SK() { var s = M.P.sky = M.P.sky || { found: {}, night: '' }; if (!s.found || typeof s.found !== 'object') s.found = {}; return s; }
+  function skyFound() { return Object.keys(SK().found).filter(function (k) { return SKY.some(function (x) { return x.id === k; }); }).length; }
+  function nightKey() { var h = M.now().getHours(); return h < 5 ? M.addDays(M.today(), -1) : M.today(); }
+  function isNight() { var h = M.now().getHours(); return h >= 20 || h < 5; }
+  function skyClear() { var w = M.weather ? M.weather() : 'clear'; return w === 'clear' || w === 'rainbow'; }
+  function skyReady() { return isNight() && skyClear() && SK().night !== nightKey() && !away(); }
+  function wordOf(w) {
+    var L = M.P.lang, p;
+    if (L === 'ja') { p = w[2].split('|'); return { t: p[0], r: p[1], lang: 'ja' }; }
+    if (L === 'zh') { p = w[4].split('|'); return { t: p[0], r: p[1], lang: 'zh' }; }
+    if (L === 'en' || L === 'ken') return { t: w[3], r: '', lang: L };
+    if (L === 'kor' || L === 'math') return { t: w[0], r: '', lang: 'kor' };
+    return { t: w[3], r: '', lang: 'en' };
+  }
+  function seedRnd(str) { var h = 7; for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 2147483646; h = h || 1; return function () { h = (h * 16807) % 2147483647; return (h - 1) / 2147483646; }; }
+  M.skyOpen = function () {
+    if (!isNight()) { M.toast('🔭 별자리는 밤(저녁 8시~새벽 5시)에 볼 수 있어요'); return; }
+    if (!skyClear()) { M.toast('☁️ 오늘 밤은 하늘이 흐려서 별이 안 보여요'); return; }
+    if (SK().night === nightKey()) { M.toast('🔭 오늘 밤 관찰은 끝났어요. 내일 밤에 또 와요'); return; }
+    var key = nightKey(), r = seedRnd('sky' + key), left = SKY.filter(function (x) { return !SK().found[x.id]; }), pool = left.length ? left : SKY;
+    var c = pool[Math.floor(r() * pool.length)], sc = 0.8 + r() * 0.12, ox = 6 + r() * 8, oy = 6 + r() * 6;
+    var pts = c.s.map(function (p) { return [ox + p[0] * sc, oy + p[1] * sc]; }), got = {}, n = 0;
+    var bg = ''; for (var i = 0; i < 46; i++) { var bx = r() * 100, by = r() * 70; if (pts.some(function (p) { return Math.abs(p[0] - bx) + Math.abs(p[1] - by) < 5; })) continue; bg += '<circle class="skybg" cx="' + bx.toFixed(1) + '" cy="' + by.toFixed(1) + '" r="' + (0.25 + r() * 0.45).toFixed(2) + '" style="animation-delay:' + (r() * 3).toFixed(1) + 's"/>'; }
+    var stars = pts.map(function (p, k) { return '<g class="skyst" data-sk="' + k + '"><circle class="skyhit" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4.5"/><circle class="skydot" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="0.95" style="animation-delay:' + (k * 0.4).toFixed(1) + 's"/></g>'; }).join('');
+    var lines = c.l.map(function (l) { var a = pts[l[0]], b = pts[l[1]]; return '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '"/>'; }).join('');
+    var d = M.modal('<h3>🔭 밤하늘 별자리 관찰</h3><p class="hint skymsg">조금 더 반짝이는 별 <b>' + pts.length + '개</b>를 모두 찾아 눌러 보세요</p>' +
+      '<div class="skybox"><svg viewBox="0 0 100 70" preserveAspectRatio="xMidYMid meet"><g class="skylines">' + lines + '</g>' + bg + stars + '</svg><div class="skycount">0 / ' + pts.length + '</div></div><div class="skyq"></div>', { page: true, cls: 'skypage' });
+    var svg = d.querySelector('svg'), msg = d.querySelector('.skymsg'), cnt = d.querySelector('.skycount');
+    svg.addEventListener('click', function (e) {
+      var g = e.target.closest('[data-sk]'); if (!g || got[g.dataset.sk]) return;
+      got[g.dataset.sk] = 1; n++; g.classList.add('on'); cnt.textContent = n + ' / ' + pts.length; M.sfx && M.sfx('pop');
+      if (n < pts.length) return;
+      svg.querySelector('.skylines').classList.add('on'); d.querySelector('.skybox').classList.add('done');
+      msg.innerHTML = '🌌 <b>' + esc(c.ko) + '</b>를 찾았어요! ' + esc(c.fact);
+      M.sfx && M.sfx('win');
+      setTimeout(function () { quiz(d, c); }, 900);
+    });
+  };
+  function quiz(d, c) {
+    var all = SKYW.slice(), ans = all[Math.floor(Math.random() * all.length)], others = all.filter(function (x) { return x !== ans; }).sort(function () { return Math.random() - 0.5; }).slice(0, 2);
+    var opts = [ans].concat(others).sort(function () { return Math.random() - 0.5; }), w = wordOf(ans), kid = M.P.lang === 'kor' || M.P.lang === 'math';
+    var q = d.querySelector('.skyq');
+    q.innerHTML = '<h4>✨ 하늘 낱말 퀴즈</h4><button class="fname skyword lang-' + w.lang + '" data-skysay><b>' + esc(w.t) + '</b>' + (w.r ? '<small>' + esc(w.r) + '</small>' : '') + ' 🔊</button><p class="hint">' + (kid ? '이 낱말에 맞는 그림을 골라요' : '이 말은 무슨 뜻일까요?') + '</p>' +
+      '<div class="skyopts">' + opts.map(function (o) { return '<button class="btn skyopt" data-sko="' + esc(o[0]) + '"><span>' + o[1] + '</span>' + (kid ? '' : '<b>' + esc(o[0]) + '</b>') + '</button>'; }).join('') + '</div>';
+    M.say(w.t, w.lang);
+    q.addEventListener('click', function (e) {
+      if (e.target.closest('[data-skysay]')) { M.say(w.t, w.lang); return; }
+      var b = e.target.closest('[data-sko]'); if (!b || q.dataset.done) return; q.dataset.done = 1;
+      var ok = b.dataset.sko === ans[0], n2 = ok ? 2 : 1;
+      b.classList.add(ok ? 'ok' : 'no');
+      if (!ok) Array.prototype.forEach.call(q.querySelectorAll('[data-sko]'), function (x) { if (x.dataset.sko === ans[0]) x.classList.add('ok'); });
+      var s = SK(), first = !s.found[c.id]; s.found[c.id] = s.found[c.id] || M.today(); s.night = nightKey(); M.save();
+      if (M.gatherGot) M.gatherGot(STAR, n2);
+      setTimeout(function () {
+        d.close();
+        M.fxPop({ bg: 'fx-burst', img: 'img/w/min-starpiece.png', title: (ok ? '⭐ 정답이에요!' : '🌙 아쉬워요! 정답은 ' + ans[1] + ' ' + ans[0]), sub: esc(c.ko) + (first ? ' 별자리 수첩에 새로 적었어요 (' + skyFound() + ' / ' + SKY.length + ')' : '') + '<br>별의 조각 ' + n2 + '개를 받았어요 · 별 공방에서 장식을 만들 수 있어요', ms: 3600 });
+        setTimeout(function () { if (M.titleCheck) M.titleCheck(); refreshSide(); }, 3800);
+      }, 1100);
+    });
+  }
+  M.skyProg = function () { return [skyFound(), SKY.length]; };
+  M.titleProg = function () { var t = TS(); return [TITLES.filter(function (x) { return t.got[x.id]; }).length, TITLES.length]; };
+  M.skyBook = function () {
+    var s = SK();
+    M.modal('<h3>📖 별자리 수첩 <small>' + skyFound() + ' / ' + SKY.length + '</small></h3><div class="skybook">' + SKY.map(function (c) {
+      var got = !!s.found[c.id], pts = c.s, lines = c.l.map(function (l) { var a = pts[l[0]], b = pts[l[1]]; return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '"/>'; }).join('');
+      return '<div class="skycard' + (got ? '' : ' unk') + '"><svg viewBox="0 0 90 66">' + (got ? lines : '') + pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2"/>'; }).join('') + '</svg><b>' + (got ? esc(c.ko) : '???') + '</b>' + (got ? '<small>' + esc(c.fact) + '</small>' : '') + '</div>';
+    }).join('') + '</div><p class="hint">맑은 밤에 마을 오른쪽 🔭 단추를 눌러 별자리를 찾아요. 하룻밤에 한 번 볼 수 있어요.</p><button class="btn primary wide" data-close>닫기</button>', { page: true });
+  };
+
+  // ==================== 마을 오른쪽 단추 ====================
+  M.sideExtra = function () {
+    if (away()) return '';
+    setTimeout(function () { if (Date.now() - checkT > 20000) { checkT = Date.now(); M.titleCheck(); } if (editing) paintBar(); }, 800);
+    var sn = SN(), snowy = M.weather && M.weather() === 'snow';
+    return '<button class="wsb" data-dcopen aria-label="마을 꾸미기">🪑</button><button class="wsb" data-ttopen aria-label="칭호">🏅</button>' +
+      (weekReady() ? '<button class="wsb chip wg" data-wgopen><img src="img/w/ev-gift.png" alt=""><span>주간 목표 선물</span></button>' : '') +
+      ((sn.balls || 0) >= 3 || (snowy && sn.balls) ? '<button class="wsb chip sn" data-snow><img src="img/w/ev-snowman.png" alt=""><span>눈사람 ' + Math.min(3, sn.balls || 0) + '/3</span></button>' : '') +
+      (skyReady() ? '<button class="wsb chip sky" data-sky><img src="img/w/dc-telescope.png" alt=""><span>별자리 관찰</span></button>' : '');
+  };
+  function refreshSide() { var h = document.querySelector('.village.world'); if (h && M.villageSide) M.villageSide(h); }
+  document.addEventListener('click', function (e) {
+    var t = e.target; if (!t.closest) return;
+    if (t.closest('[data-dcopen]')) { M.decoShop(); return; }
+    if (t.closest('[data-ttopen]')) { M.titleSheet(); return; }
+    if (t.closest('[data-wgopen]')) { M.Social.open(); return; }
+    var wc = t.closest('[data-wgclaim]'); if (wc) { weekClaim(wc); return; }
+    if (t.closest('[data-snow]')) { snowMake(); return; }
+    if (t.closest('[data-sky]')) { M.skyOpen(); return; }
+    var p = t.closest('[data-dcpick]'); if (p) { picking = p.dataset.dcpick; paintBar(); return; }
+    if (t.closest('[data-dcshop]')) { M.decoShop(); return; }
+    if (t.closest('[data-dcend]')) { endEdit(); return; }
+  });
+  M.v2Test = { SKY: SKY, TITLES: TITLES, weekState: weekState, endEdit: endEdit };
+})();

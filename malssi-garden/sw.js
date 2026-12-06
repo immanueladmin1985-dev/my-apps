@@ -3,8 +3,8 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v158';
-const IMG = 'malssi-img-v8';
+const CODE = 'malssi-code-v159';
+const IMG = 'malssi-img-v9';
 const KEEP = [CODE, IMG];
 const FRESH = ['./img/ui/ic-coin.png', './img/ui/ic-water.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
 const CORE = [
@@ -62,6 +62,7 @@ const CORE = [
   './js/stickers.js',
   './js/extras.js',
   './js/events.js',
+  './js/village2.js',
   './vendor/firebase/firebase-app-compat.js',
   './vendor/firebase/firebase-auth-compat.js',
   './vendor/firebase/firebase-database-compat.js',
@@ -286,6 +287,15 @@ const IMGS = [
   './img/w/fish-arapaima.png',
   './img/w/fish-arowana.png',
   './img/w/fish-axolotl.png',
+  './img/w/dc-trophy-gold.png',
+  './img/w/dc-trophy-silver.png',
+  './img/w/dc-trophy-bronze.png',
+  './img/w/dc-starlamp.png',
+  './img/w/dc-starstatue.png',
+  './img/w/dc-telescope.png',
+  './img/w/bug-treefrog.png',
+  './img/w/bug-slug.png',
+  './img/w/fish-rainbowfish.png',
   './img/w/fish-bg-river-l.webp',
   './img/w/fish-bg-river-p.webp',
   './img/w/fish-bg-sea-l.webp',

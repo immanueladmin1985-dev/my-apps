@@ -39,3 +39,12 @@
 - 핀을 다른 칸에 넣으면(`nopin`) `M.Family.pinHint`가 어떤 핀인지(기록·가족·친구) 찾아 넣을 곳을 알려 준다.
 - 기록 조정: 마스터 창 › 사람 › 🛠️ 기록 조정(`M.Master.adjust`)에서 레벨(`t:'lv'`: 가게·펫·집·곤충), 강의 진도(`t:'prog'`: 과정별로 앞에서 n단계까지, `M.progTracks`·`M.progSet`), 우편 선물(`t:'mail'`)을 `families/<fid>/cmds/<uid>`에 `by:'master'`로 보낸다. 그 폰의 `apply`가 반영하고, 지금 값은 state 의 `glv·plv·hlv·blv·pg`로 보여 준다. 같은 요청이 두 번 와도 `cmdDone`이 한 번만 반영한다.
 - 우체통(`extras.js`): 편지 `m.seen`(우체통을 열면 켜짐)으로 새 편지 표시를 끄고, 받지 않은 선물 상자(`kind:'gift'`)만 받을 때까지 표시를 남긴다. 편지마다 지우기 단추와 "읽은 편지 모두 지우기"가 있고, 받지 않은 선물 상자는 12통 정리에서 지우지 않는다. 선물 물건은 `M.giftInfo`·`M.giftGive`·`M.giftCatalog`(종류: `M.GIFT_KINDS`)로 다룬다.
+
+## 마을 꾸미기·칭호·주간 목표·별자리 (`js/village2.js`)
+- 마을 꾸미기: 장식 목록은 `DECO`(가게 코인 / 별 공방 별의 조각 / 대회 트로피 / 눈사람). 기록은 `P.vdeco {own, at:[{id,x,y}]}`. world.js `decoApply()`가 OBJ·SOLID 에 넣고, `decoCanPlace()`가 풀밭·광장 빈칸인지와 길이 막히지 않는지(마을 가운데에서 걸어갈 수 있는 칸 수 비교) 본다. 친구·배우자가 놀러 오면 `vis.deco`로 같은 장식을 본다.
+- 칭호: `TITLES`(도감 절반·전부, 대회, 별자리, 연속 공부, 눈사람, 주간 목표, 장식). 고른 칭호는 `people/<uid>/tt`, 방문 위치 `tt`로 친구에게 보인다.
+- 주간 목표: 내 주간 레슨 수를 `people/<uid>/wk {w, l}`로 올리고, 친구 것과 더해 게이지를 채운다(목표 = 10×사람 수, 20~150). 선물은 각자 한 번(`P.wgoal`).
+- 주말 대회: 친구 기록은 `people/<uid>/cup {now, last}`. 끝난 대회는 나·배우자·친구 순위로 1~3등에게 트로피 장식(`dc-trophy-*`)과 상금을 준다(`P.cupWins`).
+- 날씨: 비 오는 날만 나오는 곤충은 `BUGS`의 네 번째 칸 `'rain'`(청개구리·민달팽이), 무지개 날만 나오는 물고기는 `FISH`의 `wx:'rainbow'`(무지개 물고기). 눈 오는 날 풀밭 눈뭉치 3개로 눈사람 장식을 만든다.
+- 별자리: 맑은 밤(20~5시) 하룻밤 한 번. 별을 눌러 찾고 하늘 낱말 퀴즈(`SKYW`, 아이 과목은 그림 고르기)를 풀면 별의 조각을 준다. 수첩은 박물관 카드.
+- 임시 그림(나중에 받은 그림으로 바꾸면 sw.js `FRESH`에 넣기): `dc-trophy-*`, `dc-starlamp`, `dc-starstatue`, `dc-telescope`, `bug-treefrog`, `bug-slug`, `fish-rainbowfish`.

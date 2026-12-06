@@ -191,7 +191,8 @@
     var now = FX.now(); if (!force && now - regT < 20000) return; regT = now;
     var P = M.P || {}, me = {
       name: M.myName(), ch: M.look ? M.look().ch : 'rabbit', lv: (P.garden && P.garden.lv) || 1, lang: P.lang || '', kid: !!P.kid,
-      fid: F.ready ? F.fid : '', role: F.ready ? F.role : '', kids: F.role === 'husband' ? (F.kids || []).length : 0, at: now
+      fid: F.ready ? F.fid : '', role: F.ready ? F.role : '', kids: F.role === 'husband' ? (F.kids || []).length : 0, at: now,
+      tt: M.titleName ? M.titleName() : '', wk: M.weekPub ? M.weekPub() : null, cup: M.cupPub ? M.cupPub() : null
     };
     FX0.update('people/' + F.uid, me).catch(function (e) { M.Family.lastErr = e; });
     FX0.set('people/' + F.uid + '/on', now).catch(function () {}); FX0.onDisconnectRemove('people/' + F.uid + '/on');
@@ -519,7 +520,7 @@
       coupons: P.coupons.filter(function (c) { return c.status === 'wait'; }).map(cp).concat(P.coupons.filter(function (c) { return c.status !== 'wait'; }).slice(-10).map(cp)),
       requests: (P.requests || []).filter(function (q) { return q.status === 'wait'; }).map(function (q) { return { id: q.id, e: q.e, name: q.name, won: q.won || 0, link: q.link || '', at: q.at }; }),
       rewards: P.rewards.map(function (r) { return { id: r.id, e: r.e, name: r.name, price: r.price }; }),
-      rate: P.admin.rate || 10, weekBonus: P.admin.weekBonus || 0, glv: (P.garden && P.garden.lv) || 1, vis: { pet: P.petName, friends: (P.garden && P.garden.friends) || {}, house: M.houseLv ? M.houseLv() : 1, hstyle: (P.house && P.house.style) || 'bunny', stage: M.petStage ? M.petStage() : 1 },
+      rate: P.admin.rate || 10, weekBonus: P.admin.weekBonus || 0, glv: (P.garden && P.garden.lv) || 1, vis: { deco: M.decoPub ? M.decoPub() : [], tt: M.titleName ? M.titleName() : '', pet: P.petName, friends: (P.garden && P.garden.friends) || {}, house: M.houseLv ? M.houseLv() : 1, hstyle: (P.house && P.house.style) || 'bunny', stage: M.petStage ? M.petStage() : 1 },
       bag: (function () { var b = (P.gather && P.gather.bag) || {}, o = {}; Object.keys(b).filter(function (k) { return b[k] > 0 && k !== 'recipe'; }).sort(function (a, c) { return b[c] - b[a]; }).slice(0, 40).forEach(function (k) { o[k] = b[k]; }); return o; })(),
       owned: Object.keys((P.room && P.room.owned) || {}),
       inv: { item: (P.gather && P.gather.bag) || {}, seed: (P.pots && P.pots.seeds) || {}, pan: P.pantry || {}, bait: P.bait || {} },

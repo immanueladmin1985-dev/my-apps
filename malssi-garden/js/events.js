@@ -46,22 +46,55 @@
   function C() { var c = M.P.cup = M.P.cup || { wk: '', fish: null, bug: null, paid: {} }; c.paid = c.paid || {}; return c; }
   M.cupNow = evToday;
   var NAME = { fish: '🎣 낚시 대회', bug: '🦋 곤충 대회' };
-  function pushCup() { if (M.Family && M.Family.pushCup) { var c = C(); M.Family.pushCup({ wk: c.wk, fish: c.fish, bug: c.bug }); } }
+  function pushCup() { if (M.Family && M.Family.pushCup) { var c = C(); M.Family.pushCup({ wk: c.wk, fish: c.fish, bug: c.bug }); } if (M.Family && M.Family.register) M.Family.register(); }
+  // 친구 목록에 올리는 내 대회 기록 (지난 대회도 같이 올려서, 친구가 늦게 결과를 봐도 순위가 맞게)
+  M.cupPub = function () {
+    var c = C(), one = function (x) { return x && x.wk ? { wk: x.wk, f: x.fish ? x.fish.s : 0, fi: x.fish ? x.fish.id : '', b: x.bug ? x.bug.p : 0 } : null; };
+    return { now: one(c), last: one(c.last) };
+  };
+  function valOf(k, r) { return !r ? 0 : k === 'fish' ? r.s || 0 : r.p || 0; }
+  // 순위표: 나, 배우자, 친구 중 그 주 대회에 기록이 있는 사람
+  function ranking(k, wk) {
+    var c = C(), rows = [], mine = c.wk === wk ? c[k] : c.last && c.last.wk === wk ? c.last[k] : null;
+    if (valOf(k, mine)) rows.push({ me: true, name: M.myName ? M.myName() : '나', v: valOf(k, mine), fi: k === 'fish' && mine ? mine.id : '' });
+    var mc = M.Family && M.Family.mateCup ? M.Family.mateCup() : null;
+    if (mc && mc.wk === wk && valOf(k, mc[k])) rows.push({ name: M.Family.mateName(), v: valOf(k, mc[k]), fi: k === 'fish' ? mc[k].id : '' });
+    var ppl = M.Social && M.Social.people ? M.Social.people() : {};
+    Object.keys(ppl).forEach(function (u) {
+      var p = ppl[u] || {}, cp = p.cup || {}, r = cp.now && cp.now.wk === wk ? cp.now : cp.last && cp.last.wk === wk ? cp.last : null;
+      if (!r) return; var v = k === 'fish' ? +r.f || 0 : +r.b || 0; if (!v) return;
+      if (rows.some(function (x) { return !x.me && x.name === p.name && x.v === v; })) return;   // 배우자가 친구이기도 하면 한 번만
+      rows.push({ name: String(p.name || '친구').slice(0, 12), v: v, fi: k === 'fish' ? r.fi : '', tt: p.tt || '' });
+    });
+    rows.sort(function (a, b) { return b.v - a.v; });
+    return rows;
+  }
+  M.cupRanking = ranking;
+  var MEDAL = ['🥇', '🥈', '🥉'], TROPHY = ['dc-trophy-gold', 'dc-trophy-silver', 'dc-trophy-bronze'];
   function settle() {
     var c = C(), wk = wkKey(), ev = evToday(), out = [];
     ['fish', 'bug'].forEach(function (k) {
       var over = c.wk !== wk || (k === 'fish' && ev === 'bug');   // 끝난 대회
       if (!over || c.paid[k] || !c[k]) return;
       c.paid[k] = 1;
-      var mine = k === 'fish' ? c.fish.s : c.bug.p, mc = M.Family && M.Family.mateCup ? M.Family.mateCup() : null, theirs = mc && mc.wk === c.wk && mc[k] ? (k === 'fish' ? mc[k].s : mc[k].p) : 0;
-      var win = theirs > 0 && mine > theirs, coins = 50 + Math.min(150, Math.round(k === 'fish' ? mine : mine * 6)) + (win ? 100 : 0);
-      M.give({ coins: coins, fp: win ? 5 : 1 }); out.push({ k: k, mine: mine, theirs: theirs, win: win, coins: coins });
+      var mine = valOf(k, c[k]), rows = ranking(k, c.wk), rank = 0;
+      rows.forEach(function (r, i) { if (r.me) rank = i + 1; });
+      var many = rows.length >= 2, place = many && rank >= 1 && rank <= 3 ? rank : 0;
+      var coins = 50 + Math.min(150, Math.round(k === 'fish' ? mine : mine * 6)) + [0, 100, 60, 30][place];
+      M.give({ coins: coins, fp: place === 1 ? 5 : place ? 2 : 1 });
+      if (place) {
+        if (M.decoGive) M.decoGive(TROPHY[place - 1], 1);
+        var cw = M.P.cupWins = M.P.cupWins || {}; cw[place] = (cw[place] || 0) + 1;
+      }
+      out.push({ k: k, mine: mine, rank: rank, n: rows.length, place: place, coins: coins });
     });
-    if (c.wk !== wk) { c.wk = wk; c.fish = null; c.bug = null; c.paid = {}; }
+    if (c.wk !== wk) { c.last = { wk: c.wk, fish: c.fish, bug: c.bug }; c.wk = wk; c.fish = null; c.bug = null; c.paid = {}; }
     if (out.length) {
       M.save();
       var unit = function (k, v) { return k === 'fish' ? v + 'cm' : v + '점'; };
-      M.fxPop({ bg: 'fx-burst', img: 'img/w/bb-trophy.png', title: '🏆 주말 대회 결과', sub: out.map(function (o) { return NAME[o.k] + ' ' + unit(o.k, o.mine) + (o.theirs ? ' (' + esc(M.Family.mateName()) + ' ' + unit(o.k, o.theirs) + ')' : '') + ' · ' + (o.win ? '🥇 우승 ' : '참가 상 ') + '+' + o.coins + '코인'; }).join('<br>'), ms: 3800 });
+      var best = out.filter(function (o) { return o.place; }).sort(function (a, b) { return a.place - b.place; })[0];
+      M.fxPop({ bg: 'fx-burst', img: 'img/w/' + (best ? TROPHY[best.place - 1] : 'bb-trophy') + '.png', title: '🏆 주말 대회 결과', sub: out.map(function (o) { return NAME[o.k] + ' ' + unit(o.k, o.mine) + ' · ' + (o.n >= 2 ? o.n + '명 중 ' + o.rank + '등 ' + (MEDAL[o.place - 1] || '') : '참가 상') + ' +' + o.coins + '코인'; }).join('<br>') + (best ? '<br>🏆 트로피 장식을 받았어요! 마을 꾸미기에서 놓아 보세요' : ''), ms: 4200 });
+      if (M.titleCheck) setTimeout(M.titleCheck, 4500);
     }
   }
   M.cupFish = function (f, size) {
@@ -82,12 +115,16 @@
     var fishName = function (r) { var f = r && (M.FISH || []).filter(function (x) { return x.id === r.id; })[0]; return f ? f.ko + ' ' : ''; };
     var rec = function (k, r) { return !r ? '<i>아직 없어요</i>' : k === 'fish' ? fishName(r) + '<b>' + r.s + 'cm</b>' : '<b>' + r.p + '점</b> <small>(' + r.n + '마리)</small>'; };
     var row = function (k) {
-      var mine = c[k], theirs = mc && mc.wk === c.wk ? mc[k] : null;
+      var mine = c[k], rows = ranking(k, c.wk), meIn = rows.some(function (r) { return r.me; });
+      var list = rows.slice(0, 8).map(function (r, i) {
+        return '<div class="cuprk' + (r.me ? ' me' : '') + '"><span class="cuprn">' + (MEDAL[i] || (i + 1)) + '</span><b>' + esc(r.name) + (r.me ? ' (나)' : '') + (r.tt ? ' <small class="ttag">' + esc(r.tt) + '</small>' : '') + '</b><i>' + (k === 'fish' ? fishName({ id: r.fi }) + r.v + 'cm' : r.v + '점') + '</i></div>';
+      }).join('');
       return '<div class="cuprow' + (ev === k ? ' on' : '') + '"><h4>' + NAME[k] + (ev === k ? ' <span class="newtag">진행 중</span>' : '') + '</h4><p>' + (k === 'fish' ? '토요일 하루 동안 잡은 <b>가장 큰 물고기</b>로 겨뤄요' : '일요일 하루 동안 잡은 곤충 점수를 더해요 · 흔한 곤충 1점, 귀할수록 2·4·10점') + '</p>' +
-        '<div class="cupvs"><div><small>나</small>' + rec(k, mine) + '</div>' + (mate ? '<div><small>' + esc(M.Family.mateName()) + '</small>' + rec(k, theirs) + '</div>' : '') + '</div></div>';
+        '<div class="cupvs"><div><small>내 기록</small>' + rec(k, mine) + '</div></div>' +
+        (rows.length ? '<div class="cuprank">' + list + (!meIn ? '' : '') + '</div>' : '<p class="hint">아직 이번 주 기록이 없어요</p>') + '</div>';
     };
     M.modal('<div class="center"><img class="cupimg" src="img/w/bb-trophy.png" alt=""><h3>주말 대회</h3></div>' + row('fish') + row('bug') +
-      '<p class="hint">대회가 끝난 다음 날 마을에 오면 상을 받아요. 참가하면 50코인부터, ' + (mate ? esc(M.Family.mateName()) + '보다 기록이 좋으면 우승 상 +100코인과 꽃 포인트를 더 받아요.' : '가족을 연결하면 서로 기록을 겨룰 수 있어요.') + '</p><button class="btn primary wide" data-close>닫기</button>', { cls: 'bagsheet' });
+      '<p class="hint">대회가 끝난 다음 날 마을에 오면 상을 받아요. 참가하면 50코인부터 받고, 친구·가족과 겨뤄 1~3등을 하면 🥇🥈🥉 트로피 장식과 상금(+100·60·30코인)을 더 받아요. 트로피는 마을 꾸미기에서 마을에 놓을 수 있어요.' + (mate || (M.Social && M.Social.active && M.Social.active()) ? '' : ' 가족이나 친구를 연결하면 순위를 겨룰 수 있어요.') + '</p><button class="btn primary wide" data-close>닫기</button>', { cls: 'bagsheet' });
   };
 
   // ========== 마을 화면 옆 단추 (사진·대회·생일) ==========
@@ -96,7 +133,7 @@
     settle();
     var ev = evToday(), bd = M.bdayToday().filter(function (c) { return !celebrated(c.id); });
     var box = host.querySelector('.wside'); if (!box) { box = document.createElement('div'); box.className = 'wside'; host.appendChild(box); }
-    box.innerHTML = '<button class="wsb" data-wphoto aria-label="사진 찍기">📷</button>' +
+    box.innerHTML = '<button class="wsb" data-wphoto aria-label="사진 찍기">📷</button>' + (M.sideExtra ? M.sideExtra() : '') +
       (M.xmasOn && M.xmasOn() ? '<button class="wsb chip xm" data-wxmas><img src="img/w/ev-gift.png" alt=""><span>선물 배달' + (M.xmasDone() ? ' ✔' : '') + '</span></button>' : '') +
       (M.festChip ? M.festChip() : '') +
       (ev ? '<button class="wsb chip" data-wcup><img src="img/w/bb-trophy.png" alt=""><span>' + (ev === 'fish' ? '낚시 대회' : '곤충 대회') + '</span></button>' : '') +
@@ -260,7 +297,9 @@
       ['sea', '🐚 바다 도감', '바닷가에서 주운 것', sample('sea'), prog('sea')],
       ['forest', '🌲 꽃·숲·열매 도감', '숲과 나무에서 얻은 것', sample('forest'), prog('forest')],
       ['mineral', '💎 광물·보석 도감', '돌을 캐서 얻은 것', sample('mineral'), prog('mineral')],
-      ['sticker', '🏅 스티커 앨범', '목표를 이루면 받는 스티커', 'img/w/st-trophy.png', M.stickerProg && M.stickerProg()]
+      ['sticker', '🏅 스티커 앨범', '목표를 이루면 받는 스티커', 'img/w/st-trophy.png', M.stickerProg && M.stickerProg()],
+      ['sky', '🌌 별자리 수첩', '맑은 밤에 찾은 별자리', 'img/w/st-stars.png', M.skyProg && M.skyProg()],
+      ['title', '🎖️ 칭호', '도감·대회·별자리로 얻는 칭호', 'img/w/bb-trophy.png', M.titleProg && M.titleProg()]
     ];
     var d = M.modal('<h3>🏛️ 박물관</h3><p class="hint">모은 것들을 구경해요. 카드를 누르면 도감이 열려요</p><div class="mucards">' + cards.map(function (c) {
       var p = c[4], pct = p && p[1] ? Math.round(p[0] / p[1] * 100) : -1;
@@ -274,7 +313,7 @@
       var b = e.target.closest('[data-mu]'); if (!b) return; var k = b.dataset.mu;
       // 도감은 박물관 위에 열리고, 닫으면 박물관으로 돌아온다
       if (k === 'hall') M.museumHall(); else if (k === 'garden') M.gardenBook(); else if (k === 'fish') M.fishDexSheet();
-      else if (k === 'sticker') M.stickerAlbum(); else M.gatherDex(k);
+      else if (k === 'sticker') M.stickerAlbum(); else if (k === 'sky') M.skyBook(); else if (k === 'title') M.titleSheet(); else M.gatherDex(k);
     });
     return d;
   };

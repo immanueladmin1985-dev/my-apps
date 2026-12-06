@@ -104,6 +104,7 @@
     { id: 'arowana', ko: '아로와나', em: '🐟', at: 'river', t: 'e', r: 3, size: [60, 100], price: 480, ja: ['アロワナ', 'あろわな'], en: ['arowana'], zh: ['银龙鱼', 'yínlóngyú'] },
     { id: 'stickleback', ko: '가시고기', em: '🐟', at: 'river', t: 'md', r: 1, size: [4, 8], price: 25, ja: ['トゲウオ', 'とげうお'], en: ['stickleback'], zh: ['刺鱼', 'cìyú'] },
     { id: 'softturtle', ko: '자라', em: '🐢', at: 'river', t: 'en', r: 2, size: [20, 40], price: 140, ja: ['スッポン', 'すっぽん'], en: ['soft-shelled turtle'], zh: ['甲鱼', 'jiǎyú'] },
+    { id: 'rainbowfish', ko: '무지개 물고기', em: '🌈', at: 'sea', t: 'mden', r: 3, wx: 'rainbow', size: [10, 25], price: 700, ja: ['ニジイロのさかな', 'にじいろのさかな'], en: ['rainbowfish'], zh: ['彩虹鱼', 'cǎihóngyú'] },
     { id: 'axolotl', ko: '우파루파', em: '🦎', at: 'river', t: 'n', r: 2, size: [15, 25], price: 160, ja: ['ウーパールーパー', 'うーぱーるーぱー'], en: ['axolotl'], zh: ['六角恐龙', 'liùjiǎo kǒnglóng'] }
   ];
   function fimg(f) { return '<img src="img/w/fish-' + f.id + '.png" alt="' + f.ko + '">'; }
@@ -139,10 +140,12 @@
   M.fishCaughtTotal = caughtTotal;
   function big(f) { return f.size[1] >= 80; }
   function weights(where, mult) {
-    var now = slot(), pool = FISH.filter(function (f) { return f.at === where && f.t.indexOf(now) >= 0; });
+    var now = slot(), wx = M.weather ? M.weather() : 'clear', pool = FISH.filter(function (f) { return f.at === where && f.t.indexOf(now) >= 0 && (!f.wx || f.wx === wx); });
     var luck = M.luckOn && M.luckOn(), mu = (mult || 1) * rodNow().luck, fl = floatNow().id;
     var w = pool.map(function (f) {
       var x = f.r === 1 ? 10 : f.r === 2 ? 5 * Math.sqrt(mu) : (luck ? 3 : 1.3) * mu;
+      if (f.wx) x *= 2.5;
+      if (wx === 'rain' && (f.id === 'frog' || f.id === 'tadpole')) x *= 3;
       if (fl === 'small') x *= f.r === 1 ? 3 : 0.6;
       else if (fl === 'big' && big(f)) x *= 2.5;
       else if (fl === 'deep' && DEEP[f.id]) x *= 2.5;
@@ -462,7 +465,7 @@
     M.modal('<h3>🐟 물고기 도감 <small>' + n + ' / ' + FISH.length + '</small></h3><p class="hint">지금은 <b>' + TNAME[slot()] + '</b>이에요. 시간대마다 나오는 물고기가 달라요.</p><div class="fdex">' + FISH.map(function (f) {
       var r = d[f.id], nm = nameOf(f, lang);
       return '<div class="fd' + (r ? '' : ' unk') + '"' + (r ? ' data-fcard="' + f.id + '"' : '') + '><span class="fde">' + fimg(f) + '</span><b>' + (r ? f.ko : '???') + '</b>' + (r ? '<small class="lang-' + lang + '">' + esc(nm.t) + '</small><small>최고 ' + r.max + 'cm · ' + r.n + '마리</small>' : '') +
-        '<small>' + (f.at === 'river' ? '강' : '바다') + ' · ' + f.t.split('').map(function (k) { return TNAME[k]; }).join('·') + '</small></div>';
+        '<small>' + (f.at === 'river' ? '강' : '바다') + ' · ' + (f.wx === 'rainbow' ? '🌈 무지개 뜬 날만' : f.t.split('').map(function (k) { return TNAME[k]; }).join('·')) + '</small></div>';
     }).join('') + '</div><p class="hint center">잡은 물고기를 누르면 세 나라 말로 들을 수 있어요</p><button class="btn primary wide" data-close>닫기</button>', { page: true });
   };
   document.addEventListener('click', function (e) {

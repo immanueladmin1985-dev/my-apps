@@ -29,6 +29,8 @@
   var room = null;   // 내가 놀러 간 마을: { host, name }
   function friendName(u) { var p = ppl[u] || {}, f = friends[u] || {}; return p.name || f.name || '친구'; }
   M.Social.friendName = friendName;
+  // 친구들의 공개 정보 (칭호·주간 공부·대회 기록). 친구가 아닌 사람은 넣지 않는다
+  M.Social.people = function () { var o = {}; Object.keys(friends).forEach(function (u) { if (ppl[u]) o[u] = ppl[u]; }); return o; };
   M.Social.guestCount = function () { return Object.keys(guests).length; };
   M.Social.badge = function () { return Object.keys(reqs).length + Object.keys(friends).reduce(function (a, u) { return a + unread(u); }, 0) + S().greqIn.length; };
 
@@ -150,7 +152,7 @@
   function friendCard(u) {
     var p = ppl[u] || {}, on = isOnline(p), n = unread(u);
     return '<div class="socard' + (on ? ' on' : '') + '"><button class="soface" data-so="person" data-u="' + esc(u) + '"><img src="' + M.lookImg(p.ch || 'rabbit') + '" alt=""></button>' +
-      '<div class="soin"><b>' + esc(friendName(u)) + '</b><small>' + (on ? '🟢 접속 중' : '⚪ 쉬는 중' + (p.at ? ' · ' + ago(p.at) : '')) + (p.lv ? ' · 마을 Lv.' + p.lv : '') + '</small></div>' +
+      '<div class="soin"><b>' + esc(friendName(u)) + (p.tt ? ' <small class="ttag">' + esc(p.tt) + '</small>' : '') + '</b><small>' + (on ? '🟢 접속 중' : '⚪ 쉬는 중' + (p.at ? ' · ' + ago(p.at) : '')) + (p.lv ? ' · 마을 Lv.' + p.lv : '') + '</small></div>' +
       '<div class="sobtns"><button class="btn" data-so="chat" data-u="' + esc(u) + '">💬' + (n ? '<b class="nbadge">' + n + '</b>' : '') + '</button><button class="btn primary" data-so="visit" data-u="' + esc(u) + '"' + (on ? '' : ' disabled') + '>🏡 놀러 가기</button></div></div>';
   }
   function listHtml() {
@@ -158,6 +160,7 @@
     var rq = Object.keys(reqs);
     return '<div class="row2"><button class="btn primary" data-so="invite">➕ 친구 초대하기</button><button class="btn" data-so="enter">🔢 핀으로 친구 신청</button></div>' +
       (rq.length ? '<h4>📨 친구 신청</h4>' + rq.map(function (u) { var r = reqs[u] || {}; return '<div class="socard"><span class="soface"><img src="' + M.lookImg(r.ch || 'rabbit') + '" alt=""></span><div class="soin"><b>' + esc(r.name || '친구') + '</b><small>친구가 되고 싶어 해요</small></div><div class="sobtns"><button class="btn ghost" data-so="rej" data-u="' + esc(u) + '">거절</button><button class="btn primary" data-so="acc" data-u="' + esc(u) + '">수락</button></div></div>'; }).join('') : '') +
+      (M.weekGoalHtml ? M.weekGoalHtml() : '') +
       '<h4>👫 내 친구 ' + fs.length + '명</h4>' + (fs.length ? '<div class="solist">' + fs.map(friendCard).join('') + '</div>' : '<p class="hint center">아직 친구가 없어요. "친구 초대하기"를 눌러 핀을 친구에게 알려 주세요.</p>') +
       '<p class="hint">친구가 접속해 있을 때 놀러 갈 수 있어요. 친구가 허락하면 내 캐릭터로 친구 마을에 들어가요. 얼굴을 누르면 목표 요청·친구 끊기를 할 수 있어요.</p>' +
       '<button class="btn ghost wide" data-so="name">✏️ 내 이름: ' + esc(M.myName()) + '</button>';
@@ -275,7 +278,7 @@
   }
   function visSnap() {
     var P = M.P;
-    return { name: M.myName(), pet: P.petName, friends: (P.garden && P.garden.friends) || {}, house: M.houseLv ? M.houseLv() : 1, hstyle: (P.house && P.house.style) || 'bunny', stage: M.petStage ? M.petStage() : 1, glv: (P.garden && P.garden.lv) || 1, at: now() };
+    return { deco: M.decoPub ? M.decoPub() : [], tt: M.titleName ? M.titleName() : '', name: M.myName(), pet: P.petName, friends: (P.garden && P.garden.friends) || {}, house: M.houseLv ? M.houseLv() : 1, hstyle: (P.house && P.house.style) || 'bunny', stage: M.petStage ? M.petStage() : 1, glv: (P.garden && P.garden.lv) || 1, at: now() };
   }
   // 손님: 친구 마을에 들어간다
   function enterVisit(host, nm) {
@@ -308,7 +311,7 @@
     var seen = {};
     Object.keys(v).forEach(function (k) {
       var p = v[k]; if (k === m || !p || now() - (p.at || 0) > 120000 || p.place === '') return;
-      seen[k] = 1; M.World.setOther(k, { x: p.x, y: p.y, d: p.d, ch: p.ch, stage: p.stage, rd: p.rd, rv: p.rv, name: p.name || friendName(k), tag: room && k === room.host ? '🏡' : '🙂' });
+      seen[k] = 1; M.World.setOther(k, { x: p.x, y: p.y, d: p.d, ch: p.ch, stage: p.stage, rd: p.rd, rv: p.rv, name: p.name || friendName(k), tt: p.tt || (ppl[k] || {}).tt || '', tag: room && k === room.host ? '🏡' : '🙂' });
     });
     (M.World.others ? M.World.others() : []).forEach(function (k) { if (!seen[k]) M.World.setOther(k, null); });
   }
@@ -323,7 +326,7 @@
     var h = roomHost(); if (!h) return;
     var k = x + ',' + y + ',' + d, t = now(); if (k === lastP && t - lastPT < 25000) return; if (rd && t - lastPT < 250) return;
     lastP = k; lastPT = t;
-    fx().set('visits/' + h + '/pos/' + me(), { x: x, y: y, d: d || 'down', name: M.myName(), stage: M.avStage ? M.avStage() : 1, ch: M.look ? M.look().ch : 'rabbit', rd: !!rd, rv: (M.rideNow && M.rideNow()) || 'bike', place: 'village', at: t }).catch(function () {});
+    fx().set('visits/' + h + '/pos/' + me(), { x: x, y: y, d: d || 'down', name: M.myName(), tt: M.titleName ? M.titleName() : '', stage: M.avStage ? M.avStage() : 1, ch: M.look ? M.look().ch : 'rabbit', rd: !!rd, rv: (M.rideNow && M.rideNow()) || 'bike', place: 'village', at: t }).catch(function () {});
   };
   M.Social.leaveVillage = function () { var h = roomHost(); if (h) { lastP = ''; fx().remove('visits/' + h + '/pos/' + me()).catch(function () {}); } };
   M.Social.leaveVisit = function (kicked) {
@@ -356,7 +359,7 @@
   M.Social.personSheet = function (u) {
     var p = ppl[u] || {}, here = roomHost() && M.World && M.World.others && M.World.others().indexOf(u) >= 0, isF = !!friends[u];
     var h0 = HELLO[M.P.lang] || HELLO.en;
-    var d = M.modal('<div class="sohead"><img src="' + M.lookImg(p.ch || 'rabbit') + '" alt=""><div><h3>' + esc(friendName(u)) + '</h3><p class="hint">' + (isOnline(p) ? '🟢 접속 중' : '⚪ 쉬는 중') + (p.lv ? ' · 마을 Lv.' + p.lv : '') + '</p></div></div>' +
+    var d = M.modal('<div class="sohead"><img src="' + M.lookImg(p.ch || 'rabbit') + '" alt=""><div><h3>' + esc(friendName(u)) + '</h3>' + (p.tt ? '<span class="ttag big">🏅 ' + esc(p.tt) + '</span>' : '') + '<p class="hint">' + (isOnline(p) ? '🟢 접속 중' : '⚪ 쉬는 중') + (p.lv ? ' · 마을 Lv.' + p.lv : '') + '</p></div></div>' +
       (here ? '<div class="row2"><button class="btn" data-pp="hi">👋 ' + esc(h0[0]) + '</button><button class="btn" data-pp="heart">💕 하트</button></div>' +
         '<button class="btn primary wide" data-pp="quiz">⚡ 같이 놀기: 단어 빨리 맞히기</button><button class="btn primary wide" data-pp="pairs">🃏 같이 놀기: 둘이서 짝 맞추기</button><button class="btn primary wide" data-pp="bugs">🪲 같이 놀기: 곤충 배틀</button>' : '') +
       (isF ? '<button class="btn wide" data-pp="chat">💬 채팅</button>' + (here ? '' : '<button class="btn wide" data-pp="visit">🏡 놀러 가기</button>') + '<button class="btn wide" data-pp="greq">🎯 목표 선물 요청하기</button>' +
