@@ -307,11 +307,12 @@
     FX.set('family/pub/' + F.uid, pub).catch(function () {});
   }
   M.Family.pushState = pushState;
+  var cmdDone = {};   // 지우기 전에 같은 요청이 다시 들어와도 한 번만 반영한다
   function onCmds(v) {
     if (!v) return;
-    var ids = Object.keys(v).sort(function (a, b) { return ((v[a] || {}).at || 0) - ((v[b] || {}).at || 0); });
-    ids.forEach(function (id) { apply(v[id]); FX.remove('family/cmds/' + F.uid + '/' + id); });
-    if (ids.length) { M.save(); if (M.paintTop) M.paintTop(); if (M.render && !document.querySelector('.dim')) M.render(); setTimeout(pushState, 300); }
+    var ids = Object.keys(v).filter(function (id) { return !cmdDone[id]; }).sort(function (a, b) { return ((v[a] || {}).at || 0) - ((v[b] || {}).at || 0); }), byM = false;
+    ids.forEach(function (id) { cmdDone[id] = 1; if (v[id] && v[id].by === 'master') byM = true; apply(v[id]); FX.remove('family/cmds/' + F.uid + '/' + id); });
+    if (ids.length) { M.save(); if (M.paintTop) M.paintTop(); if (M.render && !document.querySelector('.dim')) M.render(); setTimeout(pushState, 300); if (byM) setTimeout(function () { M.Family.register(true); backup(true); }, 600); }
     showGiftsLater();
   }
 
@@ -530,7 +531,9 @@
       diary: (P.diary || []).slice(-14).map(function (d) { return { d: d.d, lang: d.lang, wx: d.wx, t: d.t, k: d.k, say: d.say, st: d.st || [], rp: d.rp || null }; }),
       who: { L: M.who('L'), A: M.who('A') },
       kid: !!P.kid, kidChat: M.Social ? M.Social.kidInfo() : null,
-      qlang: P.lang, quizRes: P.quizRes || null, quizWait: !!(P.quizIn && !P.quizIn.done)
+      qlang: P.lang, quizRes: P.quizRes || null, quizWait: !!(P.quizIn && !P.quizIn.done),
+      // 마스터의 기록 조정 창이 지금 값을 보여 줄 때 쓴다
+      plv: (P.pet && P.pet.lv) || 1, hlv: (P.house && P.house.lv) || 1, blv: (P.bugBattle && P.bugBattle.lv) || {}, pg: M.progCuts ? M.progCuts() : null
     };
   }
   var giftWait = [];
@@ -574,6 +577,17 @@
       if (pg) { pg.rp = { h: !!c.h, m: String(c.m || '').slice(0, 60), at: c.at || Date.now() }; M.toast('💌 ' + M.j(M.Family.mateName(), '이', '가') + ' 그림일기에 ' + (pg.rp.m ? '답글을 달았어요' : '하트를 보냈어요')); }
     } else if (c.t === 'kidchat' && M.Social) {
       M.Social.setKidChat(c.on, c.view); M.toast(c.on ? '💬 ' + whoA('가', '가') + ' 채팅을 켰어요' : '💬 ' + whoA('가', '가') + ' 채팅을 껐어요');
+    } else if (c.t === 'lv' && byM) {   // 마스터가 레벨을 맞춘다 (기록을 잃었을 때 되돌려 주기)
+      if (c.glv != null && M.gardenSetLv) M.gardenSetLv(num(c.glv, 1, 60, 1));
+      if (c.plv != null) { P.pet.lv = num(c.plv, 1, 30, P.pet.lv); P.pet.exp = 0; }
+      if (c.hlv != null) { P.house = P.house || { lv: 1 }; P.house.lv = num(c.hlv, 1, M.HOUSE_MAX || 1, 1); }
+      if (c.bug && typeof c.bug === 'object') { var bb = P.bugBattle = P.bugBattle || { rank: 0, lv: {}, day: '', won: {} }; bb.lv = bb.lv || {}; Object.keys(c.bug).forEach(function (id) { var it = M.GATHER && M.GATHER.ITEMS[id]; if (it && it.cat === 'bug') bb.lv[id] = num(c.bug[id], 1, 20, 1); }); }
+      M.toast('🛠️ 마스터가 레벨을 맞춰 줬어요');
+    } else if (c.t === 'prog' && byM && M.progSet && window.LANGS[c.lang] && c.set && typeof c.set === 'object') {   // 마스터가 강의 진도를 맞춘다
+      Object.keys(c.set).forEach(function (k) { M.progSet(c.lang, k, num(c.set[k], 0, 100000, 0)); });
+      M.toast('🛠️ 마스터가 ' + window.LANGS[c.lang].name + ' 진도를 맞춰 줬어요');
+    } else if (c.t === 'mail' && byM && M.mailGift) {   // 마스터가 고른 물건을 우체통으로
+      M.mailGift(c);
     } else if (c.t === 'settings') {
       P.admin.rate = num(c.rate, 1, 1000, P.admin.rate || 10); P.admin.weekBonus = num(c.weekBonus, 0, 1000, P.admin.weekBonus || 0);
     }

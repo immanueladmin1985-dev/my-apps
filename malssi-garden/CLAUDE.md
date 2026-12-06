@@ -37,3 +37,5 @@
 - 복구: 마스터 창 › 사람 › "복구 핀 만들기"가 `rpins/<핀>`(30분)을 만든다. 새 기기에서 "핀으로 기록 받기"에 넣으면 `restores/<새 uid>`에 핀을 적고 백업을 읽어 기록을 바꾼 뒤, 가족 자리(`members`)와 친구(`friends`)를 새 uid로 옮기고 예전 사람에 `people/<예전 uid>/moved`를 단다(`useTransfer`·`moveLinks`). 기록 옮기기 핀(`pins`, `same:1`)도 같은 길로 친구까지 옮긴다.
 - 규칙에서 `'pins/' + 값` 처럼 값을 이어 붙일 때 그 값이 없으면 오류가 나서 규칙 전체가 거부된다. 반드시 `newData.child('pin').isString() &&` 처럼 먼저 확인한다.
 - 핀을 다른 칸에 넣으면(`nopin`) `M.Family.pinHint`가 어떤 핀인지(기록·가족·친구) 찾아 넣을 곳을 알려 준다.
+- 기록 조정: 마스터 창 › 사람 › 🛠️ 기록 조정(`M.Master.adjust`)에서 레벨(`t:'lv'`: 가게·펫·집·곤충), 강의 진도(`t:'prog'`: 과정별로 앞에서 n단계까지, `M.progTracks`·`M.progSet`), 우편 선물(`t:'mail'`)을 `families/<fid>/cmds/<uid>`에 `by:'master'`로 보낸다. 그 폰의 `apply`가 반영하고, 지금 값은 state 의 `glv·plv·hlv·blv·pg`로 보여 준다. 같은 요청이 두 번 와도 `cmdDone`이 한 번만 반영한다.
+- 우체통(`extras.js`): 편지 `m.seen`(우체통을 열면 켜짐)으로 새 편지 표시를 끄고, 받지 않은 선물 상자(`kind:'gift'`)만 받을 때까지 표시를 남긴다. 편지마다 지우기 단추와 "읽은 편지 모두 지우기"가 있고, 받지 않은 선물 상자는 12통 정리에서 지우지 않는다. 선물 물건은 `M.giftInfo`·`M.giftGive`·`M.giftCatalog`(종류: `M.GIFT_KINDS`)로 다룬다.

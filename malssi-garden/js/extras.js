@@ -24,17 +24,97 @@
       var dict = (ci === 1 || Math.random() < 0.35) && s.w && s.w.filter(function (w) { return !/^[\s.,!?。、？！]+$/.test(w); }).length >= 3;
       x.mail.push({ from: c.id, t: s.t, say: s.say, k: s.k, wrong: wrong, gift: gift, read: false, mode: dict ? 'dict' : '', w: dict ? s.w : null, others: dict ? M.shuffle(sents.filter(function (o) { return o !== s; })).slice(0, 4).reduce(function (a, o) { return a.concat(o.w || []); }, []).slice(0, 12) : null });
     });
-    x.mail = x.mail.slice(-12); M.save();
+    trimMail(x); M.save();
   }
-  M.mailUnread = function () { if (!M.P) return 0; makeMail(); return X().mail.filter(function (m) { return !m.read; }).length; };
+  // 편지는 12통까지 둔다. 아직 받지 않은 선물 상자는 지우지 않는다
+  function trimMail(x) {
+    var keep = function (m) { return m && m.kind === 'gift' && !m.read; };
+    var room = Math.max(0, 12 - x.mail.filter(keep).length), rest = x.mail.filter(function (m) { return m && !keep(m); }).slice(-room);
+    x.mail = x.mail.filter(function (m) { return keep(m) || rest.indexOf(m) >= 0; });
+  }
+  // 새로 온 표시: 우체통을 한 번 열어 보면 사라진다. 받지 않은 선물 상자만 받을 때까지 남는다
+  M.mailUnread = function () { if (!M.P) return 0; makeMail(); return X().mail.filter(function (m) { return !m.read && (!m.seen || m.kind === 'gift'); }).length; };
   M.mailSheet = function () {
-    makeMail(); var x = X(), lang = M.P.lang;
-    var d = M.modal('<div class="center"><img class="mbx" src="img/w/mail-box.png" alt=""></div><h3>📮 우체통</h3>' + (x.mail.length ? '<div class="list">' + x.mail.slice().reverse().map(function (m, ri) {
-      var i = x.mail.length - 1 - ri, c = M.custOf(m.from);
-      return '<button class="litem" data-mail="' + i + '"><span class="le"><img src="img/w/mail-' + (m.read ? 'open' : 'closed') + '.png" alt=""></span><span class="ln">' + esc(c.name) + '의 ' + (m.mode === 'dict' ? '받아쓰기 편지 ✍️' : '편지') + '<small>' + (m.read ? '읽음' : '✉️ 새 편지!') + '</small></span><span class="lp' + (m.read ? ' own' : '') + '">' + (m.read ? '다시 보기' : '열기') + '</span></button>';
-    }).join('') + '</div>' : '<p class="hint center">아직 편지가 없어요. 내일 아침에 다시 확인해 보세요!</p>') + '<button class="btn ghost wide" data-close>닫기</button>', { page: true });
-    d.addEventListener('click', function (e) { var b = e.target.closest('[data-mail]'); if (!b) return; d.close(); readMail(+b.dataset.mail); });
+    makeMail(); var x = X(), fresh = x.mail.filter(function (m) { return !m.seen; });
+    fresh.forEach(function (m) { m.seen = true; }); if (fresh.length) M.save();
+    var d = M.modal('<div class="center"><img class="mbx" src="img/w/mail-box.png" alt=""></div><h3>📮 우체통</h3><div class="mlbox"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true });
+    function row(m, i) {
+      var gift = m.kind === 'gift', c = gift ? null : M.custOf(m.from), who = gift ? '👑 마스터' : esc((c && c.name) || '주민');
+      var title = gift ? who + '의 선물 상자' : who + '의 ' + (m.mode === 'dict' ? '받아쓰기 편지 ✍️' : '편지');
+      var sub = fresh.indexOf(m) >= 0 ? '✉️ 새 편지!' : gift ? (m.read ? '받은 선물이에요' : '🎁 아직 받지 않은 선물이 있어요') : (m.read ? '읽음' : '답장하면 선물을 받아요');
+      var img = gift ? 'img/w/mail-gift.png' : 'img/w/mail-' + (m.read ? 'open' : 'closed') + '.png';
+      return '<div class="mlrow"><button class="litem" data-mail="' + i + '"><span class="le"><img src="' + img + '" alt=""></span><span class="ln">' + title + '<small>' + sub + '</small></span><span class="lp' + (m.read ? ' own' : '') + '">' + (m.read ? '다시 보기' : gift ? '받기' : '열기') + '</span></button>' +
+        '<button class="mldel" data-mdel="' + i + '" aria-label="지우기">' + M.ic('ic-trash') + '</button></div>';
+    }
+    function paint() {
+      var done = x.mail.filter(function (m) { return m.read; }).length;
+      d.querySelector('.mlbox').innerHTML = x.mail.length ? '<div class="list">' + x.mail.map(row).reverse().join('') + '</div>' +
+        (done ? '<button class="btn wide" data-mclean>' + M.ic('ic-trash') + ' 읽은 편지 모두 지우기 (' + done + '통)</button>' : '') :
+        '<p class="hint center">아직 편지가 없어요. 내일 아침에 다시 확인해 보세요!</p>';
+    }
+    paint();
+    d.addEventListener('click', function (e) {
+      var del = e.target.closest('[data-mdel]');
+      if (del) {
+        var m = x.mail[+del.dataset.mdel]; if (!m) return;
+        var go = function () { var j = x.mail.indexOf(m); if (j >= 0) x.mail.splice(j, 1); M.save(); paint(); M.toast('편지를 지웠어요'); };
+        if (m.read) go(); else M.confirm('편지 지우기', m.kind === 'gift' ? '아직 받지 않은 선물이 들어 있어요. 지우면 선물도 함께 사라져요.' : '아직 답장하지 않은 편지예요. 지우면 이 편지의 선물은 받을 수 없어요.', '지우기', go, true);
+        return;
+      }
+      if (e.target.closest('[data-mclean]')) { x.mail = x.mail.filter(function (m) { return !m.read; }); M.save(); paint(); M.toast('읽은 편지를 지웠어요'); return; }
+      var b = e.target.closest('[data-mail]'); if (!b) return; d.close(); readMail(+b.dataset.mail);
+    });
   };
+  // ---------- 선물 우편 (마스터가 고른 물건을 보내면 우체통에서 받는다) ----------
+  var GK = { cur: '코인·물', item: '재료', fish: '물고기', dish: '요리', furn: '가구', seed: '씨앗', pan: '양념', bait: '미끼', rare: '정원 귀한 물건' };
+  M.GIFT_KINDS = GK;
+  M.giftInfo = function (k, id) {
+    if (k === 'cur') return id === 'coins' ? { name: '코인', img: 'img/ui/ic-coin.png' } : id === 'water' ? { name: '물', img: 'img/ui/ic-water.png' } : null;
+    if (k === 'fish') { var f = (M.FISH || []).filter(function (z) { return z.id === id; })[0]; return f && { name: f.ko, img: 'img/w/fish-' + id + '.png' }; }
+    if (k === 'dish') return DISH[id] ? { name: DISH[id][0], img: 'img/w/dish-' + id + '.png' } : null;
+    return hInfo(k, id) || null;
+  };
+  // 마스터 창의 물건 목록
+  M.giftCatalog = function (k) {
+    var ids = k === 'cur' ? ['coins', 'water'] : k === 'item' ? Object.keys(M.GATHER.ITEMS).filter(function (id) { return id !== 'recipe'; }) : k === 'fish' ? (M.FISH || []).map(function (f) { return f.id; }) :
+      k === 'dish' ? Object.keys(DISH) : k === 'furn' ? (M.FURN || []).map(function (f) { return f.id; }) : k === 'seed' ? Object.keys(M.SEEDS || {}) : k === 'pan' ? Object.keys(PANTRY) :
+      k === 'bait' ? Object.keys(M.BAITS || {}).filter(function (id) { return id !== 'fish'; }) : k === 'rare' ? Object.keys(M.GARDEN_RARES || {}) : [];
+    return ids.map(function (id) { var f = M.giftInfo(k, id); return f && { k: k, id: id, name: f.name, img: f.img || '', em: f.em || '' }; }).filter(Boolean);
+  };
+  function giftMax(k) { return k === 'cur' ? 1000000 : k === 'furn' ? 1 : 999; }
+  M.giftGive = function (k, id, n) {
+    var P = M.P; n = Math.max(1, Math.min(giftMax(k), parseInt(n, 10) || 1)); if (!M.giftInfo(k, id)) return;
+    if (k === 'cur') { var o = {}; o[id] = n; M.give(o); }
+    else if (k === 'item') { P.gather = P.gather || { bag: {}, dex: {} }; P.gather.bag = P.gather.bag || {}; P.gather.dex = P.gather.dex || {}; P.gather.bag[id] = (P.gather.bag[id] || 0) + n; P.gather.dex[id] = (P.gather.dex[id] || 0) + n; }
+    else if (k === 'fish') { P.fishBag = P.fishBag || {}; P.fishBag[id] = (P.fishBag[id] || 0) + n; }
+    else if (k === 'dish') { var x = X(); x.dishes = x.dishes || {}; x.dishes[id] = (x.dishes[id] || 0) + n; }
+    else if (k === 'furn') { if (!P.room.owned[id]) hGive('furn', id); }
+    else if (k === 'rare') { for (var r = 0; r < Math.min(n, 20); r++) hGive('rare', id); }
+    else for (var q = 0; q < n; q++) hGive(k, id);
+  };
+  M.mailGift = function (c) {
+    var raw = c && c.items ? (Array.isArray(c.items) ? c.items : Object.keys(c.items).map(function (key) { return c.items[key]; })) : [];
+    var items = raw.slice(0, 60).filter(function (g) { return g && GK[g.k] && M.giftInfo(g.k, String(g.id)); }).map(function (g) { return { k: g.k, id: String(g.id), n: Math.max(1, Math.min(giftMax(g.k), parseInt(g.n, 10) || 1)) }; });
+    if (!items.length) return false;
+    var x = X(); x.mail.push({ kind: 'gift', from: 'master', items: items, msg: String(c.msg || '').slice(0, 80), at: c.at || Date.now(), read: false, seen: false });
+    trimMail(x); M.save();
+    M.toast('📮 마스터가 선물을 보냈어요! 우체통을 열어 받아 주세요');
+    return true;
+  };
+  function giftMail(i) {
+    var x = X(), m = x.mail[i]; if (!m) return;
+    var list = (m.items || []).map(function (g) { var f = M.giftInfo(g.k, g.id); return f ? '<div class="mlgi">' + (f.img ? '<img src="' + f.img + '" alt="">' : '<span>' + f.em + '</span>') + '<b>' + esc(f.name) + '</b><small>×' + M.fmt(g.n) + '</small></div>' : ''; }).join('');
+    var d = M.modal('<div class="center"><img class="mbx" src="img/w/mail-gift.png" alt=""><h3>👑 마스터의 선물 상자</h3>' + (m.msg ? '<p>' + esc(m.msg) + '</p>' : '') + '</div><div class="mlgifts">' + list + '</div>' +
+      (m.read ? '<p class="hint center">이미 받은 선물이에요</p><button class="btn primary wide" data-close>닫기</button>' : '<button class="btn primary wide" data-mlget>🎁 모두 받기</button><button class="btn ghost wide" data-close>나중에 받기</button>'));
+    var gb = d.querySelector('[data-mlget]');
+    if (gb) gb.onclick = function () {
+      if (m.read) return; m.read = true;
+      (m.items || []).forEach(function (g) { M.giftGive(g.k, g.id, g.n); });
+      M.save(); if (M.paintTop) M.paintTop(true); d.close(); M.sfx('win');
+      M.fxPop({ bg: 'fx-burst', img: 'img/w/mail-gift.png', title: '🎁 선물을 모두 받았어요!', sub: '가방과 방에서 확인해 보세요', ms: 2600 });
+      if (M.recipeCheck) setTimeout(M.recipeCheck, 2800);
+    };
+  }
   // 받아쓰기 편지: 문장을 듣고 빠진 낱말을 차례로 채운다
   function dictMail(i) {
     var x = X(), m = x.mail[i], c = M.custOf(m.from), lang = M.P.lang, o = OPEN[lang] || OPEN.en, cl = CLOSE[lang] || CLOSE.en, sep = lang === 'en' ? ' ' : '';
@@ -70,6 +150,8 @@
     });
   }
   function readMail(i) {
+    if (!X().mail[i]) return;
+    if (X().mail[i].kind === 'gift') { giftMail(i); return; }
     if (X().mail[i].mode === 'dict' && !X().mail[i].read) { dictMail(i); return; }
     var x = X(), m = x.mail[i], c = M.custOf(m.from), lang = M.P.lang, o = OPEN[lang] || OPEN.en, cl = CLOSE[lang] || CLOSE.en;
     var opts = M.shuffle([m.k].concat(m.wrong));

@@ -70,6 +70,46 @@
   function gr(s) { var lv = window.LANGS[s.lang].units[s.unit].level || ''; return lv === 'GR' || lv === 'CV' || lv === 'CO' || lv === 'RD' || lv === 'PR' || /^K\d$/.test(lv); }   // 아이 과목은 수준마다 따로 시작할 수 있다
   function firstOpen(L, prog, wantGr) { var i = L.stages.findIndex(function (s) { return !prog[s.id] && gr(s) === wantGr; }); return i < 0 ? L.stages.length : i; }
   var LVNAME = { PR: '발음', RD: '읽기', CO: '첫걸음', CV: '회화', GR: '문법', base: '기초', N5: 'JLPT N5', N4: 'JLPT N4', N3: 'JLPT N3', HSK1: 'HSK 1급', HSK2: 'HSK 2급', HSK3: 'HSK 3급', A1: '생활 영어', A2: '생활 영어 2' };
+  function lvName(lang, lv) { var L = window.LANGS[lang] || {}; return (L.lvname && L.lvname[lv]) || (lv === 'CO' && lang === 'en' ? 'A2 회화' : LVNAME[lv]) || lv; }
+  M.lvName = lvName;
+  // 진도 줄: 본 과정(기초 → N5 → N4 …)은 차례대로, 문법·회화 같은 곁 과정은 따로 나아간다. 마스터가 진도를 맞출 때 쓴다
+  M.progTracks = function (lang) {
+    var L = window.LANGS[lang]; if (!L) return [];
+    var out = [], by = {};
+    L.stages.forEach(function (s) {
+      var lv = L.units[s.unit].level || 'base', key = gr(s) ? lv : 'main';
+      if (!by[key]) { by[key] = { key: key, levels: [], stages: [] }; out.push(by[key]); }
+      if (by[key].levels.indexOf(lv) < 0) by[key].levels.push(lv);
+      by[key].stages.push(s);
+    });
+    out.forEach(function (t) { t.name = t.levels.map(function (lv) { return lvName(lang, lv); }).join(' → '); });
+    return out;
+  };
+  // 과정마다 앞에서부터 몇 단계를 끝냈는지
+  M.progCuts = function () {
+    var o = {};
+    M.langList().forEach(function (c) {
+      var pr = M.P.prog[c] || {}, t = {};
+      M.progTracks(c).forEach(function (tr) { var i = tr.stages.findIndex(function (s) { return !pr[s.id]; }); t[tr.key] = i < 0 ? tr.stages.length : i; });
+      o[c] = t;
+    });
+    return o;
+  };
+  // 앞에서부터 n단계를 끝낸 것으로 맞춘다. 새로 끝낸 단계의 낱말은 레벨 테스트처럼 아는 낱말로 복습 일정에 넣고, 뒤의 단계는 안 한 것으로 돌린다
+  M.progSet = function (lang, key, n) {
+    var L = window.LANGS[lang], P = M.P, tr = M.progTracks(lang).filter(function (t) { return t.key === key; })[0]; if (!L || !tr) return false;
+    var pr = P.prog[lang] = P.prog[lang] || {}, now = Date.now(), DAY = 86400000;
+    n = Math.max(0, Math.min(tr.stages.length, parseInt(n, 10) || 0));
+    tr.stages.forEach(function (s, i) {
+      if (i >= n) { delete pr[s.id]; return; }
+      if (pr[s.id]) return;
+      pr[s.id] = 1;
+      s.items.forEach(function (it, j) { var k = M.itemKey(it); if (!P.srs[k]) P.srs[k] = [3, now + (3 + (j * 7 + s.idx) % 25) * DAY, 0, now, 0]; });
+    });
+    var nx = tr.stages[Math.min(n, tr.stages.length - 1)];
+    if (key === 'main' && nx) { P.ui.lv = P.ui.lv || {}; P.ui.lv[lang] = L.units[nx.unit].level || 'base'; }
+    return true;
+  };
   function renderMap(root) {
     var L = window.LANGS[P.lang], prog = P.prog[P.lang];
     var cur = firstOpen(L, prog, false);

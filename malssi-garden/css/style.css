@@ -2700,3 +2700,37 @@ img.ic { width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -0.3e
 .bbsti img.ic { width: 1.15em; height: 1.15em; }
 .nav .ni img.navpet { width: 34px; height: 34px; }
 .msrpmsg { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px 12px; border-radius: 14px; border: 1.5px solid #e6dff0; background: #faf8fc; font: inherit; font-size: .85rem; line-height: 1.5; resize: none; text-align: left; }
+/* 우체통: 편지 지우기, 마스터 선물 상자 */
+.mlrow { display: flex; gap: 6px; align-items: stretch; }
+.mlrow .litem { flex: 1; min-width: 0; }
+.mldel { flex: none; width: 50px; border-radius: 16px; border: 2px solid var(--line); background: #fff; display: grid; place-items: center; }
+.mldel img.ic { width: 26px; height: 26px; }
+.mlbox > .btn { margin-top: 10px; }
+.mlgifts { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; margin: 10px 0 12px; }
+.mlgi { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 2px solid var(--line); border-radius: 14px; background: #fffaf0; text-align: center; }
+.mlgi img { width: 48px; height: 48px; object-fit: contain; }
+.mlgi > span { font-size: 2rem; line-height: 48px; }
+.mlgi b { font-size: .85rem; line-height: 1.2; word-break: keep-all; }
+.mlgi small { color: var(--sub); font-weight: 800; }
+/* 마스터: 기록 조정 */
+.msajbtns { margin-top: 6px; }
+.msaj .sel span small { display: block; color: var(--sub); font-weight: 500; font-size: .78rem; }
+.msaj .sel select { max-width: 58%; }
+.msajimg { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
+.msajtr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.msajtr > b { display: block; }
+.msajtr > small { display: block; color: var(--sub); font-size: .8rem; }
+.msajsel { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 6px; }
+@media (min-width: 700px) { .msajsel { grid-template-columns: 3fr 2fr; } }
+.msaj #ajQ { flex: 1; padding: 9px 12px; border: 2px solid var(--line); border-radius: 12px; font-size: 1rem; }
+.msajtr select { width: 100%; min-width: 0; padding: 8px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-size: .9rem; }
+.msajlist { max-height: 42vh; }
+.msajrow { display: grid; grid-template-columns: 42px 1fr 76px; align-items: center; gap: 8px; padding: 6px; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
+.msajrow.on { border-color: var(--mint); background: #effaf5; }
+.msajrow img { width: 42px; height: 42px; object-fit: contain; }
+.msajrow .hme { font-size: 1.8rem; text-align: center; }
+.msajrow span small { display: block; color: var(--sub); }
+.msajrow input { width: 76px; padding: 8px 6px; border: 2px solid var(--line); border-radius: 10px; text-align: center; font-size: 1rem; }
+.msajrow .btn { padding: 8px 4px; font-size: .85rem; }
+.msajpick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.msajpick button { padding: 5px 9px; border-radius: 10px; background: #f6f3f8; font-size: .8rem; font-weight: 700; }

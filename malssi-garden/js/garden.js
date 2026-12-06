@@ -799,6 +799,8 @@
   M.custImg = function (id, happy) { return CUST_IMG[id] ? 'img/cust-' + id + (happy ? '-happy' : '') + '.png' : ''; };
   M.custOf = custOf;
   M.gardenState = G;
+  // 마스터가 기록을 되돌려 줄 때: 가게 레벨을 바로 정한다 (생산기는 G()가 레벨에 맞춰 놓아 준다)
+  M.gardenSetLv = function (lv) { var g = G(); lv = Math.max(1, Math.min(60, parseInt(lv, 10) || 1)); if (g.lv === lv) return; g.lv = lv; g.xp = 0; G(); M.save(); };
   // 귀한 물건(네잎클로버·황금 씨앗·무지개 꽃)을 정원 가방에 넣어 준다 (남편의 너굴 장터에서 산 것)
   M.GARDEN_RARES = RARES;
   M.gardenGiveRare = function (id) { if (!RARES[id]) return; var g = G(); g.rfound = g.rfound || {}; g.rfound[id] = 1; g.bag = g.bag || []; if (g.bag.length < BAG) g.bag.push({ r: id }); else { var c = g.cells.indexOf(null); if (c >= 0) g.cells[c] = { r: id }; else g.bag.push({ r: id }); } M.save(); };

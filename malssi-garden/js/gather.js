@@ -326,6 +326,7 @@
     { name: '옥상 정원이 있는 집', pots: 6, floors: 4, coins: 2000, need: { log: 12, clay: 10, gold: 2, branch: 15 } },
     { name: '마을에서 제일 큰 집', pots: 7, floors: 4, coins: 4000, need: { log: 20, clay: 15, gold: 4, stone: 20, 'min-marble': 3 } }];
   M.HOUSE_MAX = HOUSE.length - 1;
+  M.houseName = function (lv) { return (HOUSE[lv] || {}).name || ''; };
   M.houseLv = function () { if (M.visitData && M.visitData.house) return M.visitData.house; return (M.P.house && M.P.house.lv) || 1; };
   M.houseInfo = function () { return HOUSE[M.houseLv()]; };
   // 집 겉모습: 토끼 집(분홍 지붕) 또는 당근 집, 단계마다 그림이 다르다
