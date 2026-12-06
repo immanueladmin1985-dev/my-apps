@@ -45,6 +45,8 @@
     var c = String((e && (e.code || e.message)) || '');
     if (/operation-not-allowed|admin-restricted|configuration/i.test(c)) return '파이어베이스 Authentication › 로그인 방법에서 "익명"을 사용 설정해 주세요.';
     if (/permission|denied|PERMISSION/i.test(c)) return '데이터베이스 규칙이 막았어요. 알려 드린 규칙을 그대로 넣었는지 확인해 주세요.';
+    if (/oldpin/.test(c)) return '핀을 만든 지 시간이 너무 지났어요. 새 핀을 받아 주세요.';
+    if (/nosave/.test(c)) return '이 번호로 올라온 기록이 없어요. 번호를 다시 확인하거나, 예전 기기(또는 마스터)에게 새 핀을 받아 주세요.';
     if (/nopin/.test(c)) return '핀 번호가 맞지 않거나 시간이 지났어요. 상대 폰에서 새 핀을 받아 주세요.';
     if (/network/i.test(c)) return '인터넷에 연결되지 않았어요.';
     return '연결하지 못했어요 (' + esc(c.slice(0, 80)) + ')';
@@ -93,7 +95,7 @@
   }
   function joinFamily(pin) {
     return FX.get('pins/' + pin).then(function (p) {
-      if (!p || !p.fid || FX.now() - (p.at || 0) > 15 * 60000) { var e = new Error('nopin'); e.code = 'nopin'; throw e; }
+      if (!p || !p.fid || p.same || FX.now() - (p.at || 0) > 15 * 60000) { var e = new Error('nopin'); e.code = 'nopin'; throw e; }
       F.fid = p.fid;
       var role = p.role === 'wife' ? 'husband' : 'wife', me = { role: role, name: roleName(role), pin: pin, at: FX.now() };
       return FX.set(P('members/' + F.uid), me).then(function () { L.fid = p.fid; store(); return FX.get(P('members')); }).then(function (all) { start(me, all || {}); M.toast('💕 가족 연결이 끝났어요! 이 폰은 ' + roleName(role) + ' 폰이에요'); M.sfx && M.sfx('win'); });
@@ -195,6 +197,24 @@
     FX0.set('people/' + F.uid + '/on', now).catch(function () {}); FX0.onDisconnectRemove('people/' + F.uid + '/on');
   };
   M.Family.uid = function () { return F.uid; };
+  // ---------- 서버 백업 (backups/<uid>) ----------
+  // 앱을 지웠거나 폰을 바꿔도 마스터가 만든 복구 핀으로 되살릴 수 있게, 바뀐 기록을 5분에 한 번(앱을 내릴 때는 바로) 올린다.
+  // 내용은 본인과 복구 핀을 넣은 새 기기만 읽는다(규칙). 마스터는 people/<uid>/bk 의 시각·크기만 본다
+  var bkLast = '', bkT = 0, bkBusy = false;
+  function backup(force) {
+    if (!FX || !F.uid || bkBusy || !M.P || !M.P.started) return;
+    if (M.adminOnly || document.body.classList.contains('admin-only')) return;   // 관리자·마스터 창은 게임 기록이 아니다
+    if (!F.ready && !(M.Social && M.Social.active && M.Social.active())) return;
+    var now = FX.now(); if (!force && now - bkT < 5 * 60000) return;
+    var cur = JSON.stringify(M.P); if (cur === bkLast) return;
+    var save = M.exportData(); if (save.length > 4000000) return;
+    bkBusy = true; bkT = now;
+    FX0.set('backups/' + F.uid, { at: now, save: save })
+      .then(function () { bkLast = cur; return FX0.update('people/' + F.uid, { bk: { at: now, size: save.length } }); })
+      .catch(function (e) { M.Family.lastErr = e; })
+      .then(function () { bkBusy = false; });
+  }
+  M.Family.backup = backup;
   // 친구만 쓰는 사람: 관리자 없이 혼자인 가족을 만든다. 마스터가 이 사람의 선물·쿠폰을 관리할 수 있다
   M.Family.createSolo = function () {
     return ensureUser().then(function () {
@@ -386,7 +406,7 @@
     if (!FX) { M.toast('연결 도구를 불러오지 못했어요'); return; }
     var d = M.modal('<h3>📱 다른 기기에서 이어하기</h3><p>기록은 기기마다 따로 저장돼요. 다른 기기(컴퓨터·새 폰)에서 이어서 하려면 <b>지금 기기</b>에서 핀을 만들고, <b>새 기기</b>에서 그 핀을 넣어 주세요.</p>' +
       '<button class="btn primary wide" data-t="make">이 기기 기록 보내기 (핀 만들기)</button><button class="btn wide" data-t="use">🔢 핀으로 기록 받기 (새 기기에서)</button>' +
-      '<p class="hint">기록을 받으면 새 기기의 기록이 바뀌고, 가족 연결도 새 기기로 옮겨 가요. 예전 기기는 가족 연결이 끊겨요.</p><p class="fmsg hint"></p><button class="btn ghost wide" data-close>닫기</button>');
+      '<p class="hint">기록을 받으면 새 기기의 기록이 바뀌고, 가족·친구 연결도 새 기기로 옮겨 가요. 예전 기기는 가족 연결이 끊겨요.</p><p class="hint">앱을 지웠거나 예전 기기가 없으면, 마스터에게 받은 <b>복구 핀</b>을 "핀으로 기록 받기"에 넣어도 돼요.</p><p class="fmsg hint"></p><button class="btn ghost wide" data-close>닫기</button>');
     var msg = d.querySelector('.fmsg');
     d.addEventListener('click', function (e) {
       var b = e.target.closest('[data-t]'); if (!b) return;
@@ -401,16 +421,75 @@
       } else { d.close(); pinPad(true); }
     });
   };
+  function pinErr(code) { var e = new Error(code); e.code = code; return e; }
+  var nul = function () { return null; };
+  // 핀 넣기: 기록 옮기기 핀(pins, 예전 기기가 만든 것) 또는 마스터가 만든 복구 핀(rpins → 서버 백업 backups/<예전 uid>)
   function useTransfer(pin) {
     return FX.get('pins/' + pin).then(function (p) {
-      if (!p || !p.same || !p.save || FX.now() - (p.at || 0) > 15 * 60000) { var e = new Error('nopin'); e.code = 'nopin'; throw e; }
-      M.importData(p.save);
-      if (!p.fid) return;
-      F.fid = p.fid;
-      var me = { role: p.role, name: p.role === 'wife' ? '아내' : '남편', pin: pin, at: FX.now() };
-      return FX.set(P('members/' + F.uid), me).then(function () { L.fid = p.fid; store(); if (p.old && p.old !== F.uid) return FX.remove(P('members/' + p.old)); });
-    }).then(function () { M.toast('📱 기록을 받았어요! 다시 시작할게요'); setTimeout(function () { location.reload(); }, 1200); });
+      if (p && p.same && p.save) {
+        if (FX.now() - (p.at || 0) > 15 * 60000) throw pinErr('oldpin');
+        return { pin: pin, save: p.save, fid: p.fid, role: p.role, old: p.old, member: { pin: pin } };
+      }
+      if (p && p.fid) throw pinErr('nopin');
+      return FX.get('rpins/' + pin).catch(nul).then(function (r) {
+        if (!r || !r.uid) throw pinErr('nosave');
+        if (FX.now() - (r.at || 0) > 30 * 60000) throw pinErr('oldpin');
+        // 규칙: restores/<내 uid> 에 복구 핀을 적어 둔 동안만 예전 사람의 백업·친구 목록을 읽을 수 있다
+        return FX.set('restores/' + F.uid, { uid: r.uid, pin: pin, at: FX.now() })
+          .then(function () { return FX.get('backups/' + r.uid).catch(nul); })
+          .then(function (bk) { return { pin: pin, save: bk && bk.save, fid: r.fid, role: r.role, old: r.uid, name: r.name, member: { rpin: pin }, marked: true }; });
+      });
+    }).then(function (x) {
+      if (x.save) M.importData(x.save);
+      return moveLinks(x);
+    }).then(function (x) {
+      M.toast(x.save ? '📱 기록을 받았어요! 다시 시작할게요' : '📱 가족·친구 연결을 옮겼어요! 다시 시작할게요');
+      setTimeout(function () { location.reload(); }, 1200);
+    });
   }
+  // 예전 기기(uid)의 가족 자리와 친구를 이 기기로 옮긴다
+  function moveLinks(x) {
+    var me = F.uid, old = x.old && x.old !== me ? x.old : '', step = Promise.resolve();
+    if (old && !x.marked) step = FX.set('restores/' + me, { uid: old, pin: x.pin, at: FX.now() }).catch(nul);
+    if (x.fid) step = step.then(function () {
+      // 먼저 예전 가족 자리에 들어가고, 된 다음에 예전 uid 자리와 지금 가족(새로 깔고 만든 것)에서 나온다
+      var cur = F.ready && F.fid && F.fid !== x.fid ? F.fid : '';
+      var mem = { role: x.role || 'wife', name: (M.P && M.P.nick) || x.name || (x.role === 'husband' ? '남편' : '아내'), at: FX.now() };
+      Object.keys(x.member).forEach(function (k) { mem[k] = x.member[k]; });
+      return FX.set('families/' + x.fid + '/members/' + me, mem).then(function () {
+        F.fid = x.fid; L.fid = x.fid; store();
+        return Promise.all([old ? FX.remove('families/' + x.fid + '/members/' + old).catch(nul) : null, cur ? FX.remove('families/' + cur + '/members/' + me).catch(nul) : null]);
+      });
+    });
+    if (old) step = step.then(function () {
+      return FX.get('friends/' + old).catch(nul).then(function (fr) {
+        return Promise.all(Object.keys(fr || {}).filter(function (k) { return k !== me; }).map(function (k) {
+          return FX.set('friends/' + me + '/' + k, { at: FX.now(), name: (fr[k] && fr[k].name) || '' })
+            .then(function () { return FX.set('friends/' + k + '/' + me, { at: FX.now(), name: M.myName() }); })
+            .then(function () { return FX.remove('friends/' + k + '/' + old); })
+            .catch(nul);
+        }));
+      });
+    }).then(function () { return FX.set('people/' + old + '/moved', me).catch(nul); })
+      .then(function () { return FX.remove('restores/' + me).catch(nul); });
+    return step.then(function () { return x; });
+  }
+  // 다른 칸에 넣은 핀이면 어디에 넣어야 하는지 알려 준다
+  var PIN_WHERE = {
+    xfer: '이 번호는 <b>기록 옮기기 핀</b>이에요. 설정 › 📱 다른 기기에서 이어하기 › <b>핀으로 기록 받기</b>에 넣어 주세요.',
+    fam: '이 번호는 <b>가족 연결 핀</b>이에요. 설정 › 👨‍👩 가족 연결 › <b>핀 번호로 들어가기</b>에 넣어 주세요.',
+    friend: '이 번호는 <b>친구 초대 핀</b>이에요. 설정 › 🧑‍🤝‍🧑 친구 › <b>핀으로 친구 신청</b>에 넣어 주세요.'
+  };
+  function pinKind(pin) {
+    return FX.get('pins/' + pin).catch(nul).then(function (p) {
+      if (p && p.same) return 'xfer'; if (p && p.fid) return 'fam';
+      return FX.get('rpins/' + pin).catch(nul).then(function (r) {
+        if (r && r.uid) return 'xfer';
+        return FX.get('fpins/' + pin).catch(nul).then(function (f) { return f && f.uid ? 'friend' : ''; });
+      });
+    });
+  }
+  M.Family.pinHint = function (pin, want) { return FX ? pinKind(pin).then(function (k) { return k && k !== want ? PIN_WHERE[k] : ''; }).catch(function () { return ''; }) : Promise.resolve(''); };
   function pinPad(transfer) {
     var v = '';
     var d = M.modal('<h3>🔢 ' + (transfer ? '핀으로 기록 받기' : '핀 번호로 들어가기') + '</h3><p class="hint">' + (transfer ? '예전 기기에 나온' : '상대 폰에 나온') + ' 6자리 번호를 넣어 주세요</p><div class="fpin" id="fpIn">___ ___</div><p class="fmsg hint center"></p><div class="pad">' +
@@ -421,7 +500,10 @@
       if (k === '취소') { d.close(); return; }
       if (k === '⌫') v = v.slice(0, -1); else if (v.length < 6) v += k;
       paint();
-      if (v.length === 6) { d.querySelector('.fmsg').textContent = '들어가는 중…'; (transfer ? ensureUser().then(function () { return useTransfer(v); }) : joinFamily(v)).then(function () { d.close(); }).catch(function (err) { v = ''; paint(); d.querySelector('.fmsg').innerHTML = explain(err); }); }
+      if (v.length === 6) { d.querySelector('.fmsg').textContent = '들어가는 중…'; var pin = v; (transfer ? ensureUser().then(function () { return useTransfer(pin); }) : joinFamily(pin)).then(function () { d.close(); }).catch(function (err) {
+        v = ''; paint(); var fm = d.querySelector('.fmsg'); fm.innerHTML = explain(err);
+        if (/nopin|nosave/.test(String(err && (err.code || err.message)))) M.Family.pinHint(pin, transfer ? 'xfer' : 'fam').then(function (h) { if (h) fm.innerHTML = h; });
+      }); }
     });
   }
   function snapshot() {
@@ -1017,9 +1099,9 @@
     FX.onUser(function (u) { if (!u && L.fid) FX.signIn().catch(function (e) { M.Family.lastErr = e; F.err = e; }); begin(u); });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'visible') { if (F.ready) { FX.set('family/online/' + F.uid, FX.now()); pushState(); } M.Family.register(true); }
-      else if (F.uid && regT) FX0.remove('people/' + F.uid + '/on').catch(function () {});   // 앱을 내리면 '쉬는 중'으로 보인다
+      else { if (F.uid && regT) FX0.remove('people/' + F.uid + '/on').catch(function () {}); backup(true); }   // 앱을 내리면 '쉬는 중'으로 보이고, 기록을 백업한다
     });
-    setInterval(function () { if (document.visibilityState !== 'visible') return; if (F.ready) pushState(); M.Family.register(true); }, 60000);
+    setInterval(function () { if (document.visibilityState !== 'visible') return; if (F.ready) pushState(); M.Family.register(true); backup(false); }, 60000);
     var save0 = M.save;
     M.save = function () { save0.apply(M, arguments); if (F.ready && F.role === 'wife') { clearTimeout(pushT); pushT = setTimeout(pushState, 4000); } };
   };

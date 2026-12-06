@@ -188,7 +188,10 @@
         if (friends[p.uid]) throw { code: 'already' };
         return fx().set('people/' + p.uid + '/freq/' + me(), { pin: pin, name: M.myName(), ch: M.look ? M.look().ch : 'rabbit', at: now() }).then(function () { return p; });
       }).then(function (p) { d.close(); M.toast('📨 ' + (p.name || '친구') + '에게 친구 신청을 보냈어요. 수락하면 친구가 돼요'); M.sfx && M.sfx('pop'); })
-        .catch(function (e) { v = ''; paint(); msg.innerHTML = e && e.code === 'self' ? '내 핀이에요. 친구 폰의 핀을 넣어 주세요.' : e && e.code === 'already' ? '이미 친구예요.' : M.Family.explain(e); });
+        .catch(function (e) {
+          v = ''; paint(); msg.innerHTML = e && e.code === 'self' ? '내 핀이에요. 친구 폰의 핀을 넣어 주세요.' : e && e.code === 'already' ? '이미 친구예요.' : M.Family.explain(e);
+          if (e && e.code === 'nopin' && M.Family.pinHint) M.Family.pinHint(pin, 'friend').then(function (h) { if (h) msg.innerHTML = h; });
+        });
     });
   }
   function accept(u) {

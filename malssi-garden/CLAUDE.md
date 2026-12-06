@@ -33,3 +33,7 @@
 - 같이 놀기는 놀이 자리(`family/game` 또는 `visits/<주인>/game`)를 `M.Family.invite(type, {path, opp, name})` 로 고른다.
 - 규칙을 고치면 `scratchpad/fbemu` 같은 곳에서 Firebase 에뮬레이터(`firebase emulators:start --only database`, 네임스페이스 `<project>-default-rtdb`)로 허용·거부 시험을 돌린다. 브라우저 시험은 `__FBMOCK` 을 에뮬레이터에 붙이고 Chromium 을 `--disable-features=BlockInsecurePrivateNetworkRequests,LocalNetworkAccessChecks` 로 띄운다.
 - Firebase 를 거치면 빈 배열이 사라진다. 서버에서 받은 값의 배열은 항상 `|| []` 로 받는다.
+- 서버 백업: 가족·친구를 쓰는 사람의 기록 전체를 `backups/<uid>`에 5분에 한 번(앱을 내릴 때는 바로) 올린다(`M.Family.backup`). 내용은 본인과 복구 중인 새 기기만 읽고, 마스터는 `people/<uid>/bk`(시각·크기)만 본다.
+- 복구: 마스터 창 › 사람 › "복구 핀 만들기"가 `rpins/<핀>`(30분)을 만든다. 새 기기에서 "핀으로 기록 받기"에 넣으면 `restores/<새 uid>`에 핀을 적고 백업을 읽어 기록을 바꾼 뒤, 가족 자리(`members`)와 친구(`friends`)를 새 uid로 옮기고 예전 사람에 `people/<예전 uid>/moved`를 단다(`useTransfer`·`moveLinks`). 기록 옮기기 핀(`pins`, `same:1`)도 같은 길로 친구까지 옮긴다.
+- 규칙에서 `'pins/' + 값` 처럼 값을 이어 붙일 때 그 값이 없으면 오류가 나서 규칙 전체가 거부된다. 반드시 `newData.child('pin').isString() &&` 처럼 먼저 확인한다.
+- 핀을 다른 칸에 넣으면(`nopin`) `M.Family.pinHint`가 어떤 핀인지(기록·가족·친구) 찾아 넣을 곳을 알려 준다.

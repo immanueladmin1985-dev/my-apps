@@ -96,8 +96,9 @@
     function paintList() { var l = body.querySelector('.mslist'); if (l) l.innerHTML = listHtml(); }
     M.Family.ensureUser().then(function () { if (!d.isConnected) return; offPeople = fx().on('people', function (v) {
       people = v || {};
-      // 마스터 자신은 목록에서 뺀다
+      // 마스터 자신과, 복구 핀으로 새 기기로 옮겨 간 예전 기록은 목록에서 뺀다
       delete people[uid()];
+      Object.keys(people).forEach(function (u) { if (people[u] && people[u].moved) delete people[u]; });
       var fids = {}; Object.keys(people).forEach(function (u) { if (people[u].fid) fids[people[u].fid] = 1; });
       Promise.all(Object.keys(fids).map(loadFam)).then(function () { if (d.isConnected) paint(); });
       paint();
@@ -182,6 +183,7 @@
         var mates = famOf(p.fid).filter(function (x) { return x !== u; });
         h += '<h4>🏠 가족</h4>' + (mates.length ? '<div class="msgrid">' + mates.map(card).join('') + '</div>' : '<p class="hint">같은 가족에 다른 사람이 없어요.</p>');
       }
+      h += recoverHtml(u);
       if (p.role === 'husband') { h += '<p class="hint">관리자는 공부 기록이 없어요. 위의 가족 카드를 누르면 배우는 사람의 정보를 볼 수 있어요.</p>'; box.innerHTML = h + '<button class="btn ghost wide" data-close>닫기</button>'; return; }
       // 공부
       h += '<h4>📚 공부</h4>';
@@ -211,8 +213,43 @@
     d.addEventListener('click', function (e) {
       var c = e.target.closest('[data-mp]'); if (c) { d.close(); M.Master.person(c.dataset.mp); return; }
       var m = e.target.closest('[data-mman]'); if (m) manage(m.dataset.mman);
+      var rp = e.target.closest('[data-mrpin]'); if (rp) makeRpin(rp.dataset.mrpin);
     });
   };
+  // ---------- 기록 복구 핀 ----------
+  // 앱을 지웠거나 폰을 바꾼 사람에게 보낼 핀. 새 기기에서 '핀으로 기록 받기'에 넣으면 서버 백업(backups/<uid>)과 가족·친구 연결이 새 기기로 옮겨 간다.
+  // 마스터는 백업 내용을 읽지 못하고(규칙), 핀(rpins)만 만든다
+  function recoverHtml(u) {
+    var bk = (people[u] || {}).bk;
+    return '<h4>💾 기록 복구</h4>' +
+      '<p class="hint">' + (bk && bk.at ? '서버 백업: <b>' + ago(bk.at) + '</b> (' + Math.max(1, Math.round((bk.size || 0) / 1024)) + 'KB)' : '아직 서버 백업이 없어요. 이 사람이 새 버전 앱을 열어 두면 몇 분 안에 자동으로 백업돼요.') + '</p>' +
+      '<button class="btn wide" data-mrpin="' + esc(u) + '">🔑 복구 핀 만들기</button>' +
+      '<p class="hint">앱을 지웠거나 새 폰으로 바꿨을 때 이 핀을 보내 주세요. 새 기기에서 핀을 넣으면 ' + (bk && bk.at ? '마지막 백업 기록과 ' : '') + '가족·친구 연결을 그 기기로 옮겨요. 30분 동안 쓸 수 있어요.</p>';
+  }
+  function makeRpin(u) {
+    var p = people[u]; if (!p || !fx()) return;
+    var a = new Uint8Array(6); crypto.getRandomValues(a);
+    var pin = Array.prototype.map.call(a, function (x) { return String(x % 10); }).join(''), show = pin.slice(0, 3) + ' ' + pin.slice(3);
+    M.Family.ensureUser().then(function () {
+      return fx().set('rpins/' + pin, { uid: u, fid: p.fid || '', role: p.role || '', name: nameOf(u), by: uid(), at: Date.now() });
+    }).then(function () {
+      var txt = '[말씨정원 기록 복구 핀] ' + show + '\n' +
+        '1. 말씨정원 앱을 열어요.\n2. 오른쪽 위 톱니바퀴(설정) › 📱 다른 기기에서 이어하기 › 🔢 핀으로 기록 받기를 눌러요.\n3. 위의 숫자 6자리를 넣으면 끝이에요.\n(30분 안에 넣어 주세요)';
+      var d = M.modal('<div class="center"><h3>🔑 복구 핀</h3><p><b>' + esc(nameOf(u)) + '</b>에게 아래 메시지를 그대로 보내 주세요.</p><div class="fpin">' + show + '</div>' +
+        '<textarea class="msrpmsg" readonly rows="6">' + esc(txt) + '</textarea>' +
+        '<button class="btn primary wide" data-rpcopy>📋 메시지 복사하기</button>' + (navigator.share ? '<button class="btn wide" data-rpshare>📤 바로 보내기</button>' : '') +
+        '<p class="hint">' + (p.bk && p.bk.at ? '마지막 백업(' + ago(p.bk.at) + ')으로 되돌아가요.' : '이 사람은 아직 서버 백업이 없어서 게임 기록은 옮겨지지 않고, 가족·친구 연결만 옮겨져요.') + '</p>' +
+        '<button class="btn ghost wide" data-close>닫기</button></div>');
+      d.addEventListener('click', function (e) {
+        if (e.target.closest('[data-rpcopy]')) {
+          var ta = d.querySelector('.msrpmsg'), ok = function () { M.toast('📋 복사했어요. 메신저에 붙여 넣어 보내 주세요'); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(ok, function () { ta.select(); try { document.execCommand('copy'); ok(); } catch (e2) {} });
+          else { ta.select(); try { document.execCommand('copy'); ok(); } catch (e2) {} }
+        }
+        if (e.target.closest('[data-rpshare]')) navigator.share({ text: txt }).catch(function () {});
+      });
+    }).catch(function (e) { M.toast(M.Family.explain(e)); });
+  }
 
   // ---------- ?master 로 열었을 때의 첫 화면 ----------
   M.Master.home = function () {

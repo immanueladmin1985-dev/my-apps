@@ -1,6 +1,9 @@
 {
   "rules": {
-    "masterKey": { ".read": false, ".write": false },
+    "masterKey": {
+      ".read": false,
+      ".write": false
+    },
     "masters": {
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
@@ -14,6 +17,27 @@
         ".validate": "!newData.exists() || (newData.child('fid').isString() && newData.child('by').val() === auth.uid)"
       }
     },
+    "rpins": {
+      "$pin": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('masterKey').exists() && root.child('masters/' + auth.uid).val() === root.child('masterKey').val() && (!data.exists() || data.child('by').val() === auth.uid)",
+        ".validate": "!newData.exists() || (newData.child('uid').isString() && newData.child('at').isNumber() && newData.child('by').val() === auth.uid)"
+      }
+    },
+    "restores": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "!newData.exists() || (newData.child('uid').isString() && newData.child('pin').isString())"
+      }
+    },
+    "backups": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || (root.child('restores/' + auth.uid + '/uid').val() === $uid && ((root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/uid').val() === $uid && root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000) || (root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/old').val() === $uid && root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000))))",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "!newData.exists() || (newData.child('at').isNumber() && newData.child('save').isString() && newData.child('save').val().length < 5000000)"
+      }
+    },
     "families": {
       "$fid": {
         ".read": "auth != null && data.child('members/' + auth.uid).exists()",
@@ -21,7 +45,7 @@
         "members": {
           ".read": "auth != null && root.child('masterKey').exists() && root.child('masters/' + auth.uid).val() === root.child('masterKey').val()",
           "$uid": {
-            ".write": "auth != null && ((auth.uid === $uid && (data.exists() || !data.parent().exists() || (root.child('pins/' + newData.child('pin').val() + '/fid').val() === $fid && root.child('pins/' + newData.child('pin').val() + '/at').val() > now - 900000))) || (data.exists() && newData.exists() && root.child('masterKey').exists() && root.child('masters/' + auth.uid).val() === root.child('masterKey').val() && data.parent().parent().child('share').val() !== 'study' && data.parent().parent().child('share').val() !== 'name'))"
+            ".write": "auth != null && ((auth.uid === $uid && (data.exists() || !data.parent().exists() || (newData.child('pin').isString() && root.child('pins/' + newData.child('pin').val() + '/fid').val() === $fid && root.child('pins/' + newData.child('pin').val() + '/at').val() > now - 900000) || (newData.child('rpin').isString() && root.child('rpins/' + newData.child('rpin').val() + '/fid').val() === $fid && root.child('rpins/' + newData.child('rpin').val() + '/at').val() > now - 1800000))) || (data.exists() && newData.exists() && root.child('masterKey').exists() && root.child('masters/' + auth.uid).val() === root.child('masterKey').val() && data.parent().parent().child('share').val() !== 'study' && data.parent().parent().child('share').val() !== 'name'))"
           }
         },
         "share": {
@@ -56,6 +80,9 @@
           "$from": {
             ".write": "auth != null && auth.uid === $from && (!newData.exists() || (root.child('fpins/' + newData.child('pin').val() + '/uid').val() === $uid && root.child('fpins/' + newData.child('pin').val() + '/at').val() > now - 900000 && !root.child('people/' + $uid + '/block/' + $from).exists()))"
           }
+        },
+        "moved": {
+          ".write": "auth != null && (root.child('restores/' + auth.uid + '/uid').val() === $uid && ((root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/uid').val() === $uid && root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000) || (root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/old').val() === $uid && root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000)))"
         }
       }
     },
@@ -68,10 +95,10 @@
     },
     "friends": {
       "$a": {
-        ".read": "auth != null && auth.uid === $a",
+        ".read": "auth != null && (auth.uid === $a || (root.child('restores/' + auth.uid + '/uid').val() === $a && ((root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/uid').val() === $a && root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000) || (root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/old').val() === $a && root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000))))",
         "$b": {
           ".read": "auth != null && auth.uid === $b",
-          ".write": "auth != null && (auth.uid === $a || auth.uid === $b) && (!newData.exists() || (auth.uid === $a && (data.exists() || root.child('people/' + $a + '/freq/' + $b).exists())) || (auth.uid === $b && root.child('people/' + $b + '/freq/' + $a).exists()))"
+          ".write": "(auth != null && (auth.uid === $a || auth.uid === $b) && (!newData.exists() || (auth.uid === $a && (data.exists() || root.child('people/' + $a + '/freq/' + $b).exists())) || (auth.uid === $b && root.child('people/' + $b + '/freq/' + $a).exists()))) || (auth != null && root.child('restores/' + auth.uid + '/uid').isString() && ((auth.uid === $a && newData.exists() && root.child('friends/' + root.child('restores/' + auth.uid + '/uid').val() + '/' + $b).exists() && (root.child('restores/' + auth.uid + '/uid').val() === root.child('restores/' + auth.uid + '/uid').val() && ((root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/uid').val() === root.child('restores/' + auth.uid + '/uid').val() && root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000) || (root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/old').val() === root.child('restores/' + auth.uid + '/uid').val() && root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000)))) || (auth.uid === $b && newData.exists() && root.child('friends/' + $a + '/' + root.child('restores/' + auth.uid + '/uid').val()).exists() && (root.child('restores/' + auth.uid + '/uid').val() === root.child('restores/' + auth.uid + '/uid').val() && ((root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/uid').val() === root.child('restores/' + auth.uid + '/uid').val() && root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000) || (root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/old').val() === root.child('restores/' + auth.uid + '/uid').val() && root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000)))) || (!newData.exists() && (root.child('restores/' + auth.uid + '/uid').val() === $b && ((root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/uid').val() === $b && root.child('rpins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000) || (root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/old').val() === $b && root.child('pins/' + root.child('restores/' + auth.uid + '/pin').val() + '/at').val() > now - 1800000))))))"
         }
       }
     },
@@ -88,10 +115,14 @@
         ".read": "auth != null && (auth.uid === $host || data.child('ok/' + auth.uid).val() > now - 43200000)",
         ".write": "auth != null && auth.uid === $host",
         "pos": {
-          "$uid": { ".write": "auth != null && auth.uid === $uid && root.child('visits/' + $host + '/ok/' + $uid).val() > now - 43200000" }
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('visits/' + $host + '/ok/' + $uid).val() > now - 43200000"
+          }
         },
         "emote": {
-          "$uid": { ".write": "auth != null && auth.uid === $uid && root.child('visits/' + $host + '/ok/' + $uid).val() > now - 43200000" }
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && root.child('visits/' + $host + '/ok/' + $uid).val() > now - 43200000"
+          }
         },
         "game": {
           ".write": "auth != null && root.child('visits/' + $host + '/ok/' + auth.uid).val() > now - 43200000"

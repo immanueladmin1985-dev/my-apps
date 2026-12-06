@@ -2699,3 +2699,4 @@ img.ic { width: 1.3em; height: 1.3em; object-fit: contain; vertical-align: -0.3e
 .bbsti { display: inline-flex; align-items: center; gap: 1px; font-weight: 800; }
 .bbsti img.ic { width: 1.15em; height: 1.15em; }
 .nav .ni img.navpet { width: 34px; height: 34px; }
+.msrpmsg { width: 100%; box-sizing: border-box; margin: 8px 0; padding: 10px 12px; border-radius: 14px; border: 1.5px solid #e6dff0; background: #faf8fc; font: inherit; font-size: .85rem; line-height: 1.5; resize: none; text-align: left; }
