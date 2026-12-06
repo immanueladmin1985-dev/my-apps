@@ -69,8 +69,10 @@
         if (n >= total) { X.finish(g, total * 10); return; }
         n++;
         var four = M.shuffle(pool).slice(0, 4), want = four[0], hs = M.shuffle(homes).slice(0, 4); four = M.shuffle(four);
-        $('mBody').innerHTML = '<div class="rcwrap"><div class="rcsky"><div class="gbub rcq"><small>' + n + ' / ' + total + ' · 이 뜻의 낱말이 적힌 집에 선물을 넣어요</small>' + '<span class="rcqm">' + (want.e ? '<span class="rcqe">' + want.e + '</span>' : '') + '<b>' + esc(want.k) + '</b></span></div><img class="rcsled" id="rcS" src="' + WI + 'ch-rudolph-jump.png" alt=""></div>' +
-          '<div class="rchouses">' + four.map(function (it, i) { return '<button class="rchouse" data-i="' + i + '"><img class="rchimg" src="' + WI + hs[i] + '.png" alt=""><i class="rcchim"></i><span class="rcsign">' + X.wordHtml(it) + '</span></button>'; }).join('') + '</div></div>';
+        // 밤하늘 위쪽에서 루돌프 썰매가 천천히 좌우로 오가고, 썰매에 실린 카드에 문제(뜻)를 적는다. 집은 하늘 아래쪽, 낱말은 지붕 위
+        $('mBody').innerHTML = '<div class="rcwrap"><div class="rcsky"><div class="rcfly"><img class="rcsled" id="rcS" src="' + WI + 'ev-rudolph-sled.png" alt=""><div class="rccard"><small>' + n + ' / ' + total + '</small><span class="rcqm">' + (want.e ? '<span class="rcqe">' + want.e + '</span>' : '') + '<b>' + esc(want.k) + '</b></span></div></div>' +
+          '<p class="rchint">썰매에 적힌 뜻의 낱말을 찾아 그 집 굴뚝에 선물을 넣어요</p>' +
+          '<div class="rchouses">' + four.map(function (it, i) { return '<button class="rchouse" data-i="' + i + '"><span class="rcsign">' + X.wordHtml(it) + '</span><img class="rchimg" src="' + WI + hs[i] + '.png" alt=""><i class="rcchim"></i></button>'; }).join('') + '</div></div></div>';
         Array.prototype.forEach.call(document.querySelectorAll('.rchouse'), function (b) {
           b.onclick = function () {
             if (!g.alive || b.disabled) return;
