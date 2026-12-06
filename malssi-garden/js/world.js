@@ -9,7 +9,7 @@
   var IMG = {};
   var WI = 'img/w/', CH_H = 1.6;   // 캐릭터 키(칸): 곰 기준
   // 실제 덩치를 생각한 크기 (곰 = 1)
-  var SIZE = { bear: 1, panda: 1, lion: 1.05, elephant: 1.25, camel: 1.15, deer: 0.9, dog: 0.8, fox: 0.8, sheep: 0.85, koala: 0.75, monkey: 0.8, otter: 0.72, penguin: 0.75, owl: 0.62, cat: 0.68, squirrel: 0.58, hedgehog: 0.55, hamster: 0.5, duck: 0.6, chick: 0.5, rabbit: 0.72, raccoon: 0.8 };
+  var SIZE = { bear: 1, panda: 1, lion: 1.05, elephant: 1.25, camel: 1.15, deer: 0.9, dog: 0.8, fox: 0.8, sheep: 0.85, koala: 0.75, monkey: 0.8, otter: 0.72, penguin: 0.75, owl: 0.62, cat: 0.68, squirrel: 0.58, hedgehog: 0.55, hamster: 0.5, duck: 0.6, chick: 0.5, rabbit: 0.72, raccoon: 0.8, rudolph: 0.9 };
   function sizeOf(a) { return a.kind === 'npc' ? SIZE[a.id] || 0.8 : (a.kind === 'mate' && a.av === 'raccoon') || (a.kind === 'me' && M.visiting) ? SIZE.raccoon : a.riding ? rideSize(a) : SIZE.rabbit; }
   function rideOf(a) { return a.kind === 'mate' ? (a.rv || 'bike') : (M.rideNow ? M.rideNow() || 'bike' : 'bike'); }
   function rideSize(a) { var r = M.rideInfo ? M.rideInfo(rideOf(a)) : null; return r && r.size ? r.size : 0.85; }
@@ -139,6 +139,28 @@
     // 계절 장식
     if (M.seasonObjs) M.seasonObjs(function (x2, y2) { return G[y2 * W + x2] === 0 && !SOLID[y2 * W + x2] && !DOORS[x2 + ',' + y2]; }).forEach(function (o) { solid(o.x, o.y); OBJ.push({ kind: 'img', src: o.src, x: o.x + 0.5, y: o.y + 1, h: o.h, season: true, tx: o.x, ty: o.y }); });
     for (x = 0; x < W; x++) if (r() < 0.2 && G[(SAND_Y + 1) * W + x] === 3 && x !== 21 && x !== 22) OBJ.push({ kind: 'shell', x: x, y: SAND_Y + 1 });
+    rudyBuild();
+  }
+  // ---------- 루돌프의 집 (12월 1일 ~ 1월 15일, rudolph.js): 광장에서 가까운 빈 풀밭 3×2칸에 짓는다 ----------
+  var RUDY = null;
+  function rudyBuild() {
+    RUDY = null; if (!(M.rudolphOpen && M.rudolphOpen())) return;
+    var mine = (M.decoPlaced ? M.decoPlaced() : []).map(function (d) { return d.y * W + d.x; }), before = reachSet(), cntB = Object.keys(before).length, spots = [];
+    for (var y = 4; y < RIVER_Y - 4; y++) for (var x = 3; x < W - 5; x++) spots.push([x, y, Math.abs(x + 1 - 22) + Math.abs(y - 18) * 1.3]);
+    spots.sort(function (a, b) { return a[2] - b[2]; });
+    for (var k = 0; k < spots.length; k++) {
+      var sx = spots[k][0], sy = spots[k][1], ok = true, i, dx, dy;
+      for (dy = 0; dy < 2 && ok; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; if (G[i] !== 0 || SOLID[i] || DOORS[(sx + dx) + ',' + (sy + dy)] || mine.indexOf(i) >= 0) { ok = false; break; } }
+      // 둘레 한 칸에도 다른 물건이 없어야 한다 (집이 다른 그림과 겹쳐 보이지 않게)
+      for (dy = -1; dy <= 2 && ok; dy++) for (dx = -1; dx <= 3; dx++) { i = (sy + dy) * W + sx + dx; if (SOLID[i] || G[i] === 2) { ok = false; break; } }
+      if (!ok) continue;
+      var di = (sy + 2) * W + sx + 1; if (SOLID[di] || G[di] === 2 || G[di] === 4) continue;
+      var lose = 0; for (dy = 0; dy < 2; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; if (before[i]) lose++; SOLID[i] = 1; }
+      if (Object.keys(reachSet()).length !== cntB - lose || !reachSet()[di]) { for (dy = 0; dy < 2; dy++) for (dx = 0; dx < 3; dx++) SOLID[(sy + dy) * W + sx + dx] = 0; continue; }
+      RUDY = { x: sx, y: sy, door: { x: sx + 1, y: sy + 2 } };
+      OBJ.push({ kind: 'rhouse', x: sx + 1.5, y: sy + 2, tx: sx, ty: sy });
+      return;
+    }
   }
   // ---------- 마을 꾸미기: 내가 놓은 장식 (친구 마을에 놀러 가면 친구 장식) ----------
   var DSOL = [];
@@ -336,7 +358,8 @@
   function mkActor(x, y, kind, id) { return { x: x, y: y, px: x, py: y, tx: x, ty: y, t: 1, d: 'down', path: [], kind: kind, id: id, wait: 0 }; }
   function syncNpcs() {
     var rs = M.V.residents();
-    npcs = npcs.filter(function (n) { return rs.some(function (c) { return c.id === n.id; }); });
+    npcs = npcs.filter(function (n) { return n.ev ? !!RUDY : rs.some(function (c) { return c.id === n.id; }); });
+    if (RUDY && !npcs.some(function (n) { return n.ev; })) { var rn = mkActor(RUDY.door.x, RUDY.door.y, 'npc', 'rudolph'); rn.ev = true; rn.k = 5; rn.home = { x: rn.x, y: rn.y }; rn.door = { x: RUDY.door.x, y: RUDY.door.y - 1 }; rn.asleep = sleepy(rn); rn.wait = 800; npcs.push(rn); }
     rs.forEach(function (c, k) {
       if (npcs.some(function (n) { return n.id === c.id; }) || !LOTS[k]) return;
       var l = LOTS[k], n = mkActor(l[0] + 1, l[1] + 4, 'npc', c.id); n.home = { x: n.x, y: n.y }; n.k = k; n.door = { x: l[0] + 1, y: l[1] + 3 }; n.asleep = sleepy(n); n.wait = 500 + Math.random() * 2000; npcs.push(n);
@@ -394,6 +417,12 @@
     zh: [['天气真好！', '날씨 좋다!'], ['我饿了…', '배고파…'], ['你好！', '안녕!'], ['♪ 啦啦啦', '♪ 랄랄라'], ['好困…', '졸려…'], ['一起玩吧！', '같이 놀자!'], ['早上好！', '좋은 아침!'], ['花真漂亮！', '꽃이 예뻐!']],
     en: [['Nice weather!', '날씨 좋다!'], ["I'm hungry…", '배고파…'], ['Hello!', '안녕!'], ['♪ La la la', '♪ 랄랄라'], ['So sleepy…', '졸려…'], ["Let's play!", '놀자!'], ['Good morning!', '좋은 아침!'], ['Pretty flowers!', '예쁜 꽃!']]
   };
+  // 루돌프 혼잣말
+  var RCHAT = {
+    ja: [['メリークリスマス！', '메리 크리스마스!'], ['プレゼントだよ！', '선물이야!'], ['ゆきだ！', '눈이다!'], ['さむいね！', '춥다!']],
+    zh: [['圣诞快乐！', '메리 크리스마스!'], ['礼物来了！', '선물 왔어요!'], ['下雪了！', '눈이 와요!'], ['好冷啊！', '춥다!']],
+    en: [['Merry Christmas!', '메리 크리스마스!'], ['Presents!', '선물이에요!'], ["It's snowing!", '눈이 와요!'], ["It's cold!", '춥다!']]
+  };
   var SLEEPY = { ja: ['ねむい…', '졸려…'], zh: ['好困…', '졸려…'], en: ['So sleepy…', '졸려…'] };
   function npcThink(n, dt) {
     if (n.asleep) { if (!sleepy(n)) { n.asleep = false; n.x = n.px = n.tx = n.door.x; n.y = n.py = n.ty = n.door.y + 1; n.path = []; } return; }
@@ -406,7 +435,7 @@
       return;
     }
     if (n.say && performance.now() > n.say.until) n.say = null;
-    if (!n.say && !n.talking && Math.random() < dt / 9000) { var L = late ? [SLEEPY[M.P.lang] || SLEEPY.en] : (CHAT[M.P.lang] || CHAT.en), c = L[Math.floor(Math.random() * L.length)]; n.say = { t: c[0], k: c[1], until: performance.now() + 3200 }; }
+    if (!n.say && !n.talking && Math.random() < dt / 9000) { var L = late ? [SLEEPY[M.P.lang] || SLEEPY.en] : n.ev ? (RCHAT[M.P.lang] || RCHAT.en) : (CHAT[M.P.lang] || CHAT.en), c = L[Math.floor(Math.random() * L.length)]; n.say = { t: c[0], k: c[1], until: performance.now() + 3200 }; }
     if (n.t < 1 || n.path.length || n.talking) return;
     n.wait -= dt; if (n.wait > 0) return;
     n.wait = 1500 + Math.random() * 3500;
@@ -480,7 +509,7 @@
       if (tint === 'night' || tint === 'dusk') {   // 가로등과 집 창문 불빛
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; var a0 = tint === 'night' ? 0.55 : 0.28, fl = 0.92 + Math.sin(now / 300) * 0.08;
         var glow = function (x, y, r, a) { var X = x * T - cam.x, Y = y * T - cam.y; if (X < -r || Y < -r || X > vw + r || Y > vh + r) return; var gr = ctx.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, 'rgba(255,214,120,' + a + ')'); gr.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = gr; ctx.fillRect(X - r, Y - r, r * 2, r * 2); };
-        OBJ.forEach(function (o) { if (o.kind === 'img' && /o-lamp|dc-starlamp|x-lamp|x-lantern|dc-stonelantern|dc-mushlamp|dc-campfire/.test(o.src)) glow(o.x, o.y - 1.35, T * 2.2, a0 * fl); });
+        OBJ.forEach(function (o) { if (o.kind === 'img' && /o-lamp|dc-starlamp|x-lamp|x-lantern|dc-stonelantern|dc-mushlamp|dc-campfire|dc-acornlamp|dc-paperlanterns|dc-fireflypost|dc-heartlamp|dc-moonlamp|dc-candlestand|dc-snowsignlamp|dc-snowlamp|dc-candlejar|dc-snowcampfire/.test(o.src)) glow(o.x, o.y - 1.35, T * 2.2, a0 * fl); });
         LOTS.forEach(function (l, k) { if (residentAt(k) && !(npcs.filter(function (n) { return n.k === k; })[0] || {}).asleep) glow(l[0] + 1.5, l[1] + 1.6, T * 1.6, a0 * 0.8); });
         BUILD.forEach(function (b) { if (b.id === 'home' || b.id === 'store' || b.id === 'gift') glow(b.x + b.w / 2, b.y + b.h * 0.6, T * 1.8, a0 * 0.8); });
         ctx.restore();
@@ -547,6 +576,7 @@
     else if (o.kind === 'label') { label(o.text, o.x * T, o.y * T); }
     else if (o.kind === 'mailbox') { var mr = sprite('mail-box', o.x, o.y, 0, false, 1.3); if (M.mailUnread && M.mailUnread()) emoji('✉️', o.x * T + T * 0.5, (mr ? mr.top : o.y * T - 40) + 4, 16); }
     else if (o.kind === 'market') { if (M.marketToday && M.marketToday()) { var rr = sprite('x-stand', o.x, o.y, 0, false, 1.7); sprite('ch-raccoon-front', o.x + 0.9, o.y + 0.25, 0, false, CH_H); label(M.hmarket && M.hmarket() ? '🦝 특별 장터' : '떠돌이 장터', o.x * T, (rr ? rr.top : o.y * T - 50) + 2); } }
+    else if (o.kind === 'rhouse') { var rh = sprite('h-rudolph', o.x, o.y + 0.15, 3.4, false, 2.5); label('🦌 루돌프의 집', o.x * T, (rh ? rh.top : (o.y - 2.5) * T) + 4); }
     else if (o.kind === 'shell') { emoji('🐚', o.x * T + T / 2, (o.y - 1) * T + T / 2, 13); }
     else if (o.kind === 'mail') { if (residentAt(o.k)) sprite(['o-mail', 'o-mail1', 'o-mail2'][o.k % 3], o.x, o.y + 0.05, 0, false, 1.1); }
     else if (o.kind === 'build') {
@@ -600,7 +630,8 @@
       ctx.font = '600 10px ' + (M.uiFont || 'system-ui, sans-serif'); ctx.fillStyle = '#9a8a78'; ctx.fillText(a.say.k, cx, top - 11);
       return;
     }
-    if (a.kind === 'npc') {
+    if (a.kind === 'npc' && a.ev) { if (M.rudolphBadge && M.rudolphBadge()) emoji('🔔', X + T * 0.95, (r ? r.top : Y - T * 0.45) + 6, 15); }
+    else if (a.kind === 'npc') {
       var mq = M.miniAvail && M.miniAvail(a.id);
       if (mq) emoji('❗', X + T * 0.95, (r ? r.top : Y - T * 0.45) + 6, 15);
     }
@@ -813,6 +844,7 @@
       goNear(tgt[0], tgt[1], function () { face(hit); M.V.resident(hit.id); setTimeout(function () { hit.talking = false; }, 1500); });
       return;
     }
+    if (RUDY && tx >= RUDY.x && tx < RUDY.x + 3 && ty >= RUDY.y - 1 && ty <= RUDY.y + 1) { goTo(RUDY.door.x, RUDY.door.y, function () { me.d = 'up'; M.rudolphShop(); }); return; }
     // 건물·집·게시판을 눌렀나 → 문 앞으로
     var b = BUILD.filter(function (b) { return tx >= b.x && tx < b.x + b.w && ty >= b.y - 1 && ty <= b.y + b.h; })[0];
     if (b) { goTo(b.door.x, b.door.y, function () { me.d = 'up'; M.V.enter(b.id === 'home' ? 'home' : b.id); }); return; }
@@ -846,7 +878,7 @@
     npcs.forEach(function (n) { if (n.talking === 'wait') n.talking = false; });
     hit.talking = 'wait'; hit.path = [];
     var tgt = hit.t < 1 ? [hit.tx, hit.ty] : [hit.x, hit.y];
-    goNear(tgt[0], tgt[1], function () { face(hit); hit.say = null; M.V.resident(hit.id); setTimeout(function () { hit.talking = false; }, 1500); });
+    goNear(tgt[0], tgt[1], function () { face(hit); hit.say = null; if (hit.ev) M.rudolphTalk(); else M.V.resident(hit.id); setTimeout(function () { hit.talking = false; }, 1500); });
   }
   function nearestWalkable(x, y) {
     for (var r = 1; r < 4; r++) for (var dy = -r; dy <= r; dy++) for (var dx = -r; dx <= r; dx++) if (walkable(x + dx, y + dy)) return [x + dx, y + dy];
@@ -898,6 +930,8 @@
       if (M.villageSide) M.villageSide(cv.parentNode);
       if (M.Family && M.Family.myPos) M.Family.myPos(me.x, me.y, me.d);
     },
+    goToRudolph: function () { var n = npcs.filter(function (x) { return x.ev; })[0]; if (!n || !me) return false; if (n.asleep) { goTo(RUDY.door.x, RUDY.door.y, function () { me.d = 'up'; M.rudolphShop(); }); return true; } talkTo(n); return true; },
+    rudy: function () { return RUDY; },
     goToResident: function (id) { var k = M.V.residents().map(function (c) { return c.id; }).indexOf(id), lot = LOTOBJ[k]; if (!lot) return; goTo(lot.door.x, lot.door.y, function () { M.V.resident(id); }); },
     announce: function () { if (me && mounted && cv && cv.isConnected && M.Family && M.Family.myPos) M.Family.myPos(me.x, me.y, me.d); },
     // 자동 점검용

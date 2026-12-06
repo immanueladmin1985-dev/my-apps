@@ -691,7 +691,7 @@
         var cur = hm ? '<div class="hmcur"><b>🦝 지금 장터가 열려 있어요</b><small>' + fmtDate(hm.until) + '까지 · 팔린 것 ' + (hm.sold || 0) + '개 · 사 준 것 ' + (hm.bought || 0) + '개</small><button class="btn ghost" data-x="mclose">장터 닫기</button></div>' : '';
         var cats = [['furn', '🛋️ 가구'], ['item', '🧺 재료'], ['rare', '🍀 정원 귀한 물건'], ['seed', '🌱 씨앗'], ['pan', '🧂 양념'], ['bait', '🪱 미끼'], ['buy', '💰 사 주기']];
         var rows = [], have = function (k, id) { return ((inv[k] || {})[id]) || 0; };
-        if (mk.cat === 'furn') (M.FURN || []).forEach(function (f) { if ((S.owned || []).indexOf(f.id) < 0) rows.push({ k: 'furn', id: f.id, img: 'img/furn-' + f.id + '.png', name: f.name, base: f.price, have: 0, n: 1 }); });
+        if (mk.cat === 'furn') (M.FURN || []).forEach(function (f) { if (!f.bell && (S.owned || []).indexOf(f.id) < 0) rows.push({ k: 'furn', id: f.id, img: 'img/furn-' + f.id + '.png', name: f.name, base: f.price, have: 0, n: 1 }); });
         if (mk.cat === 'item' || mk.cat === 'buy') Object.keys(I).forEach(function (id) { var it = I[id]; if (id === 'recipe') return; var h = have('item', id); if (mk.cat === 'buy' && !h) return; rows.push({ k: 'item', id: id, img: it.img, name: it.ko, base: it.price, have: h, cat: it.cat }); });
         if (mk.cat === 'seed') Object.keys(M.SEEDS || {}).forEach(function (id) { var sd = M.SEEDS[id]; rows.push({ k: 'seed', id: id, img: sd.img ? 'img/w/fruit-' + id + '.png' : '', em: sd.fruit, name: sd.name + ' 씨앗', base: sd.price, have: have('seed', id) }); });
         if (mk.cat === 'pan') Object.keys(M.PANTRY || {}).forEach(function (id) { var r = M.PANTRY[id]; rows.push({ k: 'pan', id: id, img: 'img/w/pan-' + id + '.png', name: r[0], base: r[2], have: have('pan', id) }); });

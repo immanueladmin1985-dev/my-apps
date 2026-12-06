@@ -85,7 +85,7 @@
 
   // ---------- 화면 ----------
   var cur = null, pendingExp = 0;   // 지금 하는 놀이, 나갈 때 줄 토끼 경험치
-  function custFace(m, happy) { var src = M.custImg(m.cust, happy), c = M.custOf(m.cust); return src ? '<img class="mface" src="' + src + '" alt="">' : '<span class="mface em">' + c.em + '</span>'; }
+  function custFace(m, happy) { if (m.face) return '<img class="mface" src="' + m.face(happy) + '" alt="">'; var src = M.custImg(m.cust, happy), c = M.custOf(m.cust); return src ? '<img class="mface" src="' + src + '" alt="">' : '<span class="mface em">' + c.em + '</span>'; }
   M.miniIntro = function (id) {
     var m = byId(id); if (!m || !isOpen(m)) return;
     var c = M.custOf(m.cust), st = state();
@@ -154,20 +154,22 @@
   }
   function finish(g, maxScore) {
     if (!g.alive || !$('mBody')) return; g.alive = false;
-    var m = g.m, st = state(), first = !st.done[m.id] && !M.friendVisit, c = M.custOf(m.cust);
+    var m = g.m, st = state(), first = !st.done[m.id] && !M.friendVisit, c = M.custOf(m.cust) || m.who || { name: '', em: '🙂' };
     var ratio = Math.min(1, g.score / maxScore), stars = ratio >= 0.8 ? 3 : ratio >= 0.45 ? 2 : g.score > 0 ? 1 : 0;
     var coins = Math.round((10 + 30 * ratio) * (first ? 2 : 1)), water = first ? 10 + stars * 5 : 0;
     var best = st.best[m.id] || 0; if (g.score > best) st.best[m.id] = g.score;
     if (first && stars > 0) st.done[m.id] = 1;
     M.give({ coins: coins, water: water }); pendingExp += 2 + stars;   // 토끼 경험치는 놀이를 마치고 나갈 때 준다 (레벨업 창이 놀이 위에 뜨지 않게)
+    // 놀이마다 덧붙는 보상(예: 루돌프 방울). 결과 창에 넣을 글을 돌려준다
+    var extra = m.after ? m.after(g, stars) || '' : '';
     M.save(); M.sfx(stars ? 'win' : 'bad');
     var lines = (window.STORY_LINES || {})[M.P.lang] || [], ln = lines[0];
     var el = $('mBody'); if (!el) return;
     el.innerHTML = (stars ? '<img class="mconf" src="img/w/mg2-confetti.png" alt="">' + sceneHtml(m) : '') + '<div class="mres"><span class="mrface"><img class="mrstage" src="img/w/mg2-stage.png" alt="">' + custFace(m, stars > 0) + '</span><div class="msay"><b>' + esc(c.name) + '</b><p>' + esc(stars ? m.thanks : '괜찮아요, 다음에 또 부탁할게요!') + '</p>' +
       (stars && ln ? '<button class="sline" data-say="' + esc(ln[0]) + '" data-lang="' + M.P.lang + '">🔊 <b class="lang-' + M.P.lang + '">' + esc(ln[0]) + '</b> = ' + esc(ln[1]) + '</button>' : '') + '</div></div>' +
       (stars === 3 ? '<img class="mrtrophy" src="img/w/mg2-stars.png" alt="">' : '') + '<div class="mstars">' + '<img class="mst" src="img/w/mg2-sparkle.png" alt="">'.repeat(stars) + '<img class="mst off" src="img/w/mg2-sparkle.png" alt="">'.repeat(3 - stars) + '</div><p class="center"><b>' + g.score + '점</b>' + (g.score > best ? ' · 최고 기록!' : '') + '</p>' +
-      '<div class="center">' + M.rewardHtml({ coins: coins, water: water }) + '</div>' +
-      (first && stars && !m.solo ? '<p class="hint center">' + esc(c.name) + '의 친밀도가 올랐어요 ♥</p>' : first ? '<p class="hint center">별을 하나 이상 받으면 오늘 부탁을 들어준 거예요</p>' : '') +
+      '<div class="center">' + M.rewardHtml({ coins: coins, water: water }) + '</div>' + extra +
+      (first && stars && !m.solo ? '<p class="hint center">' + esc(c.name) + '의 친밀도가 올랐어요 ♥</p>' : first && !m.solo ? '<p class="hint center">별을 하나 이상 받으면 오늘 부탁을 들어준 거예요</p>' : '') +
       '<button class="btn primary wide" id="mAgain">한 번 더</button><button class="btn ghost wide" id="mClose">가게로 돌아가기</button>';
     $('mAgain').onclick = function () { start(m); };
     $('mClose').onclick = function () { stop(); if (first && stars && !m.solo) M.gardenFriendUp(m.cust); };

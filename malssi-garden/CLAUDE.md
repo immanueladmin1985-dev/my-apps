@@ -48,3 +48,9 @@
 - 날씨: 비 오는 날만 나오는 곤충은 `BUGS`의 네 번째 칸 `'rain'`(청개구리·민달팽이), 무지개 날만 나오는 물고기는 `FISH`의 `wx:'rainbow'`(무지개 물고기). 눈 오는 날 풀밭 눈뭉치 3개로 눈사람 장식을 만든다.
 - 별자리: 맑은 밤(20~5시) 하룻밤 한 번. 별을 눌러 찾고 하늘 낱말 퀴즈(`SKYW`, 아이 과목은 그림 고르기)를 풀면 별의 조각을 준다. 수첩은 박물관 카드.
 - 새 장식 그림은 `dc-<이름>.png`(img/w)로 넣고 `DECO`에 줄을 더한다(`cat`: nature·rest·play·light·build·stall·season, 그림 가로가 1.7칸을 넘으면 `w: 2`). 불빛 장식은 world.js 밤 불빛 목록에도 넣는다. 투명 그림판은 scratchpad 의 `slicea.sheet()`, 체크무늬 바탕은 `slice2.sheet()` + `despeck.py`로 자른다.
+
+## 루돌프의 겨울 (`js/rudolph.js`, 12월 1일 ~ 1월 15일)
+- `M.rudolphOpen()` 기간에 world.js `rudyBuild()`가 광장에서 가까운 빈 풀밭 3×2칸(둘레 한 칸도 비어 있고, 길을 막지 않고, 내가 놓은 장식 자리가 아닌 곳)에 루돌프의 집(`h-rudolph`)을 짓고, 루돌프(`npcs` 중 `ev: true`, 그림 `ch-rudolph-front/back/side/happy/sit/jump`)가 산책한다. 누르면 `M.rudolphShop()`.
+- 방울(`P.rudolf.bell`)은 선물 배달(xmas.js, 듣기)·굴뚝 배달(`chimney`, 읽기)에서 점수 10점마다 1개(한 판 최대 8개) + 그날 첫 판 3개, 상점의 "오늘의 방울" 3개. 하루 최대 `DAY_MAX`(36). 친구 마을 방문 중에는 주지 않는다.
+- 놀이는 `M.rudolphGame(id)`로 연다. minigames.js `finish`는 `m.who`(손님이 아닌 얼굴)·`m.face`·`m.after`(덧붙는 보상 글)를 받는다.
+- 방울로 바꾸는 것: 크리스마스 가구(home.js `FURN`의 `xf-*`, 마지막 칸이 방울 값, 가구 분류 `xmas`), 겨울 장식(village2.js `DECO`의 `kind: 'bell'`), 크리스마스 음식(`M.XFOODS`, `P.rudolf.food`, 먹이 주기 창 아래), 벽지(`WALLS[6]`, `bell: 30`). 코인으로는 살 수 없고, 기간 밖에는 안내만 한다. 너구리 장터에는 `f.bell` 가구를 올리지 않는다.

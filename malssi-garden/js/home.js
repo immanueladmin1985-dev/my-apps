@@ -21,6 +21,8 @@
     ['cakestand', '🧁', '컵케이크 진열대', 150, 'f', 14], ['cattower', '🐾', '캣타워', 200, 'f', 18], ['hutch', '🏠', '토끼 집', 300, 'f', 24], ['guitar', '🎸', '기타', 150, 'f', 13],
     ['plush', '🧸', '인형 더미', 180, 'f', 20], ['fishbowl', '🐟', '작은 어항', 120, 'f', 15], ['aquarium', '🐠', '큰 수족관', 450, 'f', 30], ['bugcase', '🪲', '곤충 채집 상자', 300, 'f', 23], ['bugframe', '🦋', '곤충 표본 액자', 200, 'w', 17], ['stars', '⭐', '별 가랜드', 80, 'w', 30], ['painting', '🖼️', '집 그림 액자', 120, 'w', 16],
     ['pl-monstera', '🪴', '몬스테라', 90, 'f', 14], ['pl-cactus', '🪴', '선인장', 40, 'f', 14], ['pl-succulent', '🪴', '다육이', 40, 'f', 14], ['pl-lavender', '🪴', '라벤더', 60, 'f', 14], ['pl-hydrangea', '🪴', '수국', 80, 'f', 14], ['pl-lily', '🪴', '백합', 70, 'f', 14], ['pl-tulip', '🪴', '튤립 화분', 50, 'f', 14], ['pl-pearls', '🪴', '구슬 덩굴', 70, 'f', 14], ['pl-fern', '🪴', '고사리', 50, 'f', 14], ['pl-ivy', '🪴', '아이비', 60, 'f', 14], ['pl-calla', '🪴', '칼라', 70, 'f', 14], ['pl-poinsettia', '🪴', '포인세티아', 80, 'f', 14], ['pl-morningglory', '🪴', '나팔꽃', 60, 'f', 14], ['pl-carnation', '🪴', '카네이션', 60, 'f', 14], ['pl-clover', '🪴', '클로버', 40, 'f', 14], ['pl-aloe', '🪴', '알로에', 40, 'f', 14], ['dx-topiary', '🪴', '동글 나무', 90, 'f', 16], ['dx-barrel', '🪴', '나무통', 50, 'f', 16], ['dx-applecrate', '🪴', '사과 상자', 60, 'f', 16], ['dx-flowercart', '🪴', '꽃 수레', 150, 'f', 16], ['dx-tulipbox', '🪴', '튤립 상자', 80, 'f', 16],
+    // 크리스마스 가구: 코인이 아니라 루돌프 방울(마지막 칸)로 바꾼다 (rudolph.js)
+    ['xf-piano', '🎹', '크리스마스 피아노', 0, 'f', 28, 16], ['xf-fireplace', '🔥', '크리스마스 벽난로', 0, 'f', 26, 16], ['xf-sofa', '🛋️', '크리스마스 소파', 0, 'f', 24, 14], ['xf-bed', '🛏️', '크리스마스 침대', 0, 'f', 30, 16], ['xf-bookshelf', '📚', '크리스마스 책장', 0, 'f', 18, 12], ['xf-tree', '🎄', '크리스마스트리', 0, 'f', 22, 14], ['xf-gifts', '🎁', '선물 상자 더미', 0, 'f', 16, 8], ['xf-teatable', '🍪', '겨울 티테이블', 0, 'f', 22, 10], ['xf-snowman', '⛄', '눈사람 인형', 0, 'f', 15, 8], ['xf-wreath', '🎀', '크리스마스 리스', 0, 'w', 13, 6], ['xf-snowglobe', '🔮', '스노우볼', 0, 'f', 11, 6], ['xf-lamp', '🏮', '장식 가로등', 0, 'f', 11, 8], ['xf-signboard', '🪧', '트리 안내판', 0, 'f', 14, 6], ['xf-bench', '🪑', '눈 덮인 벤치', 0, 'f', 26, 10], ['xf-candycane', '🍭', '사탕 지팡이', 0, 'f', 10, 5], ['xf-sleigh', '🛷', '선물 썰매', 0, 'f', 24, 14], ['xf-cabin', '🏠', '눈 덮인 오두막', 0, 'f', 20, 12], ['xf-reindeer', '🦌', '순록 장식', 0, 'f', 14, 10], ['xf-rockinghorse', '🐴', '목마', 0, 'f', 18, 10], ['xf-stocking', '🧦', '크리스마스 양말', 0, 'w', 10, 5], ['xf-wreathfence', '🎄', '리스 울타리', 0, 'f', 26, 8], ['xf-garland', '🧦', '양말 가랜드', 0, 'w', 30, 8], ['xf-candles', '🕯️', '촛불 장식', 0, 'f', 12, 6], ['xf-table', '🏡', '크리스마스 테이블', 0, 'f', 22, 12], ['xf-lamp2', '🏮', '리본 가로등', 0, 'f', 12, 8],
     // 닌자 도장 소품 (아이 모드에서 먼저 보인다)
     ['nj-bed', '🛏️', '용 침대', 220, 'f', 30], ['nj-shelf', '🗄️', '닌자 진열장', 180, 'f', 20], ['nj-banner', '🎏', '용 족자', 80, 'w', 11], ['nj-lampstand', '🏮', '등불 기둥', 90, 'f', 11],
     ['nj-bonsai', '🌳', '분재 화분', 90, 'f', 14], ['nj-chest', '🧰', '용 보물 상자', 160, 'f', 18], ['nj-screen', '🌸', '벚꽃 병풍', 150, 'f', 24], ['nj-teatable', '🍵', '찻상', 120, 'f', 22],
@@ -31,8 +33,8 @@
     ['nj-scrollrack', '📜', '두루마리 선반', 150, 'f', 18], ['nj-helmet', '🥷', '닌자 두건 장식', 120, 'f', 11], ['nj-orb', '🔮', '금빛 구슬', 200, 'f', 10], ['nj-pagoda', '🏯', '탑 모형', 180, 'f', 15],
     ['nj-lantern2', '🏮', '네모 등불', 80, 'f', 11], ['nj-dragon', '🐉', '용 조각상', 250, 'f', 15], ['nj-cherry', '🌸', '벚꽃 꽃병', 80, 'f', 11], ['nj-painting', '🌅', '노을 그림', 120, 'w', 17],
     ['nj-knot', '🧧', '매듭 장식', 50, 'w', 7], ['nj-sword', '🗡️', '칼 장식', 130, 'f', 18], ['nj-bamboo', '🎋', '대나무 화분', 70, 'f', 11]
-  ].map(function (a) { return { id: a[0], e: a[1], name: a[2], price: a[3], wall: a[4] === 'w', rug: a[4] === 'r', size: a[5] }; });
-  var FCAT = { ninja: ['🥷 닌자', 'nj-bed,nj-shelf,nj-bookcase,nj-chest,nj-chest2,nj-teatable,nj-screen,nj-screen2,nj-drum,nj-katana,nj-sword,nj-scrollrack,nj-dragon,nj-pagoda,nj-orb,nj-helmet,nj-luckycat,nj-cauldron,nj-lampstand,nj-stonelamp,nj-lantern2,nj-bannerstand,nj-bonsai,nj-pine,nj-plant,nj-bamboo,nj-cherry,nj-cushion,nj-cushion2,nj-banner,nj-scroll,nj-painting,nj-lantern,nj-chime,nj-knot'], plants: ['🪴 화분', 'pl-monstera,pl-cactus,pl-succulent,pl-lavender,pl-hydrangea,pl-lily,pl-tulip,pl-pearls,pl-fern,pl-ivy,pl-calla,pl-poinsettia,pl-morningglory,pl-carnation,pl-clover,pl-aloe'], living: ['🛋️ 거실', 'sofa,armchair,table,sidetable,teatable,tv,fireplace,books,lamp,piano'], bed: ['🛏️ 침실', 'bed,wardrobe,dresser,mirror,desk,chair,cushion'],
+  ].map(function (a) { return { id: a[0], e: a[1], name: a[2], price: a[3], wall: a[4] === 'w', rug: a[4] === 'r', size: a[5], bell: a[6] || 0 }; });
+  var FCAT = { xmas: ['🎄 크리스마스', 'xf-piano,xf-fireplace,xf-sofa,xf-bed,xf-bookshelf,xf-tree,xf-gifts,xf-teatable,xf-snowman,xf-wreath,xf-snowglobe,xf-lamp,xf-signboard,xf-bench,xf-candycane,xf-sleigh,xf-cabin,xf-reindeer,xf-rockinghorse,xf-stocking,xf-wreathfence,xf-garland,xf-candles,xf-table,xf-lamp2'], ninja: ['🥷 닌자', 'nj-bed,nj-shelf,nj-bookcase,nj-chest,nj-chest2,nj-teatable,nj-screen,nj-screen2,nj-drum,nj-katana,nj-sword,nj-scrollrack,nj-dragon,nj-pagoda,nj-orb,nj-helmet,nj-luckycat,nj-cauldron,nj-lampstand,nj-stonelamp,nj-lantern2,nj-bannerstand,nj-bonsai,nj-pine,nj-plant,nj-bamboo,nj-cherry,nj-cushion,nj-cushion2,nj-banner,nj-scroll,nj-painting,nj-lantern,nj-chime,nj-knot'], plants: ['🪴 화분', 'pl-monstera,pl-cactus,pl-succulent,pl-lavender,pl-hydrangea,pl-lily,pl-tulip,pl-pearls,pl-fern,pl-ivy,pl-calla,pl-poinsettia,pl-morningglory,pl-carnation,pl-clover,pl-aloe'], living: ['🛋️ 거실', 'sofa,armchair,table,sidetable,teatable,tv,fireplace,books,lamp,piano'], bed: ['🛏️ 침실', 'bed,wardrobe,dresser,mirror,desk,chair,cushion'],
     kitchen: ['🍳 부엌', 'kitchen,fridge,dining,coffee,cakestand,tea'], deco: ['🌷 장식', 'fishbowl,aquarium,bugcase,bugframe,plant,sakura,tulips,hangplant,fish,toys,plush,guitar,petbed,cattower,hutch,dx-topiary,dx-barrel,dx-applecrate,dx-flowercart,dx-tulipbox'],
     wall: ['🖼️ 벽', 'window,clock,frame,shelf,lights,stars,painting'], rug: ['🧶 깔개', 'rug,rug2,floorcush'] };
   var fcat = 'living';
@@ -41,6 +43,9 @@
     { id: 3, name: '꽃무늬·분홍 카펫', price: 400, src: 'img/wall-3.jpg' }, { id: 4, name: '밤하늘 별빛', price: 500, src: 'img/wall-4.jpg' }];
   WALLS.forEach(function (w) { var b = w.src.replace('.jpg', ''); w.wl = b + '-w.webp'; w.fl = b + '-f.webp'; });
   WALLS.push({ id: 5, name: '옥상 정원 (하늘)', price: 0, src: 'img/room-roof.jpg', roof: true });
+  // 크리스마스 벽지: 루돌프 방울로 바꾼다 (rudolph.js)
+  WALLS.push({ id: 6, name: '크리스마스', price: 0, bell: 30, src: 'img/wall-6.jpg', wl: 'img/wall-6-w.webp', fl: 'img/wall-6-f.webp' });
+  M.xmasWall = function () { return WALLS[6]; };
   // 벽·바닥 색: 무늬는 그대로 두고 색만 바꾼다 (CSS 필터)
   // [바닥 필터, 이름, 견본 색, 벽에 곱할 색]
   var TINTS = [['', '원래 색', '#e9dcc6', ''], ['sepia(1) saturate(1.7) hue-rotate(300deg) brightness(1.02)', '분홍', '#f6b7c8', '#ffc4dc'], ['sepia(1) saturate(1.6) hue-rotate(168deg) brightness(1.04)', '하늘', '#a9d4f2', '#c8ecff'],
@@ -220,12 +225,30 @@
   };
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-fl]'); if (!b) return; if (M.stopEditing) M.stopEditing(); M.homeFloor(+b.dataset.fl); rerender(); M.sfx && M.sfx('pop'); });
 
+  // 루돌프 상점에서 받은 크리스마스 음식 (가진 것만)
+  function xfoodHtml() {
+    var l = (M.XFOODS || []).filter(function (f) { return M.xfoodHave(f.id) > 0; });
+    if (!l.length) return M.rudolphOpen && M.rudolphOpen() ? '<p class="hint">🦌 루돌프 상점에서 방울로 크리스마스 음식을 받을 수 있어요.</p>' : '';
+    return '<h4>🎄 크리스마스 음식</h4><div class="list">' + l.map(function (f) {
+      return '<button class="litem" data-xfood="' + f.id + '"><span class="le"><img src="' + f.img + '" alt=""></span><span class="ln">' + esc(f.name) + '<small>친밀도 +' + f.exp + ' · 배부름 +' + f.full + '</small></span><span class="lp own">' + M.xfoodHave(f.id) + '개</span></button>';
+    }).join('') + '</div>';
+  }
   function feedSheet() {
     var full = M.petFull();
     var d = M.modal('<h3>먹이 주기</h3><p class="hint">배부름 ' + full + ' / ' + FULL_MAX + ' · 하루에 25씩 줄어요</p><div class="list">' + FOODS.map(function (f) {
       return '<button class="litem" data-food="' + f.id + '"><span class="le">' + f.e + '</span><span class="ln">' + f.name + '<small>친밀도 +' + f.exp + ' · 배부름 +' + f.full + '</small></span><span class="lp"><img src="img/coin.png" alt="">' + f.price + '</span></button>';
-    }).join('') + '</div><button class="btn ghost wide" data-close>닫기</button>');
+    }).join('') + '</div>' + xfoodHtml() + '<button class="btn ghost wide" data-close>닫기</button>');
     d.addEventListener('click', function (e) {
+      var xb = e.target.closest('[data-xfood]');
+      if (xb) {
+        var xf = (M.XFOODS || []).filter(function (x) { return x.id === xb.dataset.xfood; })[0]; if (!xf) return;
+        if (M.petFull() >= FULL_MAX) { M.toast('배불러서 더 못 먹어요 😊 내일 또 주세요'); return; }
+        if (!M.xfoodUse(xf.id)) return;
+        var pp = M.P.pet; pp.full = Math.min(FULL_MAX, M.petFull() + xf.full); pp.fullAt = Date.now();
+        M.quest('feed', 1); M.sfx('pop'); d.close();
+        happy('🎄 ' + xf.name + ' 냠냠! 최고예요!');
+        addExp(xf.exp); return;
+      }
       var b = e.target.closest('[data-food]'); if (!b) return;
       var f = FOODS.filter(function (x) { return x.id === b.dataset.food; })[0];
       if (M.petFull() >= FULL_MAX) { M.toast('배불러서 더 못 먹어요 😊 내일 또 주세요'); return; }
@@ -326,8 +349,8 @@
       if (tab === 'wall') {
         d.querySelector('#fHint').textContent = '방 전체의 벽지와 바닥을 바꿔요';
         d.querySelector('#fList').innerHTML = '<div class="walls">' + WALLS.map(function (w) {
-          var own = !w.price || ow[w.id], on = (R.wall || 0) === w.id;
-          return '<button class="wallc' + (on ? ' on' : '') + '" data-wid="' + w.id + '"><img src="' + w.src + '" alt=""><b>' + w.name + '</b><small>' + (on ? '사용 중' : own ? '바꾸기' : '<img src="img/coin.png" alt="">' + w.price) + '</small></button>';
+          var own = (!w.price && !w.bell) || ow[w.id], on = (R.wall || 0) === w.id;
+          return '<button class="wallc' + (on ? ' on' : '') + '" data-wid="' + w.id + '"><img src="' + w.src + '" alt=""><b>' + w.name + '</b><small>' + (on ? '사용 중' : own ? '바꾸기' : w.bell ? '🦌 루돌프 방울 ' + w.bell : '<img src="img/coin.png" alt="">' + w.price) + '</small></button>';
         }).join('') + '</div>' +
           '<h4>🎨 벽 색</h4><div class="tints">' + TINTS.map(function (t, i) { return '<button class="tint' + ((R.wallTint || 0) === i ? ' on' : '') + '" data-wt="' + i + '"><i style="background:' + t[2] + '"></i><small>' + t[1] + '</small></button>'; }).join('') + '</div>' +
           '<h4>🎨 바닥 색</h4><div class="tints">' + TINTS.map(function (t, i) { return '<button class="tint' + ((R.floorTint || 0) === i ? ' on' : '') + '" data-ft2="' + i + '"><i style="background:' + t[2] + '"></i><small>' + t[1] + '</small></button>'; }).join('') + '</div><p class="hint">색은 공짜로 몇 번이든 바꿀 수 있어요. 무늬는 위에서 골라요.</p>';
@@ -358,7 +381,7 @@
       d.querySelector('#fList').innerHTML = '<div class="fgrid">' + FURN.filter(function (f) { return ids.indexOf(f.id) >= 0; }).map(function (f) {
         var own = P.room.owned[f.id], on = !!P.room.placed[f.id];
         return '<button class="fcard' + (on ? ' on' : '') + '" data-fid="' + f.id + '"><img src="img/furn-' + f.id + '.png" alt=""><b>' + f.name + '</b>' +
-          (own ? '<small class="own">' + (on ? '방에 있음 · 보관' : '꺼내기') + '</small>' : '<small class="price"><img src="img/coin.png" alt="">' + f.price + '</small>') + '</button>';
+          (own ? '<small class="own">' + (on ? '방에 있음 · 보관' : '꺼내기') + '</small>' : f.bell ? '<small class="price">🦌 방울 ' + f.bell + '</small>' : '<small class="price"><img src="img/coin.png" alt="">' + f.price + '</small>') + '</button>';
       }).join('') + '</div>';
     };
     paint();
@@ -370,6 +393,7 @@
       var wb = e.target.closest('[data-wid]');
       if (wb) {
         var w = WALLS[+wb.dataset.wid]; P.room.walls = P.room.walls || {};
+        if (w.bell && !P.room.walls[w.id]) { bellOnly(d, 'wall'); return; }
         if (w.price && !P.room.walls[w.id]) { if (!M.spend('coins', w.price)) { M.toast('코인이 ' + (w.price - P.coins) + '개 더 필요해요'); return; } P.room.walls[w.id] = true; M.sfx('coin'); }
         P.room.wall = w.id; M.save(); M.toast('🏠 벽지를 ' + M.j(w.name, '으로', '로') + ' 바꿨어요'); paint(); rerender(); return;
       }
@@ -397,9 +421,15 @@
       var b = e.target.closest('[data-fid]'); if (!b) return;
       var f = FURN.filter(function (x) { return x.id === b.dataset.fid; })[0];
       if (P.room.owned[f.id]) { togglePlace(f); paint(); return; }
+      if (f.bell) { bellOnly(d, 'furn'); return; }
       if (!M.spend('coins', f.price)) { M.toast('코인이 ' + (f.price - P.coins) + '개 더 필요해요'); return; }
       P.room.owned[f.id] = true; togglePlace(f); M.sfx('coin'); M.toast(M.j(f.name, '을', '를') + ' 샀어요! ✏️ 꾸미기를 누르면 원하는 곳으로 옮길 수 있어요'); paint();
     });
+  }
+  // 방울로만 바꾸는 물건: 루돌프가 와 있으면 루돌프 상점을 연다
+  function bellOnly(d, tab) {
+    if (M.rudolphOpen && M.rudolphOpen()) { d.close(); M.rudolphShop(tab); return; }
+    M.toast('🦌 루돌프가 오는 12월 1일 ~ 1월 15일에 방울로 바꿀 수 있어요');
   }
   function togglePlace(f) {
     var P = M.P;

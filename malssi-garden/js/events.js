@@ -134,7 +134,7 @@
     var ev = evToday(), bd = M.bdayToday().filter(function (c) { return !celebrated(c.id); });
     var box = host.querySelector('.wside'); if (!box) { box = document.createElement('div'); box.className = 'wside'; host.appendChild(box); }
     box.innerHTML = '<button class="wsb" data-wphoto aria-label="사진 찍기">📷</button>' + (M.sideExtra ? M.sideExtra() : '') +
-      (M.xmasOn && M.xmasOn() ? '<button class="wsb chip xm" data-wxmas><img src="img/w/ev-gift.png" alt=""><span>선물 배달' + (M.xmasDone() ? ' ✔' : '') + '</span></button>' : '') +
+      (M.xmasOn && M.xmasOn() ? '<button class="wsb chip xm" data-wxmas><img src="img/w/ch-rudolph-front.png" alt=""><span>루돌프' + (M.rudolphBadge && M.rudolphBadge() ? ' 🔔' : ' ✔') + '</span></button>' : '') +
       (M.festChip ? M.festChip() : '') +
       (ev ? '<button class="wsb chip" data-wcup><img src="img/w/bb-trophy.png" alt=""><span>' + (ev === 'fish' ? '낚시 대회' : '곤충 대회') + '</span></button>' : '') +
       (bd.length ? '<button class="wsb chip bd" data-wbd="' + bd[0].id + '"><img src="img/w/dish-strawcake.png" alt=""><span>' + esc(bd[0].name) + ' 생일</span></button>' : '');
@@ -150,7 +150,7 @@
     var t = e.target; if (!t.closest) return;
     if (t.closest('[data-wphoto]')) { M.photoVillage(); return; }
     if (t.closest('[data-wcup]')) { M.cupSheet(); return; }
-    if (t.closest('[data-wxmas]')) { M.xmasStart(); return; }
+    if (t.closest('[data-wxmas]')) { if (M.World && M.World.goToRudolph && M.World.goToRudolph()) return; M.rudolphShop(); return; }
     if (t.closest('[data-rcam]')) { M.photoRoom(); return; }
     var b = t.closest('[data-wbd]'); if (b && M.World && M.World.goToResident) { M.World.goToResident(b.dataset.wbd); return; }
   });
