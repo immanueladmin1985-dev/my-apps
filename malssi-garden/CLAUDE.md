@@ -43,6 +43,11 @@
 - 기록 조정: 마스터 창 › 사람 › 🛠️ 기록 조정(`M.Master.adjust`)에서 레벨(`t:'lv'`: 가게·펫·집·곤충), 강의 진도(`t:'prog'`: 과정별로 앞에서 n단계까지, `M.progTracks`·`M.progSet`), 우편 선물(`t:'mail'`)을 `families/<fid>/cmds/<uid>`에 `by:'master'`로 보낸다. 그 폰의 `apply`가 반영하고, 지금 값은 state 의 `glv·plv·hlv·blv·pg`로 보여 준다. 같은 요청이 두 번 와도 `cmdDone`이 한 번만 반영한다.
 - 우체통(`extras.js`): 편지 `m.seen`(우체통을 열면 켜짐)으로 새 편지 표시를 끄고, 받지 않은 선물 상자(`kind:'gift'`)만 받을 때까지 표시를 남긴다. 편지마다 지우기 단추와 "읽은 편지 모두 지우기"가 있고, 받지 않은 선물 상자는 12통 정리에서 지우지 않는다. 선물 물건은 `M.giftInfo`·`M.giftGive`·`M.giftCatalog`(종류: `M.GIFT_KINDS`)로 다룬다.
 
+## 신고하기 (`js/report.js`)
+- 설정의 "🐞 이상한 곳 신고하기"와 미니게임·땅굴·같이 놀기 머리줄, 낚시·곤충 배틀 화면의 🐞 단추(`data-report`)가 화면을 찍어(`vendor/html2canvas`, 그림은 jpeg 55만 자 이하) 글과 함께 `reports/<push id>`에 올린다. 신고한 사람만 자기 신고를 읽고, 마스터는 전부 읽고 바꾼다.
+- 보상: 보내면 30코인(하루 3번까지), 마스터가 "고쳤어요"(`st: 'fixed'`)를 누르면 다음 접속 때 `M.Report.check()`가 100코인을 준다(`P.reports.mine`).
+- 마스터 창 "🐞 신고" 탭에서 모아 보고, "모두 복사"(글)나 "파일로 받기"(그림 포함 JSON)로 Claude 에게 넘긴다. 작업 환경에서는 Firebase 에 직접 접속할 수 없으니 사용자가 붙여 넣은 글이나 파일로 정리한다.
+
 ## 마을 꾸미기·칭호·주간 목표·별자리 (`js/village2.js`)
 - 마을 꾸미기: 장식 목록은 `DECO`(가게 코인 / 별 공방 별의 조각 / 대회 트로피 / 눈사람). 기록은 `P.vdeco {own, at:[{id,x,y}]}`. world.js `decoApply()`가 OBJ·SOLID 에 넣고, `decoCanPlace()`가 풀밭·광장 빈칸인지와 길이 막히지 않는지(마을 가운데에서 걸어갈 수 있는 칸 수 비교) 본다. 친구·배우자가 놀러 오면 `vis.deco`로 같은 장식을 본다.
 - 꾸미기 모드(`M.decoStart`): `body.dcedit`로 위·아래 메뉴와 마을 단추를 숨긴다. 칸을 누르면 바로 놓지 않고 world.js `ghost`(반투명 미리보기, 초록·빨강 칸)를 띄우고, 막대의 "여기에 놓기"·화살표·같은 칸 한 번 더 누르기로 놓는다.

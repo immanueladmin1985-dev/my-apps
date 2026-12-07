@@ -83,14 +83,16 @@
     if (!ST.on) { M.Master.login(M.Master.panel); return; }
     if (view && view.isConnected) return;
     var d = view = M.modal('<div class="admin mspage"><div class="ahead"><h3>👑 마스터 <small>모든 가족과 친구</small></h3><button class="btn ahome" data-close>' + (M.masterOnly ? '✕ 닫기' : '🎮 게임으로') + '</button></div>' +
-      '<p class="rsub hint">불러오는 중…</p><div class="tabs atabs">' + [['people', '👥 사람 목록'], ['todo', '📬 할 일'], ['etc', '⚙️ 설정']].map(function (t) { return '<button data-mt="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
-      '</div><div class="abody"></div></div>', { cls: 'adminpage', sticky: true, onClose: function () { if (offPeople) offPeople(); offPeople = null; view = null; if (M.masterOnly) M.Master.home(); } });
+      '<p class="rsub hint">불러오는 중…</p><div class="tabs atabs">' + [['people', '👥 사람 목록'], ['todo', '📬 할 일'], ['bug', '🐞 신고'], ['etc', '⚙️ 설정']].map(function (t) { return '<button data-mt="' + t[0] + '">' + t[1] + '</button>'; }).join('') +
+      '</div><div class="abody"></div></div>', { cls: 'adminpage', sticky: true, onClose: function () { if (M.Report) M.Report.unmountMaster(); if (offPeople) offPeople(); offPeople = null; view = null; if (M.masterOnly) M.Master.home(); } });
     var body = d.querySelector('.abody'), sub = d.querySelector('.rsub');
     function paint() {
       Array.prototype.forEach.call(d.querySelectorAll('[data-mt]'), function (b) { b.classList.toggle('on', b.dataset.mt === tab); });
       var n = Object.keys(people).length, on = Object.keys(people).filter(function (u) { return isOnline(people[u]); }).length;
       sub.textContent = '사람 ' + n + '명 · 지금 접속 ' + on + '명';
       if (tab === 'people' && document.activeElement && document.activeElement.id === 'msQ') { paintList(); return; }
+      if (tab === 'bug') { if (!body.querySelector('.mrepbox') && M.Report) { body.innerHTML = '<div class="mrepbox"></div>'; M.Report.mountMaster(body.querySelector('.mrepbox')); } return; }
+      if (M.Report) M.Report.unmountMaster();
       body.innerHTML = tab === 'people' ? peopleHtml() : tab === 'todo' ? todoHtml() : etcHtml();
     }
     function paintList() { var l = body.querySelector('.mslist'); if (l) l.innerHTML = listHtml(); }

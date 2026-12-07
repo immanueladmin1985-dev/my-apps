@@ -232,7 +232,7 @@
       '<div class="fring" id="fRing"></div><div class="fbob" id="fBob"><img id="fBobI" src="img/w/float-basic.png" alt=""></div><div class="fexcl" id="fEx"><img src="img/w/fx-alert.png" alt="!"></div>' +
       '<div class="ffish" id="fFish"><span class="fblob"></span><img class="fshadow" id="fSh" alt=""><span class="fsplash2" id="fSp">💦</span><span class="fdist" id="fDist"></span><span class="fhpb"><i id="fHp"></i></span></div></div>' +
       '<img class="frodimg" id="fRodImg" alt=""><svg class="frod" id="fRod"><path class="fline" id="fLine"/></svg>' +
-      '<div class="ftop"><button class="fexit" id="fExit" aria-label="그만하기">✕</button><span class="fplace">🎣 ' + (where === 'river' ? '강' : '바다') + ' · ' + TNAME[slot()] + '</span><span class="ftimer" id="fTimer"></span></div>' +
+      '<div class="ftop"><button class="fexit" id="fExit" aria-label="그만하기">✕</button><span class="fplace">🎣 ' + (where === 'river' ? '강' : '바다') + ' · ' + TNAME[slot()] + '</span><span class="ftimer" id="fTimer"></span><button class="fexit frep" data-report aria-label="이상한 곳 신고하기">🐞</button></div>' +
       '<div class="fside"><button id="fGear"><span class="fsico" id="fGearI"></span><small id="fGearT"></small></button><button id="fBaitB"><span class="fsico" id="fBaitI"></span><small id="fBaitT"></small></button><button id="fDexB"><span class="fsico">📖</span><small>도감</small></button></div>' +
       '<div class="fmsg2" id="fMsg"></div>' +
       '<div class="fbtnwrap"><svg class="fgauge" viewBox="0 0 120 120"><circle class="fgbg" cx="60" cy="60" r="54"/><circle class="fgv" id="fGauge" cx="60" cy="60" r="54" stroke-dasharray="' + RING + '" stroke-dashoffset="' + RING + '"/></svg><button class="fbig2" id="fBtn"></button></div>' +

@@ -366,6 +366,7 @@
       '<label class="sel"><span>발음 빠르기</span><select data-v="rate"><option value="0.7">느리게</option><option value="0.9">보통</option><option value="1.05">빠르게</option></select></label>' +
       '<label class="sel"><span>하루 목표</span><select data-v="goal"><option value="1">1판</option><option value="2">2판</option><option value="3">3판</option><option value="5">5판</option></select></label>' +
       '<label class="sel"><span>캐릭터 이름</span><input data-name maxlength="8" value="' + esc(P.petName) + '"></label>' +
+      '<button class="btn wide" data-report>🐞 이상한 곳 신고하기 <small>(지금 화면을 찍어 보내요 · 코인 보상)</small></button>' +
       '<button class="btn wide" data-a="who">👨‍👦 가족 호칭과 캐릭터 <small>(' + esc(M.who('L')) + ' · ' + esc(M.who('A')) + ' · ' + esc(M.lookName(M.look().ch)) + ')</small></button>' +
       '<h4>글꼴</h4>' + fontSel('ui', 'fontUI', '화면 글꼴', '안녕하세요! 말씨정원 123') + fontSel('ja', 'fontJa', '일본어 글꼴', 'こんにちは 日本語 カタカナ', 'ja') + fontSel('zh', 'fontZh', '중국어 글꼴', '你好 学习 nǐ hǎo', 'zh') +
       '<label class="sel"><span>글자 크기</span><select data-fs>' + M.FONT_SIZES.map(function (x) { return '<option value="' + x[0] + '"' + (P.set.fontSize === x[0] ? ' selected' : '') + '>' + x[2] + '</option>'; }).join('') + '</select></label>' +

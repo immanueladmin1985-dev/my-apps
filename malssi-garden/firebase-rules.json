@@ -134,6 +134,14 @@
         ".read": "auth != null && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))",
         ".write": "auth != null && ($pair.beginsWith(auth.uid + '_') || $pair.endsWith('_' + auth.uid))"
       }
+    },
+    "reports": {
+      ".read": "auth != null && root.child('masterKey').exists() && root.child('masters/' + auth.uid).val() === root.child('masterKey').val()",
+      "$id": {
+        ".read": "auth != null && data.child('uid').val() === auth.uid",
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || (root.child('masterKey').exists() && root.child('masters/' + auth.uid).val() === root.child('masterKey').val()))",
+        ".validate": "!newData.exists() || (newData.child('uid').isString() && newData.child('at').isNumber() && newData.child('text').isString() && newData.child('text').val().length <= 1000 && (!newData.child('img').exists() || (newData.child('img').isString() && newData.child('img').val().length <= 600000)))"
+      }
     }
   }
 }

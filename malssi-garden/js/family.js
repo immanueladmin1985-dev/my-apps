@@ -914,7 +914,7 @@
     if ($('coop')) return;
     M.closeSheets();
     var el = document.createElement('div'); el.id = 'coop'; el.className = 'mgame coop';
-    el.innerHTML = '<div class="mhead"><button class="ib" id="cQuit" aria-label="그만하기">✕</button><span class="mgt">' + GNAME[g.type] + '</span><span class="mscore" id="cScore"></span></div><div class="mbody" id="cBody"></div>';
+    el.innerHTML = '<div class="mhead"><button class="ib" id="cQuit" aria-label="그만하기">✕</button><button class="ib mrep" data-report aria-label="이상한 곳 신고하기">🐞</button><span class="mgt">' + GNAME[g.type] + '</span><span class="mscore" id="cScore"></span></div><div class="mbody" id="cBody"></div>';
     document.body.appendChild(el); document.body.classList.add('in-mini');
     $('cQuit').onclick = function () {
       if (G && G.status === 'end') { closeCoop(); return; }
@@ -1073,6 +1073,7 @@
     var hitMe = log && (log.d[F.uid] || 0) > 0, hitOp = log && (log.d[OPP] || 0) > 0;
     var arena = $('cbbArena'); if (!arena) { arena = document.createElement('div'); arena.id = 'cbbArena'; arena.className = 'bbattle cbbattle'; $('coop').appendChild(arena); }
     arena.innerHTML = '<div class="bbtop"><button class="ib" id="cbQuit" aria-label="그만하기">✕</button>' + panel('me', mine, '나') + '<img class="bbvsmini" src="img/w/bb-vs.png" alt="VS">' + panel('op', other, esc(ONAME())) + '</div>' +
+      '<button class="ib mrep bbrpt" data-report aria-label="이상한 곳 신고하기">🐞</button>' +
       '<div class="bbstage"><span class="bbturn">' + (r + 1) + '턴</span><div class="bbring"><img class="bbarena" src="img/w/bb-arena.png" alt="">' +
       '<img class="bbimg me' + rfc(mine.id) + (fresh && hitOp ? ' atk' : '') + (fresh && hitMe ? ' hit' : '') + '" src="' + I[mine.id].img + '" alt=""><img class="bbimg op' + rfc(other.id) + (fresh && hitMe ? ' atk' : '') + (fresh && hitOp ? ' hit' : '') + '" src="' + I[other.id].img + '" alt="">' +
       (fresh && hitOp ? '<img class="bbfx op on" src="img/w/bb-hit.png" alt="">' : '') + (fresh && hitMe ? '<img class="bbfx me on" src="img/w/bb-hit.png" alt="">' : '') +

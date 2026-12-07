@@ -44,7 +44,7 @@
   function paint() {
     var d = S(), b = d.board, el = $('digGame'); if (!el) return;
     var done = found(b) >= b.total;
-    el.innerHTML = '<div class="mhead"><button class="ib" id="dgQuit" aria-label="나가기">✕</button><span class="mgt">⛏️ 땅굴 ' + d.floor + '층</span><span class="mscore">💎 ' + found(b) + ' / ' + b.total + '</span></div>' +
+    el.innerHTML = '<div class="mhead"><button class="ib" id="dgQuit" aria-label="나가기">✕</button><button class="ib mrep" data-report aria-label="이상한 곳 신고하기">🐞</button><span class="mgt">⛏️ 땅굴 ' + d.floor + '층</span><span class="mscore">💎 ' + found(b) + ' / ' + b.total + '</span></div>' +
       '<div class="dgmole"><img src="img/w/cust-mole.png" alt=""><div class="msay"><b>두더 영감</b><p id="dgSay">' + (done ? '허허, 다 찾았구먼! 아래층으로 내려가 볼까?' : '이 층에 보물이 <b>' + b.total + '개</b> 숨어 있다네. 단단한 흙은 여러 번 파야 해!') + '</p></div></div>' +
       '<div class="dgboard" id="dgBoard">' + b.cells.map(function (c, i) {
         var inner = '';
