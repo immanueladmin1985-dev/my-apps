@@ -2891,3 +2891,26 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .rpin small { color: #8a7560; font-weight: 600; } .rpin p { margin: 4px 0; white-space: pre-wrap; word-break: break-word; }
 .rpbtns { display: flex; flex-wrap: wrap; gap: 6px; } .rpbtns .btn { margin: 0; padding: 6px 10px; font-size: .8rem; flex: none; }
 .rpbig { display: block; max-width: 100%; margin: 0 auto 10px; border-radius: 12px; }
+/* 가게: 의뢰 카드 이름줄(이름 + ♥숫자, ✕ 단추와 겹치지 않게)·가방 표시·아래 정보 칸 */
+.order .cname { display: flex; justify-content: center; align-items: center; gap: 3px; padding: 0 16px; box-sizing: border-box; min-width: 0; overflow: hidden; white-space: nowrap; }
+.order .cname .cnm { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.order .cname .hearts { position: static; flex: none; letter-spacing: 0; font-size: .64rem; background: #ffe8f0; color: #ff5c8d; border-radius: 8px; padding: 0 4px; line-height: 1.4; }
+.order .oskip { top: -8px; right: -8px; }
+.need .nbag { position: absolute; left: -4px; top: -4px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); display: grid; place-items: center; }
+.need .nbag img, .need .nbag .ic { width: 13px; height: 13px; }
+.gpanel { height: auto; min-height: 108px; flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 10px; }
+.gp-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.gp-top .gp-ic { width: 44px; height: 44px; }
+.gp-info { display: flex; flex-direction: column; gap: 1px; font-size: .9rem; line-height: 1.3; }
+.gp-info b { font-size: .95rem; } .gp-lv { color: var(--sub); font-weight: 700; font-size: .75rem; }
+.gp-txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; overflow-wrap: anywhere; }
+.gp-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gp-btns .btn { margin: 0; height: 42px; padding: 0 8px; flex-direction: row; gap: 6px; justify-content: center; align-items: center; font-size: .92rem; white-space: nowrap; }
+.gp-btns .btn:only-child { grid-column: 1 / -1; }
+.gp-rw .rw { background: none; padding: 0; font-size: .85rem; } .gp-rw .rw img { width: 16px; height: 16px; }
+.bagtool { display: flex; align-items: center; gap: 10px; margin: 6px 0 10px; } .bagtool .btn { margin: 0; flex: none; } .bagtool small { color: var(--sub); }
+.bslot2.lk { border-color: #ffb02e; background: #fff6e0; }
+.bslk { position: absolute; right: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); display: grid; place-items: center; }
+.bslk img, .bslk .ic { width: 15px; height: 15px; }
+.fcard .awperk { color: #c0661f; font-weight: 800; font-size: .72rem; }
+.gpanel .gp-empty { margin: auto 0; text-align: center; }

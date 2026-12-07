@@ -106,8 +106,10 @@
   function count(key) {
     var g = G(), n = 0; for (var i = 0; i < N(); i++) if (keyOf(g.cells[i]) === key) n++;
     if (key.indexOf('p:') === 0) n += g.store[key.slice(2)] || 0;   // 완성품은 보관함에도 있다
-    return n;
+    return n + bagCount(key);
   }
+  // 가방 속 물건도 의뢰·작업대에 쓴다. 🔒 잠근 물건은 쓰지 않는다
+  function bagCount(key) { return (G().bag || []).filter(function (x) { return x && !x.lk && keyOf(x) === key; }).length; }
   function nameOf(x) { return x.k ? CHAINS[x.k].names[x.l - 1] : x.p ? PRODUCTS[x.p].name : x.r ? RARES[x.r].name : GENS[x.g].name; }
   function chainOn(k) { return G().lv >= GENS[CHAINS[k].gen].lv; }
   function iconHtml(x, cls) {
@@ -126,8 +128,8 @@
   }
   function nkey(r) { return r.p ? 'p:' + r.p : r.r ? 'r:' + r.r : 'k:' + r.k + ':' + r.l; }
   function needHtml(r, showCount) {
-    var have = Math.min(count(needKey(r)), r.n || 1);
-    return '<button class="need' + (showCount && have >= r.n ? ' got' : '') + (isFound(r) ? '' : ' unk') + '" data-nk="' + nkey(r) + '"><span class="nimg">' + (r.p ? '<img src="img/prod-' + r.p + '.png" alt="" draggable="false">' : needIcon(r)) + '</span>' + (showCount ? '<i>' + have + '/' + r.n + '</i>' : '') + '</button>';
+    var have = Math.min(count(needKey(r)), r.n || 1), inBag = showCount && bagCount(needKey(r)) > 0;
+    return '<button class="need' + (showCount && have >= r.n ? ' got' : '') + (isFound(r) ? '' : ' unk') + '" data-nk="' + nkey(r) + '"><span class="nimg">' + (r.p ? '<img src="img/prod-' + r.p + '.png" alt="" draggable="false">' : needIcon(r)) + '</span>' + (showCount ? '<i>' + have + '/' + r.n + '</i>' : '') + (inBag ? '<b class="nbag" title="가방에 있어요">' + M.ic('ic-backpack') + '</b>' : '') + '</button>';
   }
   function howSheet(key) {
     var f = key.split(':'), g = G(), h = '', title = '';
@@ -270,9 +272,9 @@
     el.innerHTML = g.orders.map(function (o) {
       var c = custOf(o.cust), ok = ready(o), fr = g.friends[o.cust] || 0, hearts = Math.min(5, Math.floor(fr / 4));
       return '<div class="order' + (ok ? ' ok' : '') + (o.rare ? ' rare' : '') + '" data-o="' + o.id + '">' + (o.starter == null ? '<button class="oskip" data-skip="' + o.id + '" aria-label="의뢰 거절">✕</button>' : '') +
-        '<div class="cname">' + esc(c.name) + (hearts ? ' <span class="hearts">' + '♥'.repeat(hearts) + '</span>' : '') + (M.miniAvail && M.miniAvail(c.id) ? '<span class="mqchip" data-mq="' + M.miniAvail(c.id) + '">❗부탁</span>' : '') + '</div>' +
+        '<div class="cname"><span class="cnm">' + esc(c.name) + '</span>' + (hearts ? '<span class="hearts">♥' + hearts + '</span>' : '') + '</div>' +
         '<div class="bubble2"><div class="needs">' + o.need.map(function (r) { return needHtml(r, true); }).join('') + '</div></div>' +
-        '<button class="give" data-give="' + o.id + '"' + (ok ? '' : ' disabled') + '>' + (ok ? '주기' : '<span class="mini">' + M.rewardHtml({ coins: o.rw.coins, fp: o.rw.fp }) + '</span>') + '</button></div>';
+        '<button class="give" data-give="' + o.id + '"' + (ok ? '' : ' disabled') + '>' + (ok ? '주기' : '<span class="mini">' + M.rewardHtml(awnBoost(o.rw)) + '</span>') + '</button></div>';
     }).join('');
     if (M.paintBadges) M.paintBadges();
   }
@@ -282,14 +284,20 @@
     if (g.rows >= maxRows()) { el.innerHTML = '<div class="expand off">🔨 Lv.' + (g.rows - 2) + '에 넓히기</div>'; return; }
     el.innerHTML = '<button class="expand" id="gRow">🔨 넓히기 <span class="cost"><img src="img/coin.png" alt="">' + ROW_COST[g.rows] + '</span></button>';
   }
-  var AWNS = [['', '딸기 분홍', 0], ['mint', '민트', 150], ['sky', '하늘', 150], ['lemon', '레몬', 200], ['lilac', '라일락', 250], ['coral', '산호', 300]];
+  // 가게 스타일(차양 색)마다 혜택이 있다. 지금 쓰는 스타일 하나의 혜택만 받는다: [id, 이름, 값, {c: 의뢰 코인 %, f: 의뢰 꽃잎 %, s: 팔기 코인 %}, 설명]
+  var AWNS = [['', '딸기 분홍', 0, { c: 1 }, '의뢰 코인 +1%'], ['mint', '민트', 150, { c: 3 }, '의뢰 코인 +3%'], ['sky', '하늘', 150, { f: 5 }, '의뢰 꽃잎 +5%'], ['lemon', '레몬', 200, { s: 8 }, '팔기 코인 +8%'], ['lilac', '라일락', 250, { c: 5 }, '의뢰 코인 +5%'], ['coral', '산호', 300, { c: 4, f: 4 }, '의뢰 코인·꽃잎 +4%']];
+  function awnPerk() { var a = G().awn || ''; return (AWNS.filter(function (x) { return x[0] === a; })[0] || AWNS[0])[3]; }
+  function pct(v, p) { return v ? v + Math.max(p ? 1 : 0, Math.round(v * (p || 0) / 100)) : v; }
+  function awnBoost(rw) { var k = awnPerk(); return { coins: pct(rw.coins, k.c), fp: pct(rw.fp, k.f) }; }
+  function sellBoost(sv) { var k = awnPerk(), o = {}; Object.keys(sv).forEach(function (x) { o[x] = sv[x]; }); if (k.s && o.coins) o.coins = pct(o.coins, k.s); return o; }
+  M.gardenAwnPerk = function () { var a = G().awn || ''; return (AWNS.filter(function (x) { return x[0] === a; })[0] || AWNS[0])[4]; };
   function decoSheet() {
     var g = G(); g.awns = g.awns || {};
-    var d = M.modal('<h3>🎨 가게 꾸미기</h3><p class="hint">차양 색을 골라요. 한 번 산 색은 언제든 바꿀 수 있어요.</p><div class="fgrid" id="awList"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true });
+    var d = M.modal('<h3>🎨 가게 꾸미기</h3><p class="hint">차양 색을 골라요. 스타일마다 혜택이 있고, 지금 쓰는 스타일의 혜택만 받아요. 한 번 산 색은 언제든 바꿀 수 있어요.</p><div class="fgrid" id="awList"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true });
     function paint() {
       d.querySelector('#awList').innerHTML = AWNS.map(function (a) {
         var own = !a[2] || g.awns[a[0]], on = (g.awn || '') === a[0];
-        return '<button class="fcard' + (on ? ' on' : '') + '" data-aw="' + a[0] + '"><img src="img/stall' + (a[0] ? '-' + a[0] : '') + '.png" alt="" style="aspect-ratio:900/369"><b>' + a[1] + '</b>' +
+        return '<button class="fcard' + (on ? ' on' : '') + '" data-aw="' + a[0] + '"><img src="img/stall' + (a[0] ? '-' + a[0] : '') + '.png" alt="" style="aspect-ratio:900/369"><b>' + a[1] + '</b><small class="awperk">✨ ' + a[4] + '</small>' +
           (on ? '<small class="own">사용 중</small>' : own ? '<small class="own">바꾸기</small>' : '<small class="price"><img src="img/coin.png" alt="">' + a[2] + '</small>') + '</button>';
       }).join('');
     }
@@ -342,9 +350,9 @@
     else if (it.k) info = it.l < 5 ? '2개를 합치면 ' + M.j(CHAINS[it.k].names[it.l], '이', '가') + ' 돼요' : '다 자랐어요! 의뢰에 쓰거나 팔 수 있어요';
     else if (it.p) info = '손님 의뢰에 쓰는 특별한 물건이에요';
     else info = it.r === 'gseed' ? '한 번 더 누르면 싹이 터서 3단계 재료가 돼요' : '귀한 손님이 찾는 귀한 물건이에요';
-    el.innerHTML = '<span class="gp-ic">' + iconHtml(it, 'pi') + '</span><div class="gp-info"><b>' + esc(nameOf(it)) + '</b>' + (it.k ? ' <small>' + it.l + '단계</small>' : '') + '<br><small>' + info + '</small></div>' +
-      '<button class="btn" id="gStash">🎒<br><span class="mini">가방에</span></button>' +
-      (sv ? '<button class="btn" id="gSell">팔기<br><span class="mini">' + M.rewardHtml(sv) + '</span></button>' : '');
+    el.innerHTML = '<div class="gp-top"><span class="gp-ic">' + iconHtml(it, 'pi') + '</span><div class="gp-info"><b>' + esc(nameOf(it)) + (it.k ? ' <small class="gp-lv">' + it.l + '단계</small>' : '') + '</b><small class="gp-txt">' + info + '</small></div></div>' +
+      '<div class="gp-btns"><button class="btn" id="gStash">🎒 가방에</button>' +
+      (sv ? '<button class="btn" id="gSell">팔기 <span class="gp-rw">' + M.rewardHtml(sellBoost(sv)) + '</span></button>' : '') + '</div>';
   }
   // ---------- 아래 버튼 줄 ----------
   var BAG = 10;
@@ -362,19 +370,23 @@
   }
   M.gardenBar = paintBar;
   function bagSheet() {
-    var d = M.modal('<h3>🎒 가방</h3><p class="hint">밭이 꽉 차면 물건을 잠시 넣어 둬요. 누르면 밭으로 꺼내요.</p><div id="bagBody"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true, onClose: function () { paintBar(); } });
+    var lockMode = false;
+    var d = M.modal('<h3>🎒 가방</h3><p class="hint">밭이 꽉 차면 물건을 잠시 넣어 둬요. 가방 속 물건도 손님 의뢰와 작업대에 쓰여요. 아껴 둘 물건은 🔒 잠가 두면 쓰이지 않아요.</p><div id="bagBody"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true, onClose: function () { paintBar(); paintOrders(); } });
     var paint = function () {
-      var g = G(), h = '<div class="bag">';
-      for (var i = 0; i < BAG; i++) { var it = g.bag[i]; h += '<button class="bslot2' + (it ? '' : ' empty') + '"' + (it ? ' data-take="' + i + '"' : '') + '>' + (it ? iconHtml(it, 'bi') : '') + '</button>'; }
+      var g = G(), h = '<div class="bagtool"><button class="btn' + (lockMode ? ' primary' : '') + '" data-lockmode>' + (lockMode ? '✔ 잠금 고르기 끝' : '🔒 잠금 고르기') + '</button><small>' + (lockMode ? '물건을 누르면 잠그거나 풀어요' : '물건을 누르면 밭으로 꺼내요') + '</small></div><div class="bag">';
+      for (var i = 0; i < BAG; i++) { var it = g.bag[i]; h += '<button class="bslot2' + (it ? '' : ' empty') + (it && it.lk ? ' lk' : '') + '"' + (it ? ' data-take="' + i + '"' : '') + '>' + (it ? iconHtml(it, 'bi') + (it.lk ? '<b class="bslk">' + M.ic('ic-lock') + '</b>' : '') : '') + '</button>'; }
       h += '</div>' + storeHtml();
       d.querySelector('#bagBody').innerHTML = h;
     };
     paint();
     d.addEventListener('click', function (e) {
+      if (e.target.closest('[data-lockmode]')) { lockMode = !lockMode; paint(); return; }
       var b = e.target.closest('[data-take]'); if (!b) return;
-      var g = G(), c = g.cells.indexOf(null);
+      var g = G(), it = g.bag[+b.dataset.take]; if (!it) return;
+      if (lockMode) { if (it.lk) delete it.lk; else it.lk = 1; M.save(); M.sfx('tap'); paint(); return; }
+      var c = g.cells.indexOf(null);
       if (c < 0) { M.toast('밭에 빈칸이 없어요'); return; }
-      g.cells[c] = g.bag.splice(+b.dataset.take, 1)[0]; M.save(); paintCell(c); M.sfx('pop'); paint(); afterChange();
+      g.bag.splice(+b.dataset.take, 1); delete it.lk; g.cells[c] = it; M.save(); paintCell(c); M.sfx('pop'); paint(); afterChange();
     });
   }
   function stash(c) {
@@ -480,7 +492,9 @@
       var left = r.n, key = needKey(r);
       if (r.p) { var have = g.store[r.p] || 0, use = Math.min(have, left); g.store[r.p] = have - use; left -= use; }
       for (var i = N() - 1; i >= 0 && left; i--) if (keyOf(g.cells[i]) === key) { g.cells[i] = null; if (sel === i) sel = -1; paintCell(i); left--; }
+      for (var j = g.bag.length - 1; j >= 0 && left; j--) if (g.bag[j] && !g.bag[j].lk && keyOf(g.bag[j]) === key) { g.bag.splice(j, 1); left--; }
     });
+    paintBar();
   }
   M.gardenCraft = function (slot, id) {
     var g = G(), P = PRODUCTS[id], nd = recipeNeed(P);
@@ -607,6 +621,7 @@
   M.gardenSell = function (c) {
     var g = G(), it = g.cells[c]; if (!it || it.g) return;
     var sv = sellValue(it); if (!sv) return;
+    sv = sellBoost(sv);
     var el = cellEl(c);
     g.cells[c] = null; sel = -1;
     M.P.stats.harvest++; M.quest('harvest', 1);
@@ -641,7 +656,8 @@
     g.orders = g.orders.filter(function (x) { return x !== o; });
     g.done++;
     var fr = friendUp(o.cust, true);
-    M.give({ coins: o.rw.coins, fp: o.rw.fp });
+    var orw = awnBoost(o.rw);
+    M.give({ coins: orw.coins, fp: orw.fp });
     if (card && M.fly) { M.fly(card, 'img/coin.png', 'tCoin', 5); if (o.rw.fp) M.fly(card, 'img/flower-point.png', 'tFp', 4); }
     if (M.petExp) M.petExp(Math.ceil(o.rw.xp / 2));
     M.quest('order', 1);
