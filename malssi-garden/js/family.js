@@ -520,7 +520,7 @@
       coupons: P.coupons.filter(function (c) { return c.status === 'wait'; }).map(cp).concat(P.coupons.filter(function (c) { return c.status !== 'wait'; }).slice(-10).map(cp)),
       requests: (P.requests || []).filter(function (q) { return q.status === 'wait'; }).map(function (q) { return { id: q.id, e: q.e, name: q.name, won: q.won || 0, link: q.link || '', at: q.at }; }),
       rewards: P.rewards.map(function (r) { return { id: r.id, e: r.e, name: r.name, price: r.price }; }),
-      rate: P.admin.rate || 10, weekBonus: P.admin.weekBonus || 0, glv: (P.garden && P.garden.lv) || 1, vis: { deco: M.decoPub ? M.decoPub() : [], tt: M.titleName ? M.titleName() : '', pet: P.petName, friends: (P.garden && P.garden.friends) || {}, house: M.houseLv ? M.houseLv() : 1, hstyle: (P.house && P.house.style) || 'bunny', stage: M.petStage ? M.petStage() : 1 },
+      rate: P.admin.rate || 10, weekBonus: P.admin.weekBonus || 0, glv: (P.garden && P.garden.lv) || 1, vis: { deco: M.decoPub ? M.decoPub() : [], skin: M.decoSkins ? M.decoSkins() : {}, tt: M.titleName ? M.titleName() : '', pet: P.petName, friends: (P.garden && P.garden.friends) || {}, house: M.houseLv ? M.houseLv() : 1, hstyle: (P.house && P.house.style) || 'bunny', stage: M.petStage ? M.petStage() : 1 },
       bag: (function () { var b = (P.gather && P.gather.bag) || {}, o = {}; Object.keys(b).filter(function (k) { return b[k] > 0 && k !== 'recipe'; }).sort(function (a, c) { return b[c] - b[a]; }).slice(0, 40).forEach(function (k) { o[k] = b[k]; }); return o; })(),
       owned: Object.keys((P.room && P.room.owned) || {}),
       inv: { item: (P.gather && P.gather.bag) || {}, seed: (P.pots && P.pots.seeds) || {}, pan: P.pantry || {}, bait: P.bait || {} },
@@ -1018,6 +1018,7 @@
     var body = $('cBody'); if (!body) return;
     var B = g.bugs || {}, mine = B[F.uid], other = B[OPP], I = M.GATHER.ITEMS, lang = M.P.lang;
     $('cScore').textContent = g.phase === 'fight' ? (g.r + 1) + '턴' : '';
+    if (g.status === 'end' || g.phase !== 'fight') { var oldA = $('cbbArena'); if (oldA) oldA.remove(); }
     if (g.status === 'end') {
       var win = g.winner === F.uid;
       if (win && mine) { var bb = M.P.bugBattle = M.P.bugBattle || { rank: 0, lv: {}, day: '', won: {} }; L.bwin = L.bwin || {}; if (!L.bwin[g.id]) { L.bwin[g.id] = 1; bb.lv[mine.id] = Math.min(20, (bb.lv[mine.id] || 1) + 1); M.save(); } }
@@ -1063,18 +1064,32 @@
       if (me.poison) out.push('☠️ 독 ' + me.poison); if (ot.poison) out.push('상대 ☠️ 독 ' + ot.poison);
       return out.length ? '<br><small>' + out.join(' · ') + '</small>' : '';
     };
-    var ready = (mine.g || 0) >= 100;
-    body.innerHTML = '<div class="cbb"><div class="bbside op"><div class="bbinfo">' + info(other, esc(ONAME())) + '</div><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(other.id) ? ' rf' : '') + '" src="' + I[other.id].img + '" alt=""></div>' +
+    var ready = (mine.g || 0) >= 100, rfc = function (id) { return M.bugFacesRight && M.bugFacesRight(id) ? ' rf' : ''; };
+    // 화면은 마을 경기장(주민 리그) 대결과 같은 구도로 그린다: 위 체력 막대, 가운데 경기장과 두 곤충·코치, 아래 기술 단추
+    var panel = function (sd, b, who) { var stTxt = M.bugStIcons ? M.bugStIcons(M.bugSideOf(b)) : ''; return '<div class="bbhpp ' + sd + '"><div class="bbnm"><b>' + esc(I[b.id].ko) + '</b></div><div class="bbhp"><i style="width:' + Math.max(0, b.hp / b.max * 100) + '%"></i></div><div class="bbg"><i style="width:' + Math.min(100, b.g || 0) + '%"></i></div><small class="bbhpt">' + Math.max(0, b.hp) + ' / ' + b.max + '</small><small class="bbwho">' + who + ' · Lv.' + b.lv + ' <span class="bbst">' + stTxt + '</span></small></div>'; };
+    var fr = M.Social && M.Social.friendList ? M.Social.friendList().filter(function (x) { return x.uid === OPP; })[0] : null;
+    var coachOp = fr && M.lookImg ? M.lookImg(fr.ch || 'rabbit') : 'img/w/' + (M.avName ? M.avName('front', 1, 'rabbit') : 'ch-rabbit1-front1') + '.png';
+    var fresh = log && body.dataset.anim !== String(log.r); if (log) body.dataset.anim = log.r;
+    var hitMe = log && (log.d[F.uid] || 0) > 0, hitOp = log && (log.d[OPP] || 0) > 0;
+    var arena = $('cbbArena'); if (!arena) { arena = document.createElement('div'); arena.id = 'cbbArena'; arena.className = 'bbattle cbbattle'; $('coop').appendChild(arena); }
+    arena.innerHTML = '<div class="bbtop"><button class="ib" id="cbQuit" aria-label="그만하기">✕</button>' + panel('me', mine, '나') + '<img class="bbvsmini" src="img/w/bb-vs.png" alt="VS">' + panel('op', other, esc(ONAME())) + '</div>' +
+      '<div class="bbstage"><span class="bbturn">' + (r + 1) + '턴</span><div class="bbring"><img class="bbarena" src="img/w/bb-arena.png" alt="">' +
+      '<img class="bbimg me' + rfc(mine.id) + (fresh && hitOp ? ' atk' : '') + (fresh && hitMe ? ' hit' : '') + '" src="' + I[mine.id].img + '" alt=""><img class="bbimg op' + rfc(other.id) + (fresh && hitMe ? ' atk' : '') + (fresh && hitOp ? ' hit' : '') + '" src="' + I[other.id].img + '" alt="">' +
+      (fresh && hitOp ? '<img class="bbfx op on" src="img/w/bb-hit.png" alt="">' : '') + (fresh && hitMe ? '<img class="bbfx me on" src="img/w/bb-hit.png" alt="">' : '') +
+      (fresh && log.a[F.uid] === 'sp' ? '<span class="bbspfx me on">' + spMe.ic + '</span>' : '') + (fresh && log.a[OPP] === 'sp' ? '<span class="bbspfx op on">' + spOt.ic + '</span>' : '') + '</div>' +
+      '<img class="bbcoach me" src="img/w/' + (M.avName ? M.avName('front', 1) : 'ch-rabbit1-front1') + '.png" alt=""><img class="bbcoach op" src="' + coachOp + '" alt=""></div>' +
       '<div class="bbmsg">' + (log ? '나: ' + label(F.uid, log.a[F.uid]) + ' vs ' + label(OPP, log.a[OPP]) + '<br>준 피해 ' + (log.d[OPP] || 0) + ' · 받은 피해 ' + (log.d[F.uid] || 0) + notes() : '기술을 골라요! 막대가 ★일 때 세게 들어가요. 게이지가 차면 필살기!') + (my ? '<br><small>' + esc(ONAME()) + '의 선택을 기다려요…</small>' : '') + '</div>' +
-      '<div class="bbside me"><img class="bbimg' + (M.bugFacesRight && M.bugFacesRight(mine.id) ? ' rf' : '') + '" src="' + I[mine.id].img + '" alt=""><div class="bbinfo">' + info(mine, '나') + '</div></div></div>' +
-      '<div class="bbpow"><i id="cbPow"></i><span class="bbstar">★</span><b class="bbaimtxt">★에서 화면을 눌러요!</b></div><div class="bbmoves">' + ['ram', 'grab', 'fly'].map(function (k) { return '<button class="bbmove' + (k === mine.style ? ' fav' : '') + '" data-cm="' + k + '"' + (my ? ' disabled' : '') + '><img class="bbic" src="img/w/bb-' + k + '.png" alt=""><b class="lang-' + lang + '">' + esc(mvLabel(k, lang)) + '</b><small>' + BMV[k].ko + '</small></button>'; }).join('') +
+      '<div class="bbpow"><i id="cbPow"></i><span class="bbstar">★</span><b class="bbaimtxt">★에서 화면을 눌러요!</b></div><div class="bbmoves">' + ['ram', 'grab', 'fly'].map(function (k) { return '<button class="bbmove' + (k === mine.style ? ' fav' : '') + '" data-cm="' + k + '"' + (my ? ' disabled' : '') + '><img class="bbic" src="img/w/bb-' + k + '.png" alt=""><b class="lang-' + lang + '">' + esc(mvLabel(k, lang)) + '</b><small class="mvko">' + BMV[k].ko + '</small></button>'; }).join('') +
       '<button class="bbmove bbsp' + (ready && !my ? ' ready' : '') + '" data-cm="sp"' + (my || !ready ? ' disabled' : '') + '><span class="bbspem">' + spMe.ic + '</span><b>' + esc(spMe.name) + '</b><small class="mvko">' + (ready ? '필살기 준비 완료!' : '게이지 ' + Math.floor(mine.g || 0) + '%') + '</small></button></div>';
+    $('cbQuit').onclick = function () { $('cQuit').onclick(); };
+    if (fresh) { M.sfx && M.sfx(hitOp && !hitMe ? 'ok' : hitMe && !hitOp ? 'bad' : 'pop'); if (M.buzz) M.buzz(hitMe ? [30, 30, 30] : 20); }
+    body = arena;
     // 힘 막대: 기술을 고른 뒤에 나타나고, 화면을 눌러 멈춘 자리로 세기가 정해진다 (3초 지나면 그 자리)
     cancelAnimationFrame(bbRaf);
     var coop = $('coop');
     function aimUI() {
-      if (!coopAim || coopAim.r !== r || my) { coop.classList.remove('aiming'); return; }
-      coop.classList.add('aiming');
+      if (!coopAim || coopAim.r !== r || my) { coop.classList.remove('aiming'); arena.classList.remove('aiming'); return; }
+      coop.classList.add('aiming'); arena.classList.add('aiming');
       Array.prototype.forEach.call(body.querySelectorAll('[data-cm]'), function (x) { x.classList.toggle('picked', x.dataset.cm === coopAim.m); });
       (function loop() {
         var e = $('cbPow'); if (!e || !coopAim) return;
@@ -1083,8 +1098,8 @@
         bbRaf = requestAnimationFrame(loop);
       })();
     }
-    function sendAim() { if (!coopAim) return; var a = coopAim; coopAim = null; cancelAnimationFrame(bbRaf); coop.classList.remove('aiming'); FX.set(GP + '/moves/' + a.r + '/' + F.uid, { m: a.m, pow: bbPow }); M.sfx && M.sfx('pop'); }
-    coop.onclick = function (e) { if (coopAim && performance.now() - coopAim.t0 > 200 && !e.target.closest('#cQuit')) sendAim(); };
+    function sendAim() { if (!coopAim) return; var a = coopAim; coopAim = null; cancelAnimationFrame(bbRaf); coop.classList.remove('aiming'); arena.classList.remove('aiming'); FX.set(GP + '/moves/' + a.r + '/' + F.uid, { m: a.m, pow: bbPow }); M.sfx && M.sfx('pop'); }
+    coop.onclick = function (e) { if (coopAim && performance.now() - coopAim.t0 > 200 && !e.target.closest('#cQuit,#cbQuit')) sendAim(); };
     Array.prototype.forEach.call(body.querySelectorAll('[data-cm]'), function (b) { b.onclick = function () { if (b.disabled || coopAim) return; coopAim = { m: b.dataset.cm, r: r, t0: performance.now() }; aimUI(); }; });
     aimUI();
     if (g.host === F.uid && mv[F.uid] && mv[OPP] && !resolved['b' + r]) {

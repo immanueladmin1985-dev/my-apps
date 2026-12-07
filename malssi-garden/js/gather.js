@@ -161,7 +161,7 @@
     var ra0 = M.rarity(it.price).n;
     el.innerHTML = '<span class="gpimg' + (ra0 >= 3 ? ' rare' : '') + (it.cat === 'bug' ? ' bug' : '') + '">' + (ra0 >= 3 ? '<img class="gring" src="img/w/fx-ring.png" alt="">' : '') + (it.cat === 'bug' ? '<img class="gnet" src="img/w/fx-net.png" alt="">' : '') + '<img class="gmain" src="' + it.img + '" alt=""></span><div><b>' + it.ko + (n > 1 ? ' ×' + n : '') + (first ? ' <span class="newtag">처음!</span>' : '') + ' <small class="rs">' + M.rarity(it.price).stars + '</small></b><button class="gname lang-' + lang + '" data-gsay="' + esc(v[0]) + '">🔊 ' + esc(v[0]) + (v[1] ? ' <small>' + esc(v[1]) + '</small>' : '') + '</button></div>';
     el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-    M.say(v[0], lang); M.sfx(first ? 'win' : 'pop');
+    M.say(v[0], lang); M.sfx(first ? 'win' : 'catch');
     if (ra0 >= 3 && first) M.fxPop({ bg: 'fx-burst', img: it.img, title: M.rarity(it.price).stars + ' ' + it.ko + '!', sub: '귀한 것을 처음 찾았어요', ms: 2000 });
     clearTimeout(popT); popT = setTimeout(function () { el.classList.remove('show'); }, 2600);
     if (M.quest) M.quest('gather', 1);

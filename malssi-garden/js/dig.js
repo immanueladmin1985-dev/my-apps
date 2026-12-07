@@ -81,7 +81,7 @@
       say(any ? '오호, 반짝이는 곳에 뭔가 있구먼!' : '이 근처엔 아무것도 없는 것 같군.'); M.sfx(any ? 'ok' : 'tap');
     } else {
       area.forEach(function (j) { var x = b.cells[j]; if (x.h <= 0) return; x.h = tool === 'drill' ? 0 : x.h - 1; if (x.h === 1 && tool === 'shovel') x.cracked = true; });
-      M.sfx(tool === 'bomb' ? 'merge' : 'tap'); M.buzz(tool === 'bomb' ? [30, 20, 40] : 10);
+      M.sfx(tool === 'bomb' ? 'poof' : 'step'); M.buzz(tool === 'bomb' ? [30, 20, 40] : 10);
       if (tool === 'bomb') boom(i);
       area.forEach(function (j) { var x = b.cells[j]; if (x.h <= 0 && x.it) say(x.it === 'word' ? '단어 바위가 나왔구먼! 눌러서 풀어 보게.' : '뭔가 나왔다! 눌러서 꺼내게.'); });
     }

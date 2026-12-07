@@ -87,17 +87,17 @@
     OBJ.push({ kind: 'img', src: 'o-pier', x: PIER.x + 0.5, y: PIER.y + 1.4, h: 1.6, under: true });
     OBJ.push({ kind: 'img', src: 'm-arch', x: 22, y: 13.6, h: 2.4 });
     // 광장 꾸미기: 가로등·벤치·꽃밭
-    [[16, 14, 'o-lamp'], [27, 14, 'o-lamp1'], [16, 21, 'o-lamp2'], [27, 21, 'o-lamp3']].forEach(function (q) { solid(q[0], q[1]); OBJ.push({ kind: 'img', src: q[2], x: q[0] + 0.5, y: q[1] + 1, h: 1.6 }); });
-    [[24, 18, 'o-bench'], [24, 20, 'o-bench1'], [17, 19, 'o-bench2']].forEach(function (q) { solid(q[0], q[1]); solid(q[0] + 1, q[1]); OBJ.push({ kind: 'img', src: q[2], x: q[0] + 1, y: q[1] + 1, h: 1.1 }); });
+    [[16, 14, 'o-lamp'], [27, 14, 'o-lamp1'], [16, 21, 'o-lamp2'], [27, 21, 'o-lamp3']].forEach(function (q) { solid(q[0], q[1]); OBJ.push({ kind: 'img', src: q[2], x: q[0] + 0.5, y: q[1] + 1, h: 1.6, skin: 'lamp' + q[2].slice(6), stx: q[0], sty: q[1], sw: 1 }); });
+    [[24, 18, 'o-bench'], [24, 20, 'o-bench1'], [17, 19, 'o-bench2']].forEach(function (q) { solid(q[0], q[1]); solid(q[0] + 1, q[1]); OBJ.push({ kind: 'img', src: q[2], x: q[0] + 1, y: q[1] + 1, h: 1.1, skin: 'bench' + q[2].slice(7), stx: q[0], sty: q[1], sw: 2 }); });
     [[19, 14, 'o-planter'], [24, 14, 'o-flowerbed']].forEach(function (q) { solid(q[0], q[1]); OBJ.push({ kind: 'img', src: q[2], x: q[0] + 0.5, y: q[1] + 1, h: 0.9 }); });
-    solid(21, 17); solid(22, 17); OBJ.push({ kind: 'img', src: 'x-fountain', x: 22, y: 18, h: 1.7 });
-    solid(19, 20); OBJ.push({ kind: 'img', src: 'o-well', x: 19.5, y: 21, h: 1.5 });
+    solid(21, 17); solid(22, 17); OBJ.push({ kind: 'img', src: 'x-fountain', x: 22, y: 18, h: 1.7, skin: 'fountain', stx: 21, sty: 17, sw: 2 });
+    solid(19, 20); OBJ.push({ kind: 'img', src: 'o-well', x: 19.5, y: 21, h: 1.5, skin: 'well', stx: 19, sty: 20, sw: 1 });
     OBJ.push({ kind: 'market', x: 25.5, y: 16, tx: 25, ty: 15 });
-    solid(16, 17); OBJ.push({ kind: 'mailbox', x: 16.5, y: 18 });
-    solid(23, 13); OBJ.push({ kind: 'img', src: 'x-signpost', x: 23.5, y: 14, h: 1.4 });
+    solid(16, 17); OBJ.push({ kind: 'mailbox', x: 16.5, y: 18, skin: 'mail', stx: 16, sty: 17, sw: 1 });
+    solid(23, 13); OBJ.push({ kind: 'img', src: 'x-signpost', x: 23.5, y: 14, h: 1.4, skin: 'sign', stx: 23, sty: 13, sw: 1 });
     [[33, 18, 'x-barrel', 1], [34, 18, 'x-applecrate', 0.9], [29, 19, 'x-flowercart', 1.1], [3, 19, 'x-tulipbox', 0.9], [13, 18, 'x-topiary', 1.3], [15, 23, 'x-flag', 1.6], [28, 23, 'x-flag', 1.6]].forEach(function (q) { if (G[q[1] * W + q[0]] === 0 && !SOLID[q[1] * W + q[0]]) { solid(q[0], q[1]); OBJ.push({ kind: 'img', src: q[2], x: q[0] + 0.5, y: q[1] + 1, h: q[3] }); } });
     // 주민 집 옆 우체통
-    LOTS.forEach(function (l, k) { solid(l[0] + 3, l[1] + 2, 2 + k); OBJ.push({ kind: 'mail', k: k, x: l[0] + 3.5, y: l[1] + 3 }); });
+    LOTS.forEach(function (l, k) { solid(l[0] + 3, l[1] + 2, 2 + k); OBJ.push({ kind: 'mail', k: k, x: l[0] + 3.5, y: l[1] + 3, skin: 'rmail' + k, stx: l[0] + 3, sty: l[1] + 2, sw: 1 }); });
     // 열매 나무 6그루: 사방이 풀인 곳에 서로 떨어뜨려 심는다
     var rf = rnd(31), FK = ['apple', 'orange', 'peach', 'pear', 'cherry', 'apple'], fts = [];
     for (var tries = 0; tries < 3000 && fts.length < FK.length; tries++) {
@@ -168,6 +168,26 @@
     if (x < 2 || y < 3 || x > W - 3 || y >= RIVER_Y - 1) return false;
     var i = y * W + x, g = G[i];
     return (g === 0 || g === 5) && !SOLID[i] && !DOORS[x + ',' + y];
+  }
+  // 꾸미기 미리보기 (반투명 그림 + 놓을 수 있으면 초록, 없으면 빨강 칸)
+  var ghost = null;
+  function ghostSet(id, x, y) {
+    var inf = M.decoInfo(id) || {}, w = inf.w || 1;
+    x = Math.max(0, Math.min(W - w, x)); y = Math.max(1, Math.min(H - 1, y));
+    ghost = { id: id, x: x, y: y, w: w, h: inf.h, why: decoCanPlace(x, y, w) };
+    if (M.decoGhostChanged) M.decoGhostChanged();
+  }
+  function ghostPlace() {
+    if (!ghost) return false;
+    if (ghost.why) { M.toast(ghost.why); return false; }
+    var g = ghost; ghost = null; M.decoPut(g.id, g.x, g.y); tapMark = { x: g.x, y: g.y, t: performance.now() }; return true;
+  }
+  function ghostDraw() {
+    if (!ghost) return;
+    var g = ghost, ok = !g.why, pulse = 0.5 + Math.sin(performance.now() / 260) * 0.12;
+    ctx.fillStyle = ok ? 'rgba(80,200,120,.35)' : 'rgba(240,80,80,.38)'; ctx.fillRect(g.x * T + 1, g.y * T + 1, g.w * T - 2, T - 2);
+    ctx.lineWidth = 2; ctx.strokeStyle = ok ? 'rgba(40,160,90,.95)' : 'rgba(220,50,50,.95)'; ctx.strokeRect(g.x * T + 1, g.y * T + 1, g.w * T - 2, T - 2);
+    ctx.save(); ctx.globalAlpha = ok ? pulse + 0.1 : 0.4; sprite(g.id, g.x + g.w / 2, g.y + 1, 0, false, g.h); ctx.restore();
   }
   function decoApply() {
     if (!built) return;
@@ -492,6 +512,8 @@
     if (M.decoEditing && M.decoEditing()) {
       ctx.lineWidth = 2;
       OBJ.forEach(function (o) { if (o.deco) { ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.setLineDash([5, 4]); ctx.strokeRect(o.tx * T + 2, o.ty * T + 2, o.dw * T - 4, T - 4); ctx.setLineDash([]); } });
+      OBJ.forEach(function (o) { if (o.skin && (o.kind !== 'mail' || residentAt(o.k))) { ctx.strokeStyle = 'rgba(255,214,90,.95)'; ctx.setLineDash([3, 3]); ctx.strokeRect(o.stx * T + 2, (o.sty - 1) * T + 2, o.sw * T - 4, 2 * T - 4); ctx.setLineDash([]); } });
+      ghostDraw();
     }
     snowDraw();
     if (tapMark && now - tapMark.t < 600) { ctx.strokeStyle = 'rgba(255,255,255,' + (1 - (now - tapMark.t) / 600) + ')'; ctx.lineWidth = 3; ctx.strokeRect(tapMark.x * T + 3, tapMark.y * T + 3, T - 6, T - 6); }
@@ -509,7 +531,7 @@
       if (tint === 'night' || tint === 'dusk') {   // 가로등과 집 창문 불빛
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; var a0 = tint === 'night' ? 0.55 : 0.28, fl = 0.92 + Math.sin(now / 300) * 0.08;
         var glow = function (x, y, r, a) { var X = x * T - cam.x, Y = y * T - cam.y; if (X < -r || Y < -r || X > vw + r || Y > vh + r) return; var gr = ctx.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, 'rgba(255,214,120,' + a + ')'); gr.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = gr; ctx.fillRect(X - r, Y - r, r * 2, r * 2); };
-        OBJ.forEach(function (o) { if (o.kind === 'img' && /o-lamp|dc-starlamp|x-lamp|x-lantern|dc-stonelantern|dc-mushlamp|dc-campfire|dc-acornlamp|dc-paperlanterns|dc-fireflypost|dc-heartlamp|dc-moonlamp|dc-candlestand|dc-snowsignlamp|dc-snowlamp|dc-candlejar|dc-snowcampfire/.test(o.src)) glow(o.x, o.y - 1.35, T * 2.2, a0 * fl); });
+        OBJ.forEach(function (o) { var gs = (o.skin && M.decoSkin && M.decoSkin(o.skin)) || (o.kind === 'img' ? o.src : ''); if (gs && /o-lamp|dc-starlamp|x-lamp|x-lantern|dc-stonelantern|dc-mushlamp|dc-campfire|dc-acornlamp|dc-paperlanterns|dc-fireflypost|dc-heartlamp|dc-moonlamp|dc-candlestand|dc-snowsignlamp|dc-snowlamp|dc-candlejar|dc-snowcampfire/.test(gs)) glow(o.x, o.y - 1.35, T * 2.2, a0 * fl); });
         LOTS.forEach(function (l, k) { if (residentAt(k) && !(npcs.filter(function (n) { return n.k === k; })[0] || {}).asleep) glow(l[0] + 1.5, l[1] + 1.6, T * 1.6, a0 * 0.8); });
         BUILD.forEach(function (b) { if (b.id === 'home' || b.id === 'store' || b.id === 'gift') glow(b.x + b.w / 2, b.y + b.h * 0.6, T * 1.8, a0 * 0.8); });
         ctx.restore();
@@ -562,8 +584,19 @@
     for (var fx = 0; fx < b.w; fx++) { sprite('o-fencew', b.x + fx + 0.5, b.y + 0.55, 0, false, 0.7); if (fx !== Math.floor(b.w / 2)) sprite('o-fencew', b.x + fx + 0.5, b.y + b.h + 0.15, 0, false, 0.7); }
     return { top: Y - 8 };
   }
+  // 광장 시설·주민 우체통은 산 장식으로 모양만 바꿀 수 있다 (하는 일은 그대로, village2.js decoSkin)
+  function skinAt(tx, ty) {
+    if (M.visiting || M.friendVisit) return null;
+    return OBJ.filter(function (o) { return o.skin && (o.kind !== 'mail' || residentAt(o.k)) && tx >= o.stx && tx < o.stx + o.sw && ty >= o.sty - 1 && ty <= o.sty; })[0] || null;
+  }
   function drawObj(o) {
     var X, Y, r;
+    var sk = o.skin && M.decoSkin && M.decoSkin(o.skin);
+    if (sk && (o.kind !== 'mail' || residentAt(o.k))) {
+      var si = M.decoInfo(sk) || {}, sr = sprite(sk, o.stx + o.sw / 2, o.sty + 1.05, o.sw === 2 ? 2.2 : 1.5, false, Math.min(2, si.h || 1.4));
+      if (o.kind === 'mailbox' && M.mailUnread && M.mailUnread()) emoji('✉️', o.x * T + T * 0.5, (sr ? sr.top : o.y * T - 40) + 4, 16);
+      return;
+    }
     if (o.kind === 'img') { sprite(o.src, o.x, o.y + (o.flat ? -0.1 : 0.05), o.w, false, o.h); }
     else if (o.kind === 'tree' || o.kind === 'ftree' || o.kind === 'rock') {
       var sh = o.shake ? performance.now() - o.shake : 1e9, dx = sh < 600 ? Math.sin(sh / 35) * (1 - sh / 600) * (o.kind === 'rock' ? 3 : 6) : 0;
@@ -820,11 +853,12 @@
     var tx = Math.floor(wx / T), ty = Math.floor(wy / T);
     if (M.decoEditing && M.decoEditing() && !M.friendVisit && !M.visiting) {
       var dob = OBJ.filter(function (o) { return o.deco && ty >= o.ty - 1 && ty <= o.ty && tx >= o.tx && tx < o.tx + o.dw; })[0];
-      if (dob) { M.decoTake(dob.deco); return; }
+      if (dob) { ghost = null; M.decoTake(dob.deco); return; }
+      var sk = skinAt(tx, ty); if (sk && M.decoSkinSheet) { ghost = null; M.decoSkinSheet(sk.skin); return; }
       var pid = M.decoPicking && M.decoPicking(); if (!pid) { M.toast('아래에서 놓을 장식을 골라 주세요'); return; }
-      var inf = M.decoInfo(pid), why = decoCanPlace(tx, ty, inf.w || 1);
-      if (why) { M.toast(why); return; }
-      M.decoPut(pid, tx, ty); tapMark = { x: tx, y: ty, t: performance.now() }; return;
+      // 바로 놓지 않고 반투명 미리보기를 먼저 띄운다. 같은 칸을 한 번 더 누르거나 "여기에 놓기"를 누르면 놓는다
+      if (ghost && ghost.id === pid && ghost.x === tx && ghost.y === ty && !ghost.why) { ghostPlace(); return; }
+      ghostSet(pid, tx, ty); return;
     }
     if (snowTap(tx, ty)) return;
     // 주민을 눌렀나 (그림이 칸보다 커서 조금 넉넉하게 본다)
@@ -939,6 +973,21 @@
     tapTile: function (x, y) { onTap({ clientX: cv.getBoundingClientRect().left + x * T - cam.x + T / 2, clientY: cv.getBoundingClientRect().top + y * T - cam.y + T / 2 }); },
     objs: function () { return { ftree: OBJ.filter(function (o) { return o.kind === 'ftree'; }).map(function (o) { return [o.tx, o.ty, o.fk]; }), rock: OBJ.filter(function (o) { return o.kind === 'rock'; }).slice(0, 3).map(function (o) { return [o.tx, o.ty]; }), tree: OBJ.filter(function (o) { return o.kind === 'tree' && o.tx > 2 && o.tx < W - 3 && o.ty > 3; }).slice(0, 3).map(function (o) { return [o.tx, o.ty]; }), daily: daily().map(function (d) { return [d.x, d.y, d.type, d.id]; }), bugs: bugs.length }; },
     decoApply: function () { decoApply(); },
+    ghost: function () { return ghost; },
+    ghostPlace: function () { return ghostPlace(); },
+    ghostMove: function (dx, dy) { if (ghost) ghostSet(ghost.id, ghost.x + dx, ghost.y + dy); },
+    ghostClear: function () { ghost = null; },
+    // 고른 장식의 미리보기를 지금 보이는 화면 가운데 근처 빈칸에 띄운다
+    ghostNear: function (id) {
+      if (!cv || !id) { ghost = null; return; }
+      var r = cv.getBoundingClientRect(), cx = Math.floor((cam.x + r.width / 2) / T), cy = Math.floor((cam.y + r.height * 0.42) / T), w = (M.decoInfo(id) || {}).w || 1;
+      for (var d = 0; d < 7; d++) for (var yy = cy - d; yy <= cy + d; yy++) for (var xx = cx - d; xx <= cx + d; xx++) {
+        if (Math.max(Math.abs(xx - cx), Math.abs(yy - cy)) !== d) continue;
+        var ok = true; for (var k = 0; k < w; k++) if (!decoFree(xx + k, yy)) ok = false;
+        if (ok && !decoCanPlace(xx, yy, w)) { ghostSet(id, xx, yy); return; }
+      }
+      ghostSet(id, cx, cy);
+    },
     decoObjs: function () { return OBJ.filter(function (o) { return o.deco; }).map(function (o) { return [o.src, o.x, o.y, o.h]; }); },
     decoCanPlace: function (x, y, w) { return decoCanPlace(x, y, w || 1); },
     teleport: function (x, y) { me.x = me.px = me.tx = x; me.y = me.py = me.ty = y; me.path = []; },

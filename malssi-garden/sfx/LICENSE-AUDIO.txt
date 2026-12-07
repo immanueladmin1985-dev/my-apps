@@ -8,3 +8,6 @@ Legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
 SPDX identifier: CC0-1.0
 
 출처: uisfx 0.4.0 (npm, https://www.npmjs.com/package/uisfx) 의 sounds/ 폴더. 말씨정원에서는 rubber·glass·arcade·soft 의 일부 소리만 쓴다.
+
+sfx/cute 폴더(설정의 "아기자기")는 fastmotion 의 "The Wyzowl SFX Kit" (npm @fastmotion/sfx, https://www.npmjs.com/package/@fastmotion/sfx) 소리를 쓴다.
+이 소리들도 CC0 1.0 으로 공개되어 있다. 말씨정원에서는 소리 크기를 맞추고 일부는 앞부분만 잘라 mp3 로 바꿨다.

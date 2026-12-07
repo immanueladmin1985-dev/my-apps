@@ -386,21 +386,25 @@
   }
   // 효과음 파일 (uisfx 의 CC0 소리, sfx/LICENSE-AUDIO.txt). 분위기는 설정에서 고른다. 불러오기 전이나 실패하면 예전 소리(tone)로 낸다
   var SFX = { ok: 'success', bad: 'error', pop: 'drop', merge: 'snap', coin: 'reward', win: 'level-up', tap: 'press' };
-  M.SFX_THEMES = [['rubber', '말랑'], ['glass', '반짝'], ['arcade', '오락실'], ['soft', '포근'], ['beep', '예전 소리']];
+  // 아기자기(cute) 분위기에만 있는 소리 (fastmotion SFX Kit, CC0). 다른 분위기에서는 오른쪽 이름의 소리로 낸다
+  var SFX_MORE = { cast: 'tap', splash: 'pop', reel: 'tap', catch: 'ok', sparkle: 'merge', whoosh: 'tap', poof: 'pop', bell: 'coin', page: 'tap', boing: 'pop', step: 'tap' };
+  var SFX_CUTE = Object.keys(SFX_MORE);
+  M.SFX_THEMES = [['cute', '아기자기'], ['rubber', '말랑'], ['glass', '반짝'], ['arcade', '오락실'], ['soft', '포근'], ['beep', '예전 소리']];
   var bufs = {}, loading = {};
   function loadTheme(th) {
     var c = actx(); if (!c || loading[th] || th === 'beep') return; loading[th] = true; bufs[th] = bufs[th] || {};
-    Object.keys(SFX).forEach(function (k) {
-      fetch('sfx/' + th + '/' + SFX[k] + '.mp3').then(function (r) { return r.arrayBuffer(); })
+    Object.keys(SFX).concat(th === 'cute' ? SFX_CUTE : []).forEach(function (k) {
+      fetch('sfx/' + th + '/' + (SFX[k] || k) + '.mp3').then(function (r) { return r.arrayBuffer(); })
         .then(function (b) { return new Promise(function (ok, no) { c.decodeAudioData(b, ok, no); }); })
         .then(function (buf) { bufs[th][k] = buf; }).catch(function () {});
     });
   }
-  M.sfxTheme = function () { return (M.P && M.P.set.sfx) || 'rubber'; };
-  M.sfx = function (name) {
+  M.sfxTheme = function () { return (M.P && M.P.set.sfx) || 'cute'; };
+  M.sfx = function (name, vol) {
     if (!M.P || !M.P.set.sound) return;
     var th = M.sfxTheme(), b = bufs[th] && bufs[th][name];
-    if (b) { try { var c = actx(), src = c.createBufferSource(), g = c.createGain(); g.gain.value = 0.7; src.buffer = b; src.connect(g); g.connect(c.destination); src.start(); return; } catch (e) {} }
+    if (!b && SFX_MORE[name]) { loadTheme(th); name = SFX_MORE[name]; b = bufs[th] && bufs[th][name]; }
+    if (b) { try { var c = actx(), src = c.createBufferSource(), g = c.createGain(); g.gain.value = 0.7 * (vol || 1); src.buffer = b; src.connect(g); g.connect(c.destination); src.start(); return; } catch (e) {} }
     loadTheme(th);
     try {
       if (name === 'ok') { tone(784, 0, 0.12); tone(1175, 0.09, 0.2); }
@@ -656,6 +660,7 @@
   // 보상 아이콘이 위쪽 숫자로 날아가는 연출
   M.fly = function (fromEl, src, toId, n) {
     var to = M.$(toId); if (M.fast || !fromEl || !to || !document.body.animate) return;
+    M.sfx('sparkle', 0.5);
     var a = fromEl.getBoundingClientRect(), b = to.getBoundingClientRect();
     for (var i = 0; i < Math.max(1, n || 1); i++) (function (i) {
       var im = document.createElement('img'); im.className = 'flyicon'; im.src = src;

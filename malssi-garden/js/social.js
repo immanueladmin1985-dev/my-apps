@@ -278,7 +278,7 @@
   }
   function visSnap() {
     var P = M.P;
-    return { deco: M.decoPub ? M.decoPub() : [], tt: M.titleName ? M.titleName() : '', name: M.myName(), pet: P.petName, friends: (P.garden && P.garden.friends) || {}, house: M.houseLv ? M.houseLv() : 1, hstyle: (P.house && P.house.style) || 'bunny', stage: M.petStage ? M.petStage() : 1, glv: (P.garden && P.garden.lv) || 1, at: now() };
+    return { deco: M.decoPub ? M.decoPub() : [], skin: M.decoSkins ? M.decoSkins() : {}, tt: M.titleName ? M.titleName() : '', name: M.myName(), pet: P.petName, friends: (P.garden && P.garden.friends) || {}, house: M.houseLv ? M.houseLv() : 1, hstyle: (P.house && P.house.style) || 'bunny', stage: M.petStage ? M.petStage() : 1, glv: (P.garden && P.garden.lv) || 1, at: now() };
   }
   // 손님: 친구 마을에 들어간다
   function enterVisit(host, nm) {

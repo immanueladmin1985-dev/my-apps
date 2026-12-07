@@ -248,7 +248,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.pot'), function (b) {
       b.onclick = function () {
         if (!g.alive || busy || b.classList.contains('open') || b.classList.contains('done')) return;
-        var c = cards[+b.dataset.i]; b.classList.add('open'); if (c.side === 'w') M.say(c.it.say, c.it.lang); else M.sfx('tap');
+        var c = cards[+b.dataset.i]; b.classList.add('open'); if (c.side === 'w') M.say(c.it.say, c.it.lang); else M.sfx('page');
         open.push({ b: b, c: c });
         if (open.length < 2) return;
         flips++; $('mFlips').textContent = '뒤집은 횟수 ' + flips;
@@ -750,6 +750,7 @@
   // 그림 하나가 from 자리에서 to 자리로 포물선을 그리며 날아간다 (고추가 솥에, 동전이 쟁반에)
   function fly(from, src, to, opt) {
     opt = opt || {}; if (!from || !to) { if (opt.done) opt.done(); return; }
+    if (!opt.quiet) M.sfx('whoosh', 0.8);
     var a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), sz = opt.size || 56, el = document.createElement('img');
     el.className = 'mgfly'; el.src = src; el.style.width = sz + 'px'; el.style.left = (a.left + a.width / 2 - sz / 2) + 'px'; el.style.top = (a.top + a.height / 2 - sz / 2) + 'px';
     document.body.appendChild(el);

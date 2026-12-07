@@ -3,7 +3,7 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v165';
+const CODE = 'malssi-code-v166';
 const IMG = 'malssi-img-v13';
 const KEEP = [CODE, IMG];
 const FRESH = ['./img/ui/ic-coin.png', './img/ui/ic-water.png', './img/w/dc-trophy-gold.png', './img/w/dc-trophy-silver.png', './img/w/dc-trophy-bronze.png', './img/w/dc-starlamp.png', './img/w/dc-starstatue.png', './img/w/dc-telescope.png', './img/w/bug-treefrog.png', './img/w/bug-slug.png', './img/w/fish-rainbowfish.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
@@ -75,6 +75,24 @@ const CORE = [
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
+  './sfx/cute/bell.mp3',
+  './sfx/cute/boing.mp3',
+  './sfx/cute/cast.mp3',
+  './sfx/cute/catch.mp3',
+  './sfx/cute/drop.mp3',
+  './sfx/cute/error.mp3',
+  './sfx/cute/level-up.mp3',
+  './sfx/cute/page.mp3',
+  './sfx/cute/poof.mp3',
+  './sfx/cute/press.mp3',
+  './sfx/cute/reel.mp3',
+  './sfx/cute/reward.mp3',
+  './sfx/cute/snap.mp3',
+  './sfx/cute/sparkle.mp3',
+  './sfx/cute/splash.mp3',
+  './sfx/cute/step.mp3',
+  './sfx/cute/success.mp3',
+  './sfx/cute/whoosh.mp3',
   './sfx/arcade/drop.mp3',
   './sfx/arcade/error.mp3',
   './sfx/arcade/level-up.mp3',

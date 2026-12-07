@@ -142,12 +142,36 @@
     var fl = host.querySelector('.wfaces'); if (!fl) { fl = document.createElement('div'); fl.className = 'wfaces'; host.appendChild(fl); }
     var hot = M.V.residents().filter(function (c) { return (M.miniAvail && M.miniAvail(c.id)) || (M.isBday(c.id) && !celebrated(c.id)); }).slice(0, 5);
     fl.innerHTML = hot.map(function (c) { var bdc = M.isBday(c.id) && !celebrated(c.id); return '<button class="wface" data-wbd="' + c.id + '" aria-label="' + esc(c.name) + '"><img src="' + M.custImg(c.id) + '" alt=""><i>' + (bdc ? '🎂' : '❗') + '</i></button>'; }).join('');
+    // 알림 단추(루돌프·대회·생일·주간 목표·별자리 등)와 부탁이 있는 주민 얼굴은 화면을 가리지 않게 "소식" 단추 하나로 모은다 (사용자 요청)
+    newsFold(box, fl);
     var bdKeyDay = 'bd' + M.today();
     M.P.ui = M.P.ui || {};
     if (bd.length && M.P.ui.bdToast !== bdKeyDay) { M.P.ui.bdToast = bdKeyDay; M.save(); setTimeout(function () { M.toast('🎂 오늘은 ' + M.j(bd[0].name, '의', '의') + ' 생일이에요! 집에 찾아가 축하해 주세요'); }, 1200); }
   };
+  var newsItems = [];
+  function newsFold(box, fl) {
+    newsItems = [];
+    Array.prototype.forEach.call(box.querySelectorAll('.wsb.chip'), function (c) { newsItems.push(c.outerHTML); c.remove(); });
+    Array.prototype.forEach.call(fl.querySelectorAll('.wface'), function (f) {
+      var id = f.dataset.wbd, c = M.V.residents().filter(function (r) { return r.id === id; })[0]; if (!c) return;
+      var bdc = f.querySelector('i') && /🎂/.test(f.querySelector('i').textContent);
+      newsItems.push('<button class="wsb chip wnface" data-wbd="' + id + '"><img src="' + M.custImg(id) + '" alt=""><span>' + esc(c.name) + (bdc ? ' 생일 🎂' : ' 부탁 ❗') + '</span></button>');
+    });
+    fl.innerHTML = '';
+    if (!newsItems.length) return;
+    var first = box.querySelector('.wsb');
+    var btn = document.createElement('button'); btn.className = 'wsb wnews'; btn.setAttribute('data-wnews', ''); btn.setAttribute('aria-label', '마을 소식');
+    btn.innerHTML = '🔔<i>' + newsItems.length + '</i>';
+    if (first && first.nextSibling) box.insertBefore(btn, first.nextSibling); else box.appendChild(btn);
+  }
+  function newsOpen() {
+    var host = document.querySelector('.village.world'); if (host) M.villageSide(host);
+    var m = M.modal('<h3>🔔 마을 소식</h3>' + (newsItems.length ? '<p class="hint">누르면 그곳으로 가거나 바로 열어요.</p><div class="wnlist">' + newsItems.join('') + '</div>' : '<p class="hint">지금은 새 소식이 없어요.</p>') + '<button class="btn wide" data-close>닫기</button>');
+    m.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.wnlist .wsb')) setTimeout(function () { m.close(); }, 0); });
+  }
   document.addEventListener('click', function (e) {
     var t = e.target; if (!t.closest) return;
+    if (t.closest('[data-wnews]')) { newsOpen(); return; }
     if (t.closest('[data-wphoto]')) { M.photoVillage(); return; }
     if (t.closest('[data-wcup]')) { M.cupSheet(); return; }
     if (t.closest('[data-wxmas]')) { if (M.World && M.World.goToRudolph && M.World.goToRudolph()) return; M.rudolphShop(); return; }

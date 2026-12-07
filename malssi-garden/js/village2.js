@@ -175,10 +175,47 @@
     return V().at;
   };
   M.decoPub = function () { return V().at.slice(0, 100).map(function (d) { return { id: d.id, x: d.x, y: d.y }; }); };
+  // ---------- 시설 모양 바꾸기: 광장 우체통·가로등·벤치·분수·우물·이정표, 주민 우체통 ----------
+  // 장식 상자의 장식 하나를 써서 모양만 바꾼다(하는 일은 그대로). 기본 모양으로 되돌리면 장식은 상자로 돌아온다. 기록: P.vdeco.skin {자리: 장식 id}
+  var SKIN_GROUPS = {
+    mail: { name: '우체통', def: 'mail-box', ok: function (d) { return /mailbox/.test(d.id); } },
+    lamp: { name: '가로등', def: 'o-lamp', ok: function (d) { return d.cat === 'light' && (d.w || 1) === 1; } },
+    bench: { name: '벤치', def: 'o-bench', ok: function (d) { return (d.cat === 'rest' || /bench/.test(d.id)) && !/tent|hammock|picnic|parasol/.test(d.id); } },
+    fountain: { name: '분수', def: 'x-fountain', ok: function (d) { return /fountain|birdbath|lotusbowl|statue|sculpture|xmastree|snowtree|belltower|sundial|clockpost|waterfall|pond/.test(d.id); } },
+    well: { name: '우물', def: 'o-well', ok: function (d) { return /well|waterbarrel|lotusbowl|birdbath|wishbamboo|snowpine|xmastree|sundial/.test(d.id); } },
+    sign: { name: '이정표', def: 'x-signpost', ok: function (d) { return /signpost|signlamp|noticeboard|clockpost|x-flag|kitepole|balloons/.test(d.id); } }
+  };
+  function skinGroup(key) { return SKIN_GROUPS[key.replace(/\d+$/, '').replace(/^rmail$/, 'mail')] || null; }
+  function skins() { var v = V(); if (!v.skin || typeof v.skin !== 'object') v.skin = {}; return v.skin; }
+  M.decoSkins = function () { var o = {}, sk = skins(); Object.keys(sk).forEach(function (k) { if (DMAP[sk[k]]) o[k] = sk[k]; }); return o; };
+  M.decoSkin = function (key) {
+    var sk = away() ? (M.visitData && M.visitData.skin) || {} : skins(), id = sk[key];
+    return id && DMAP[id] ? id : '';
+  };
+  M.decoSkinSet = function (key, id) {
+    var g = skinGroup(key), sk = skins(), v = V(), old = sk[key];
+    if (!g || away()) return false;
+    if (id && (!DMAP[id] || !g.ok(DMAP[id]) || (v.own[id] || 0) <= 0)) return false;
+    if (old && DMAP[old]) v.own[old] = (v.own[old] || 0) + 1;
+    if (id) { v.own[id]--; sk[key] = id; } else delete sk[key];
+    M.save(); M.sfx && M.sfx(id ? 'sparkle' : 'poof'); paintBar(); return true;
+  };
+  M.decoSkinSheet = function (key) {
+    var g = skinGroup(key); if (!g) return;
+    var v = V(), cur = M.decoSkin(key), list = DECO.filter(function (d) { return g.ok(d); });
+    var have = list.filter(function (d) { return (v.own[d.id] || 0) > 0 && d.id !== cur; }), want = list.filter(function (d) { return !owned(d.id); });
+    var m = M.modal('<h3>✨ ' + g.name + ' 모양 바꾸기</h3><p class="hint">' + (key === 'mail' ? '모양만 바뀌고, 누르면 지금처럼 우체통이 열려요. ' : '') + '장식 상자의 장식 하나로 모양을 바꿔요. 기본 모양으로 되돌리면 장식은 상자로 돌아와요.</p>' +
+      '<div class="dcskins"><button class="dcsk' + (cur ? '' : ' on') + '" data-dcskin=""><img src="img/w/' + g.def + '.png" alt=""><b>기본 모양</b></button>' +
+      (cur ? '<button class="dcsk on" disabled><img src="img/w/' + cur + '.png" alt=""><b>' + esc(DMAP[cur].name) + '</b><small>지금 모양</small></button>' : '') +
+      have.map(function (d) { return '<button class="dcsk" data-dcskin="' + d.id + '"><img src="img/w/' + d.id + '.png" alt=""><b>' + esc(d.name) + '</b><small>상자 ' + v.own[d.id] + '개</small></button>'; }).join('') + '</div>' +
+      (have.length ? '' : '<p class="hint">장식 상자에 바꿀 수 있는 장식이 없어요.' + (want.length ? ' 장식 가게의 <b>' + want.slice(0, 4).map(function (d) { return esc(d.name); }).join(', ') + '</b> 같은 장식으로 바꿀 수 있어요.' : '') + '</p>') +
+      '<button class="btn wide" data-close>닫기</button>');
+    m.addEventListener('click', function (e) { var b = e.target.closest('[data-dcskin]'); if (b && !b.disabled) { M.decoSkinSet(key, b.dataset.dcskin); m.close(); } });
+  };
   M.decoBellList = function () { return DECO.filter(function (x) { return x.kind === 'bell'; }); };
   M.decoOwned = function (id) { return owned(id); };
   M.decoGive = function (id, n) { if (!DMAP[id]) return; var v = V(); v.own[id] = (v.own[id] || 0) + (n || 1); M.save(); };
-  function owned(id) { var v = V(); return (v.own[id] || 0) + v.at.filter(function (d) { return d.id === id; }).length; }
+  function owned(id) { var v = V(), sk = skins(); return (v.own[id] || 0) + v.at.filter(function (d) { return d.id === id; }).length + Object.keys(sk).filter(function (k) { return sk[k] === id; }).length; }
   function starCount() { var g = M.P.gather; return (g && g.bag && g.bag[STAR]) || 0; }
   function useStar(n) { var g = M.P.gather; if (!g || !g.bag || (g.bag[STAR] || 0) < n) return false; g.bag[STAR] -= n; return true; }
 
@@ -190,10 +227,19 @@
     if (away()) { M.toast('내 마을에서만 꾸밀 수 있어요'); return; }
     editing = true; picking = id || picking || firstOwned();
     if (!document.querySelector('.village.world')) { M.go('garden'); M.render(); }
+    editLayout(true);
     paintBar();
+    // 화면 크기가 바뀐 뒤에 미리보기를 화면 가운데 근처에 띄운다
+    setTimeout(function () { if (editing && M.World && M.World.ghostNear) { M.World.ghostNear(M.decoPicking()); paintBar(); } }, 120);
   };
+  // 꾸미는 동안에는 위·아래 메뉴와 마을 단추를 숨기고 마을을 화면 가득 보여 준다
+  function editLayout(on) {
+    document.body.classList.toggle('dcedit', !!on);
+    if (M.World && M.World._fit) setTimeout(M.World._fit, 0);
+  }
+  M.decoGhostChanged = function () { paintBar(); };
   function firstOwned() { var v = V(); return Object.keys(v.own).filter(function (k) { return v.own[k] > 0 && DMAP[k]; })[0] || ''; }
-  function endEdit() { editing = false; picking = ''; var b = document.getElementById('dcBar'); if (b) b.remove(); M.save(); if (M.titleCheck) M.titleCheck(); }
+  function endEdit() { editing = false; picking = ''; var b = document.getElementById('dcBar'); if (b) b.remove(); if (M.World && M.World.ghostClear) M.World.ghostClear(); editLayout(false); M.save(); if (M.titleCheck) M.titleCheck(); }
   M.decoPut = function (id, x, y) {
     var v = V(); if ((v.own[id] || 0) <= 0) return;
     if (v.at.length >= MAX_PLACED) { M.toast('장식은 ' + MAX_PLACED + '개까지 놓을 수 있어요'); return; }
@@ -202,6 +248,7 @@
     M.sfx && M.sfx('pop');
     if (!v.own[id]) picking = firstOwned();
     paintBar();
+    if (M.World && M.World.ghostClear) M.World.ghostClear();
   };
   M.decoTake = function (d) {
     var v = V(), i = v.at.indexOf(d);
@@ -214,11 +261,16 @@
   };
   function paintBar() {
     if (!editing) return;
-    var host = document.querySelector('.village.world'); if (!host) return;
+    var host = document.querySelector('.village.world'); if (!host) { endEdit(); return; }
     var b = document.getElementById('dcBar'); if (!b) { b = document.createElement('div'); b.id = 'dcBar'; b.className = 'dcbar'; host.appendChild(b); }
     var v = V(), ks = DECO.filter(function (d) { return (v.own[d.id] || 0) > 0; });
-    var cur = M.decoPicking();
-    b.innerHTML = '<div class="dchead"><b>🪑 마을 꾸미기</b><small>' + (cur ? '빈 풀밭이나 광장을 누르면 <b>' + esc(DMAP[cur].name) + '</b>을(를) 놓아요. 놓인 장식을 누르면 상자에 다시 넣어요' : '놓인 장식을 누르면 상자에 넣어요. 장식이 없으면 가게에서 사 주세요') + '</small></div>' +
+    var cur = M.decoPicking(), gh = M.World && M.World.ghost && M.World.ghost();
+    if (gh && gh.id !== cur) { M.World.ghostClear(); gh = null; }
+    var tip = gh ? (gh.why ? '<span class="dcbad">' + esc(gh.why) + '</span> 다른 칸을 누르거나 화살표로 옮겨요' : '보이는 자리가 좋으면 <b>여기에 놓기</b>를 눌러요. 다른 칸을 누르면 그쪽으로 옮겨요')
+      : cur ? '놓을 칸을 누르면 <b>' + esc(DMAP[cur].name) + '</b>이(가) 어떻게 보일지 먼저 보여 줘요' : '장식이 없으면 가게에서 사 주세요';
+    b.innerHTML = '<div class="dchead"><b>🪑 마을 꾸미기</b><small>' + tip + '</small>' + (gh ? '' : '<small class="dcsub">놓인 장식(흰 점선)을 누르면 상자에 넣고, 광장 시설·주민 우체통(노란 점선)을 누르면 모양을 바꿔요</small>') + '</div>' +
+      (gh ? '<div class="dcghost"><div class="dcarrows"><button class="btn" data-dcmv="-1,0" aria-label="왼쪽">◀</button><button class="btn" data-dcmv="0,-1" aria-label="위">▲</button><button class="btn" data-dcmv="0,1" aria-label="아래">▼</button><button class="btn" data-dcmv="1,0" aria-label="오른쪽">▶</button></div>' +
+        '<button class="btn primary" data-dcput' + (gh.why ? ' disabled' : '') + '>✔ 여기에 놓기</button><button class="btn ghost dcx" data-dcx aria-label="취소">✕</button></div>' : '') +
       '<div class="dcitems">' + (ks.length ? ks.map(function (d) { return '<button class="dcit' + (d.id === cur ? ' on' : '') + '" data-dcpick="' + d.id + '"><img src="img/w/' + d.id + '.png" alt=""><i>' + v.own[d.id] + '</i></button>'; }).join('') : '<span class="hint">장식 상자가 비었어요</span>') + '</div>' +
       '<div class="dcbtns"><button class="btn" data-dcshop>🛒 장식 가게</button><button class="btn primary" data-dcend>✔ 다 했어요</button></div>';
   }
@@ -392,7 +444,8 @@
   function skyFound() { return Object.keys(SK().found).filter(function (k) { return SKY.some(function (x) { return x.id === k; }); }).length; }
   function nightKey() { var h = M.now().getHours(); return h < 5 ? M.addDays(M.today(), -1) : M.today(); }
   function isNight() { var h = M.now().getHours(); return h >= 20 || h < 5; }
-  function skyClear() { var w = M.weather ? M.weather() : 'clear'; return w === 'clear' || w === 'rainbow'; }
+  // 날씨와 상관없이 밤이면 볼 수 있다 (흐린 날에도 구름 사이로 보인다는 설정, 사용자 요청)
+  function skyClear() { return true; }
   function skyReady() { return isNight() && skyClear() && SK().night !== nightKey() && !away(); }
   function wordOf(w) {
     var L = M.P.lang, p;
@@ -477,7 +530,10 @@
     var wc = t.closest('[data-wgclaim]'); if (wc) { weekClaim(wc); return; }
     if (t.closest('[data-snow]')) { snowMake(); return; }
     if (t.closest('[data-sky]')) { M.skyOpen(); return; }
-    var p = t.closest('[data-dcpick]'); if (p) { picking = p.dataset.dcpick; paintBar(); return; }
+    var p = t.closest('[data-dcpick]'); if (p) { picking = p.dataset.dcpick; if (M.World && M.World.ghostNear) M.World.ghostNear(picking); paintBar(); return; }
+    var mv = t.closest('[data-dcmv]'); if (mv && M.World) { var q = mv.dataset.dcmv.split(','); M.World.ghostMove(+q[0], +q[1]); M.sfx && M.sfx('tap'); return; }
+    if (t.closest('[data-dcput]') && M.World) { M.World.ghostPlace(); paintBar(); return; }
+    if (t.closest('[data-dcx]') && M.World) { M.World.ghostClear(); paintBar(); return; }
     if (t.closest('[data-dcshop]')) { M.decoShop(); return; }
     if (t.closest('[data-dcend]')) { endEdit(); return; }
   });
