@@ -191,7 +191,7 @@
   const vid = $('#vid');
   const PR = { win: null, v: null, img: null };   // 다른 모니터에 띄운 창
   // PPT로 화면 바꾸기: d = 읽은 PPT, starts = 절이 시작하는 장, sel = 보여 줄 PPT 절, S = 몇 번째 절인지 세기
-  const PP = { d: null, urls: [], on: true, starts: [], how: '', sel: 'all', flips: null, S: { c: -1, lastCv: null, lastP: 0, lv: null }, cur: -1, pv: -2 };
+  const PP = { d: null, urls: [], on: true, starts: [], tail: -1, th: null, how: '', sel: 'all', flips: null, S: { c: -1, lastCv: null, lastP: 0, lv: null }, cur: -1, pv: -2 };
   function syncEl(el, force) {
     if (!el || !el.src || el.readyState < 1) return;
     const t = heard(), now = performance.now();
@@ -683,7 +683,11 @@
      못 찾으면 장 수를 고르게 나눈다. 반주가 한 절 돌 때마다 PPT 1절 → 2절 → … 차례로(반주와 PPT 절 수가 같으면 같은 절) 보여 주고,
      절 안에서는 절 길이를 장 수만큼 나눠 넘긴다. 영상의 가사 화면이 넘어가는 때가 가까이 있으면 거기에 맞춘다. */
   function pptActive() { return !!(PP.d && PP.on && PP.urls.length && PP.starts.length && A.buf && K() >= 1); }
-  function pptGroups() { const N = PP.urls.length, st = PP.starts; return st.map((a, i) => [a, (i + 1 < st.length ? st[i + 1] : N) - 1]); }
+  // 절마다 [첫 장, 끝 장]. 끝맺음 장(tail)은 마지막 절에 넣지 않고 후주 끝에 따로 보여 준다
+  function pptGroups() {
+    const N = PP.urls.length, st = PP.starts, end = PP.tail > st[st.length - 1] ? PP.tail : N;
+    return st.map((a, i) => [a, (i + 1 < st.length ? st[i + 1] : end) - 1]);
+  }
   function pptFr(n) {
     const fr = [0]; let prev = 0;
     for (let j = 1; j < n; j++) {
@@ -697,10 +701,13 @@
   function pptPlan(first) {
     const G = pptGroups();
     // 후주 쪽이 길면(조를 바꾼 마지막 절들이 후주에 들어 있으면) 한 절 길이마다 다음 PPT 절을 이어서 보여 준다
-    const k = K(), per = k ? (song.B[k] - song.B[0]) / k : 0, follow = G.length === k && PP.sel === 'all';
+    // PPT 절 수 = 반복하는 절 + 후주에 든 절이면(예: 반주 1·2절 반복, 조 바뀐 3·4절은 후주) 반주 절과 같은 PPT 절: 1·2절은 늘 1·2절, 마칠 때 3·4절
+    const k = K(), per = k ? (song.B[k] - song.B[0]) / k : 0;
     const mEnd = song.auto && song.auto.info && song.auto.info.musicEnd ? Math.min(song.auto.info.musicEnd, A.buf.duration) : A.buf.duration;
-    const nx = follow || !(per > 5) ? 0 : Math.max(0, Math.floor((mEnd - song.B[k]) / per + 0.15));
-    return { K: k, groups: G, fr: G.map(g => pptFr(g[1] - g[0] + 1)), seq: pptSeq(), follow, first: first != null ? first : (order()[0] || 0), intro: PP.starts[0] > 0 ? 0 : -1, per, nx };
+    const nxAll = per > 5 ? Math.max(0, Math.floor((mEnd - song.B[k]) / per + 0.15)) : 0;
+    const follow = PP.sel === 'all' && (G.length === k || (nxAll > 0 && G.length === k + nxAll));
+    const nx = follow && G.length === k ? 0 : nxAll;
+    return { K: k, groups: G, fr: G.map(g => pptFr(g[1] - g[0] + 1)), seq: pptSeq(), follow, first: first != null ? first : (order()[0] || 0), intro: PP.starts[0] > 0 ? 0 : -1, per, nx, tail: PP.tail > PP.starts[PP.starts.length - 1] ? PP.tail : -1 };
   }
   function pptUpdate() {
     if (!pptActive()) return;
@@ -730,34 +737,46 @@
   }
   function pptDefaultStarts() {
     const d = PP.d;
-    if (d.starts && d.starts.length) return { st: d.starts.slice(), how: d.how };
-    return { st: pptEven(Math.max(1, K()), 0), how: 'even' };
+    if (d.starts && d.starts.length) return { st: d.starts.slice(), how: d.how, tail: d.tail >= 0 ? d.tail : -1 };
+    return { st: pptEven(Math.max(1, K()), 0), how: 'even', tail: -1 };
+  }
+  // V절로 나누기: 같은 악보가 되풀이되는 자리를 보고(남는 장은 앞=제목, 뒤=끝맺음), 안 되면 고르게
+  async function pptSplit(V) {
+    try { if (!PP.th && PP.d) PP.th = await window.HymnPpt.thumbs(PP.d.slides); } catch (e) { PP.th = null; }
+    const r = PP.th && PP.th.length === PP.urls.length ? window.HymnPpt.structure(PP.th, V) : null;
+    return r || { st: pptEven(V, PP.starts[0] || 0), tail: -1 };
   }
   function pptSet(d, saved) {
     pptClear();
     PP.d = d; PP.urls = d.slides.map(b => URL.createObjectURL(b));
     const N = PP.urls.length;
     const ok = st => Array.isArray(st) && st.length && st.every((x, i) => x >= 0 && x < N && (!i || x > st[i - 1]));
-    if (saved && ok(saved.starts)) { PP.starts = saved.starts.slice(); PP.how = saved.how || 'user'; }
-    else { const a = pptDefaultStarts(); PP.starts = a.st; PP.how = a.how; }
+    PP.th = null;
+    if (saved && ok(saved.starts)) { PP.starts = saved.starts.slice(); PP.how = saved.how || 'user'; PP.tail = saved.tail >= 0 && saved.tail < N ? saved.tail : -1; }
+    else { const a = pptDefaultStarts(); PP.starts = a.st; PP.how = a.how; PP.tail = a.tail; }
     PP.sel = saved && Array.isArray(saved.sel) ? saved.sel.filter(i => i < PP.starts.length) : 'all';
     if (!PP.sel.length) PP.sel = 'all';
     PP.on = !saved || saved.on !== false;
     PP.S = { c: -1, lastCv: null, lastP: 0, lv: null }; PP.pv = -2;
     renderPpt(); pptPaint(); paint();
     pptFlipsEnsure();
+    // 예전에 장 수로만 고르게 나눠 저장한 것은 같은 악보 자리로 다시 나눈다(끝맺음 장이 절에 끼어 엉뚱한 장이 나오던 것)
+    if (saved && saved.how === 'even') pptSplit(PP.starts.length).then(r => {
+      if (PP.d !== d || !r || (r.st.join() === PP.starts.join() && r.tail === PP.tail)) return;
+      PP.starts = r.st; PP.tail = r.tail; PP.how = 'same'; pptChanged();
+    });
   }
-  function pptRestore(r) { pptSet({ name: r.name, w: r.w, h: r.h, slides: r.slides, starts: r.auto || null, how: r.autoHow || '' }, r); }
+  function pptRestore(r) { pptSet({ name: r.name, w: r.w, h: r.h, slides: r.slides, starts: r.auto || null, how: r.autoHow || '', tail: r.autoTail != null ? r.autoTail : -1 }, r); }
   function pptClear() {
     PP.urls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
-    PP.d = null; PP.urls = []; PP.starts = []; PP.flips = null; PP.cur = -1; PP.pv = -2;
+    PP.d = null; PP.urls = []; PP.starts = []; PP.tail = -1; PP.th = null; PP.flips = null; PP.cur = -1; PP.pv = -2;
     $('#pptView').removeAttribute('src'); pptPaint(); renderPpt();
   }
   function pptSave() {
     const id = song.id, d = PP.d; if (!id) return;
     DB.get(id).then(r => {
       if (!r) return;
-      r.ppt = d ? { name: d.name, w: d.w, h: d.h, slides: d.slides, auto: d.starts, autoHow: d.how, starts: PP.starts, how: PP.how, sel: PP.sel, on: PP.on } : null;
+      r.ppt = d ? { name: d.name, w: d.w, h: d.h, slides: d.slides, auto: d.starts, autoHow: d.how, autoTail: d.tail >= 0 ? d.tail : -1, starts: PP.starts, tail: PP.tail, how: PP.how, sel: PP.sel, on: PP.on } : null;
       return DB.put(r);
     }).catch(() => toast('PPT를 기기에 저장하지 못했어요(공간 부족). 지금은 쓸 수 있어요'));
   }
@@ -822,15 +841,16 @@
     if (!has) { $('#pptThumbs').innerHTML = ''; return; }
     const N = PP.urls.length, V = PP.starts.length, k = K(), P = pptPlan(), seq = P.seq;
     $('#pptOn').checked = PP.on;
-    const how = { text: '절 번호 글자("1." "2절")로 절이 시작하는 장을 찾았어요.', blue: '파란 절 번호로 절이 시작하는 장을 찾았어요.', even: '절 번호를 찾지 못해 장 수를 고르게 나눴어요. 틀리면 아래에서 절이 시작하는 장을 눌러 주세요.', user: '직접 정한 절 나누기예요.' }[PP.how] || '';
-    const mode = P.follow ? `반주도 ${k}절이라, 반주 절과 같은 PPT 절을 보여 줘요.` : `반주가 한 절 돌 때마다 PPT ${seq.map(i => i + 1).join(' → ')}절 차례로 넘어가고, 끝나면 다시 ${seq[0] + 1}절부터예요.`;
+    const how = { text: '절 번호 글자("1." "2절")로 절이 시작하는 장을 찾았어요.', blue: '파란 절 번호로 절이 시작하는 장을 찾았어요.', same: '절마다 같은 악보가 되풀이되는 것을 보고 절을 나눴어요.', even: '절 번호를 찾지 못해 장 수를 고르게 나눴어요. 틀리면 아래에서 절이 시작하는 장을 눌러 주세요.', user: '직접 정한 절 나누기예요.' }[PP.how] || '';
+    const mode = P.follow ? (V > k ? `반주 ${k > 1 ? '1~' + k : 1}절에는 늘 PPT ${k > 1 ? '1~' + k : 1}절을 보여 주고, 마칠 때 나오는 ${k + 1}${V > k + 1 ? '~' + V : ''}절(후주 쪽)에는 PPT ${k + 1}${V > k + 1 ? '~' + V : ''}절을 보여 줘요.` : `반주도 ${k}절이라, 반주 절과 같은 PPT 절을 보여 줘요.`) : `반주가 한 절 돌 때마다 PPT ${seq.map(i => i + 1).join(' → ')}절 차례로 넘어가고, 끝나면 다시 ${seq[0] + 1}절부터예요.`;
     $('#pptInfo').textContent = `${PP.d.name} · ${N}장 · ${V}절\n${how}\n${mode}` + (P.intro >= 0 ? '\n첫 장(제목)은 전주 동안 보여 줘요.' : '') +
+      (P.tail >= 0 ? `\n${P.tail + 1}${P.tail < N - 1 ? '~' + N : ''}번째 장은 끝맺음이라 후주 끝에 보여 줘요.` : '') +
       `\n한 절 안에서는 절 길이를 장 수만큼 나눠 넘겨요${PP.flips ? '(영상의 가사 화면이 넘어가는 때에 맞춤)' : ''}.`;
     $('#pptSelBox').classList.toggle('hidden', V < 2);
     $('#pptSel').innerHTML = `<button data-v="all" class="${PP.sel === 'all' ? 'on' : ''}">전체</button>` + [...Array(V).keys()].map(i => `<button data-v="${i}" class="${PP.sel !== 'all' && PP.sel.includes(i) ? 'on' : ''}">${i + 1}절</button>`).join('');
     $('#pptNowRow').classList.toggle('hidden', P.follow || V < 2);
     $('#pptThumbs').innerHTML = PP.urls.map((u, i) => {
-      const v = PP.starts.indexOf(i), lab = v >= 0 ? ['start', (v + 1) + '절'] : i < PP.starts[0] ? ['pre', '전주'] : null;
+      const v = PP.starts.indexOf(i), lab = v >= 0 ? ['start', (v + 1) + '절'] : i < PP.starts[0] ? ['pre', '전주'] : i === P.tail ? ['pre', '끝맺음'] : null;
       return `<div class="pth${lab ? ' ' + lab[0] : ''}${i === PP.cur ? ' cur' : ''}" data-i="${i}">${lab ? `<span>${lab[1]}</span>` : ''}<img src="${u}" alt="" loading="lazy"><i>${i + 1}</i></div>`;
     }).join('');
     $('#pptV').innerHTML = [...Array(Math.min(12, N)).keys()].map(i => `<option value="${i + 1}"${i + 1 === V ? ' selected' : ''}>${i + 1}절로 고르게 나누기</option>`).join('');
@@ -858,12 +878,17 @@
     let st = PP.starts.slice();
     if (st.includes(i)) { if (st.length < 2) { toast('절이 하나는 있어야 해요'); return; } st = st.filter(x => x !== i); }
     else st = st.concat(i).sort((a, b) => a - b);
+    // 끝맺음 장을 누르거나 그 뒤에 절을 만들면 끝맺음은 없앤다
+    if (PP.tail >= 0 && st[st.length - 1] >= PP.tail) PP.tail = -1;
     PP.starts = st; PP.how = 'user';
     if (PP.sel !== 'all') { PP.sel = PP.sel.filter(x => x < st.length); if (!PP.sel.length) PP.sel = 'all'; }
     pptChanged();
   });
-  $('#pptV').onchange = e => { PP.starts = pptEven(+e.target.value, PP.starts[0] || 0); PP.how = 'even'; PP.sel = 'all'; pptChanged(); };
-  $('#pptAuto').onclick = () => { if (!PP.d) return; const a = pptDefaultStarts(); PP.starts = a.st; PP.how = a.how; PP.sel = 'all'; pptChanged(); toast(a.how === 'even' ? '절 번호를 찾지 못해 고르게 나눴어요' : '절을 다시 찾았어요'); };
+  $('#pptV').onchange = async e => {
+    const V = +e.target.value, r = await pptSplit(V); if (!PP.d) return;
+    PP.starts = r.st; PP.tail = r.tail; PP.how = r.tail >= 0 || (PP.th && window.HymnPpt.structure(PP.th, V)) ? 'same' : 'even'; PP.sel = 'all'; pptChanged();
+  };
+  $('#pptAuto').onclick = () => { if (!PP.d) return; const a = pptDefaultStarts(); PP.starts = a.st; PP.how = a.how; PP.tail = a.tail; PP.sel = 'all'; pptChanged(); toast(a.how === 'even' ? '절 번호를 찾지 못해 고르게 나눴어요' : '절을 다시 찾았어요'); };
   $('#pptDel').onclick = () => {
     modal('<h3>PPT 빼기</h3><p class="msg">넣어 둔 PPT를 빼고 다시 영상을 보여 줄까요?</p>', [{ label: '취소', val: false }, { label: '빼기', val: true, cls: 'pri' }])
       .then(ok => { if (ok) { pptClear(); pptSave(); toast('PPT를 뺐어요'); } });

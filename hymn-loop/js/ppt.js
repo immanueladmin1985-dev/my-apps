@@ -422,6 +422,55 @@
     return st.length >= 2 ? st : null;
   }
 
+  // 장마다 작은 흑백 그림 — 같은 악보(가락)가 절마다 되풀이되는지 보려고
+  const TW = 64, TH = 36;
+  function thumbOf(src) {
+    const c = document.createElement('canvas'); c.width = TW; c.height = TH; const g = c.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#000'; g.fillRect(0, 0, TW, TH); g.drawImage(src, 0, 0, TW, TH);
+    const d = g.getImageData(0, 0, TW, TH).data, a = new Float32Array(TW * TH);
+    for (let i = 0; i < a.length; i++) a[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+    return a;
+  }
+  async function thumbs(blobs) {
+    const out = [];
+    for (const b of blobs) { const bm = await createImageBitmap(b); out.push(thumbOf(bm)); if (bm.close) bm.close(); }
+    return out;
+  }
+  // 절마다 장 수(per)가 같고 같은 자리 장끼리(1절 1장 ↔ 2절 1장 …) 악보가 같다고 보고 나눈다.
+  // 앞에 남는 장은 제목(전주), 뒤에 남는 장은 끝맺음(tail). V를 주면 그 절 수로, 없으면 되풀이가 뚜렷할 때만.
+  function structure(th, V) {
+    const N = th.length; if (N < 2) return null;
+    const D = new Map(), diff = (i, j) => {
+      const k = i * N + j; let s = D.get(k);
+      if (s == null) { s = 0; const p = th[i], q = th[j]; for (let x = 0; x < p.length; x++) s += Math.abs(p[x] - q[x]); s /= p.length; D.set(k, s); }
+      return s;
+    };
+    const best = (per, v) => {
+      let b = null;
+      for (let off = 0; off + per * v <= N; off++) {
+        let s = 0, n = 0; for (let i = 0; i < per * (v - 1); i++) { s += diff(off + i, off + i + per); n++; }
+        s = n ? s / n : 1e9; if (!b || s < b.s - 1e-9) b = { per, off, v, s };
+      }
+      return b;
+    };
+    let r = null;
+    if (V) {
+      if (V < 2) return { st: [0], tail: -1 };
+      const per = Math.floor(N / V); if (per < 1) return null;
+      r = best(per, V);
+    } else {
+      const all = []; for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) all.push(diff(i, j));
+      all.sort((a, b) => a - b); const med = all[all.length >> 1];
+      const cs = []; for (let per = 2; per * 2 <= N; per++) cs.push(best(per, Math.floor(N / per)));
+      if (!cs.length) return null;
+      const mn = Math.min(...cs.map(c => c.s));
+      if (!(mn < med * 0.6)) return null;
+      r = cs.find(c => c.s <= mn * 1.15 + 0.3);
+    }
+    const st = [...Array(r.v).keys()].map(i => r.off + i * r.per), end = r.off + r.per * r.v;
+    return { st, tail: end < N ? end : -1 };
+  }
+
   async function load(files) {
     files = Array.from(files); const f = files[0], ext = (f.name.split('.').pop() || '').toLowerCase();
     let sl, how = '';
@@ -430,12 +479,13 @@
     else if (files.every(x => /^image\//.test(x.type) || MIME[(x.name.split('.').pop() || '').toLowerCase()])) sl = await fromImages(files);
     else throw new Error('PPT(.ppt·.pptx)나 그림 파일을 넣어 주세요.');
     const blue = sl.map(s => blueOf(s.c));
-    let starts = startsFromText(sl.map(s => s.vno));
+    let starts = startsFromText(sl.map(s => s.vno)), tail = -1;
     if (starts) how = 'text'; else { starts = startsFromCounts(blue); if (starts) how = 'blue'; }
+    if (!starts) { const r = structure(sl.map(s => thumbOf(s.c))); if (r && r.st.length >= 2) { starts = r.st; tail = r.tail; how = 'same'; } }
     const slides = [];
     for (const s of sl) slides.push(await new Promise(ok => s.c.toBlob(ok, 'image/jpeg', 0.88)));
     const name = files.length > 1 && !/pptx?|pps/.test(ext) ? `그림 ${files.length}장` : f.name;
-    return { name, w: sl[0].c.width, h: sl[0].c.height, slides, starts, how };
+    return { name, w: sl[0].c.width, h: sl[0].c.height, slides, starts, how, tail };
   }
 
   /* ---------- 지금 보여 줄 장 (재생기·무한 반복 파일이 함께 씀: 바깥 변수를 쓰지 않는다) ----------
@@ -460,17 +510,19 @@
     const g = P.groups[pv];
     if (cv >= P.K) {
       // 후주에 조를 바꾼 마지막 절들이 들어 있으면(nx절) 한 절 길이(per)마다 다음 PPT 절로. f = 후주 시작부터 지난 초
-      if (P.nx && P.per > 0 && !P.follow) {
-        const j = Math.min(P.nx - 1, Math.floor(Math.max(0, f) / P.per)), q = f / P.per - j, pv2 = at(S.c + 1 + j), g2 = P.groups[pv2];
-        if (f >= P.nx * P.per) return { s: g2[1], pv: pv2 };
+      if (P.nx && P.per > 0) {
+        const j = Math.min(P.nx - 1, Math.floor(Math.max(0, f) / P.per)), q = f / P.per - j;
+        const pv2 = P.follow ? Math.min(P.K + j, P.groups.length - 1) : at(S.c + 1 + j), g2 = P.groups[pv2];
+        if (f >= P.nx * P.per) return { s: P.tail >= 0 ? P.tail : g2[1], pv: pv2 };
         const fr = P.fr[pv2] || [0]; let k = 0; for (let i = 1; i < fr.length; i++) if (q >= fr[i]) k = i;
         return { s: Math.min(g2[1], g2[0] + k), pv: pv2 };
       }
-      return { s: g[1], pv };
+      // 후주: 끝맺음 장이 있으면 그것, 없으면 그 절 마지막 장
+      return { s: P.tail >= 0 ? P.tail : g[1], pv };
     }
     const fr = P.fr[pv] || [0]; let j = 0; for (let i = 1; i < fr.length; i++) if (f >= fr[i]) j = i;
     return { s: Math.min(g[1], g[0] + j), pv };
   }
 
-  window.HymnPpt = { load, count, pick, startsFromCounts };
+  window.HymnPpt = { load, count, pick, startsFromCounts, thumbs, structure };
 })();
