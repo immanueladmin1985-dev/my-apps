@@ -48,7 +48,7 @@
   <!-- 재생 화면 -->
   <section id="player" class="hidden">
     <div class="stage">
-      <div class="vbox"><video id="vid" playsinline muted preload="auto"></video><div id="busy" class="busy hidden"><div class="spin"></div><span id="busyMsg">소리 분석 중…</span></div></div>
+      <div class="vbox"><video id="vid" playsinline muted preload="auto"></video><img id="pptView" class="pptview" alt=""><div id="busy" class="busy hidden"><div class="spin"></div><span id="busyMsg">소리 분석 중…</span></div></div>
     </div>
     <div class="ctrl">
       <div id="songName" class="song"></div>
@@ -71,6 +71,30 @@
       <div id="endInfo" class="endinfo hidden"><span class="cd"></span><button id="endCancel">예약 취소</button></div>
 
       <button id="bPresent" class="wide ghost hidden">🖥 다른 모니터에 띄우기</button>
+
+      <details id="pptSet">
+        <summary>📑 PPT로 화면 바꾸기 (찬송가 PPT · 그림)</summary>
+        <div id="pptEmpty">
+          <p class="note">찬송가 PPT(.ppt·.pptx)나 그림 파일들을 넣으면, 영상 대신 PPT를 보여 주고 1절부터 절에 맞춰 저절로 넘겨요. 소리는 반주 그대로예요.</p>
+          <label class="wide ghost filebtn">📂 PPT 넣기<input id="pptFile" type="file" accept=".ppt,.pptx,.pps,.ppsx,image/*" multiple hidden></label>
+        </div>
+        <div id="pptHas" class="hidden">
+          <label class="set"><span>영상 대신 PPT 보이기</span><input id="pptOn" type="checkbox" checked></label>
+          <p id="pptInfo" class="note"></p>
+          <div id="pptSelBox" class="vsel"><span class="lbl">보여 줄 PPT 절</span><div id="pptSel" class="keys"></div></div>
+          <div id="pptNowRow" class="pick"><span>지금 PPT</span><button id="pptPrev" class="sq" aria-label="앞 절로">◀</button><b id="pptNow">-</b><button id="pptNext" class="sq" aria-label="다음 절로">▶</button></div>
+          <div class="gl">장을 누르면 그 장부터 새 절이 시작해요 <small>다시 누르면 풀려요</small></div>
+          <div id="pptThumbs" class="thumbs"></div>
+          <div class="row">
+            <select id="pptV" class="btnlike" aria-label="PPT 절 수"></select>
+            <button id="pptAuto">절 자동으로 다시 찾기</button>
+          </div>
+          <div class="row">
+            <label class="btnlike filebtn">다른 PPT 넣기<input id="pptFile2" type="file" accept=".ppt,.pptx,.pps,.ppsx,image/*" multiple hidden></label>
+            <button id="pptDel">PPT 빼기</button>
+          </div>
+        </div>
+      </details>
 
       <details id="endSet">
         <summary>⏰ 마치기 예약 (타이머 · 반복 횟수)</summary>
@@ -146,6 +170,7 @@
 <dialog id="dlg"><div id="dlgBody"></div><div id="dlgBtns" class="row"></div></dialog>
 
 <script src="js/analyze.js"></script>
+<script src="js/ppt.js"></script>
 <script src="js/loopfile.js"></script>
 <script src="js/app.js"></script>
 </body>

@@ -156,7 +156,8 @@
       else finishApp();
     }
     paintEndInfo();
-    if (A.playing || PR.v) syncVideo(false);   // 화면 그리기가 멈춘 창(뒤에 숨은 창)에서도 영상이 따라가게
+    if (A.playing || PR.v) syncVideo(false);
+    if (A.playing) pptUpdate();   // 화면 그리기가 멈춘 창(뒤에 숨은 창)에서도 영상이 따라가게
     if (!A.playing) return;
     const now = A.ctx.currentTime;
     for (const v of A.vs) if (v.wrap && !v.counted && v.t0 <= now) { v.counted = true; A.passes++; }
@@ -188,7 +189,9 @@
 
   /* ---------- 영상 맞추기 ---------- */
   const vid = $('#vid');
-  const PR = { win: null, v: null };   // 다른 모니터에 띄운 창
+  const PR = { win: null, v: null, img: null };   // 다른 모니터에 띄운 창
+  // PPT로 화면 바꾸기: d = 읽은 PPT, starts = 절이 시작하는 장, sel = 보여 줄 PPT 절, S = 몇 번째 절인지 세기
+  const PP = { d: null, urls: [], on: true, starts: [], how: '', sel: 'all', flips: null, S: { c: -1, lastCv: null, lastP: 0, lv: null }, cur: -1, pv: -2 };
   function syncEl(el, force) {
     if (!el || !el.src || el.readyState < 1) return;
     const t = heard(), now = performance.now();
@@ -218,6 +221,7 @@
   }
   let lastCur = null;
   function paint() {
+    pptUpdate();
     const d = A.buf ? A.buf.duration : 0, p = heard(), k = K();
     if (d) $('#barHead').style.left = pc(p);
     $('#tNow').textContent = fmt(p); $('#tDur').textContent = fmt(d);
@@ -228,6 +232,7 @@
       else if (cv >= k) st = '후주';
       else st = (k > 1 ? (cv + 1) + '절 · ' : '') + (A.loop ? '🔁 ' + (A.limit ? (A.passes - A.cBase + 1) + '/' + A.limit : A.passes + 1) + '번째' : '마치고 후주로');
     }
+    if (st && pptActive() && PP.pv >= 0) st += ' · PPT ' + (PP.pv + 1) + '절';
     $('#tState').textContent = st;
     if (cv !== lastCur) { lastCur = cv; document.querySelectorAll('#segs .seg').forEach(s => s.classList.toggle('cur', +s.dataset.i === cv)); }
     $('#bPlay').textContent = A.playing ? '⏸' : '▶';
@@ -387,7 +392,7 @@
   };
 
   function showHome() {
-    if (A.playing) pause(); stopAll(); A.buf = null; closePresent();
+    if (A.playing) pause(); stopAll(); A.buf = null; closePresent(); pptClear();
     if (vid.src) { try { URL.revokeObjectURL(vid.src); } catch (e) {} vid.removeAttribute('src'); vid.load(); }
     $('#player').classList.add('hidden'); $('#home').classList.remove('hidden'); $('#hBack').classList.add('hidden');
     renderLib(); paintInstall();
@@ -430,7 +435,7 @@
     $('#songName').textContent = name.replace(/\.[^.]+$/, ''); paintInstall();
     $('#busy').classList.remove('hidden'); $('#busyMsg').textContent = '소리 불러오는 중…';
     A.buf = null; A.pausedAt = 0; A.loop = true; A.passes = 0; A.limit = 0; stopAll(); A.playing = false;
-    A.cBase = 0; renderSegs(); paintEndInfo();
+    A.cBase = 0; pptClear(); renderSegs(); paintEndInfo();
     song.blob = blob; vid.src = URL.createObjectURL(blob);
     if (PR.v) PR.v.src = vid.src;
     try {
@@ -459,11 +464,14 @@
     }
     $('#busy').classList.add('hidden');
     lastCur = null; renderSegs(); paint(); drawWave(); renderSave(); paintPresent();
+    DB.get(id).then(r => { if (song.id === id && r && r.ppt && r.ppt.slides) pptRestore(r.ppt); }).catch(() => {});
   }
   function pickFile(f) {
     if (!f) return;
     const id = f.name + '|' + f.size;
-    DB.put({ id, name: f.name, size: f.size, added: Date.now(), used: Date.now(), blob: f }).catch(() => toast('기기에 저장하지는 못했어요(공간 부족). 지금은 재생할 수 있어요'));
+    // 같은 반주를 다시 열어도 넣어 둔 PPT는 그대로
+    DB.get(id).catch(() => null).then(old => DB.put({ id, name: f.name, size: f.size, added: Date.now(), used: Date.now(), blob: f, ppt: (old && old.ppt) || null }))
+      .catch(() => toast('기기에 저장하지는 못했어요(공간 부족). 지금은 재생할 수 있어요'));
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
     openSong(f, id, f.name);
   }
@@ -498,7 +506,7 @@
       s = s.includes(i) ? s.filter(x => x !== i) : s.concat(i);
       song.sel = s.length && s.length < K() ? s : 'all';
     }
-    renderSegs(); lastCur = null; resched();
+    renderSegs(); lastCur = null; resched(); renderPpt();
     toast(song.sel === 'all' ? '모든 절을 차례로 재생해요' : order().map(i => i + 1).join('·') + '절만 재생해요');
   });
   document.querySelectorAll('.nudge button').forEach(b => b.onclick = () => {
@@ -520,8 +528,9 @@
      고른 모니터에 영상만 있는 창을 따로 띄우고, 이 창에서 조작한다. 띄운 창의 영상은 소리 없이 이 창의 소리에 맞춰 따라간다. */
   const PRESENT_HTML = '<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>반주 반복기 · 화면</title><style>' +
     'html,body{margin:0;height:100%;background:#000;overflow:hidden}video{width:100%;height:100%;object-fit:contain;display:block}' +
+    'img{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;display:none}body.ppt img{display:block}body.ppt video{visibility:hidden}' +
     '#hint{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;font:20px system-ui,"Malgun Gothic",sans-serif;padding:14px 22px;border-radius:14px;transition:opacity .6s;white-space:nowrap}' +
-    'body.idle{cursor:none}body.idle #hint{opacity:0}</style></head><body><video playsinline muted></video>' +
+    'body.idle{cursor:none}body.idle #hint{opacity:0}</style></head><body><video playsinline muted></video><img alt="">' +
     '<div id="hint">화면을 두 번 누르면 전체화면 · 조작은 원래 창에서 해요</div></body></html>';
   const isDesktop = () => !/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   async function presentPick() {
@@ -547,7 +556,10 @@
     const doc = w.document; doc.open(); doc.write(PRESENT_HTML); doc.close();
     if (s) { try { w.moveTo(s.left, s.top); w.resizeTo(s.width, s.height); } catch (e) {} }
     const v = doc.querySelector('video'); v.muted = true; v.src = vid.src;
-    PR.win = w; PR.v = v;
+    PR.win = w; PR.v = v; PR.img = doc.querySelector('img'); pptPaint();
+    // 이 창이 뒤에 가려져 그리기가 느려져도, 띄운 창이 보이는 동안 화면이 제때 넘어가게
+    const loop = () => { if (w.closed || PR.win !== w) return; if (A.playing) { syncVideo(false); pptUpdate(); } w.requestAnimationFrame(loop); };
+    w.requestAnimationFrame(loop);
     const fs = () => { const d = doc.documentElement; if (doc.fullscreenElement) doc.exitFullscreen().catch(() => {}); else { const r = d.requestFullscreen(s ? { screen: s, navigationUI: 'hide' } : { navigationUI: 'hide' }); if (r && r.catch) r.catch(() => {}); } };
     doc.addEventListener('dblclick', fs);
     let idle; const wake2 = () => { doc.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => doc.body.classList.add('idle'), 3000); };
@@ -562,15 +574,201 @@
     else toast('고른 모니터에 띄웠어요. 전체화면이 아니면 그 화면을 두 번 누르세요');
     try { window.focus(); } catch (e) {}
   }
-  function closePresent() { try { if (PR.win && !PR.win.closed) PR.win.close(); } catch (e) {} PR.win = null; PR.v = null; paintPresent(); }
+  function closePresent() { try { if (PR.win && !PR.win.closed) PR.win.close(); } catch (e) {} PR.win = null; PR.v = null; PR.img = null; paintPresent(); }
   function paintPresent() {
     const on = !!(PR.win && !PR.win.closed), b = $('#bPresent');
     b.classList.toggle('hidden', !isDesktop()); b.classList.toggle('on', on);
     b.textContent = on ? '🖥 띄운 화면 닫기' : '🖥 다른 모니터에 띄우기';
   }
   $('#bPresent').onclick = presentPick;
-  setInterval(() => { if (PR.win && PR.win.closed) { PR.win = null; PR.v = null; paintPresent(); } }, 1000);
+  setInterval(() => { if (PR.win && PR.win.closed) { PR.win = null; PR.v = null; PR.img = null; paintPresent(); } }, 1000);
   window.addEventListener('pagehide', () => { try { if (PR.win) PR.win.close(); } catch (e) {} });
+
+  /* ---------- PPT로 화면 바꾸기 ----------
+     찬송가 PPT를 넣으면 영상 대신 PPT를 보여 준다(소리는 반주 그대로). 예배준비도우미처럼 파란 절 번호(또는 "1." 글자)로 절이 시작하는 장을 찾고,
+     못 찾으면 장 수를 고르게 나눈다. 반주가 한 절 돌 때마다 PPT 1절 → 2절 → … 차례로(반주와 PPT 절 수가 같으면 같은 절) 보여 주고,
+     절 안에서는 절 길이를 장 수만큼 나눠 넘긴다. 영상의 가사 화면이 넘어가는 때가 가까이 있으면 거기에 맞춘다. */
+  function pptActive() { return !!(PP.d && PP.on && PP.urls.length && PP.starts.length && A.buf && K() >= 1); }
+  function pptGroups() { const N = PP.urls.length, st = PP.starts; return st.map((a, i) => [a, (i + 1 < st.length ? st[i + 1] : N) - 1]); }
+  function pptFr(n) {
+    const fr = [0]; let prev = 0;
+    for (let j = 1; j < n; j++) {
+      let t = j / n; const slot = 1 / n;
+      if (PP.flips) { let best = null; for (const f of PP.flips) if (f > prev + 0.04 && Math.abs(f - t) <= slot * 0.35 && (best == null || Math.abs(f - t) < Math.abs(best - t))) best = f; if (best != null) t = best; }
+      fr.push(t); prev = t;
+    }
+    return fr;
+  }
+  function pptSeq() { const V = PP.starts.length, s = PP.sel === 'all' ? [] : PP.sel.filter(i => i < V).sort((a, b) => a - b); return s.length ? s : [...Array(V).keys()]; }
+  function pptPlan(first) {
+    const G = pptGroups();
+    return { K: K(), groups: G, fr: G.map(g => pptFr(g[1] - g[0] + 1)), seq: pptSeq(), follow: G.length === K() && PP.sel === 'all', first: first != null ? first : (order()[0] || 0), intro: PP.starts[0] > 0 ? 0 : -1 };
+  }
+  function pptUpdate() {
+    if (!pptActive()) return;
+    const B = song.B, k = K(), p = heard(), cv = verseAt(p + 0.03);
+    window.HymnPpt.count(PP.S, cv, p, k, B);
+    const f = cv >= 0 && cv < k ? (p - B[cv]) / (B[cv + 1] - B[cv]) : 0;
+    const r = window.HymnPpt.pick(pptPlan(), PP.S, cv, f);
+    if (r.pv !== PP.pv) { PP.pv = r.pv; paintPptNow(); }
+    if (r.s !== PP.cur) {
+      PP.cur = r.s; const u = PP.urls[r.s];
+      $('#pptView').src = u; if (PR.img) PR.img.src = u;
+      const th = $('#pptThumbs'); th.querySelectorAll('.cur').forEach(e => e.classList.remove('cur'));
+      const el = th.children[r.s]; if (el) el.classList.add('cur');
+    }
+  }
+  function pptPaint() {
+    const on = pptActive();
+    $('.vbox').classList.toggle('ppt', on);
+    if (PR.img) { try { PR.img.ownerDocument.body.classList.toggle('ppt', on); } catch (e) {} }
+    PP.cur = -1; if (on) pptUpdate();
+  }
+  function pptEven(V, from) {
+    const N = PP.urls.length; if (!(from >= 0) || N - from < V) from = 0;
+    V = Math.max(1, Math.min(V, N - from));
+    return [...Array(V).keys()].map(i => from + Math.round(i * (N - from) / V));
+  }
+  function pptDefaultStarts() {
+    const d = PP.d;
+    if (d.starts && d.starts.length) return { st: d.starts.slice(), how: d.how };
+    return { st: pptEven(Math.max(1, K()), 0), how: 'even' };
+  }
+  function pptSet(d, saved) {
+    pptClear();
+    PP.d = d; PP.urls = d.slides.map(b => URL.createObjectURL(b));
+    const N = PP.urls.length;
+    const ok = st => Array.isArray(st) && st.length && st.every((x, i) => x >= 0 && x < N && (!i || x > st[i - 1]));
+    if (saved && ok(saved.starts)) { PP.starts = saved.starts.slice(); PP.how = saved.how || 'user'; }
+    else { const a = pptDefaultStarts(); PP.starts = a.st; PP.how = a.how; }
+    PP.sel = saved && Array.isArray(saved.sel) ? saved.sel.filter(i => i < PP.starts.length) : 'all';
+    if (!PP.sel.length) PP.sel = 'all';
+    PP.on = !saved || saved.on !== false;
+    PP.S = { c: -1, lastCv: null, lastP: 0, lv: null }; PP.pv = -2;
+    renderPpt(); pptPaint(); paint();
+    pptFlipsEnsure();
+  }
+  function pptRestore(r) { pptSet({ name: r.name, w: r.w, h: r.h, slides: r.slides, starts: r.auto || null, how: r.autoHow || '' }, r); }
+  function pptClear() {
+    PP.urls.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+    PP.d = null; PP.urls = []; PP.starts = []; PP.flips = null; PP.cur = -1; PP.pv = -2;
+    $('#pptView').removeAttribute('src'); pptPaint(); renderPpt();
+  }
+  function pptSave() {
+    const id = song.id, d = PP.d; if (!id) return;
+    DB.get(id).then(r => {
+      if (!r) return;
+      r.ppt = d ? { name: d.name, w: d.w, h: d.h, slides: d.slides, auto: d.starts, autoHow: d.how, starts: PP.starts, how: PP.how, sel: PP.sel, on: PP.on } : null;
+      return DB.put(r);
+    }).catch(() => toast('PPT를 기기에 저장하지 못했어요(공간 부족). 지금은 쓸 수 있어요'));
+  }
+  async function pptLoad(files) {
+    if (!files || !files.length || !A.buf) return;
+    $('#busy').classList.remove('hidden'); $('#busyMsg').textContent = 'PPT 읽는 중…';
+    try {
+      const d = await window.HymnPpt.load(files);
+      pptSet(d, null); pptSave();
+      toast(`PPT ${d.slides.length}장 · ${PP.starts.length}절로 나눴어요` + (PP.how === 'even' ? ' (고르게 나눔 — 틀리면 장을 눌러 고쳐 주세요)' : ''));
+    } catch (e) {
+      modal(`<h3>PPT를 읽지 못했어요</h3><p class="msg">${esc((e && e.message) || e)}</p>`, [{ label: '알겠어요', val: 1, cls: 'pri' }]);
+    } finally { $('#busy').classList.add('hidden'); }
+  }
+  // 영상에서 가사 화면이 넘어가는 때(첫 절 안)를 찾아 둔다 → 절 안에서 PPT 장을 넘길 때 가까우면 거기에 맞춤
+  async function pptFlipsEnsure() {
+    PP.flips = null;
+    const id = song.id, B = song.B; if (!A.buf || K() < 1 || !vid.src) return;
+    const key = 'hl.flips.' + id, c = LS.get(key);
+    if (c && Math.abs(c.a - B[0]) < 0.05 && Math.abs(c.b - B[1]) < 0.05) { PP.flips = c.f; renderPpt(); return; }
+    const ts = await videoFlips(vid.src, B[0], B[1]);
+    if (song.id !== id || !PP.d) return;
+    PP.flips = ts && ts.length ? ts.map(t => (t - B[0]) / (B[1] - B[0])) : null;
+    LS.set(key, { a: B[0], b: B[1], f: PP.flips });
+    renderPpt();
+  }
+  async function videoFlips(url, a, b) {
+    const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = url;
+    try { await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 8000); }); } catch (e) { return null; }
+    if (!v.videoWidth) return null;
+    const c = document.createElement('canvas'); c.width = 48; c.height = 27; const x = c.getContext('2d', { willReadFrequently: true });
+    const grab = async t => {
+      v.currentTime = t; await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 1500); });
+      x.drawImage(v, 0, 0, 48, 27); const d = x.getImageData(0, 0, 48, 27).data, g = new Float32Array(48 * 27);
+      for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3; return g;
+    };
+    const diff = (p, q) => { let s = 0; for (let i = 0; i < p.length; i++) s += Math.abs(p[i] - q[i]); return s / p.length; };
+    const step = 0.5, ds = []; let prev = await grab(a + 0.6);
+    for (let t = a + 0.6 + step; t < b - 0.6; t += step) { const g = await grab(t); ds.push({ t, d: diff(g, prev) }); prev = g; }
+    if (ds.length < 3) return [];
+    const med = ds.map(o => o.d).sort((p, q) => p - q)[ds.length >> 1], thr = Math.max(6, med * 4), out = [];
+    ds.forEach((o, i) => {
+      if (o.d < thr) return;
+      if ((ds[i - 1] && ds[i - 1].d > o.d) || (ds[i + 1] && ds[i + 1].d >= o.d)) return;
+      if (out.length && o.t - out[out.length - 1] < 1.5) return;
+      out.push(o.t);
+    });
+    // 0.1초 단위로 정확히
+    const fine = [];
+    for (const t0 of out) {
+      let p0 = await grab(t0 - step), at = t0;
+      for (let t = t0 - step + 0.1; t <= t0 + 1e-6; t += 0.1) { const g = await grab(t); if (diff(g, p0) > thr * 0.5) { at = t - 0.05; break; } p0 = g; }
+      fine.push(at);
+    }
+    v.removeAttribute('src'); v.load();
+    return fine;
+  }
+  function paintPptNow() { $('#pptNow').textContent = PP.pv >= 0 ? (PP.pv + 1) + '절' : '전주'; }
+  function renderPpt() {
+    const has = !!PP.d;
+    $('#pptEmpty').classList.toggle('hidden', has); $('#pptHas').classList.toggle('hidden', !has);
+    if (!has) { $('#pptThumbs').innerHTML = ''; return; }
+    const N = PP.urls.length, V = PP.starts.length, k = K(), P = pptPlan(), seq = P.seq;
+    $('#pptOn').checked = PP.on;
+    const how = { text: '절 번호 글자("1." "2절")로 절이 시작하는 장을 찾았어요.', blue: '파란 절 번호로 절이 시작하는 장을 찾았어요.', even: '절 번호를 찾지 못해 장 수를 고르게 나눴어요. 틀리면 아래에서 절이 시작하는 장을 눌러 주세요.', user: '직접 정한 절 나누기예요.' }[PP.how] || '';
+    const mode = P.follow ? `반주도 ${k}절이라, 반주 절과 같은 PPT 절을 보여 줘요.` : `반주가 한 절 돌 때마다 PPT ${seq.map(i => i + 1).join(' → ')}절 차례로 넘어가고, 끝나면 다시 ${seq[0] + 1}절부터예요.`;
+    $('#pptInfo').textContent = `${PP.d.name} · ${N}장 · ${V}절\n${how}\n${mode}` + (P.intro >= 0 ? '\n첫 장(제목)은 전주 동안 보여 줘요.' : '') +
+      `\n한 절 안에서는 절 길이를 장 수만큼 나눠 넘겨요${PP.flips ? '(영상의 가사 화면이 넘어가는 때에 맞춤)' : ''}.`;
+    $('#pptSelBox').classList.toggle('hidden', V < 2);
+    $('#pptSel').innerHTML = `<button data-v="all" class="${PP.sel === 'all' ? 'on' : ''}">전체</button>` + [...Array(V).keys()].map(i => `<button data-v="${i}" class="${PP.sel !== 'all' && PP.sel.includes(i) ? 'on' : ''}">${i + 1}절</button>`).join('');
+    $('#pptNowRow').classList.toggle('hidden', P.follow || V < 2);
+    $('#pptThumbs').innerHTML = PP.urls.map((u, i) => {
+      const v = PP.starts.indexOf(i), lab = v >= 0 ? ['start', (v + 1) + '절'] : i < PP.starts[0] ? ['pre', '전주'] : null;
+      return `<div class="pth${lab ? ' ' + lab[0] : ''}${i === PP.cur ? ' cur' : ''}" data-i="${i}">${lab ? `<span>${lab[1]}</span>` : ''}<img src="${u}" alt="" loading="lazy"><i>${i + 1}</i></div>`;
+    }).join('');
+    $('#pptV').innerHTML = [...Array(Math.min(12, N)).keys()].map(i => `<option value="${i + 1}"${i + 1 === V ? ' selected' : ''}>${i + 1}절로 고르게 나누기</option>`).join('');
+    paintPptNow();
+  }
+  function pptChanged() { PP.cur = -1; renderPpt(); pptUpdate(); paint(); pptSave(); }
+  const pptPickFile = e => { const f = e.target.files ? Array.from(e.target.files) : []; e.target.value = ''; pptLoad(f); };
+  $('#pptFile').onchange = pptPickFile; $('#pptFile2').onchange = pptPickFile;
+  $('#pptOn').onchange = e => { PP.on = e.target.checked; pptPaint(); paint(); pptSave(); toast(PP.on ? 'PPT를 보여 줘요' : '영상을 보여 줘요'); };
+  $('#pptSel').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const V = PP.starts.length;
+    if (b.dataset.v === 'all') PP.sel = 'all';
+    else {
+      const i = +b.dataset.v; let s = PP.sel === 'all' ? [] : PP.sel.slice();
+      s = s.includes(i) ? s.filter(x => x !== i) : s.concat(i);
+      PP.sel = s.length && s.length < V ? s : 'all';
+    }
+    pptChanged();
+    toast(PP.sel === 'all' ? 'PPT 모든 절을 차례로 보여 줘요' : 'PPT ' + pptSeq().map(i => i + 1).join('·') + '절만 보여 줘요');
+  });
+  function pptShift(d) { if (!pptActive()) return; PP.S.c += d; PP.cur = -1; pptUpdate(); paint(); toast('지금 PPT ' + (PP.pv >= 0 ? (PP.pv + 1) + '절' : '전주') + (PP.pv < 0 ? ' · 다음은 ' + (pptSeq()[(((PP.S.c + 1) % pptSeq().length) + pptSeq().length) % pptSeq().length] + 1) + '절' : '')); }
+  $('#pptPrev').onclick = () => pptShift(-1); $('#pptNext').onclick = () => pptShift(1);
+  $('#pptThumbs').addEventListener('click', e => {
+    const t = e.target.closest('.pth'); if (!t || !PP.d) return; const i = +t.dataset.i;
+    let st = PP.starts.slice();
+    if (st.includes(i)) { if (st.length < 2) { toast('절이 하나는 있어야 해요'); return; } st = st.filter(x => x !== i); }
+    else st = st.concat(i).sort((a, b) => a - b);
+    PP.starts = st; PP.how = 'user';
+    if (PP.sel !== 'all') { PP.sel = PP.sel.filter(x => x < st.length); if (!PP.sel.length) PP.sel = 'all'; }
+    pptChanged();
+  });
+  $('#pptV').onchange = e => { PP.starts = pptEven(+e.target.value, PP.starts[0] || 0); PP.how = 'even'; PP.sel = 'all'; pptChanged(); };
+  $('#pptAuto').onclick = () => { if (!PP.d) return; const a = pptDefaultStarts(); PP.starts = a.st; PP.how = a.how; PP.sel = 'all'; pptChanged(); toast(a.how === 'even' ? '절 번호를 찾지 못해 고르게 나눴어요' : '절을 다시 찾았어요'); };
+  $('#pptDel').onclick = () => {
+    modal('<h3>PPT 빼기</h3><p class="msg">넣어 둔 PPT를 빼고 다시 영상을 보여 줄까요?</p>', [{ label: '취소', val: false }, { label: '빼기', val: true, cls: 'pri' }])
+      .then(ok => { if (ok) { pptClear(); pptSave(); toast('PPT를 뺐어요'); } });
+  };
 
   /* ---------- 저장하기 ----------
      🎬 mp4: 고른 부분(전주·절·후주)을 정한 번만큼 이어 붙인 영상 파일. TV·USB·휴대폰 어디서나 그냥 재생된다.
@@ -578,12 +776,16 @@
   const SV = { tab: 'mp4', verses: null, job: null };
   const svOrder = () => SV.verses && SV.verses.length ? SV.verses.slice().sort((a, b) => a - b) : [...Array(Math.max(0, K())).keys()];
   const svRep = () => Math.max(1, Math.min(99, Math.round(+$('#svRep').value || 1)));
-  function planSegs(rep) {
+  // 이어 붙일 조각 { a, b, v: 전주 -1 · 절 번호 · 후주 K }
+  function planSpans(rep) {
     const B = song.B, k = K(), d = A.buf.duration, out = [];
-    if ($('#svIntro').checked && B[0] > 0.05) out.push([0, B[0]]);
-    for (let r = 0; r < rep; r++) for (const j of svOrder()) out.push([B[j], B[j + 1]]);
-    if ($('#svOutro').checked && d - B[k] > 0.05) out.push([B[k], d]);
-    const m = []; for (const g of out) { const p = m[m.length - 1]; if (p && Math.abs(p[1] - g[0]) < 1e-9) p[1] = g[1]; else m.push(g.slice()); }
+    if ($('#svIntro').checked && B[0] > 0.05) out.push({ a: 0, b: B[0], v: -1 });
+    for (let r = 0; r < rep; r++) for (const j of svOrder()) out.push({ a: B[j], b: B[j + 1], v: j });
+    if ($('#svOutro').checked && d - B[k] > 0.05) out.push({ a: B[k], b: d, v: k });
+    return out;
+  }
+  function planSegs(rep) {
+    const m = []; for (const g of planSpans(rep)) { const p = m[m.length - 1]; if (p && Math.abs(p[1] - g.a) < 1e-9) p[1] = g.b; else m.push([g.a, g.b]); }
     return m;
   }
   function renderSave() {
@@ -598,8 +800,9 @@
     const len = planSegs(mp4 ? svRep() : 1).reduce((s, g) => s + g[1] - g[0], 0);
     $('#svSum').textContent = mp4
       ? `만들 영상 길이 ${fmt(len)} · 크기 약 ${Math.max(1, Math.round(len * (vid.videoWidth ? 0.4 : 0.17) / 8))}MB. 크롬·엣지에서 만들 수 있어요(길이만큼 시간이 조금 걸려요).`
-      : `파일 하나(약 ${Math.max(1, Math.round(song.blob.size * 1.37 / 1048576))}MB)만 USB·카카오톡 등으로 옮기면, 인터넷 없이 아무 컴퓨터에서나 열고 ▶을 한 번 누르면 고른 절이 끝없이 반복돼요. 마칠 때는 "마치기"를 누르면 돼요.`;
+      : `파일 하나(약 ${Math.max(1, Math.round((song.blob.size + (pptActive() ? PP.d.slides.reduce((s, b) => s + b.size, 0) : 0)) * 1.37 / 1048576))}MB)만 USB·카카오톡 등으로 옮기면, 인터넷 없이 아무 컴퓨터에서나 열고 ▶을 한 번 누르면 고른 절이 끝없이 반복돼요. 마칠 때는 "마치기"를 누르면 돼요.`;
     $('#svGo').textContent = mp4 ? '🎬 mp4 만들기' : '♾ 무한 반복 파일 만들기';
+    if (pptActive()) $('#svSum').textContent += '\n📑 영상 대신 넣은 PPT 화면으로 만들어요.';
   }
   $('#tabMp4').onclick = () => { SV.tab = 'mp4'; renderSave(); };
   $('#tabHtml').onclick = () => { SV.tab = 'html'; renderSave(); };
@@ -643,8 +846,30 @@
       await asrc.add(ab);
     }
   }
+  // PPT 화면: 조각마다 보여 줄 장을 정해서 1초마다 한 장씩(장이 바뀌는 때는 정확히) 그린다
+  async function addSlides(csrc, cv, spans, total, job) {
+    const g = cv.getContext('2d'), H = window.HymnPpt, P = pptPlan(svOrder()[0]), S = { c: -1, lastCv: null, lastP: 0, lv: null }, L = [];
+    let t = 0;
+    for (const sp of spans) {
+      H.count(S, sp.v, sp.a, P.K, song.B);
+      const len = sp.b - sp.a, r0 = H.pick(P, S, sp.v, 0);
+      if (sp.v >= 0 && sp.v < P.K) for (const f of (P.fr[r0.pv] || [0])) L.push({ t: t + f * len, s: H.pick(P, S, sp.v, f).s });
+      else L.push({ t, s: r0.s });
+      S.lastP = sp.b; t += len;
+    }
+    const bm = {};
+    for (let i = 0; i < L.length; i++) {
+      const t0 = L[i].t, t1 = i + 1 < L.length ? L[i + 1].t : total; if (t1 - t0 < 0.02) continue;
+      const s = L[i].s; if (!bm[s]) bm[s] = await createImageBitmap(PP.d.slides[s]);
+      const b = bm[s], k = Math.min(cv.width / b.width, cv.height / b.height), w = b.width * k, h = b.height * k;
+      g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(b, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+      for (let x = t0; x < t1 - 0.01; x += 1) { if (job.cancel) throw new Error('cancel'); await csrc.add(x, Math.min(1, t1 - x)); }
+      setJob(`PPT 화면 넣는 중… ${fmt(t0)} / ${fmt(total)}`, t0 / total * 0.3);
+    }
+    Object.values(bm).forEach(b => { if (b.close) b.close(); });
+  }
   async function makeMp4() {
-    const hasV = !!vid.videoWidth, ext = hasV ? 'mp4' : 'm4a', rep = svRep(), segs = planSegs(rep);
+    const ppt = pptActive(), hasV = !!vid.videoWidth || ppt, ext = hasV ? 'mp4' : 'm4a', rep = svRep(), segs = planSegs(rep);
     const fname = `${baseName()} (${svOrder().length === K() ? '' : svOrder().map(i => i + 1).join('·') + '절 '}${rep}번 반복).${ext}`;
     const total = segs.reduce((s, g) => s + g[1] - g[0], 0);
     let handle = null, writable = null, output = null;
@@ -658,18 +883,22 @@
     try {
       await loadMB(); const MB = window.Mediabunny;
       const input = new MB.Input({ source: new MB.BlobSource(song.blob), formats: MB.ALL_FORMATS });
-      const vt = hasV ? await input.getPrimaryVideoTrack() : null;
-      const vcodec = vt ? await MB.getFirstEncodableVideoCodec(['avc', 'vp9', 'av1'], { width: vt.displayWidth, height: vt.displayHeight }) : null;
+      const vt = hasV && !ppt ? await input.getPrimaryVideoTrack() : null;
+      const VW = ppt ? (vid.videoWidth || 1280) & ~1 : vt && vt.displayWidth, VH = ppt ? (vid.videoHeight || 720) & ~1 : vt && vt.displayHeight;
+      const vcodec = hasV ? await MB.getFirstEncodableVideoCodec(['avc', 'vp9', 'av1'], { width: VW, height: VH }) : null;
       const acodec = await MB.getFirstEncodableAudioCodec(['aac', 'opus'], { numberOfChannels: A.buf.numberOfChannels, sampleRate: A.buf.sampleRate });
-      if ((vt && !vcodec) || !acodec) throw new Error('이 브라우저에서는 영상을 만들 수 없어요. PC의 크롬이나 엣지에서 해 주세요.');
+      if ((hasV && !vcodec) || !acodec) throw new Error('이 브라우저에서는 영상을 만들 수 없어요. PC의 크롬이나 엣지에서 해 주세요.');
       if (handle) writable = await handle.createWritable();
       const target = writable ? new MB.StreamTarget(writable) : new MB.BufferTarget();
       output = new MB.Output({ format: new MB.Mp4OutputFormat({ fastStart: writable ? false : 'in-memory' }), target });
       const vsrc = vt ? new MB.VideoSampleSource({ codec: vcodec, bitrate: MB.QUALITY_MEDIUM, keyFrameInterval: 2 }) : null;
       if (vsrc) output.addVideoTrack(vsrc);
+      let csrc = null, pcv = null;
+      if (ppt) { pcv = document.createElement('canvas'); pcv.width = VW; pcv.height = VH; csrc = new MB.CanvasSource(pcv, { codec: vcodec, bitrate: MB.QUALITY_MEDIUM, keyFrameInterval: 2 }); output.addVideoTrack(csrc); }
       const asrc = new MB.AudioBufferSource({ codec: acodec, bitrate: 160000 });
       output.addAudioTrack(asrc);
       await output.start();
+      if (ppt) await addSlides(csrc, pcv, planSpans(rep), total, job);
       const sink = vt ? new MB.VideoSampleSink(vt) : null;
       let outT = 0;
       for (let i = 0; i < segs.length; i++) {
@@ -704,9 +933,11 @@
     const job = SV.job = { cancel: false };
     setJob('파일 만드는 중…', 0.3);
     try {
-      const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(song.blob); });
+      const toData = b => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+      const data = await toData(song.blob);
       if (job.cancel) throw new Error('cancel');
-      const cfg = { name: baseName(), B: song.B, order: svOrder(), intro: $('#svIntro').checked, outro: $('#svOutro').checked, vol: ui.vol };
+      const cfg = { name: baseName(), B: song.B, order: svOrder(), intro: $('#svIntro').checked, outro: $('#svOutro').checked, vol: ui.vol, ppt: null };
+      if (pptActive()) { const slides = []; for (const b of PP.d.slides) slides.push(await toData(b)); cfg.ppt = { slides, P: pptPlan(cfg.order[0]) }; }
       const html = window.HymnLoopFile(cfg, data);
       download(new Blob([html], { type: 'text/html' }), `${cfg.name} (무한 반복).html`);
       toast('다 만들었어요. 받은 파일(다운로드)에 있어요');
@@ -809,5 +1040,6 @@
   if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
   paintInstall(); renderLib(); paint();
-  window.__hl = { A, song, pos, heard, play, pause, setLoop, pickFile, setTimer, setCount, resched }; // 점검용
+  // 점검용
+  window.__hl = { A, song, PP, pos, heard, play, pause, seek, setLoop, pickFile, setTimer, setCount, resched, pptLoad, pptPlan, planSpans };
 })();

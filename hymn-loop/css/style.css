@@ -163,3 +163,23 @@ dialog .row { margin-top: 16px; }
 .prow { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; font-size: .9rem; font-variant-numeric: tabular-nums; }
 .prow button { padding: 6px 12px; }
 #svGo:disabled { opacity: .5; }
+
+/* PPT로 화면 바꾸기 */
+.pptview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: none; }
+.vbox.ppt .pptview { display: block; }
+.vbox.ppt video { visibility: hidden; }
+.filebtn { display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; border-radius: 12px; }
+.btnlike { flex: 1 1 auto; font: inherit; color: inherit; border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 10px 14px; }
+#pptSelBox { margin: 8px 0 10px; flex-wrap: wrap; }
+#pptSelBox .keys { flex-basis: 100%; }
+#pptNowRow { padding-top: 4px; }
+#pptNowRow b { min-width: 56px; text-align: center; font-size: 1.1rem; color: var(--accent); }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 300px; overflow-y: auto; padding: 2px; min-height: 60px; flex: none; }
+.thumbs .pth { position: relative; border-radius: 8px; overflow: hidden; border: 2px solid var(--line); cursor: pointer; background: #000; }
+.thumbs .pth img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; }
+.thumbs .pth span { position: absolute; left: 0; top: 0; font-size: .72rem; font-weight: 700; padding: 1px 6px; background: rgba(0,0,0,.6); color: #fff; border-radius: 0 0 6px 0; }
+.thumbs .pth.start { border-color: var(--accent); }
+.thumbs .pth.start span { background: var(--accent); }
+.thumbs .pth.pre span { background: #666; }
+.thumbs .pth.cur { box-shadow: 0 0 0 3px var(--warn); }
+.thumbs .pth i { position: absolute; right: 4px; bottom: 2px; font-style: normal; font-size: .7rem; color: #fff; text-shadow: 0 1px 2px #000; }
