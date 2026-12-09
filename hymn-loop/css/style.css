@@ -183,3 +183,9 @@ dialog .row { margin-top: 16px; }
 .thumbs .pth.pre span { background: #666; }
 .thumbs .pth.cur { box-shadow: 0 0 0 3px var(--warn); }
 .thumbs .pth i { position: absolute; right: 4px; bottom: 2px; font-style: normal; font-size: .7rem; color: #fff; text-shadow: 0 1px 2px #000; }
+
+/* 절 직접 나누기 */
+.mkrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.mkrow button { padding: 12px 6px; font-weight: 600; font-size: .92rem; }
+#mkList { margin: 6px 0; min-height: 8px; }
+#mkList button b { margin-left: 4px; opacity: .7; }

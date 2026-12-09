@@ -415,7 +415,7 @@
   });
 
   /* ---------- 반주 열기 ---------- */
-  function saveSong() { if (song.id) LS.set('hl.song.' + song.id, { B: song.B, v: 2 }); }
+  function saveSong() { if (song.id) LS.set('hl.song.' + song.id, { B: song.B, v: 2, manual: !!song.manual }); }
   function autoBounds(r, dur) {
     const B = r.mode === 'none' ? [r.info.musicStart, r.info.musicEnd] : (r.bounds || [r.loopStart, r.loopEnd]).slice();
     B[B.length - 1] = Math.max(B[0] + 2, Math.min(dur - 0.1, B[B.length - 1]));   // 못 찾으면 곡 전체 반복
@@ -430,7 +430,8 @@
       `\n끝에서 시작으로 넘어가는 소리가 어색하면 0.1초씩 맞춰 보세요.`;
   }
   async function openSong(blob, id, name) {
-    song.id = id; song.name = name; song.sel = 'all'; song.B = [];
+    song.id = id; song.name = name; song.sel = 'all'; song.B = []; song.manual = false;
+    MK.S = null; MK.M = []; MK.E = null; mkPaint();
     $('#home').classList.add('hidden'); $('#player').classList.remove('hidden'); $('#hBack').classList.remove('hidden');
     $('#songName').textContent = name.replace(/\.[^.]+$/, ''); paintInstall();
     $('#busy').classList.remove('hidden'); $('#busyMsg').textContent = '소리 불러오는 중…';
@@ -453,10 +454,13 @@
       if (dv > 0) { r.videoShift = dv; r.bounds = r.bounds.map(t => t + dv); r.introEnd = r.bounds[0]; r.loopStart += dv; r.loopEnd += dv; }
       song.auto = r; song.B = autoBounds(r, buf.duration);
       const saved0 = LS.get('hl.song.' + id), saved = saved0 && saved0.v === 2 ? saved0 : null;
-      if (saved && saved.v === 2 && saved.B && saved.B.length === song.B.length) song.B = saved.B.slice();   // 예전 방식으로 저장한 구간은 버림
+      // 예전 방식으로 저장한 구간은 버림. 직접 나눈 구간은 절 수가 달라도 그대로
+      song.manual = false;
+      if (saved && saved.B && saved.B.length >= 2 && (saved.manual || saved.B.length === song.B.length)) { song.B = saved.B.slice(); song.manual = !!saved.manual; }
       $('#autoInfo').textContent = autoText();
       if (r.mode === 'none' && !saved) { $('#adj').open = true; toast('반복 구간을 자동으로 찾지 못했어요. 직접 정해 주세요'); }
-      else toast(saved ? '저장해 둔 반복 구간으로 준비했어요' : '전주와 후주를 찾았어요. ▶을 누르세요');
+      else toast(song.manual ? '직접 나눈 구간으로 준비했어요' : saved ? '저장해 둔 반복 구간으로 준비했어요' : '전주와 후주를 찾았어요. ▶을 누르세요');
+      if (song.manual) $('#autoInfo').textContent = `직접 나눈 구간: 1절 ${fmt(song.B[0], 1)} · ${song.B.length - 1}절 · 반복 끝 ${fmt(song.B[song.B.length - 1], 1)}\n자동으로 찾은 구간으로 돌아가려면 "자동으로 다시 찾기"를 누르세요.`;
     } catch (e) {
       $('#busy').classList.add('hidden');
       modal('<h3>소리를 읽지 못했어요</h3><p class="msg">이 파일의 소리 형식은 이 브라우저에서 열 수 없어요. mp4(AAC) 영상이나 mp3 파일로 다시 해 보세요.</p>', [{ label: '알겠어요', val: 1, cls: 'pri' }]).then(showHome);
@@ -516,7 +520,7 @@
     if (setPoint(idx, v)) pointChanged();
   });
   $('#bPreview').onclick = () => { if (!A.buf || K() < 1) return; A.loop = true; play(Math.max(0, song.B[K()] - 4)); toast('끝 4초 전부터 들어 봐요'); };
-  $('#bReauto').onclick = () => { if (!A.buf || !song.auto) return; LS.del('hl.song.' + song.id); song.B = autoBounds(song.auto, A.buf.duration); $('#autoInfo').textContent = autoText(); renderSegs(); lastCur = null; resched(); drawWave(); toast('자동으로 찾은 구간으로 되돌렸어요'); };
+  $('#bReauto').onclick = () => { if (!A.buf || !song.auto) return; LS.del('hl.song.' + song.id); song.manual = false; song.sel = 'all'; song.B = autoBounds(song.auto, A.buf.duration); $('#autoInfo').textContent = autoText(); renderSegs(); lastCur = null; resched(); drawWave(); toast('자동으로 찾은 구간으로 되돌렸어요'); };
   $('#vol').value = ui.vol;
   $('#vol').oninput = e => { ui.vol = +e.target.value; saveUi(); if (A.master) A.master.gain.value = ui.vol; };
   document.addEventListener('keydown', e => {
@@ -584,6 +588,96 @@
   setInterval(() => { if (PR.win && PR.win.closed) { PR.win = null; PR.v = null; PR.img = null; paintPresent(); } }, 1000);
   window.addEventListener('pagehide', () => { try { if (PR.win) PR.win.close(); } catch (e) {} });
 
+  /* ---------- 절 직접 나누기 ----------
+     자동 인식이 틀리는 곡(마지막 절이 늘어지거나 반주가 화려해지는 곡 등): 1절 시작과 반복 끝을 대충 찍으면
+     가운데 절은 화음이 같은 곳으로 나누고, 모든 경계를 1절 시작과 화음·박자가 겹치는 곳으로 정확히 맞춘다.
+     영상이 있으면 1절→2절에서 가사 화면이 넘어가는 때로 전체를 옮겨, 누른 손이 조금 늦어도 화면이 제때 바뀌게 한다. */
+  const MK = { S: null, M: [], E: null };
+  // 재생 중에 누르면 손이 조금 늦으므로 0.15초 앞으로
+  const mkNow = () => Math.max(0, heard() - (A.playing ? 0.15 : 0));
+  function mkPaint() {
+    const it = [];
+    if (MK.S != null) it.push({ k: 'S', t: MK.S, l: '1절 시작' });
+    MK.M.slice().sort((a, b) => a - b).forEach(t => it.push({ k: 'M', t, l: '다음 절' }));
+    if (MK.E != null) it.push({ k: 'E', t: MK.E, l: '반복 끝' });
+    it.sort((a, b) => a.t - b.t);
+    $('#mkList').innerHTML = it.map(x => `<button data-k="${x.k}" data-t="${x.t}" title="누르면 그 자리로">${x.l} ${fmt(x.t, 1)}<b data-del="1" aria-label="지우기">✕</b></button>`).join('');
+    $('#mkGo').disabled = MK.S == null || MK.E == null;
+  }
+  $('#mkS').onclick = () => { if (!A.buf) return; MK.S = mkNow(); mkPaint(); toast(`1절 시작 ${fmt(MK.S, 1)}`); };
+  $('#mkM').onclick = () => { if (!A.buf) return; const t = mkNow(); MK.M.push(t); mkPaint(); toast(`다음 절 ${fmt(t, 1)}`); };
+  $('#mkE').onclick = () => { if (!A.buf) return; MK.E = mkNow(); mkPaint(); toast(`반복 끝 ${fmt(MK.E, 1)}`); };
+  $('#mkClr').onclick = () => { MK.S = null; MK.M = []; MK.E = null; mkPaint(); };
+  $('#mkList').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; const t = +b.dataset.t;
+    if (e.target.closest('[data-del]')) { if (b.dataset.k === 'S') MK.S = null; else if (b.dataset.k === 'E') MK.E = null; else MK.M = MK.M.filter(x => x !== t); mkPaint(); return; }
+    seek(t);
+  });
+  // 가사 화면이 크게 바뀌는 때 (t 앞뒤 R초, 0.1초 단위)
+  async function flipNear(url, t, R) {
+    const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = url;
+    try { await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no; setTimeout(no, 8000); }); } catch (e) { return null; }
+    if (!v.videoWidth) return null;
+    const c = document.createElement('canvas'); c.width = 48; c.height = 27; const x = c.getContext('2d', { willReadFrequently: true });
+    const grab = async s => {
+      v.currentTime = Math.max(0, s); await new Promise(ok => { v.onseeked = ok; setTimeout(ok, 1500); });
+      x.drawImage(v, 0, 0, 48, 27); const d = x.getImageData(0, 0, 48, 27).data, g = new Float32Array(48 * 27);
+      for (let i = 0; i < g.length; i++) g[i] = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3; return g;
+    };
+    const diff = (p, q) => { let s = 0; for (let i = 0; i < p.length; i++) s += Math.abs(p[i] - q[i]); return s / p.length; };
+    const ds = []; let prev = await grab(t - R);
+    for (let s = t - R + 0.1; s <= t + R + 1e-6; s += 0.1) { const g = await grab(s); ds.push({ t: s - 0.05, d: diff(g, prev) }); prev = g; }
+    v.removeAttribute('src'); v.load();
+    if (ds.length < 5) return null;
+    const med = ds.map(o => o.d).sort((p, q) => p - q)[ds.length >> 1], best = ds.reduce((p, q) => q.d > p.d ? q : p, ds[0]);
+    return best.d >= 6 && best.d >= med * 4 ? best.t : null;
+  }
+  $('#mkGo').onclick = async () => {
+    if (!A.buf || MK.S == null || MK.E == null) { toast('1절 시작과 반복 끝을 먼저 눌러 주세요'); return; }
+    if (MK.E - MK.S < 8) { toast('반복 끝이 1절 시작보다 너무 가까워요'); return; }
+    const id = song.id;
+    $('#busy').classList.remove('hidden'); $('#busyMsg').textContent = '절 나누는 곳 맞추는 중…';
+    await new Promise(r => setTimeout(r, 30));
+    try {
+      // 자동으로 찾은 1절 시작(가사 화면에 맞춘 곳)이 누른 곳 3초 안이면 그것을 쓴다(누른 손이 조금 늦어도 정확하게)
+      const au = song.auto && song.auto.mode === 'verses' && song.auto.bounds ? song.auto : null;
+      const snapped = !!au && Math.abs(MK.S - au.bounds[0]) < 3, S0 = snapped ? au.bounds[0] : MK.S;
+      const r = window.HymnAnalyze.refine(A.buf, S0, MK.E, MK.M, au ? au.period : 0);
+      let B = r.bounds, shift = 0;
+      if (!snapped && B.length >= 3 && vid.videoWidth) {
+        $('#busyMsg').textContent = '가사 화면 맞추는 중…';
+        const f = await flipNear(vid.src, B[1], 2.5);
+        if (f != null) { shift = f - B[1]; B = B.map(t => t + shift); }
+      }
+      if (song.id !== id) return;
+      // 반복하는 절 중에 조(키)가 바뀐 절이 있으면: 끝에서 1절로 넘어갈 때 키가 갑자기 바뀌므로, 조가 같은 절까지만 반복하도록 권한다
+      const keys = r.keys || [], off = keys.findIndex(x => x !== 0);
+      let keyNote = '';
+      if (off > 0) {
+        $('#busy').classList.add('hidden');
+        const up = keys[off];
+        const ch = await modal(`<h3>${off + 1}절부터 조(키)가 바뀌어요</h3><p class="msg">${off + 1}절부터 반주가 ${Math.abs(up)}반음 ${up > 0 ? '올라가요' : '내려가요'}${keys.slice(off + 1).some(x => x !== up) ? '(그 뒤에 또 바뀌어요)' : ''}. 거기까지 반복하면 끝에서 1절로 돌아갈 때 키가 갑자기 ${up > 0 ? '내려가요' : '올라가요'}.
+
+조가 같은 ${off}절까지만 반복하면 넘어가는 소리가 자연스러워요. ${off + 1}절부터는 "후주로 마치기"를 누르면 마지막에 후주와 함께 그대로 나오고, PPT를 넣었으면 가사도 이어서 넘어가요.</p>`,
+          [{ label: `${off}절까지만 반복 (추천)`, val: 'cut', cls: 'pri' }, { label: `그대로 ${keys.length}절까지 반복`, val: 'keep' }]);
+        if (song.id !== id) return;
+        if (ch !== 'keep') { B = B.slice(0, off + 1); keyNote = `\n${off + 1}절부터 조가 바뀌어서 ${off}절까지만 반복해요. 나머지는 마칠 때 나와요.`; }
+        else keyNote = `\n${off + 1}절부터 조가 바뀌어요. 끝에서 1절로 돌아갈 때 키가 바뀌어요.`;
+      }
+      B[B.length - 1] = Math.min(A.buf.duration - 0.1, B[B.length - 1]);
+      song.B = B; song.manual = true; song.sel = 'all'; saveSong();
+      renderSegs(); lastCur = null; resched(); drawWave(); renderSave(); renderPpt(); pptFlipsEnsure(); paint();
+      const k = B.length - 1, weak = r.scores.map((s, i) => s < 0.45 ? i + 1 : 0).filter(Boolean);
+      $('#autoInfo').textContent = `직접 나눔: 1절 ${fmt(B[0], 1)} · ${k}절` + (k > 1 ? ` · 한 절 약 ${((B[k] - B[0]) / k).toFixed(1)}초` : '') + ` · 반복 끝 ${fmt(B[k], 1)}` +
+        (shift ? `\n가사 화면이 넘어가는 때에 맞춰 ${shift > 0 ? '+' : ''}${shift.toFixed(1)}초 옮겼어요.` : '') + keyNote;
+      const weak2 = weak.filter(i => i <= k);
+      toast(`${k}절로 나눴어요` + (r.auto ? '(가운데 절은 자동으로)' : '') + (weak2.length ? ` · ${weak2.map(i => i < k ? (i + 1) + '절 시작' : '반복 끝').join(', ')}은 확실하지 않아요. 들어 보고 필요하면 ➕로 정해 주세요` : ' · ▶ 넘어가는 곳을 들어 보세요'));
+    } catch (e) {
+      modal(`<h3>맞추지 못했어요</h3><p class="msg">${esc((e && e.message) || e)}</p>`, [{ label: '알겠어요', val: 1, cls: 'pri' }]);
+    } finally { $('#busy').classList.add('hidden'); }
+  };
+  mkPaint();
+
   /* ---------- PPT로 화면 바꾸기 ----------
      찬송가 PPT를 넣으면 영상 대신 PPT를 보여 준다(소리는 반주 그대로). 예배준비도우미처럼 파란 절 번호(또는 "1." 글자)로 절이 시작하는 장을 찾고,
      못 찾으면 장 수를 고르게 나눈다. 반주가 한 절 돌 때마다 PPT 1절 → 2절 → … 차례로(반주와 PPT 절 수가 같으면 같은 절) 보여 주고,
@@ -602,13 +696,18 @@
   function pptSeq() { const V = PP.starts.length, s = PP.sel === 'all' ? [] : PP.sel.filter(i => i < V).sort((a, b) => a - b); return s.length ? s : [...Array(V).keys()]; }
   function pptPlan(first) {
     const G = pptGroups();
-    return { K: K(), groups: G, fr: G.map(g => pptFr(g[1] - g[0] + 1)), seq: pptSeq(), follow: G.length === K() && PP.sel === 'all', first: first != null ? first : (order()[0] || 0), intro: PP.starts[0] > 0 ? 0 : -1 };
+    // 후주 쪽이 길면(조를 바꾼 마지막 절들이 후주에 들어 있으면) 한 절 길이마다 다음 PPT 절을 이어서 보여 준다
+    const k = K(), per = k ? (song.B[k] - song.B[0]) / k : 0, follow = G.length === k && PP.sel === 'all';
+    const mEnd = song.auto && song.auto.info && song.auto.info.musicEnd ? Math.min(song.auto.info.musicEnd, A.buf.duration) : A.buf.duration;
+    const nx = follow || !(per > 5) ? 0 : Math.max(0, Math.floor((mEnd - song.B[k]) / per + 0.15));
+    return { K: k, groups: G, fr: G.map(g => pptFr(g[1] - g[0] + 1)), seq: pptSeq(), follow, first: first != null ? first : (order()[0] || 0), intro: PP.starts[0] > 0 ? 0 : -1, per, nx };
   }
   function pptUpdate() {
     if (!pptActive()) return;
     const B = song.B, k = K(), p = heard(), cv = verseAt(p + 0.03);
     window.HymnPpt.count(PP.S, cv, p, k, B);
-    const f = cv >= 0 && cv < k ? (p - B[cv]) / (B[cv + 1] - B[cv]) : 0;
+    // 절 안에서는 0~1, 후주에서는 후주 시작부터 지난 초
+    const f = cv >= 0 && cv < k ? (p - B[cv]) / (B[cv + 1] - B[cv]) : cv >= k ? p - B[k] : 0;
     const r = window.HymnPpt.pick(pptPlan(), PP.S, cv, f);
     if (r.pv !== PP.pv) { PP.pv = r.pv; paintPptNow(); }
     if (r.s !== PP.cur) {
@@ -854,6 +953,10 @@
       H.count(S, sp.v, sp.a, P.K, song.B);
       const len = sp.b - sp.a, r0 = H.pick(P, S, sp.v, 0);
       if (sp.v >= 0 && sp.v < P.K) for (const f of (P.fr[r0.pv] || [0])) L.push({ t: t + f * len, s: H.pick(P, S, sp.v, f).s });
+      else if (sp.v >= P.K && P.nx) {
+        for (let j = 0; j < P.nx; j++) { const pv = H.pick(P, S, sp.v, j * P.per).pv; for (const f of (P.fr[pv] || [0])) L.push({ t: t + (j + f) * P.per, s: H.pick(P, S, sp.v, (j + f) * P.per).s }); }
+        L.push({ t: t + P.nx * P.per, s: H.pick(P, S, sp.v, P.nx * P.per).s });
+      }
       else L.push({ t, s: r0.s });
       S.lastP = sp.b; t += len;
     }

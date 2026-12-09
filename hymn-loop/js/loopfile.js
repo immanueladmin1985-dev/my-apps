@@ -93,7 +93,7 @@
       if (!PPT || !buf) return;
       const p = heard(), cv = verseAt(p + 0.03);
       COUNT(PS, cv, p, K, B);
-      const r = PICK(PPT.P, PS, cv, cv >= 0 && cv < K ? (p - B[cv]) / (B[cv + 1] - B[cv]) : 0);
+      const r = PICK(PPT.P, PS, cv, cv >= 0 && cv < K ? (p - B[cv]) / (B[cv + 1] - B[cv]) : cv >= K ? p - B[K] : 0);
       ppv = r.pv;
       if (r.s !== pcur) { pcur = r.s; $('#sl').src = PPT.slides[r.s]; }
     }

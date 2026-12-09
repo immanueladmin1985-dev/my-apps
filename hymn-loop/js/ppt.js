@@ -411,7 +411,7 @@
   // 파란 점이 뚜렷하게 많은 장 = 절이 시작하는 장
   function startsFromCounts(c) {
     if (!c || c.length < 2) return null;
-    const mn = Math.min(...c), mx = Math.max(...c); if (!(mx > mn * 1.4) || mx < 40) return null;
+    const mn = Math.min(...c), mx = Math.max(...c); if (!(mx > mn * 1.4) || mx < 250) return null;
     const thr = (mn + mx) / 2, st = []; c.forEach((x, i) => { if (x >= thr) st.push(i); });
     return st.length ? st : null;
   }
@@ -458,7 +458,16 @@
     if (cv < 0) { if (P.intro >= 0) return { s: P.intro, pv: -1 }; const pv = P.follow ? Math.min(P.first, P.groups.length - 1) : at(S.c + 1); return { s: P.groups[pv][0], pv }; }
     const pv = P.follow ? Math.min(cv < P.K ? cv : (S.lv != null ? S.lv : P.K - 1), P.groups.length - 1) : at(Math.max(0, S.c));
     const g = P.groups[pv];
-    if (cv >= P.K) return { s: g[1], pv };
+    if (cv >= P.K) {
+      // 후주에 조를 바꾼 마지막 절들이 들어 있으면(nx절) 한 절 길이(per)마다 다음 PPT 절로. f = 후주 시작부터 지난 초
+      if (P.nx && P.per > 0 && !P.follow) {
+        const j = Math.min(P.nx - 1, Math.floor(Math.max(0, f) / P.per)), q = f / P.per - j, pv2 = at(S.c + 1 + j), g2 = P.groups[pv2];
+        if (f >= P.nx * P.per) return { s: g2[1], pv: pv2 };
+        const fr = P.fr[pv2] || [0]; let k = 0; for (let i = 1; i < fr.length; i++) if (q >= fr[i]) k = i;
+        return { s: Math.min(g2[1], g2[0] + k), pv: pv2 };
+      }
+      return { s: g[1], pv };
+    }
     const fr = P.fr[pv] || [0]; let j = 0; for (let i = 1; i < fr.length; i++) if (f >= fr[i]) j = i;
     return { s: Math.min(g[1], g[0] + j), pv };
   }

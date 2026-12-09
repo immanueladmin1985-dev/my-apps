@@ -188,5 +188,82 @@
     return res ? Object.assign(res, { info }) : { mode: 'none', info };
   }
 
-  window.HymnAnalyze = { analyze, onsets, localLag };
+  /* 사람이 대충 정해 준 자리 근처에서 절 경계를 정확히 맞추기
+     S: 1절 시작(대충), E: 반복 끝(대충, 후주나 늘어지는 마지막 절이 시작하는 곳), mids: 그 사이 절 시작(대충, 없으면 자동으로 나눔)
+     1) 화음(12음 특징) 8초를 겹쳐 1절 시작과 같은 소리가 나는 간격을 ±4초 안에서 찾고 2) 박자로 1/1000초까지 맞춘다 */
+  let PREP = null;
+  function prep(buf) {
+    if (PREP && PREP.buf === buf) return PREP;
+    const F = features(buf); PREP = { buf, nf: F.nf, raw: F.chroma, C: normalize(F.chroma, F.nf, 10), on: onsets(buf) }; return PREP;
+  }
+  // key: 조를 올린 절(전조)도 찾도록 음높이를 key 반음만큼 돌려서 비교
+  function chromaLag(P, aSec, L0Sec, RSec, WSec, keys) {
+    const C = P.C, nf = P.nf, a0 = Math.max(0, Math.round((aSec - WSec / 2) / HOP)), a1 = Math.round((aSec + WSec / 2) / HOP);
+    const L0 = Math.round(L0Sec / HOP), R = Math.max(1, Math.round(RSec / HOP));
+    let best = L0, bs = -1e9, bk = 0;
+    for (const key of keys || [0]) {
+      for (let L = L0 - R; L <= L0 + R; L++) {
+        let s = 0, n = 0;
+        for (let t = a0; t <= a1 && t + L < nf; t++) { if (t + L < 0) continue; let d = 0; for (let p = 0; p < 12; p++) d += C[t * 12 + p] * C[(t + L) * 12 + (p + key) % 12]; s += d; n++; }
+        if (n > 10 && s / n > bs) { bs = s / n; best = L; bk = key; }
+      }
+    }
+    return { L: best * HOP, score: bs, key: bk };
+  }
+  // 점검용: from~to 사이 1초마다, a 와 가장 비슷한 정도와 그때의 조 차이
+  function scan(buf, a, from, to) {
+    const P = prep(buf), out = [];
+    for (let t = from; t <= to; t += 1) { const c = chromaLag(P, a, t - a, 0.5, 8, [...Array(12).keys()]); out.push([t, +c.score.toFixed(2), c.key]); }
+    return out;
+  }
+  const ALLKEYS = [...Array(12).keys()];
+  function refine(buf, S, E, mids, period) {
+    const P = prep(buf);
+    // 1절 첫머리(시작 1초 앞 ~ 7초 뒤)를 기준으로 삼는다. 조가 바뀐 절도 찾도록 12조를 모두 비교
+    let gs = (mids || []).filter(t => t > S + 4 && t < E - 4).sort((a, b) => a - b), auto = 0;
+    if (!gs.length) {
+      // 가운데 절을 안 정했으면: 자동 인식에서 잰 한 절 길이로 절 수를 정하고, 없으면 모든 절 시작이 1절 시작과 가장 잘 맞는 절 수
+      // (한 절 안에서 같은 가락이 되풀이되면 반 절로 잘게 나뉘므로, 잘 맞는 정도가 가장 높은 쪽을 고른다)
+      const D = E - S, tryN = n => {
+        const Pn = D / n, r = []; let mn = 1;
+        for (let j = 1; j < n; j++) { const c = chromaLag(P, S + 3, j * Pn, Pn * 0.08, 8, ALLKEYS); mn = Math.min(mn, c.score); r.push(S + c.L); }
+        return { r, mn };
+      };
+      const hint = period > 8 ? Math.round(D / period) : 0;
+      if (hint >= 2 && hint <= 12 && Math.abs(D / hint - period) < period * 0.15) { const x = tryN(hint); if (x.mn > 0.45) { gs = x.r; auto = hint; } }
+      else if (!hint) {
+        let best = null;
+        for (let n = 2; n <= 8; n++) { if (D / n < 20) break; const x = tryN(n); if (x.mn > 0.55 && (!best || x.mn > best.mn + 0.03)) best = Object.assign(x, { n }); }
+        if (best) { gs = best.r; auto = best.n; }
+      }
+    }
+    const bounds = [S], scores = [];
+    for (const g of gs.concat([E])) {
+      const c = chromaLag(P, S + 3, g - S, 4, 8, ALLKEYS);
+      // 2절 시작은 1절 첫머리와, 그 뒤 경계는 "1절 끝 5초"와 박자를 겹친다(넘어가기 바로 전에 들리는 소리. 다음 절의 조가 달라도 맞음)
+      let t = bounds.length < 2 ? S + localLag(P.on, S - 1, 6, c.L, 0.3) : bounds[1] + localLag(P.on, bounds[1] - 5, 5, S + c.L - bounds[1], 0.4);
+      if (t <= bounds[bounds.length - 1] + 2) t = g;
+      bounds.push(t); scores.push(c.score);
+    }
+    return { bounds, scores, auto, keys: verseKeys(buf, bounds) };
+  }
+  // 절마다 1절보다 몇 반음 높은지(전조). 절 전체의 평균 음높이를 돌려 맞춰 본다
+  function verseKeys(buf, B) {
+    const P = prep(buf), avg = (a, b) => {
+      const v = new Float64Array(12), t0 = Math.max(0, Math.round(a / HOP)), t1 = Math.min(P.nf, Math.round(b / HOP));
+      for (let t = t0; t < t1; t++) for (let p = 0; p < 12; p++) v[p] += P.raw[t * 12 + p];
+      let m = 0; for (let p = 0; p < 12; p++) m += v[p]; m /= 12; let n = 0;
+      for (let p = 0; p < 12; p++) { v[p] -= m; n += v[p] * v[p]; } n = Math.sqrt(n) || 1;
+      for (let p = 0; p < 12; p++) v[p] /= n; return v;
+    };
+    const ref = avg(B[0], B[1]), out = [];
+    for (let i = 0; i + 1 < B.length; i++) {
+      const v = avg(B[i], B[i + 1]); let bk = 0, bs = -1e9;
+      for (let k = 0; k < 12; k++) { let s = 0; for (let p = 0; p < 12; p++) s += ref[p] * v[(p + k) % 12]; if (s > bs) { bs = s; bk = k; } }
+      out.push(bk > 6 ? bk - 12 : bk);
+    }
+    return out;
+  }
+
+  window.HymnAnalyze = { analyze, onsets, localLag, refine, scan, verseKeys };
 })();
