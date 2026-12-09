@@ -705,13 +705,17 @@
     const k = K(), per = k ? (song.B[k] - song.B[0]) / k : 0;
     const mEnd = song.auto && song.auto.info && song.auto.info.musicEnd ? Math.min(song.auto.info.musicEnd, A.buf.duration) : A.buf.duration;
     const nxAll = per > 5 ? Math.max(0, Math.floor((mEnd - song.B[k]) / per + 0.15)) : 0;
-    const follow = PP.sel === 'all' && (G.length === k || (nxAll > 0 && G.length === k + nxAll));
-    const nx = follow && G.length === k ? 0 : nxAll;
+    // 반주 절과 늘 같은 PPT 절(1절엔 1절, 2절엔 2절). 마칠 때 후주 쪽에 든 절은 그다음 PPT 절
+    const follow = true;
+    const nx = G.length > k ? nxAll : 0;
     return { K: k, groups: G, fr: G.map(g => pptFr(g[1] - g[0] + 1)), seq: pptSeq(), follow, first: first != null ? first : (order()[0] || 0), intro: PP.starts[0] > 0 ? 0 : -1, per, nx, tail: PP.tail > PP.starts[PP.starts.length - 1] ? PP.tail : -1 };
   }
   function pptUpdate() {
     if (!pptActive()) return;
-    const B = song.B, k = K(), p = heard(), cv = verseAt(p + 0.03);
+    const B = song.B, k = K(), p = heard(), cv0 = verseAt(p);
+    let cv = verseAt(p + 0.03);
+    // 조금 앞을 보다가 반복 끝을 넘으면(실제로는 1절로 돌아갈 곳) 후주·다음 절 장이 잠깐 비치지 않게
+    if (cv !== cv0 && cv0 >= 0 && cv0 < k && target(cv0 + 1).to !== cv) cv = cv0;
     window.HymnPpt.count(PP.S, cv, p, k, B);
     // 절 안에서는 0~1, 후주에서는 후주 시작부터 지난 초
     const f = cv >= 0 && cv < k ? (p - B[cv]) / (B[cv + 1] - B[cv]) : cv >= k ? p - B[k] : 0;
@@ -842,11 +846,12 @@
     const N = PP.urls.length, V = PP.starts.length, k = K(), P = pptPlan(), seq = P.seq;
     $('#pptOn').checked = PP.on;
     const how = { text: '절 번호 글자("1." "2절")로 절이 시작하는 장을 찾았어요.', blue: '파란 절 번호로 절이 시작하는 장을 찾았어요.', same: '절마다 같은 악보가 되풀이되는 것을 보고 절을 나눴어요.', even: '절 번호를 찾지 못해 장 수를 고르게 나눴어요. 틀리면 아래에서 절이 시작하는 장을 눌러 주세요.', user: '직접 정한 절 나누기예요.' }[PP.how] || '';
-    const mode = P.follow ? (V > k ? `반주 ${k > 1 ? '1~' + k : 1}절에는 늘 PPT ${k > 1 ? '1~' + k : 1}절을 보여 주고, 마칠 때 나오는 ${k + 1}${V > k + 1 ? '~' + V : ''}절(후주 쪽)에는 PPT ${k + 1}${V > k + 1 ? '~' + V : ''}절을 보여 줘요.` : `반주도 ${k}절이라, 반주 절과 같은 PPT 절을 보여 줘요.`) : `반주가 한 절 돌 때마다 PPT ${seq.map(i => i + 1).join(' → ')}절 차례로 넘어가고, 끝나면 다시 ${seq[0] + 1}절부터예요.`;
+    const xe = Math.min(V, k + P.nx);
+    const mode = P.follow ? `반주 1절에는 PPT 1절, 2절에는 2절… 늘 같은 절을 보여 줘요(반복해도 그대로).` + (xe > k ? ` 마칠 때 후주 쪽에 나오는 ${k + 1}${xe > k + 1 ? '~' + xe : ''}절에는 PPT ${k + 1}${xe > k + 1 ? '~' + xe : ''}절을 보여 줘요.` : '') + (V < k ? ` PPT가 ${V}절뿐이라 ${V + 1}절부터는 PPT 1절부터 다시 보여 줘요.` : '') : `반주가 한 절 돌 때마다 PPT ${seq.map(i => i + 1).join(' → ')}절 차례로 넘어가고, 끝나면 다시 ${seq[0] + 1}절부터예요.`;
     $('#pptInfo').textContent = `${PP.d.name} · ${N}장 · ${V}절\n${how}\n${mode}` + (P.intro >= 0 ? '\n첫 장(제목)은 전주 동안 보여 줘요.' : '') +
       (P.tail >= 0 ? `\n${P.tail + 1}${P.tail < N - 1 ? '~' + N : ''}번째 장은 끝맺음이라 후주 끝에 보여 줘요.` : '') +
       `\n한 절 안에서는 절 길이를 장 수만큼 나눠 넘겨요${PP.flips ? '(영상의 가사 화면이 넘어가는 때에 맞춤)' : ''}.`;
-    $('#pptSelBox').classList.toggle('hidden', V < 2);
+    $('#pptSelBox').classList.toggle('hidden', P.follow || V < 2);
     $('#pptSel').innerHTML = `<button data-v="all" class="${PP.sel === 'all' ? 'on' : ''}">전체</button>` + [...Array(V).keys()].map(i => `<button data-v="${i}" class="${PP.sel !== 'all' && PP.sel.includes(i) ? 'on' : ''}">${i + 1}절</button>`).join('');
     $('#pptNowRow').classList.toggle('hidden', P.follow || V < 2);
     $('#pptThumbs').innerHTML = PP.urls.map((u, i) => {

@@ -513,7 +513,7 @@
     const n = P.seq.length; if (!n || !P.groups.length) return { s: 0, pv: -1 };
     const at = c => P.seq[((c % n) + n) % n];
     if (cv < 0) { if (P.intro >= 0) return { s: P.intro, pv: -1 }; const pv = P.follow ? Math.min(P.first, P.groups.length - 1) : at(S.c + 1); return { s: P.groups[pv][0], pv }; }
-    const pv = P.follow ? Math.min(cv < P.K ? cv : (S.lv != null ? S.lv : P.K - 1), P.groups.length - 1) : at(Math.max(0, S.c));
+    const pv = P.follow ? (cv < P.K ? cv : (S.lv != null ? S.lv : P.K - 1)) % P.groups.length : at(Math.max(0, S.c));
     const g = P.groups[pv];
     if (cv >= P.K) {
       // 후주에 조를 바꾼 마지막 절들이 들어 있으면(nx절) 한 절 길이(per)마다 다음 PPT 절로. f = 후주 시작부터 지난 초
