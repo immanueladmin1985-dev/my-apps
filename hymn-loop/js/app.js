@@ -1032,7 +1032,7 @@
   ;['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { if (!(document.fullscreenElement || document.webkitFullscreenElement)) FS.userExit = true; }); });
   document.addEventListener('click', e => {
     if (!ui.autoFS || FS.userExit || FS.on() || !FS.supported()) return;
-    if (e.target.closest && e.target.closest('#hFS,#hInst,#banner,dialog,#homeInst,#drop')) return;
+    if (e.target.closest && e.target.closest('#hFS,#hInst,#banner,dialog,#homeInst,#drop,.filebtn')) return;
     FS.enter();
   }, true);
   const onFs = () => paintInstall();
