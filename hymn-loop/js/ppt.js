@@ -496,8 +496,15 @@
     // 전주에 들어설 때만 처음부터(전주 동안 ◀ ▶ 로 고른 절은 그대로)
     if (cv < 0) { if (S.lastCv !== cv) S.c = -1; }
     else if (cv < K) {
-      // 다른 절로 들어섰거나, 같은 절의 처음으로 되돌아왔으면(한 절만 반복) 새 절
-      if (S.lastCv !== cv || (p < S.lastP - 0.5 && p - B[cv] < 0.8)) S.c++;
+      const lc = S.lastCv, lp = S.lastP, dp = p - lp;
+      // 전주·후주에서 들어오면: 그대로 재생해 왔으면 다음 절, 재생바로 옮겼으면 그 반주 절에 맞춰
+      if (lc == null || lc < 0 || lc >= K) { if (lc !== cv) S.c += lc != null && lc < 0 && dp > 1.5 ? 1 + cv : 1; }
+      // 그대로 재생해서 다음 절로 넘어감
+      else if (dp >= -0.05 && dp < 1.5) { if (lc !== cv) S.c++; }
+      // 반복: 절 끝에서 (첫) 절 처음으로 돌아감
+      else if (dp < 0 && p - B[cv] < 1 && B[lc + 1] - lp < 1) S.c++;
+      // 재생바로 옮김: 같은 바퀴 안에서 옮긴 반주 절만큼만(1절↔2절을 오가도 PPT도 1절↔2절)
+      else S.c += cv - lc;
       S.lv = cv;
     }
     S.lastCv = cv; S.lastP = p;
