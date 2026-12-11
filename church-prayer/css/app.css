@@ -613,3 +613,4 @@ h1, h2, h3, .msg { text-wrap: balance; }
 .sphok { color: var(--ok); font-size: .88em; font-weight: 700; }
 .sphok .ic { width: 1em; height: 1em; }
 .sphome .btn.big { width: 100%; }
+.launcher .sphome { margin-top: 18px; }

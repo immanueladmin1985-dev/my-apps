@@ -307,7 +307,7 @@
     $$('[data-q]', m).forEach(b => b.onclick = () => { const v = +b.dataset.q; form.h = Math.floor(v / 60); form.m = v % 60; $('#fH').value = form.h; $('#fM').value = form.m; paintQuick(); });
     $('#fSave').onclick = () => doSave();
     const fd = $('#fDel'); if (fd) fd.onclick = () => doSave(true);
-    const sg = $('#spGo'); if (sg) sg.onclick = () => { const c = homeCamp(); if (c) { C.spCamp = c.id; C.spSub = picksOf(c, myName()).length < c.picks && today() <= c.end ? 'pick' : 'mine'; } go('special'); };
+    bindSpGo();
     $('#fMine').onclick = () => go('mine');
   }
   // 첫 화면 아래 특별기도 안내 (진행 중이거나 2주 안에 시작하는 것)
@@ -315,6 +315,7 @@
     const t = today(), cs = campsSorted();
     return cs.find(c => c.start <= t && t <= c.end) || cs.slice().reverse().find(c => c.start > t && dayDiff(t, c.start) <= 14) || null;
   }
+  function bindSpGo() { const sg = $('#spGo'); if (sg) sg.onclick = () => { const c = homeCamp(); if (c) { C.spCamp = c.id; C.spSub = picksOf(c, myName()).length < c.picks && today() <= c.end ? 'pick' : 'mine'; } mode = 'pray'; go('special'); }; }
   function spHomeCard() {
     const c = homeCamp(); if (!c) return '';
     const t = today(), me = myName(), my = picksOf(c, me).length, done = !!logOf(c, me)[t], started = t >= c.start;
@@ -1072,10 +1073,12 @@
       ${topBanners()}${S.notices && S.notices[0] ? `<button class="notice one" id="lNt">${ic('bell')}<span>${esc(S.notices[0].text.replace(/\n/g, ' '))}</span></button>` : ''}
       <button class="lcard" id="goPray"><span class="li pic"><img src="img/pray.jpg" alt=""></span><b>기도</b><small>매일 기도 · 특별기도</small></button>
       <button class="lcard att" id="goAtt"><span class="li pic"><img src="img/roll.jpg" alt=""></span><b>출석부</b><small>${esc(myDepts().length > 4 ? '모든 부서' : myDepts().join(' · '))}</small></button>
+      ${spHomeCard()}
     </div>`;
     $('#goPray').onclick = () => { mode = 'pray'; render(); showNotices(false); };
     bindBanners(); const ln = $('#lNt'); if (ln) ln.onclick = () => showNotices(true);
     $('#goAtt').onclick = () => { mode = 'att'; render(); };
+    bindSpGo();
   }
   function curDept() {
     const ds = myDepts();
