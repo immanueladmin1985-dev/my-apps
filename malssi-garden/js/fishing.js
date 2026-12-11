@@ -238,7 +238,7 @@
       '<div class="fbtnwrap"><svg class="fgauge" viewBox="0 0 120 120"><circle class="fgbg" cx="60" cy="60" r="54"/><circle class="fgv" id="fGauge" cx="60" cy="60" r="54" stroke-dasharray="' + RING + '" stroke-dashoffset="' + RING + '"/></svg><button class="fbig2" id="fBtn"></button></div>' +
       '<div class="fpanel" id="fPanel" hidden></div>';
     document.body.appendChild(el);   // 화면 전체를 덮는다 (마을 화면의 transform 영향을 받지 않게 body 에 붙인다)
-    $('fExit').onclick = function () { if (cur && cur.state === 'fight') { M.confirm('그만할까요?', '걸린 물고기를 놓쳐요.', '그만하기', function () { end(); }); return; } end(); };
+    $('fExit').onclick = function () { if (cur && cur.autoKeep && cur.state !== 'fight') { cur.autoKeep(); end(); return; } if (cur && cur.state === 'fight') { M.confirm('그만할까요?', '걸린 물고기를 놓쳐요.', '그만하기', function () { end(); }); return; } end(); };
     $('fGear').onclick = function () { if (busy()) return; setupSheet(where, 'rod'); };
     $('fBaitB').onclick = function () { if (busy()) return; setupSheet(where, 'bait'); };
     $('fDexB').onclick = function () { if (busy()) return; M.fishDexSheet(); };
@@ -420,7 +420,12 @@
     var size = cur && cur.size ? cur.size : Math.round(f.size[0] + Math.pow(Math.random(), 1.6) * (f.size[1] - f.size[0]));
     var known = FISH.filter(function (x) { return d[x.id]; });
     if (!$('fishing')) return;
+    // ✕로 나가도 잡은 물고기를 잃지 않게, 아직 고르지 않았으면 가방에 넣는다
+    var done = false, shown = false;
+    var keepIt = function () { done = true; var fb = M.P.fishBag = M.P.fishBag || {}; fb[f.id] = (fb[f.id] || 0) + 1; M.save(); if (M.recipeCheck) setTimeout(M.recipeCheck, 600); M.toast('🧺 ' + M.j(f.ko, '을', '를') + ' 가방에 넣었어요'); };
+    if (cur) cur.autoKeep = function () { if (done) return; if (!shown) { var r0 = d[f.id] || { n: 0, max: 0 }; r0.n++; r0.max = Math.max(r0.max, size); d[f.id] = r0; if (M.quest) M.quest('fish', 1); } keepIt(); };
     function show(bonus) {
+      shown = true;
       size = Math.round(size * (bonus ? 1.2 : 1));
       var cupMsg = M.cupFish ? M.cupFish(f, size) : '';
       var rec = d[f.id] || { n: 0, max: 0 }; rec.n++; var best = size > rec.max; rec.max = Math.max(rec.max, size); d[f.id] = rec;
@@ -434,9 +439,9 @@
       if (!p) return;
       M.say(nm.t, lang);
       p.querySelector('[data-fsay]').onclick = function () { M.say(nm.t, lang); };
-      var keep = function () { var fb = M.P.fishBag = M.P.fishBag || {}; fb[f.id] = (fb[f.id] || 0) + 1; M.save(); if (M.recipeCheck) setTimeout(M.recipeCheck, 600); M.toast('🧺 ' + M.j(f.ko, '을', '를') + ' 가방에 넣었어요'); };
-      $('fRel').onclick = function () { M.sfx('splash', 0.6); M.toast(f.em + ' 잘 가!'); M.give({ water: 1 }); closePanel(); idle(); };
-      $('fSell').onclick = function () { M.give({ coins: price }); M.sfx('coin'); closePanel(); idle(); };
+      var keep = keepIt;
+      $('fRel').onclick = function () { done = true; M.sfx('splash', 0.6); M.toast(f.em + ' 잘 가!'); M.give({ water: 1 }); closePanel(); idle(); };
+      $('fSell').onclick = function () { done = true; M.give({ coins: price }); M.sfx('coin'); closePanel(); idle(); };
       $('fKeep').onclick = function () { keep(); end(); };
       $('fAgain').onclick = function () { keep(); closePanel(); idle(); };   // 가방에 넣고 낚시 화면으로 돌아간다. 장비·미끼를 바꾼 뒤 직접 던진다
       setTimeout(function () { M.sfx('catch'); }, 200);
