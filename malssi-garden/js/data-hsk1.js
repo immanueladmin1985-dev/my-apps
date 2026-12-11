@@ -206,7 +206,11 @@
 中间|zhōng jiān|중간|||中间
 左|zuǒ|왼쪽|||左`, sents: `` },
     { title: "HSK1 장소·방향 ⑪", items: `
-左边|zuǒ bian|왼편|||左边`, sents: `` },
+左边|zuǒ bian|왼편|||左边
+前面|qián miàn|앞쪽|||前面
+背后|bèi hòu|뒤쪽|||背后
+周围|zhōu wéi|주위|||周围
+底下|dǐ xia|아래·밑|||底下`, sents: `` },
   ] });
   U.push({ title: "HSK 1급 · 교통", level: 'HSK1', stages: [
     { title: "HSK1 교통 ①", items: `
