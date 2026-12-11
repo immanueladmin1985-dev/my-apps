@@ -55,7 +55,7 @@
     waitTimer = setTimeout(() => {   // 아주 빨리 끝나면 깜빡이지 않게 조금 있다가 띄움
       let w = $('#wait');
       if (!w) { w = document.createElement('div'); w.id = 'wait'; w.className = 'wait'; document.body.appendChild(w); }
-      w.innerHTML = `<div class="wait-card"><div class="wait-ic">🙏</div><div class="spin"></div><p>${esc(msg)}…</p><p class="small muted">잠시만 기다려 주세요</p></div>`;
+      w.innerHTML = `<div class="wait-card"><div class="wait-ic">${ic('cross')}</div><div class="spin"></div><p>${esc(msg)}…</p><p class="small muted">잠시만 기다려 주세요</p></div>`;
       w.classList.add('show');
     }, 150);
   }
@@ -114,6 +114,7 @@
   const md = s => { const d = parse(s); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; };
   const hmText = min => { min = Math.round(min || 0); const h = Math.floor(min / 60), m = min % 60; return !min ? '0시간' : h ? h + '시간' + (m ? ' ' + m + '분' : '') : m + '분'; };
   // 표 칸: 1시간 미만은 "30분", 그 이상은 시간(소수 한 자리) — 예전 시트와 같게
+  const hText = min => !min ? '0' : min < 60 ? Math.round(min) + '분' : (Math.round(min / 6) / 10) + '시간';
   const cellText = min => !min ? '' : min < 60 ? Math.round(min) + '분' : String(Math.round(min / 6) / 10);
   const myName = () => (S && S.me && S.me.name) || '';
   const isMaster = () => !!(S && S.me && S.me.role === '마스터');
@@ -132,6 +133,42 @@
     sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     moon: '<svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'
   };
+  // 화면 곳곳의 선 아이콘 (이모지 대신)
+  const IC = {
+    pen: '<path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M13.5 8.5l2 2"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    chart: '<path d="M3.5 20.5h17M6.5 20.5v-6M11.5 20.5V6M16.5 20.5v-9.5"/>',
+    book: '<path d="M12 6.5C10 5 7 4.6 3.5 5v13.2c3.5-.4 6.5 0 8.5 1.5 2-1.5 5-1.9 8.5-1.5V5C17 4.6 14 5 12 6.5z"/><path d="M12 6.5v13.2"/>',
+    candle: '<path d="M8.5 21h7M10 21v-9.5h4V21"/><path d="M12 3.2c1.4 1.6 2 2.7 2 3.7a2 2 0 0 1-4 0c0-1 .6-2.1 2-3.7z"/>',
+    roll: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.8h6V4"/><path d="M8.5 13l2.5 2.5 4.5-5"/>',
+    cross: '<path d="M12 3v18M6.5 8.5h11"/>',
+    bell: '<path d="M4 10.5v3h2.8l6.2 4V6.5l-6.2 4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/>',
+    clock: '<circle cx="12" cy="12.5" r="8"/><path d="M12 8.5v4l2.6 1.8"/>',
+    ok: '<circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.3l2.6 2.6 4.9-5.2"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    users: '<circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.6-3.3 3-5.2 6-5.2s5.4 1.9 6 5.2"/><path d="M15.5 5.4a3.3 3.3 0 0 1 0 6.2M17.8 14.6c1.6.8 2.7 2.5 3 4.9"/>',
+    target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    list: '<path d="M9.5 6.5h10M9.5 12h10M9.5 17.5h10"/><circle cx="5" cy="6.5" r=".9"/><circle cx="5" cy="12" r=".9"/><circle cx="5" cy="17.5" r=".9"/>',
+    import: '<path d="M12 4v10.5M7.8 10.3L12 14.5l4.2-4.2M4.5 19.5h15"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+    phone: '<path d="M6 3.5h3l1.5 4.2-2 1.4a11 11 0 0 0 6.4 6.4l1.4-2 4.2 1.5v3a1.7 1.7 0 0 1-1.8 1.7C10.6 19.4 4.6 13.4 4.3 5.3A1.7 1.7 0 0 1 6 3.5z"/>',
+    chat: '<path d="M4.5 5h15v10.5h-9l-4.5 4v-4h-1.5z"/>',
+    camera: '<path d="M4 8h3l1.8-2.5h6.4L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.3"/>',
+    star: '<path d="M12 3.8l2.5 5.1 5.6.8-4 3.9 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4-3.9 5.6-.8z"/>',
+    heart: '<path d="M12 19.5s-7.5-4.4-7.5-10A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.3c0 5.6-7.5 10-7.5 10z"/>',
+    grid: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.5"/><path d="M3.5 9.5h17M3.5 14.5h17M9 4.5v15"/>',
+    wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M5.8 12.4a9.3 9.3 0 0 1 12.4 0M9.1 15.8a4.6 4.6 0 0 1 5.8 0"/><path d="M12 19.2h.01"/>',
+    device: '<rect x="6.5" y="2.8" width="11" height="18.4" rx="2.4"/><path d="M12 7.5v6.5M9.6 11.6L12 14l2.4-2.4"/>',
+    wait: '<path d="M7 3.5h10M7 20.5h10M8 3.5v2.8l4 5.7-4 5.7v2.8M16 3.5v2.8l-4 5.7 4 5.7v2.8"/>',
+    flame: '<path d="M12 21c-3.6 0-6-2.4-6-5.7 0-3 2-5 3.3-6.8.3 1.6 1.1 2.6 2.2 3.1.2-3 1.3-5.6 3.5-7.1-.3 2.8 3 5.2 3 10.8 0 3.3-2.4 5.7-6 5.7z"/>',
+    sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    moon: '<path d="M20.5 13A8.5 8.5 0 1 1 11 3.5a6.6 6.6 0 0 0 9.5 9.5z"/>',
+    left: '<path d="M14.5 6l-6 6 6 6"/>',
+    right: '<path d="M9.5 6l6 6-6 6"/>'
+  };
+  const MK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  const ic = (n, c) => `<svg class="ic${c ? ' ' + c : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 
   /* ---------- 창(모달) ---------- */
   let modalResolve = null;
@@ -161,12 +198,12 @@
 
   function applyFont() { document.documentElement.style.setProperty('--fs', (C.font || 17) + 'px'); applyTheme(); }
   // 화면 밝기: 'light'(기본, 밝게) · 'dark'(어둡게) · 'auto'(휴대폰 설정 따라감)
-  const TABS = [['input', '✍️', '입력'], ['mine', '📅', '내 기록'], ['table', '📊', '현황'], ['prayer', '🙏', '기도제목']];
+  const TABS = [['input', 'pen', '입력'], ['mine', 'cal', '내 기록'], ['table', 'chart', '현황'], ['prayer', 'book', '기도제목']];
   function isDark() { const t = C.theme || 'light'; return t === 'dark' || (t === 'auto' && mq('(prefers-color-scheme: dark)')); }
   function applyTheme() {
     const dark = isDark();
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    $$('meta[name=theme-color]').forEach(m => { m.removeAttribute('media'); m.setAttribute('content', dark ? '#0d1f1d' : '#0f8f7e'); });
+    $$('meta[name=theme-color]').forEach(m => { m.removeAttribute('media'); m.setAttribute('content', dark ? '#14171d' : '#1e2b45'); });
   }
   try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if ((C.theme || 'light') === 'auto') { applyTheme(); render(); } }); } catch (e) {}
 
@@ -182,16 +219,16 @@
     if (mode === 'att' && isRosterUser()) { renderAttend(); paintInstall(); paintBusy(); paintClaims(); return; }
     const y = window.scrollY;
     const nc = view !== 'prayer' ? newComments() : 0;
-    const tabs = TABS.concat(hasSpecial() ? [['special', '🔥', '특별기도']] : []);
+    const tabs = TABS.concat(hasSpecial() ? [['special', 'candle', '특별기도']] : []);
     if (view === 'special' && !hasSpecial()) view = 'input';
     document.title = appTitle();
     app.innerHTML = `<header><div class="top">
         <h1 class="htitle">${headerBrand()}</h1>
-        ${isRosterUser() ? '<button class="icon" id="tMode" aria-label="출석부로 가기">✅</button>' : ''}
+        ${isRosterUser() ? '<button class="icon" id="tMode" aria-label="출석부로 가기">' + ic('roll') + '</button>' : ''}
         <button class="icon" id="tTheme" aria-label="밝게·어둡게">${isDark() ? ICON.sun : ICON.moon}</button>
         <button class="icon" id="tFS" aria-label="전체화면">${ICON.fsOn}</button>
         <button class="icon" id="tSet" aria-label="설정">${ICON.gear}</button></div></header>
-      <nav class="tabs" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([v, ic, l]) => `<button data-v="${v}" class="t-${v}"><span class="ti">${ic}</span><span class="tl">${l}</span>${v === 'prayer' && nc ? `<span class="badge">${nc}</span>` : ''}</button>`).join('')}</nav>
+      <nav class="tabs" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([v, ic2, l]) => `<button data-v="${v}" class="t-${v}"><span class="ti">${ic(ic2)}</span><span class="tl">${l}</span>${v === 'prayer' && nc ? `<span class="badge">${nc}</span>` : ''}</button>`).join('')}</nav>
       <main id="main"></main>`;
     $$('.tabs button').forEach(b => { b.classList.toggle('on', b.dataset.v === view); b.onclick = () => go(b.dataset.v); });
     $('#tTheme').onclick = () => { C.theme = isDark() ? 'light' : 'dark'; saveCfg(); applyTheme(); render(); };
@@ -207,8 +244,8 @@
 
   function topBanners(noInstall) {
     let h = '';
-    if (!online || C.pending.length) h += `<div class="offline">${C.pending.length ? `📶 보내지 못한 기록 ${C.pending.length}개 — 인터넷이 연결되면 자동으로 보내요.` : '📶 인터넷 연결이 안 돼서 저장해 둔 자료를 보여 드려요.'}</div>`;
-    if (!noInstall) h += `<div class="banner hidden" id="banner"><span>📲 앱 설치</span>
+    if (!online || C.pending.length) h += `<div class="offline">${C.pending.length ? `${ic('wifi')} 보내지 못한 기록 ${C.pending.length}개 — 인터넷이 연결되면 자동으로 보내요.` : ic('wifi') + ' 인터넷 연결이 안 돼서 저장해 둔 자료를 보여 드려요.'}</div>`;
+    if (!noInstall) h += `<div class="banner hidden" id="banner"><span>${ic('device')} 앱 설치</span>
       <button class="btn pri sm" id="bInst">바로 설치</button><button class="btn sm" id="bFs">전체화면</button><button class="btn ghost sm" id="bNo">다음에</button></div>`;
     return h;
   }
@@ -241,17 +278,17 @@
     const d0 = dataOf(who), wk0 = addDays(t, -((parse(t).getDay() + 6) % 7));
     let wsum = 0; Object.keys(d0).forEach(k => { if (k >= wk0 && k <= t) wsum += d0[k]; });
     m.innerHTML = topBanners() +
-      (nt ? `<button class="notice one" id="nCard">📢 <span>${esc(nt.text.replace(/\n/g, ' '))}</span></button>` : '') +
+      (nt ? `<button class="notice one" id="nCard">${ic('bell')}<span>${esc(nt.text.replace(/\n/g, ' '))}</span></button>` : '') +
       `<div class="card inputcard">
-        <div class="hello">${nameSel || `<span>🙏 <b>${esc(me)}</b> 성도님</span><button class="linkbtn" id="fRename">이름 고치기</button>`}</div>
-        <div class="field"><label>📆 기도한 날짜</label>
-          <div class="datebar"><button class="btn" id="dPrev" aria-label="하루 전">◀</button><input type="date" id="fDate" value="${form.date}" max="${t}"><button class="btn" id="dNext" aria-label="하루 뒤"${form.date >= t ? ' disabled' : ''}>▶</button></div>
+        <div class="hello">${nameSel || `<span><b>${esc(me)}</b> 성도님</span><button class="linkbtn" id="fRename">이름 고치기</button>`}</div>
+        <div class="field"><label>${ic('cal')} 기도한 날짜</label>
+          <div class="datebar"><button class="btn" id="dPrev" aria-label="하루 전">${ic('left')}</button><input type="date" id="fDate" value="${form.date}" max="${t}"><button class="btn" id="dNext" aria-label="하루 뒤"${form.date >= t ? ' disabled' : ''}>${ic('right')}</button></div>
           <div class="chips">${[[t, '오늘'], [addDays(t, -1), '어제'], [addDays(t, -2), '그제']].map(([d, l]) => `<button data-d="${d}" class="${d === form.date ? 'on' : ''}">${l}</button>`).join('')}
             <span class="small muted" style="align-self:center;margin-left:4px">${md(form.date)} (${wd(form.date)})</span></div></div>
-        <div class="field"><label>⏱️ 기도 시간</label>
+        <div class="field"><label>${ic('clock')} 기도 시간</label>
           <div class="time"><select id="fH" aria-label="시간">${hOpts}</select><span>시간</span><select id="fM" aria-label="분">${mOpts}</select><span>분</span></div>
           <div class="chips qchips">${quick.map(([v, l]) => `<button data-q="${v}" class="${v === cur ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-        ${saved ? `<div class="saved">✅ <b>${hmText(saved)}</b> 저장됨 · 다시 저장하면 바뀌어요</div>` : ''}
+        ${saved ? `<div class="saved">${ic('ok')} <b>${hmText(saved)}</b> 저장됨 · 다시 저장하면 바뀌어요</div>` : ''}
         <button class="btn pri big" id="fSave">${saved ? '고쳐서 저장' : '저장하기'}</button>
         <button class="weekline" id="fMine">이번 주 <b>${hmText(wsum)}</b> · 내 기록 보기 ›</button>
       </div>`;
@@ -290,7 +327,7 @@
     m.innerHTML = topBanners(true) + `
       <div class="stat mystat"><div class="s1"><span>이번 주</span><b>${hmText(w)}</b></div><div class="s2"><span>${mo + 1}월</span><b>${hmText(ms)}</b></div><div class="s3"><span>전체</span><b>${hmText(totalOf(who))}</b></div></div>
       <div class="card calcard">
-        <div class="calbar"><button class="btn sm" id="cPrev">◀</button><b>${y}년 ${mo + 1}월${who !== myName() ? ` · ${esc(who)} 님` : ''}</b><button class="btn sm" id="cNext"${nextM > t.slice(0, 7) ? ' disabled' : ''}>▶</button></div>
+        <div class="calbar"><button class="btn sm" id="cPrev" aria-label="지난달">${ic('left')}</button><b>${y}년 ${mo + 1}월${who !== myName() ? ` · ${esc(who)} 님` : ''}</b><button class="btn sm" id="cNext" aria-label="다음 달"${nextM > t.slice(0, 7) ? ' disabled' : ''}>${ic('right')}</button></div>
         <div class="calhead">${WD.map((x, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${x}</span>`).join('')}</div>
         <div class="calgrid">${cells.join('')}</div>
         <p class="small muted calnote">${cnt}일 기도 · 날짜를 누르면 그 날 기록을 넣거나 고쳐요</p>
@@ -359,9 +396,9 @@
     const rowsHtml = people.map((n, i) => {
       const r = byN[n]; if (r.tot !== prev) { rank = i + 1; prev = r.tot; }
       const d = dataOf(n);
-      const medal = C.stSort === 'time' && r.tot ? (rank <= 3 ? ['🥇', '🥈', '🥉'][rank - 1] : rank) : '';
+      const medal = C.stSort === 'time' && r.tot ? rank : '';
       return `<button class="prow${n === me ? ' me' : ''}${r.tot ? '' : ' zero'}" data-person="${esc(n)}">
-        ${C.stSort === 'time' ? `<span class="rk">${medal}</span>` : ''}
+        ${C.stSort === 'time' ? `<span class="rk${medal && medal <= 3 ? ' rkm r' + medal : ''}">${medal}</span>` : ''}
         <span class="pn">${esc(n)}<small> ${esc(titleOf(n) || '님')}</small></span>
         <span class="pb"><span class="bar"><i style="width:${Math.round(r.tot / max * 100)}%"></i></span>
           <span class="strip">${strip.map(day => `<i class="l${lv(d[day])}${day === t ? ' td' : ''}"></i>`).join('')}</span></span>
@@ -382,10 +419,10 @@
     const [w] = sumRange(n, ...periodRange('week')), [mo] = sumRange(n, ...periodRange('month'));
     modal(`<h3>${dispName(n)}${groupChip(n)}</h3>
       <div class="stat"><div><span class="small muted">이번 주</span><b>${hmText(w)}</b></div><div><span class="small muted">이번 달</span><b>${hmText(mo)}</b></div><div><span class="small muted">전체</span><b>${hmText(totalOf(n))}</b></div></div>
-      ${p ? `<p class="sect">🙏 기도제목</p><div class="notice">${esc(p.text)}</div>` : ''}
+      ${p ? `<p class="sect">기도제목</p><div class="notice">${esc(p.text)}</div>` : ''}
       <p class="sect">최근 30일</p>
-      ${isMaster() ? `<button class="btn sm" id="psInfo" style="margin-top:10px">직책·소속 고치기 (마스터)</button>` : ''}
-      <ul class="mylist">${days.filter(day => d[day]).map(day => { const k = parse(day).getDay(); return `<li><span class="${k === 0 ? 'sun' : k === 6 ? 'sat' : ''}">${md(day)} (${WD[k]})</span><b>${hmText(d[day])}</b></li>`; }).join('') || '<li class="muted">최근 30일 기록이 없어요</li>'}</ul>`,
+      <ul class="mylist">${days.filter(day => d[day]).map(day => { const k = parse(day).getDay(); return `<li><span class="${k === 0 ? 'sun' : k === 6 ? 'sat' : ''}">${md(day)} (${WD[k]})</span><b>${hmText(d[day])}</b></li>`; }).join('') || '<li class="muted">최근 30일 기록이 없어요</li>'}</ul>
+      ${isMaster() ? `<button class="btn sm" id="psInfo" style="margin-top:12px">직책·소속 고치기 (마스터)</button>` : ''}`,
       [{ label: '닫기', val: true, cls: 'pri' }], (inn, close) => { const b = $('#psInfo', inn); if (b) b.onclick = () => { close(true); infoEdit(n); }; });
   }
 
@@ -396,29 +433,29 @@
     const days = []; for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
     const winTot = n => days.reduce((a, d) => a + (dataOf(n)[d] || 0), 0);
     const people = sortPeople((S.names || []).filter(n => winTot(n) > 0), winTot);   // 이 기간 기도 시간이 0인 분은 보이지 않음
-    const head1 = days.map((d, i) => { const first = i === 0 || d.slice(5, 7) !== days[i - 1].slice(5, 7); return `<th class="mon ${cls(d)}">${first ? (+d.slice(5, 7)) + '월' : ''}</th>`; }).join('');
-    const head2 = days.map(d => `<th class="${cls(d)}${d === t ? ' today' : ''}">${+d.slice(8)}</th>`).join('');
-    const head3 = days.map(d => `<th class="${cls(d)}">${wd(d)}</th>`).join('');
+    // 머리줄은 한 줄: 달(그달 첫 칸에만) · 날짜 · 요일
+    const head = days.map((d, i) => { const first = i === 0 || d.slice(5, 7) !== days[i - 1].slice(5, 7);
+      return `<th class="dh ${cls(d)}${d === t ? ' today' : ''}${first ? ' m1' : ''}"><small class="mo">${first ? (+d.slice(5, 7)) + '월' : ''}</small><b>${+d.slice(8)}</b><small>${wd(d)}</small></th>`; }).join('');
     const sumDay = {};
+    let all = 0;
     const body = people.map(n => {
-      const d = dataOf(n);
-      return `<tr class="${n === me ? 'me' : ''}"><th class="c1">${esc(n)}<span class="t"> ${esc(titleOf(n) || '님')}</span></th><td class="c2">${hmText(totalOf(n))}</td>${days.map(day => { if (d[day]) sumDay[day] = (sumDay[day] || 0) + d[day]; return `<td class="${cls(day)}">${cellText(d[day])}</td>`; }).join('')}</tr>`;
+      const d = dataOf(n), tot = winTot(n); all += tot;
+      return `<tr class="${n === me ? 'me' : ''}"><th class="c1">${esc(n)}<span class="t"> ${esc(titleOf(n) || '님')}</span></th><td class="c2">${hText(tot)}</td>${days.map(day => { const v = d[day] || 0; if (v) sumDay[day] = (sumDay[day] || 0) + v; return `<td class="${cls(day)}${v ? ' h' + lv(v) : ''}${day === t ? ' today' : ''}">${cellText(v)}</td>`; }).join('')}</tr>`;
     }).join('');
-    const all = people.reduce((a, n) => a + totalOf(n), 0);
-    const foot = `<tr><th class="c1">모두</th><td class="c2">${hmText(all)}</td>${days.map(d => `<td class="${cls(d)}">${sumDay[d] ? Math.round(sumDay[d] / 60) : ''}</td>`).join('')}</tr>`;
-    m.innerHTML = topBanners(true) + statusBar(false) + `<div class="tablebar"><button class="btn sm" id="tPrev">◀ 이전</button><div class="range">${md(start)} ~ ${md(end)}</div><button class="btn sm" id="tNext"${end >= t ? ' disabled' : ''}>다음 ▶</button></div>
-      <div class="tablewrap" id="tw"><table class="grid"><thead>
-        <tr><th class="c1">이름</th><th class="c2">합계</th>${head1}</tr>
-        <tr><th class="c1"></th><th class="c2"></th>${head2}</tr>
-        <tr><th class="c1"></th><th class="c2"></th>${head3}</tr></thead>
-        <tbody>${body}${foot}</tbody></table></div>
-      <p class="small muted">가나다순 · 합계는 전체 기간 · 칸의 숫자는 시간(1시간 미만은 분) · 맨 아래 ‘모두’는 그날 모두 합친 시간 · 내 줄은 노란색</p>`;
+    const foot = `<tr class="sum"><th class="c1">모두</th><td class="c2">${hText(all)}</td>${days.map(d => `<td class="${cls(d)}${d === t ? ' today' : ''}">${cellText(sumDay[d])}</td>`).join('')}</tr>`;
+    const sortName = C.stSort === 'time' ? '시간순' : '가나다순';
+    m.innerHTML = topBanners(true) + statusBar(false) + `<div class="tablebar"><button class="btn sm" id="tPrev">${ic('left')} 이전</button><div class="range">${md(start)} ~ ${md(end)}<small>${people.length}명 · ${hmText(all)}</small></div><button class="btn sm" id="tNext"${end >= t ? ' disabled' : ''}>다음 ${ic('right')}</button></div>
+      ${people.length ? `<div class="tablewrap" id="tw"><table class="grid"><thead>
+        <tr><th class="c1">이름</th><th class="c2">합계</th>${head}</tr></thead>
+        <tbody>${body}${foot}</tbody></table></div>` : '<p class="muted center" style="padding:30px 0">이 40일 동안 기도 기록이 없어요</p>'}
+      <div class="legend"><span><i class="h1"></i>1시간 미만</span><span><i class="h2"></i>1~2시간</span><span><i class="h3"></i>2~4시간</span><span><i class="h4"></i>4시간 넘게</span></div>
+      <p class="small muted">${sortName} · 합계는 이 40일 동안 · 칸의 숫자는 시간(1시간 미만은 분) · 맨 아래 ‘모두’는 그날 모두 합친 시간 · 내 줄은 노란색</p>`;
     bindBanners(); bindStatusBar();
     $('#tPrev').onclick = () => { tableEnd = addDays(end, -40); render(); };
     $('#tNext').onclick = () => { const n = addDays(end, 40); tableEnd = n >= t ? null : n; render(); };
     const tw = $('#tw'); if (tw && !tableEnd) tw.scrollLeft = tw.scrollWidth;
     // 내 줄이 보이게
-    const mine = $('tr.me', tw); if (mine && tw) { const top = mine.offsetTop - 100; if (top > tw.clientHeight / 2) tw.scrollTop = top; }
+    const mine = tw && $('tr.me', tw); if (mine) { const top = mine.offsetTop - 100; if (top > tw.clientHeight / 2) tw.scrollTop = top; }
   }
   function cls(d) { const k = parse(d).getDay(); return k === 6 ? 'wsat' : k === 0 ? 'wsun' : ''; }
 
@@ -472,7 +509,7 @@
       <div class="who"><b>${dispName(p.name)}${groupChip(p.name)}${isMine ? ' <span class="small muted">(나)</span>' : ''}</b><span class="small muted">${md(ymd(new Date(p.at)))}${!isMine && isMaster() ? ` <button class="btn ghost sm" data-pm="${esc(p.name)}">관리</button>` : ''}</span></div>
       <div class="txt">${esc(p.text)}</div>
       <div class="reacts">${REACTS.map(([k, e, l]) => { const arr = rs[k] || []; return `<button class="rx${arr.includes(me) ? ' on' : ''}" data-rx="${k}" data-to="${esc(p.name)}" aria-label="${l}" title="${l}"><span>${e}</span>${arr.length ? `<b>${arr.length}</b>` : ''}</button>`; }).join('')}
-        <button class="rx cm${open ? ' on' : ''}" data-cm="${esc(p.name)}">💬 댓글${cs.length ? ` <b>${cs.length}</b>` : ''}</button>
+        <button class="rx cm${open ? ' on' : ''}" data-cm="${esc(p.name)}">${ic('chat')} 댓글${cs.length ? ` <b>${cs.length}</b>` : ''}</button>
         ${isMine ? '<button class="btn sm" id="pEdit" style="margin-left:auto">고치기</button>' : ''}</div>
       ${open ? `<div class="cmts">
         ${who ? `<p class="small muted rxwho">${who}</p>` : ''}
@@ -629,12 +666,12 @@
   function renderSpecial(m) {
     const c = curCamp();
     if (!c) {
-      m.innerHTML = topBanners(true) + `<div class="card"><h2>🔥 특별기도</h2><p class="muted">지금 진행 중인 특별기도가 없어요.</p>${isMaster() ? '<button class="btn pri" id="spNew">특별기도 만들기</button>' : ''}</div>`;
+      m.innerHTML = topBanners(true) + `<div class="card"><h2>${ic('candle')} 특별기도</h2><p class="muted">지금 진행 중인 특별기도가 없어요.</p>${isMaster() ? '<button class="btn pri" id="spNew">특별기도 만들기</button>' : ''}</div>`;
       bindBanners(); const b = $('#spNew'); if (b) b.onclick = () => campEdit(null); return;
     }
     const sub = C.spSub || 'mine';
     m.innerHTML = topBanners(true) + campHead(c) +
-      `<div class="seg spseg">${[['mine', '🙏', '내 기도'], ['pick', '👆', '고르기'], ['table', '📋', '기도표'], ['info', '📅', '일정·인원']].map(([v, ic, l]) => `<button data-sps="${v}" class="${sub === v ? 'on' : ''}"><span>${ic}</span>${l}</button>`).join('')}</div><div id="spBody"></div>`;
+      `<div class="seg spseg">${[['mine', 'cross', '내 기도'], ['pick', 'heart', '고르기'], ['table', 'grid', '기도표'], ['info', 'cal', '일정·인원']].map(([v, ic2, l]) => `<button data-sps="${v}" class="${sub === v ? 'on' : ''}"><span>${ic(ic2)}</span>${l}</button>`).join('')}</div><div id="spBody"></div>`;
     bindBanners();
     $$('[data-sps]', m).forEach(b => b.onclick = () => { C.spSub = b.dataset.sps; saveCfg(); render(); });
     const sel = $('#spCamp'); if (sel) sel.onchange = () => { C.spCamp = sel.value; saveCfg(); spState.tEnd = null; render(); };
@@ -651,12 +688,12 @@
     const pct = c.goalN ? Math.min(100, Math.round(lastN / c.goalN * 100)) : 0;
     return `<div class="card sphead">
       ${cs.length > 1 ? `<select id="spCamp" class="spsel" aria-label="특별기도 고르기">${cs.map(x => `<option value="${esc(x.id)}"${x.id === c.id ? ' selected' : ''}>${esc(x.title)} (${dotDate(x.start)}~)</option>`).join('')}</select>` : ''}
-      <div class="sptitle"><h2>🔥 ${esc(c.title)}</h2>${isMaster() ? '<button class="linkbtn" id="spEditCamp">고치기</button>' : ''}</div>
+      <div class="sptitle"><h2>${ic('candle')} ${esc(c.title)}</h2>${isMaster() ? '<button class="linkbtn" id="spEditCamp">고치기</button>' : ''}</div>
       <p class="small muted spdate">${dotDate(c.start)} ~ ${dotDate(c.end)} · <b>${status}</b></p>
-      ${c.goalN ? `<div class="goal"><div class="goalt"><span>🎯 ${esc(c.goal || '목표')}</span><b>${lastN} / ${c.goalN}명</b></div>
+      ${c.goalN ? `<div class="goal"><div class="goalt"><span>${ic('target')} ${esc(c.goal || '목표')}</span><b>${lastN} / ${c.goalN}명</b></div>
         <div class="bar big"><i style="width:${pct}%"></i></div>
-        <span class="small muted">${days.length ? `최근 예배 ${md(days[days.length - 1])} 기준 · 교사 제외${maxN > lastN ? ` · 가장 많았던 날 ${maxN}명` : ''}` : '출석부에 출석을 넣으면 인원이 저절로 나와요'}</span></div>` : (c.goal ? `<p class="goalp">🎯 ${esc(c.goal)}</p>` : '')}
-      ${c.how ? `<button class="howbtn" id="spHow">${spState.showHow ? '기도 방법 접기 ▲' : '📢 기도 방법 보기 ▼'}</button>${spState.showHow ? `<div class="notice how">${esc(c.how)}</div>` : ''}` : ''}
+        <span class="small muted">${days.length ? `최근 예배 ${md(days[days.length - 1])} 기준 · 교사 제외${maxN > lastN ? ` · 가장 많았던 날 ${maxN}명` : ''}` : '출석부에 출석을 넣으면 인원이 저절로 나와요'}</span></div>` : (c.goal ? `<p class="goalp">${ic('target')} ${esc(c.goal)}</p>` : '')}
+      ${c.how ? `<button class="howbtn" id="spHow">${spState.showHow ? '기도 방법 접기 ▲' : '기도 방법 보기 ▼'}</button>${spState.showHow ? `<div class="notice how">${esc(c.how)}</div>` : ''}` : ''}
     </div>`;
   }
   function whoSelect(who) {
@@ -673,8 +710,8 @@
     const lg = logOf(c, who), inRange = t >= c.start && t <= c.end, done = !!lg[t], cnt = Object.keys(lg).length;
     let streak = 0; for (let d = done ? t : addDays(t, -1); lg[d]; d = addDays(d, -1)) streak++;
     el.innerHTML = whoSelect(who) +
-      (inRange ? `<button class="btn big todaybtn${done ? ' done' : ''}" id="spToday">${done ? '✅ 오늘 기도했어요' : `🙏 오늘 ${my.length ? '이 ' + my.length + '명을 위해 ' : ''}기도했어요`}</button>
-        <p class="small muted center">${done ? '잘못 눌렀으면 한 번 더 누르면 지워져요 · ' : ''}${cnt}일 기도${streak > 1 ? ` · ${streak}일 연속 🔥` : ''}</p>` : `<p class="small muted center">${t < c.start ? md(c.start) + '부터 시작해요' : '끝난 특별기도예요'} · ${cnt}일 기도</p>`) +
+      (inRange ? `<button class="btn big todaybtn${done ? ' done' : ''}" id="spToday">${done ? ic('ok') + ' 오늘 기도했어요' : `오늘 ${my.length ? '이 ' + my.length + '명을 위해 ' : ''}기도했어요`}</button>
+        <p class="small muted center">${done ? '잘못 눌렀으면 한 번 더 누르면 지워져요 · ' : ''}${cnt}일 기도${streak > 1 ? ` · ${streak}일 연속` : ''}</p>` : `<p class="small muted center">${t < c.start ? md(c.start) + '부터 시작해요' : '끝난 특별기도예요'} · ${cnt}일 기도</p>`) +
       `<div class="card"><h2>${who === me ? '내가' : esc(who) + ' 님이'} 기도할 사람 <span class="small muted">(${my.length}/${c.picks}명)</span></h2>
         <div class="mypicks">${my.map(x => myPickHtml(c, x, who, t <= c.end)).join('')}
         ${t <= c.end ? Array.from({ length: Math.max(0, c.picks - my.length) }, () => '<button class="slot" data-gopick>＋ <span>기도할 사람 고르기</span></button>').join('') : ''}</div>
@@ -700,7 +737,7 @@
     try {
       await api('pick', p);
       const n = picksOf(c, who).length;
-      toast(on ? `${tName(tid)} — 기도할게요 🙏${n < c.picks ? ` (${c.picks - n}명 더 고를 수 있어요)` : ''}` : '뺐어요');
+      toast(on ? `${tName(tid)} — 기도할게요${n < c.picks ? ` (${c.picks - n}명 더 고를 수 있어요)` : ''}` : '뺐어요');
     } catch (e) { toast(e.message); }
     render();
   }
@@ -709,7 +746,7 @@
     if (on) o[d] = 1; else delete o[d];
     render();
     const p = { camp: c.id, date: d, on }; if (who !== myName()) p.name = who;
-    try { await api('spCheck', p); toast(on ? `${md(d)} 기도를 기록했어요 🙏` : `${md(d)} 기록을 지웠어요`); }
+    try { await api('spCheck', p); toast(on ? `${md(d)} 기도를 기록했어요` : `${md(d)} 기록을 지웠어요`); }
     catch (e) { toast(e.message); if (on) delete o[d]; else o[d] = 1; }
     render();
   }
@@ -729,20 +766,20 @@
     else if (srt === 'name') list = list.slice().sort((a, b) => ko(a.name, b.name));
     const none = all.filter(x => !pickersOf(c, x.id).length).length;
     el.innerHTML = whoSelect(who) +
-      `<p class="pickinfo">${ended ? '끝난 특별기도예요.' : `<b>${mine.length} / ${c.picks}명</b> 골랐어요 · 사진을 누르면 고르거나 빼요`}${none ? `<br><span class="small">🙋 아직 기도해 주는 분이 없는 사람 <b>${none}명</b></span>` : ''}</p>
-      ${isRosterUser() ? '<button class="btn addt" id="tRoster">⭐ 기도 대상은 출석부 [✏️ 편집]에서 골라 ⭐로 넣어요 →</button>' : ''}
+      `<p class="pickinfo">${ended ? '끝난 특별기도예요.' : `<b>${mine.length} / ${c.picks}명</b> 골랐어요 · 사진을 누르면 고르거나 빼요`}${none ? `<br><span class="small">아직 기도해 주는 분이 없는 사람 <b>${none}명</b></span>` : ''}</p>
+      ${isRosterUser() ? '<button class="btn addt" id="tRoster">기도 대상은 출석부 [편집]에서 골라 별표로 넣어요 →</button>' : ''}
       ${all.length ? `${divs.length > 1 ? `<div class="seg divseg"><button data-dv="" class="${!spState.div ? 'on' : ''}">전체 ${all.length}</button>${divs.map(d => `<button data-dv="${d}" class="${spState.div === d ? 'on' : ''}">${d} ${all.filter(x => dv(x) === d).length}</button>`).join('')}</div>` : ''}
       ${grades.length > 1 ? `<div class="gchips"><button data-gr="" class="${!spState.grade ? 'on' : ''}">전체</button>${grades.map(g => `<button data-gr="${esc(g)}" class="${spState.grade === g ? 'on' : ''}">${esc(g.replace(/^청년(?=\d)/, ''))}<small>${inDiv.filter(x => (x.grade || '학년 없음') === g).length}</small></button>`).join('')}</div>` : ''}
       <div class="seg sortseg">${[['few', '기도자 적은 순'], ['grade', '학년순'], ['name', '이름순']].map(([v, l]) => `<button data-sso="${v}" class="${srt === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
       <div class="tgrid">${list.map(x => {
         const ps = pickersOf(c, x.id), on = mine.includes(x.id);
         return `<div class="tc${on ? ' on' : ''}${ps.length ? '' : ' lonely'}">
-          <button class="tcb" data-tpick="${esc(x.id)}"${ended ? ' disabled' : ''} aria-pressed="${on}">${photoHtml(x)}${on ? '<span class="tick">✓</span>' : ''}
+          <button class="tcb" data-tpick="${esc(x.id)}"${ended ? ' disabled' : ''} aria-pressed="${on}">${photoHtml(x)}${on ? `<span class="tick">${ic('check')}</span>` : ''}
             <b class="tn">${esc(x.name)}</b>${x.grade ? `<span class="tag">${esc(x.grade)}</span>` : ''}
-            <span class="pc">🙏 ${ps.length}명</span>
+            <span class="pc">${ps.length}명 기도</span>
             <span class="pw">${ps.length ? ps.map(esc).join(', ') : '기도해 줄 분을 기다려요'}</span></button>
-          ${personOf(x.id) ? `<button class="tedit" data-tedit="${esc(x.id)}">✏️ 사진·정보</button>` : ''}</div>`;
-      }).join('') || `<p class="muted">아직 기도 대상이 없어요.${isRosterUser() ? ' 출석부 [✏️ 편집]에서 ⭐로 넣으면 여기 나와요.' : ' 선생님이 곧 올려 주실 거예요.'}</p>`}</div>`;
+          ${personOf(x.id) ? `<button class="tedit" data-tedit="${esc(x.id)}">${ic('camera')} 사진·정보</button>` : ''}</div>`;
+      }).join('') || `<p class="muted">아직 기도 대상이 없어요.${isRosterUser() ? ' 출석부 [편집]에서 별표로 넣으면 여기 나와요.' : ' 선생님이 곧 올려 주실 거예요.'}</p>`}</div>`;
     bindWho(el);
     const tr = $('#tRoster', el); if (tr) tr.onclick = () => { const d = myDepts().find(x => (c.scope || {})[x]); if (d) C.attDept = d; mode = 'att'; editMode = true; attSel = new Set(); saveCfg(); render(); window.scrollTo(0, 0); };
     $$('[data-dv]', el).forEach(b => b.onclick = () => { spState.div = b.dataset.dv; spState.grade = ''; render(); });
@@ -772,17 +809,16 @@
     let start = addDays(end, -27); if (start < c.start) start = c.start;
     const days = []; for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
     const me = myName(), ppl = spPeople(c), sum = {};
-    const head1 = days.map((d, i) => `<th class="mon ${cls(d)}">${i === 0 || d.slice(8) === '01' ? (+d.slice(5, 7)) + '월' : ''}</th>`).join('');
-    const head2 = days.map(d => `<th class="${cls(d)}${d === t ? ' today' : ''}">${+d.slice(8)}</th>`).join('');
-    const head3 = days.map(d => `<th class="${cls(d)}">${wd(d)}</th>`).join('');
+    const head = days.map((d, i) => { const first = i === 0 || d.slice(8) === '01';
+      return `<th class="dh ${cls(d)}${d === t ? ' today' : ''}${first ? ' m1' : ''}"><small class="mo">${first ? (+d.slice(5, 7)) + '월' : ''}</small><b>${+d.slice(8)}</b><small>${wd(d)}</small></th>`; }).join('');
     const body = ppl.map(n => {
       const lg = logOf(c, n), tot = Object.keys(lg).length, can = n === me || isMaster();
-      return `<tr class="${n === me ? 'me' : ''}"><th class="c1">${esc(n)}</th><td class="c2">${tot}일</td>${days.map(d => { if (lg[d]) sum[d] = (sum[d] || 0) + 1; return `<td class="${cls(d)}${can ? ' tap' : ''}"${can ? ` data-spc="${esc(n)}|${d}"` : ''}>${lg[d] ? '✅' : ''}</td>`; }).join('')}</tr>`;
+      return `<tr class="${n === me ? 'me' : ''}"><th class="c1">${esc(n)}</th><td class="c2">${tot}일</td>${days.map(d => { if (lg[d]) sum[d] = (sum[d] || 0) + 1; return `<td class="${cls(d)}${d === t ? ' today' : ''}${can ? ' tap' : ''}"${can ? ` data-spc="${esc(n)}|${d}"` : ''}>${lg[d] ? ic('check', 'ck') : ''}</td>`; }).join('')}</tr>`;
     }).join('');
-    const foot = `<tr><th class="c1">모두</th><td class="c2">${ppl.filter(n => Object.keys(logOf(c, n)).length).length}명</td>${days.map(d => `<td class="${cls(d)}">${sum[d] || ''}</td>`).join('')}</tr>`;
-    el.innerHTML = `<div class="tablebar"><button class="btn sm" id="sgPrev"${start <= c.start ? ' disabled' : ''}>◀ 이전</button><div class="range">${md(start)} ~ ${md(end)}</div><button class="btn sm" id="sgNext"${end >= last ? ' disabled' : ''}>다음 ▶</button></div>
-      <div class="tablewrap" id="sgw"><table class="grid"><thead><tr><th class="c1">이름</th><th class="c2">기도한 날</th>${head1}</tr><tr><th class="c1"></th><th class="c2"></th>${head2}</tr><tr><th class="c1"></th><th class="c2"></th>${head3}</tr></thead><tbody>${body}${foot}</tbody></table></div>
-      <p class="small muted">✅ 그날 기도함 · 내 줄(노란색)의 칸을 누르면 기록하거나 지워요 · 맨 아래 숫자는 그날 기도한 사람 수 · 매일 기도 기록과는 따로예요</p>`;
+    const foot = `<tr class="sum"><th class="c1">모두</th><td class="c2">${ppl.filter(n => Object.keys(logOf(c, n)).length).length}명</td>${days.map(d => `<td class="${cls(d)}${d === t ? ' today' : ''}">${sum[d] || ''}</td>`).join('')}</tr>`;
+    el.innerHTML = `<div class="tablebar"><button class="btn sm" id="sgPrev"${start <= c.start ? ' disabled' : ''}>${ic('left')} 이전</button><div class="range">${md(start)} ~ ${md(end)}</div><button class="btn sm" id="sgNext"${end >= last ? ' disabled' : ''}>다음 ${ic('right')}</button></div>
+      <div class="tablewrap" id="sgw"><table class="grid"><thead><tr><th class="c1">이름</th><th class="c2">기도한 날</th>${head}</tr></thead><tbody>${body}${foot}</tbody></table></div>
+      <p class="small muted">${ic('check', 'ck')} 그날 기도함 · 내 줄(노란색)의 칸을 누르면 기록하거나 지워요 · 맨 아래 숫자는 그날 기도한 사람 수 · 매일 기도 기록과는 따로예요</p>`;
     $('#sgPrev', el).onclick = () => { spState.tEnd = addDays(start, -1); render(); };
     $('#sgNext', el).onclick = () => { const n = addDays(end, 28); spState.tEnd = n >= last ? null : n; render(); };
     $$('[data-spc]', el).forEach(td => td.onclick = () => { const i = td.dataset.spc.lastIndexOf('|'); toggleSp(c, td.dataset.spc.slice(0, i), td.dataset.spc.slice(i + 1)); });
@@ -809,16 +845,16 @@
     const evs = SPS().events.filter(e => e.camp === c.id).sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
     const att = goalSeries(c), days = Object.keys(att).sort().reverse();
     const max = Math.max(c.goalN || 0, 1, ...days.map(d => att[d].n));
-    el.innerHTML = `<div class="card"><div class="cardh"><h2>📅 일정</h2>${isTeacher() ? '<button class="linkbtn" id="evAdd">＋ 일정 넣기</button>' : ''}</div>
+    el.innerHTML = `<div class="card"><div class="cardh"><h2>${ic('cal')} 일정</h2>${isTeacher() ? '<button class="linkbtn" id="evAdd">＋ 일정 넣기</button>' : ''}</div>
       ${evs.map(e => {
         const go = e.going.includes(me), past = e.date && e.date < t;
         return `<div class="ev"><div class="evd">${e.date ? `<b>${md(e.date)}</b><span>${wd(e.date)}요일</span>` : '<b>날짜</b><span>추후 공지</span>'}</div>
           <div class="evi"><b>${esc(e.title)}</b><div><button class="linkbtn" data-evw="${esc(e.id)}">함께하는 분 ${e.going.length}명</button>${isTeacher() ? ` <button class="linkbtn" data-eved="${esc(e.id)}">고치기</button>` : ''}</div></div>
           <button class="btn sm${go ? ' pri' : ''}" data-join="${esc(e.id)}"${past ? ' disabled' : ''}>${go ? '✓ 참석' : '참석할게요'}</button></div>`;
       }).join('') || '<p class="muted small">아직 일정이 없어요</p>'}</div>
-      <div class="card"><div class="cardh"><h2>👥 예배 인원</h2>${isTeacher() ? '<button class="linkbtn" id="atAdd">＋ 인원 넣기</button>' : ''}</div>
+      <div class="card"><div class="cardh"><h2>${ic('users')} 예배 인원</h2>${isTeacher() ? '<button class="linkbtn" id="atAdd">＋ 인원 넣기</button>' : ''}</div>
         ${days.length ? `<div class="attl">${days.map(d => `<button class="attr"${isTeacher() ? ` data-ated="${d}"` : ' disabled'}><span class="ad">${md(d)} (${wd(d)})</span><span class="bar"><i style="width:${Math.round(att[d].n / max * 100)}%"></i></span><b>${att[d].n}명</b>${att[d].note ? `<small>${esc(att[d].note)}</small>` : ''}</button>`).join('')}</div>` : '<p class="muted small">아직 넣은 예배 인원이 없어요</p>'}
-        ${c.goalN ? `<p class="small muted">🎯 목표 ${c.goalN}명</p>` : ''}</div>`;
+        ${c.goalN ? `<p class="small muted">목표 ${c.goalN}명</p>` : ''}</div>`;
     const ea = $('#evAdd', el); if (ea) ea.onclick = () => eventEdit(c, null);
     $$('[data-eved]', el).forEach(b => b.onclick = () => eventEdit(c, evs.find(e => e.id === b.dataset.eved)));
     $$('[data-evw]', el).forEach(b => b.onclick = () => { const e = evs.find(x => x.id === b.dataset.evw); modal(`<h3>${esc(e.title)}</h3><p class="msg">${e.going.length ? e.going.slice().sort(ko).map(esc).join(', ') : '아직 참석을 누른 분이 없어요'}</p>`, [{ label: '닫기', val: true, cls: 'pri' }]); });
@@ -843,7 +879,7 @@
       <div class="field"><label for="cG">목표</label><input type="text" id="cG" maxlength="300" value="${esc(c ? c.goal : '')}" placeholder="예: 학생부·청년부 예배 인원 50명 이상"></div>
       <div class="field"><label for="cN">목표 인원 <span class="small muted">(숫자 · 없으면 0)</span></label><input type="number" id="cN" min="0" max="9999" inputmode="numeric" value="${c ? c.goalN : 0}"></div>
       <div class="field"><label for="cH">기도 방법 (광고 내용)</label><textarea id="cH" maxlength="2000" placeholder="① …\n② …">${esc(c ? c.how : '')}</textarea></div>
-      <div class="field"><label>목표 인원을 셀 부서 <span class="small muted">(이 부서들의 출석 인원을 더해요 · 기도 대상은 교사가 출석부에서 ⭐로 넣어요)</span></label><div id="scB"></div></div>`,
+      <div class="field"><label>목표 인원을 셀 부서 <span class="small muted">(이 부서들의 출석 인원을 더해요 · 기도 대상은 교사가 출석부에서 별표로 넣어요)</span></label><div id="scB"></div></div>`,
       (c ? [{ label: '지우기', val: 'del', cls: 'danger' }] : []).concat([{ label: '취소', val: false }, { label: '저장', val: 'save', cls: 'pri' }]),
       inn => {
         const box = $('#scB', inn);
@@ -875,7 +911,7 @@
   }
   async function campList() {
     const cs = campsSorted();
-    const v = await modal(`<h3>🔥 특별기도 관리</h3><p class="msg small">특별기도 기간마다 기도 대상·기도표·일정·예배 인원을 따로 관리해요.\n매일 기도 기록과는 섞이지 않아요.</p>
+    const v = await modal(`<h3>특별기도 관리</h3><p class="msg small">특별기도 기간마다 기도 대상·기도표·일정·예배 인원을 따로 관리해요.\n매일 기도 기록과는 섞이지 않아요.</p>
       <ul class="list">${cs.map(x => `<li><div><b>${esc(x.title)}</b><br><span class="small muted">${dotDate(x.start)} ~ ${dotDate(x.end)} · 1인 ${x.picks}명${x.goalN ? ' · 목표 ' + x.goalN + '명' : ''}</span></div><button class="btn sm" data-ce="${esc(x.id)}">고치기</button></li>`).join('') || '<li class="muted">아직 없어요</li>'}</ul>`,
       [{ label: '닫기', val: false }, { label: '＋ 새 특별기도', val: 'new', cls: 'pri' }], (inn, close) => $$('[data-ce]', inn).forEach(b => b.onclick = () => close(b.dataset.ce)));
     if (!v) return;
@@ -896,7 +932,7 @@
   }
   async function attEdit(c, d) {
     const a = (SPS().att[c.id] || {})[d];
-    const v = await modal(`<h3>👥 예배 인원</h3>
+    const v = await modal(`<h3>예배 인원</h3>
       <div class="field"><label for="aD">날짜</label><input type="date" id="aD" value="${d}" max="${today()}"></div>
       <div class="field"><label for="aN">학생부·청년부 예배 인원</label><input type="number" id="aN" min="0" max="9999" inputmode="numeric" value="${a ? a.n : ''}" placeholder="예: 32"></div>
       <div class="field"><label for="aM">메모 <span class="small muted">(예: 새친구 3명)</span></label><input type="text" id="aM" maxlength="60" value="${esc(a ? a.note : '')}"></div>`,
@@ -1007,9 +1043,9 @@
     const app = $('#app');
     app.innerHTML = `<div class="welcome launcher">${brandHtml()}
       <p class="lead">${dispName(myName())}, 어디로 갈까요?</p>
-      ${topBanners()}${S.notices && S.notices[0] ? `<button class="notice one" id="lNt">📢 <span>${esc(S.notices[0].text.replace(/\n/g, ' '))}</span></button>` : ''}
-      <button class="lcard" id="goPray"><span class="li">🙏</span><b>기도</b><small>매일 기도 · 특별기도</small></button>
-      <button class="lcard att" id="goAtt"><span class="li">✅</span><b>출석부</b><small>${esc(myDepts().length > 4 ? '모든 부서' : myDepts().join(' · '))}</small></button>
+      ${topBanners()}${S.notices && S.notices[0] ? `<button class="notice one" id="lNt">${ic('bell')}<span>${esc(S.notices[0].text.replace(/\n/g, ' '))}</span></button>` : ''}
+      <button class="lcard" id="goPray"><span class="li">${ic('cross')}</span><b>기도</b><small>매일 기도 · 특별기도</small></button>
+      <button class="lcard att" id="goAtt"><span class="li">${ic('roll')}</span><b>출석부</b><small>${esc(myDepts().length > 4 ? '모든 부서' : myDepts().join(' · '))}</small></button>
     </div>`;
     $('#goPray').onclick = () => { mode = 'pray'; render(); showNotices(false); };
     bindBanners(); const ln = $('#lNt'); if (ln) ln.onclick = () => showNotices(true);
@@ -1023,7 +1059,7 @@
   const lastSunday = () => { const t = today(); return addDays(t, -parse(t).getDay()); };
   let attDate = null, attQuery = '', showLong = false, editMode = false, attSel = new Set();
   // 편집: 고른 사람들의 구분·부서를 한꺼번에 바꾸거나 지움
-  // 지금 진행 중인 특별기도 (⭐ 기도 대상 넣기용)
+  // 지금 진행 중인 특별기도 (별표 기도 대상 넣기용)
   const liveCamps = () => SPS().camps.filter(c => c.end >= today()).sort((a, b) => a.start.localeCompare(b.start));
   const starIds = () => { const c = liveCamps()[0]; return new Set(c ? SPS().targets.filter(x => x.camp === c.id).map(x => x.id) : []); };
   async function bulkEdit(dept, kind) {
@@ -1036,13 +1072,13 @@
     } else if (kind === 'star') {
       const cs = liveCamps(); if (!cs.length) { toast('진행 중인 특별기도가 없어요'); return; }
       let camp = cs[0].id;
-      const v = await modal(`<h3>⭐ ${ids.length}명 — 특별기도 기도 대상</h3>${head}
+      const v = await modal(`<h3>${ids.length}명 — 특별기도 기도 대상</h3>${head}
         ${cs.length > 1 ? `<div class="field"><select id="stC">${cs.map(c => `<option value="${esc(c.id)}">${esc(c.title)}</option>`).join('')}</select></div>` : `<p><b>${esc(cs[0].title)}</b></p>`}
         <p class="small muted">넣은 사람만 특별기도 [고르기]에 나와요. 성도님들이 이 중에서 기도할 사람을 골라요.</p>`,
-        [{ label: '취소', val: false }, { label: '빼기', val: 'off', cls: 'danger' }, { label: '⭐ 넣기', val: 'on', cls: 'pri' }],
+        [{ label: '취소', val: false }, { label: '빼기', val: 'off', cls: 'danger' }, { label: '기도 대상에 넣기', val: 'on', cls: 'pri' }],
         inn => { const sc = $('#stC', inn); if (sc) sc.onchange = () => camp = sc.value; });
       if (!v) return;
-      try { const d = await api('campTarget', { camp, ids, on: v === 'on' }); toast(v === 'on' ? `⭐ ${d.changed}명을 기도 대상에 넣었어요` : `${d.changed}명을 기도 대상에서 뺐어요`); attSel = new Set(); } catch (e) { toast(e.message); }
+      try { const d = await api('campTarget', { camp, ids, on: v === 'on' }); toast(v === 'on' ? `${d.changed}명을 기도 대상에 넣었어요` : `${d.changed}명을 기도 대상에서 뺐어요`); attSel = new Set(); } catch (e) { toast(e.message); }
       render(); return;
     } else if (kind === 'dept') {
       const ds = myDepts().filter(d => d !== dept); if (!ds.length) { toast('옮길 수 있는 다른 부서가 없어요'); return; }
@@ -1086,7 +1122,7 @@
     const recent = Object.keys(o).filter(d => o[d].size && d < attDate).sort().slice(-8), stars = starIds();
     const row = m => {
       const s = st[m.id], on = editMode ? attSel.has(m.id) : present.has(m.id), hide = q && !m.name.includes(q);
-      return `<div class="arow${on ? ' on' : ''}${hide ? ' hidden' : ''}"><button class="atap" data-at="${esc(m.id)}">${photoHtml(m, 'xs')}<span class="an"><b>${stars.has(m.id) ? '<i class="star" title="특별기도 기도 대상">⭐</i>' : ''}${esc(m.name)}</b><small>${isT(m) ? '교사' : esc(m.label || '') + (m.y != null && m.dept !== '유치부' && !/세$/.test(m.label) ? ` · ${m.y + 1}세` : '')}</small></span><span class="adots8" title="최근 ${recent.length}번">${recent.map(d => `<i class="${o[d].has(m.id) ? 'on' : ''}"></i>`).join('')}</span><span class="amark${editMode ? ' box' : ''}">${on ? '✓' : ''}</span></button>
+      return `<div class="arow${on ? ' on' : ''}${hide ? ' hidden' : ''}"><button class="atap" data-at="${esc(m.id)}">${photoHtml(m, 'xs')}<span class="an"><b>${stars.has(m.id) ? `<i class="star" title="특별기도 기도 대상">${ic('star')}</i>` : ''}${esc(m.name)}</b><small>${isT(m) ? '교사' : esc(m.label || '') + (m.y != null && m.dept !== '유치부' && !/세$/.test(m.label) ? ` · ${m.y + 1}세` : '')}</small></span><span class="adots8" title="최근 ${recent.length}번">${recent.map(d => `<i class="${o[d].has(m.id) ? 'on' : ''}"></i>`).join('')}</span><span class="amark${editMode ? ' box' : ''}">${on ? MK : ''}</span></button>
         <button class="ainfo" data-pi="${esc(m.id)}"><span class="rate r${s.den ? Math.min(4, Math.floor(s.rate * 5)) : 0}">${s.den ? Math.round(s.rate * 100) + '%' : '-'}</span>›</button></div>`;
     };
     const pc = list => list.filter(m => present.has(m.id)).length;
@@ -1094,38 +1130,48 @@
       const folded = g.long && showAll && !showLong && !q;
       return `<div class="asec${g.long ? ' long' : ''}" data-sec="${esc(g.key)}">${g.long && showAll ? `<button class="ash" id="aLong">` : '<div class="ash">'}<b>${esc(g.title)}${g.sub ? ` <small>(${g.sub})</small>` : ''}</b><span>${pc(g.list)} / ${g.list.length}${g.long && showAll ? (folded ? ' ▼' : ' ▲') : ''}</span>${g.long && showAll ? '</button>' : '</div>'}${folded ? '' : g.list.map(row).join('')}</div>`;
     };
-    const total = people.filter(m => present.has(m.id)).length;
+    const total = people.filter(m => present.has(m.id)).length, pct = n => people.length ? Math.round(n / people.length * 100) : 0;
+    const isSun = attDate === lastSunday();
     app.innerHTML = `<header><div class="top">
-        <h1 class="htitle"><span>✅ 출석부</span></h1>
-        <button class="icon" id="tMode" aria-label="기도로 가기">🙏</button>
+        <h1 class="htitle"><span class="hmark">${ic('roll')}</span><span>출석부</span></h1>
+        <button class="icon" id="tMode" aria-label="기도로 가기">${ic('cross')}</button>
         <button class="icon" id="tTheme" aria-label="밝게·어둡게">${isDark() ? ICON.sun : ICON.moon}</button>
+        <button class="icon" id="tFS" aria-label="전체화면">${ICON.fsOn}</button>
         <button class="icon" id="tSet" aria-label="설정">${ICON.gear}</button></div></header>
       <main id="main" class="attmain">
         ${ds.length > 4 ? `<select id="aDept" class="deptsel" aria-label="부서">${ds.map(d => `<option value="${d}"${d === dept ? ' selected' : ''}>${d}${rosterOf(d).length ? ` (${rosterOf(d).length}명)` : ''}</option>`).join('')}</select>`
           : ds.length > 1 ? `<div class="gchips deptchips">${ds.map(d => `<button data-dp="${d}" class="${d === dept ? 'on' : ''}">${d}<small>${rosterOf(d).length || ''}</small></button>`).join('')}</div>` : ''}
-        <div class="atools top">
-          <button class="btn sm pri" id="aAdd">＋ 한 명</button><button class="btn sm pri" id="aBulk">📋 여러 명</button>
-          <button class="btn sm${editMode ? ' pri' : ''}" id="aEdit">✏️ ${editMode ? '편집 끝' : '편집'}</button><button class="btn sm" id="aStat">📊 주별</button>
-          ${isMaster() ? '<button class="btn sm" id="aImp">📥 시트 가져오기</button>' : ''}
-        </div>
         <div class="attbar card">
-          <div class="datebar"><button class="btn" id="aPrev" aria-label="한 주 전">◀</button><input type="date" id="aDate" value="${attDate}" max="${t}"><button class="btn" id="aNext" aria-label="한 주 뒤"${attDate >= t ? ' disabled' : ''}>▶</button></div>
-          <div class="attsum"><span><b>${esc(dept)}</b> ${md(attDate)} (${wd(attDate)}) 출석 <b class="big">${total}</b>명 / ${people.length}명</span><span id="attSave" class="attsave"></span></div>
-          <input type="text" id="aQ" placeholder="🔍 이름 찾기 (모든 구분에서)" value="${esc(attQuery)}">
+          <div class="attday">
+            <button class="adn" id="aPrev" aria-label="한 주 전">${ic('left')}</button>
+            <label class="adate"><span class="adw"><b>${md(attDate)}</b><small>${wd(attDate)}요일${isSun ? ' · 이번 주일' : ''}</small></span><input type="date" id="aDate" value="${attDate}" max="${t}" aria-label="날짜 고르기"></label>
+            <button class="adn" id="aNext" aria-label="한 주 뒤"${attDate >= t ? ' disabled' : ''}>${ic('right')}</button>
+          </div>
+          <div class="attsum"><span class="acount"><b class="acnt">${total}</b><span>/ ${people.length}명 출석</span></span>${ds.length === 1 ? `<span class="adept">${esc(dept)}</span>` : ''}<span id="attSave" class="attsave"></span></div>
+          <div class="aprog"><i style="width:${pct(total)}%"></i></div>
+          <div class="asearch">${ic('search')}<input type="text" id="aQ" placeholder="이름 찾기 (모든 구분에서)" value="${esc(attQuery)}"></div>
+        </div>
+        <div class="atools top">
+          <button class="btn sm" id="aAdd">${ic('plus')}<span>한 명</span></button><button class="btn sm" id="aBulk">${ic('list')}<span>여러 명</span></button>
+          <button class="btn sm${editMode ? ' pri' : ''}" id="aEdit">${ic('pen')}<span>${editMode ? '편집 끝' : '편집'}</span></button><button class="btn sm" id="aStat">${ic('chart')}<span>주별</span></button>
+          ${isMaster() ? `<button class="btn sm" id="aImp">${ic('import')}<span>시트</span></button>` : ''}
         </div>
         ${people.length ? `<div class="gchips sectabs"><button data-sc="전체" class="${sel === '전체' ? 'on' : ''}">전체<small>${total}/${people.length}</small></button>${groups.map(g => `<button data-sc="${esc(g.key)}" class="${sel === g.key ? 'on' : ''}${g.long ? ' dim' : ''}">${esc(g.title)}<small>${pc(g.list)}/${g.list.length}</small></button>`).join('')}</div>`
-          : `<div class="card"><p>아직 ${esc(dept)} 명단이 없어요.</p><p class="small muted">${isMaster() ? '위의 [📥 시트 가져오기]로 지금까지의 출석부를 한 번에 넣거나, ' : ''}[＋ 한 명] · [📋 여러 명]으로 넣어 주세요.</p></div>`}
-        ${editMode ? '<p class="small ahelp editnote">✏️ 편집: 사람을 눌러 여러 명 고른 뒤 아래에서 ⭐(특별기도 기도 대상)·구분(교사 등)·부서를 바꾸거나 지워요</p>' : '<p class="small muted ahelp">이름을 누르면 출석 ✓ · 작은 칸은 지난 8번 출석 · 오른쪽 %를 누르면 연락처·심방</p>'}
+          : `<div class="card"><p>아직 ${esc(dept)} 명단이 없어요.</p><p class="small muted">${isMaster() ? '위의 [시트]로 지금까지의 출석부를 한 번에 넣거나, ' : ''}[한 명] · [여러 명]으로 넣어 주세요.</p></div>`}
+        ${editMode ? '<p class="small ahelp editnote">편집: 사람을 눌러 여러 명 고른 뒤 아래에서 별표(특별기도 기도 대상)·구분(교사 등)·부서를 바꾸거나 지워요</p>' : '<p class="small muted ahelp">이름을 누르면 출석 표시 · 작은 칸은 지난 8번 출석 · 오른쪽 %를 누르면 연락처·심방</p>'}
         ${groups.filter(g => showAll || g.key === sel).map(secHtml).join('')}
       </main>
-      ${editMode ? `<div class="editbar"><span id="eCnt">${attSel.size}명 선택</span><button class="btn sm" id="eAll">모두</button><button class="btn sm pri" id="eStar">⭐</button><button class="btn sm pri" id="eSet">구분</button><button class="btn sm pri" id="eMove">부서</button><button class="btn sm danger" id="eDel">지우기</button></div>` : ''}`;
+      ${editMode ? `<div class="editbar"><span id="eCnt">${attSel.size}명 선택</span><button class="btn sm" id="eAll">모두</button><button class="btn sm pri" id="eStar" aria-label="별표">${ic('star')}</button><button class="btn sm pri" id="eSet">구분</button><button class="btn sm pri" id="eMove">부서</button><button class="btn sm danger" id="eDel">지우기</button></div>`
+        : people.length ? `<div class="attfoot" aria-live="polite"><span>${md(attDate)}</span><b class="acnt">${total}</b><span>/ ${people.length}명</span></div>` : ''}`;
     paintAttSave();
     $('#tMode').onclick = () => { mode = 'pray'; render(); window.scrollTo(0, 0); };
     $('#tTheme').onclick = () => { C.theme = isDark() ? 'light' : 'dark'; saveCfg(); applyTheme(); render(); };
     $('#tSet').onclick = settings;
+    $('#tFS').onclick = () => FS.toggle();
     $$('[data-dp]').forEach(b => b.onclick = () => { C.attDept = b.dataset.dp; saveCfg(); attQuery = ''; showLong = false; render(); window.scrollTo(0, 0); });
     const adp = $('#aDept'); if (adp) adp.onchange = () => { attSel = new Set(); C.attDept = adp.value; saveCfg(); attQuery = ''; showLong = false; render(); window.scrollTo(0, 0); };
     $('#aDate').onchange = e => { const v = e.target.value; if (v) { attDate = v > t ? t : v; render(); } };
+    $('#aDate').onclick = e => { try { e.target.showPicker(); } catch (er) {} };
     $('#aPrev').onclick = () => { attDate = addDays(attDate, -7); render(); };
     $('#aNext').onclick = () => { const n = addDays(attDate, 7); attDate = n > t ? t : n; render(); };
     const aq = $('#aQ'); aq.oninput = () => { const had = !!attQuery.trim(); attQuery = aq.value; const v = attQuery.replace(/\s+/g, '');
@@ -1133,11 +1179,11 @@
       $$('.arow').forEach(r => { const n = r.querySelector('.an b').textContent.replace('⭐', ''); r.classList.toggle('hidden', !!v && !n.includes(v)); }); };
     $$('[data-sc]').forEach(b => b.onclick = () => { C.attSec = C.attSec || {}; C.attSec[dept] = b.dataset.sc; saveCfg(); attQuery = ''; render(); const tb = $('.sectabs'); if (tb) window.scrollTo(0, tb.getBoundingClientRect().top + window.scrollY - 8); });
     $$('[data-at]').forEach(b => b.onclick = () => {
-      if (editMode) { const id = b.dataset.at, on = !attSel.has(id); if (on) attSel.add(id); else attSel.delete(id); b.closest('.arow').classList.toggle('on', on); b.querySelector('.amark').textContent = on ? '✓' : ''; const c = $('#eCnt'); if (c) c.textContent = `${attSel.size}명 선택`; return; }
+      if (editMode) { const id = b.dataset.at, on = !attSel.has(id); if (on) attSel.add(id); else attSel.delete(id); b.closest('.arow').classList.toggle('on', on); b.querySelector('.amark').innerHTML = on ? MK : ''; const c = $('#eCnt'); if (c) c.textContent = `${attSel.size}명 선택`; return; }
       const id = b.dataset.at, on = !(attOf(dept)[attDate] || new Set()).has(id);
       markAtt(id, attDate, on);
-      const r = b.closest('.arow'); r.classList.toggle('on', on); b.querySelector('.amark').textContent = on ? '✓' : '';
-      const cnt = (attOf(dept)[attDate] || new Set()).size; const big = $('.attsum .big'); if (big) big.textContent = cnt;
+      const r = b.closest('.arow'); r.classList.toggle('on', on); b.querySelector('.amark').innerHTML = on ? MK : '';
+      const cnt = (attOf(dept)[attDate] || new Set()).size; $$('.acnt').forEach(x => { x.textContent = cnt; }); const pg = $('.aprog i'); if (pg) pg.style.width = pct(cnt) + '%';
       const now = attOf(dept)[attDate] || new Set();
       $$('.asec').forEach(sec => { const sp = sec.querySelector('.ash span'); if (!sp || sec.classList.contains('long')) return; const ids = $$('[data-at]', sec).map(x => x.dataset.at); sp.textContent = `${ids.filter(i => now.has(i)).length} / ${ids.length}`; });
       const g = groups.find(x => x.list.some(m => m.id === id)); const tb = g && $(`[data-sc="${CSS.escape(g.key)}"] small`); if (tb) tb.textContent = `${pc(g.list)}/${g.list.length}`;
@@ -1151,7 +1197,7 @@
     const ai = $('#aImp'); if (ai) ai.onclick = () => importSheetDlg(dept);
     $('#aEdit').onclick = () => { editMode = !editMode; attSel = new Set(); render(); };
     if (editMode) {
-      $('#eAll').onclick = () => { $$('.arow:not(.hidden) [data-at]').forEach(b => { attSel.add(b.dataset.at); b.closest('.arow').classList.add('on'); b.querySelector('.amark').textContent = '✓'; }); $('#eCnt').textContent = `${attSel.size}명 선택`; };
+      $('#eAll').onclick = () => { $$('.arow:not(.hidden) [data-at]').forEach(b => { attSel.add(b.dataset.at); b.closest('.arow').classList.add('on'); b.querySelector('.amark').innerHTML = MK; }); $('#eCnt').textContent = `${attSel.size}명 선택`; };
       $('#eSet').onclick = () => bulkEdit(dept, 'status');
       $('#eMove').onclick = () => bulkEdit(dept, 'dept');
       $('#eDel').onclick = () => bulkEdit(dept, 'del');
@@ -1167,7 +1213,7 @@
     const m = personOf(id); if (!m) return;
     const o = attOf(m.dept), st = attStats(m.dept)[id] || {}, vs = visitsOf(id);
     const days = Object.keys(o).filter(d => o[d].size && d >= addDays(today(), -364)).sort().slice(-12);
-    const ph = (num, who) => num ? `<div class="crow"><span>${who}</span><b>${esc(num)}</b><a class="btn sm pri" href="tel:${telOf(num)}">📞 전화</a><a class="btn sm" href="sms:${telOf(num)}">💬 문자</a></div>` : '';
+    const ph = (num, who) => num ? `<div class="crow"><span>${who}</span><b>${esc(num)}</b><a class="btn sm pri" href="tel:${telOf(num)}">${ic('phone')} 전화</a><a class="btn sm" href="sms:${telOf(num)}">${ic('chat')} 문자</a></div>` : '';
     const v = await modal(`<div class="pcard">${photoHtml(m, 'lg')}<div><h3>${esc(m.name)} <span class="tag">${isTeacherIn(m) ? '교사' : esc(m.label || '학년 미정')}</span></h3>
         <p class="small muted">${esc(m.dept)}${m.birth ? ` · ${m.birth}년생 (${m.y + 1}세)` : ''}${m.status ? ` · ${esc(m.status)}` : ''}</p>
         <p class="small">출석률 <b>${st.den ? Math.round(st.rate * 100) + '%' : '-'}</b> (최근 1년 ${st.n || 0}/${st.den || 0}) · 마지막 출석 ${st.last ? md(st.last) : '없음'}</p></div></div>
@@ -1207,7 +1253,7 @@
     const preview = (b, a, g) => { const y = ageY(b, a); return y == null ? (g ? `학년(직접): ${g}` : '태어난 해를 넣으면 학년이 저절로 나와요') : `${yearNow()}년: <b>${labelFor(dept, y, g)}</b> (${y + 1}세) · 해가 바뀌면 저절로 올라가요`; };
     const v = await modal(`<h3>${m ? esc(m.name) + ' 고치기' : esc(dept) + ' — 한 명 넣기'}</h3>
       <div class="tphoto"><div id="tpv" class="ph xl" style="--h:${hue(m ? m.name : '')}">${cur() ? `<img src="${cur()}" alt="">` : '<span>사진</span>'}</div>
-        <div class="tpb"><label class="btn sm pri">📷 사진 고르기<input type="file" id="tpf" accept="image/*" hidden></label>${m && m.pv ? '<button class="btn sm ghost" id="tpd">사진 지우기</button>' : ''}</div></div>
+        <div class="tpb"><label class="btn sm pri">${ic('camera')} 사진 고르기<input type="file" id="tpf" accept="image/*" hidden></label>${m && m.pv ? '<button class="btn sm ghost" id="tpd">사진 지우기</button>' : ''}</div></div>
       <div class="field"><label for="eN">이름</label><input type="text" id="eN" maxlength="12" value="${esc(m ? m.name : '')}"></div>
       <div class="field"><label for="eB">태어난 해</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="eB" inputmode="numeric" min="1900" max="${yearNow()}" placeholder="예: 2010" value="${m ? m.birth : ''}">
         <select id="eA" style="max-width:9em;font-size:1em"><option value="0">조정 없음</option><option value="-1"${m && m.adj === -1 ? ' selected' : ''}>한 학년 아래</option><option value="1"${m && m.adj === 1 ? ' selected' : ''}>한 학년 위</option></select></div>
@@ -1261,7 +1307,7 @@
   }
   async function peopleBulk(dept) {
     let label = '', text = '';
-    const v = await modal(`<h3>📋 ${esc(dept)} — 여러 명 한번에</h3>
+    const v = await modal(`<h3>${esc(dept)} — 여러 명 한번에</h3>
       <p class="msg small">한 줄에 한 명씩 붙여 넣으세요. 구글 시트 출석부에서 이름 칸을 쭉 복사해도 돼요.\n‘임동현(19)’처럼 나이(한국 나이)가 있으면 태어난 해를 알아서 넣고, ‘홍길동 2010’처럼 태어난 해를 적어도 돼요. 이미 있는 분은 건너뛰어요.</p>
       ${gradeChoices(dept).length ? `<div class="field"><label>나이가 안 적힌 분의 학년 <span class="small muted">(고르면 모두 그 학년)</span></label><div class="chips gpick">${gradeChoices(dept).map(g => `<button data-bl="${g}">${g}</button>`).join('')}</div></div>` : ''}
       <div class="field"><textarea id="bT" placeholder="임동현(19)\n윤환희(19)\n홍길동 2010" style="min-height:160px"></textarea><p class="small muted" id="bC" style="margin:6px 0 0">0명</p></div>`,
@@ -1278,7 +1324,7 @@
   }
   async function importSheetDlg(dept) {
     let url = C.attUrl && C.attUrl[dept] || '';
-    const v = await modal(`<h3>📥 ${esc(dept)} — 구글 시트에서 가져오기</h3>
+    const v = await modal(`<h3>${esc(dept)} — 구글 시트에서 가져오기</h3>
       <p class="msg small">지금까지 쓰던 출석부 구글 시트의 주소를 붙여 넣으세요.\n‘26.11’, ‘26.10’처럼 달마다 있는 시트를 모두 읽어서 <b>명단(이름·나이)</b>과 <b>출석(○)</b>을 넣어요.\n· 이미 있는 분은 이름(과 나이)으로 찾아 출석만 더해요.\n· 여러 번 해도 겹치지 않아요(예전에 가져온 것은 새로 바꿔요). 앱에서 직접 누른 출석은 그대로 둬요.\n· 시간이 조금(1분 안팎) 걸릴 수 있어요.</p>
       <div class="field"><label for="iU">시트 주소</label><input type="text" id="iU" value="${esc(url)}" placeholder="https://docs.google.com/spreadsheets/d/…"></div>`,
       [{ label: '취소', val: false }, { label: '가져오기', val: true, cls: 'pri', check: () => /docs\.google\.com\/spreadsheets\/d\//.test($('#iU').value) || (toast('구글 시트 주소를 넣어 주세요'), false) }]);
@@ -1292,7 +1338,7 @@
   }
   function attStatDlg(dept) {
     const o = attOf(dept), days = Object.keys(o).filter(d => o[d].size).sort().slice(-16).reverse(), max = Math.max(1, ...days.map(d => o[d].size));
-    modal(`<h3>📊 ${esc(dept)} 주별 출석 인원</h3><div class="attl">${days.map(d => `<div class="attr"><span class="ad">${md(d)} (${wd(d)})</span><span class="bar"><i style="width:${Math.round(o[d].size / max * 100)}%"></i></span><b>${o[d].size}명</b></div>`).join('') || '<p class="muted small">아직 출석 기록이 없어요</p>'}</div>`, [{ label: '닫기', val: true, cls: 'pri' }]);
+    modal(`<h3>${esc(dept)} 주별 출석 인원</h3><div class="attl">${days.map(d => `<div class="attr"><span class="ad">${md(d)} (${wd(d)})</span><span class="bar"><i style="width:${Math.round(o[d].size / max * 100)}%"></i></span><b>${o[d].size}명</b></div>`).join('') || '<p class="muted small">아직 출석 기록이 없어요</p>'}</div>`, [{ label: '닫기', val: true, cls: 'pri' }]);
   }
   window.addEventListener('online', () => flushAtt());
 
@@ -1300,7 +1346,7 @@
   async function showNotices(all) {
     const list = (S && S.notices || []).filter(n => all || !C.hideNotices.includes(n.id));
     if (!list.length) return;
-    const v = await modal(`<h3>📢 공지</h3>${list.map(n => `<div class="notice">${esc(n.text)}<small>${md(ymd(new Date(n.at)))}${n.by ? ' · ' + esc(n.by) : ''}</small></div>`).join('')}`,
+    const v = await modal(`<h3>공지</h3>${list.map(n => `<div class="notice">${esc(n.text)}<small>${md(ymd(new Date(n.at)))}${n.by ? ' · ' + esc(n.by) : ''}</small></div>`).join('')}`,
       all ? [{ label: '닫기', val: true, cls: 'pri' }] : [{ label: '다시 보지 않기', val: 'hide' }, { label: '확인', val: true, cls: 'pri' }]);
     if (v === 'hide') { list.forEach(n => { if (!C.hideNotices.includes(n.id)) C.hideNotices.push(n.id); }); saveCfg(); }
   }
@@ -1368,11 +1414,11 @@
     let b = $('#claimBadge'); const n = isMaster() ? (S.claims || []).length : 0;
     if (!n) { if (b) b.remove(); return; }
     if (!b) { b = document.createElement('button'); b.id = 'claimBadge'; b.className = 'claimbadge'; document.body.appendChild(b); }
-    b.textContent = `📱 승인 기다림 ${n}`; b.onclick = claimsMenu;
+    b.textContent = `승인 기다림 ${n}`; b.onclick = claimsMenu;
   }
   async function claimsMenu() {
     const cl = S.claims || [];
-    const act = await modal(`<h3>📱 폰 바꿈 승인</h3><p class="msg small">이미 있는 이름으로 새 기기가 들어오려고 해요. 본인이 맞는지 확인하고 승인해 주세요.\n승인하면 그 기기가 그 분의 기록·기도제목을 그대로 써요. 모르는 기기면 거절하세요.</p>
+    const act = await modal(`<h3>폰 바꿈 승인</h3><p class="msg small">이미 있는 이름으로 새 기기가 들어오려고 해요. 본인이 맞는지 확인하고 승인해 주세요.\n승인하면 그 기기가 그 분의 기록·기도제목을 그대로 써요. 모르는 기기면 거절하세요.</p>
       <ul class="list">${cl.map(c => `<li><div><b>${esc(c.name)}</b> ${esc([c.title, c.church].filter(Boolean).join(' · '))}<br><span class="small muted">새 기기: ${esc(c.desc || '')} · ${c.at ? when(c.at) : ''}</span></div><span class="rbtns"><button class="btn sm danger" data-cn="${esc(c.id)}">거절</button><button class="btn sm pri" data-cy="${esc(c.id)}">승인</button></span></li>`).join('') || '<li class="muted">기다리는 기기가 없어요</li>'}</ul>`,
       [{ label: '닫기', val: false, cls: 'pri' }], (inn, close) => { $$('[data-cy]', inn).forEach(b => b.onclick = () => close({ id: b.dataset.cy, yes: true })); $$('[data-cn]', inn).forEach(b => b.onclick = () => close({ id: b.dataset.cn, yes: false })); });
     if (!act) return;
@@ -1406,7 +1452,7 @@
   function headerBrand() {
     const o = logoOpt();
     if (o.header && logo.data) return `<img class="hlogo ${o.size || 'm'}" src="${logo.data}" alt="교회">${o.title !== false ? '<span>' + esc(appTitle()) + '</span>' : ''}`;
-    return '<span>' + esc(appTitle()) + '</span>';
+    return '<span class="hmark">' + ic('cross') + '</span><span>' + esc(appTitle()) + '</span>';
   }
   // 서버의 로고 판 번호가 바뀌면 그림을 새로 받아 이 기기에 저장
   async function checkLogo() {
@@ -1489,18 +1535,18 @@
 
   /* ----- 사용법 안내 (실제 버튼을 짚어 줌) ----- */
   const TOUR = [
-    { v: 'input', sel: null, title: '환영합니다! 🙏', text: '처음 오셨군요.\n사용법을 30초만 알려 드릴게요.\n아래 <b>[다음]</b>을 누르세요.' },
+    { v: 'input', sel: null, title: '환영합니다!', text: '처음 오셨군요.\n사용법을 30초만 알려 드릴게요.\n아래 <b>[다음]</b>을 누르세요.' },
     { v: 'input', sel: '.datebar', title: '① 기도한 날짜', text: '<b>오늘</b>로 되어 있어요.\n어제 기도한 것은 아래 <b>[어제]</b>를 누르면 돼요.' },
     { v: 'input', sel: '.time', title: '② 기도한 시간', text: '왼쪽 칸을 눌러 <b>시간</b>,\n오른쪽 칸을 눌러 <b>분</b>을 고르세요.\n(예: 1시간 30분)' },
     { v: 'input', sel: '[data-q]', parent: true, title: '빠르게 고르기', text: '자주 쓰는 시간은\n이 버튼을 한 번만 눌러도 돼요.' },
     { v: 'input', sel: '#fSave', title: '③ 저장', text: '다 고르셨으면 <b>[저장]</b>을 누르면 끝!\n잘못 넣었으면 다시 고르고 저장하면\n<b>마지막에 넣은 것</b>으로 바뀌어요.' },
     { v: 'input', sel: '[data-v="mine"]', title: '내 기록', text: '내가 기도한 날을 <b>달력</b>으로 볼 수 있어요.\n달력에서 날짜를 누르면\n그 날 기록을 넣거나 고칠 수 있어요.' },
     { v: 'input', sel: '[data-v="table"]', title: '현황', text: '여기를 누르면 성도님들이\n얼마나 기도했는지 볼 수 있어요.' },
-    { v: 'input', sel: '[data-v="prayer"]', title: '기도제목', text: '내 기도제목을 올리고,\n다른 성도님 기도제목에 🙏 ❤️ 를 누르거나\n댓글을 달 수 있어요.' },
-    { v: 'input', sel: '[data-v="special"]', needSp: true, title: '특별기도 🔥', text: '특별기도 기간에는 여기서\n<b>기도할 사람</b>을 고르고,\n매일 <b>[오늘 기도했어요]</b>를 눌러 주세요.' },
-    { v: 'input', sel: '#tTheme', title: '밝게 · 어둡게', text: '화면이 너무 밝거나 어두우면\n이 버튼을 누르세요. ☀️ ↔ 🌙' },
+    { v: 'input', sel: '[data-v="prayer"]', title: '기도제목', text: '내 기도제목을 올리고,\n다른 성도님 기도제목에 반응을 누르거나\n댓글을 달 수 있어요.' },
+    { v: 'input', sel: '[data-v="special"]', needSp: true, title: '특별기도', text: '특별기도 기간에는 여기서\n<b>기도할 사람</b>을 고르고,\n매일 <b>[오늘 기도했어요]</b>를 눌러 주세요.' },
+    { v: 'input', sel: '#tTheme', title: '밝게 · 어둡게', text: '화면이 너무 밝거나 어두우면\n이 버튼을 누르세요.' },
     { v: 'input', sel: '#tSet', title: '설정', text: '<b>글자를 크게</b> 하거나 <b>이름을 고칠</b> 때,\n이 사용법을 <b>다시 볼</b> 때 누르세요.' },
-    { v: 'input', sel: null, install: true, title: '마지막! 앱 설치 📲', text: '휴대폰에 앱을 설치하면\n다음부터 <b>카카오톡 없이</b>\n홈 화면의 <b>임마누엘기도</b> 아이콘만 누르면 열려요.' }
+    { v: 'input', sel: null, install: true, title: '마지막! 앱 설치', text: '휴대폰에 앱을 설치하면\n다음부터 <b>카카오톡 없이</b>\n홈 화면의 <b>임마누엘기도</b> 아이콘만 누르면 열려요.' }
   ];
   function startTour(i) {
     i = i || 0;
@@ -1514,7 +1560,7 @@
     ov.innerHTML = `<div class="tour-hole${el ? '' : ' none'}"></div><div class="tour-card">
       <div class="tour-step">${i + 1} / ${steps.length}</div><h3>${s.title}</h3><p>${s.text.replace(/\n/g, '<br>')}</p>
       <div class="tour-acts">${i ? '<button class="btn" data-t="prev">이전</button>' : '<button class="btn ghost" data-t="skip">건너뛰기</button>'}
-        ${s.install ? `<button class="btn" data-t="end">나중에</button><button class="btn pri" data-t="install">📲 지금 설치하기</button>` : `<button class="btn pri" data-t="next">${last ? '시작하기' : '다음 ▶'}</button>`}</div></div>`;
+        ${s.install ? `<button class="btn" data-t="end">나중에</button><button class="btn pri" data-t="install">지금 설치하기</button>` : `<button class="btn pri" data-t="next">${last ? '시작하기' : '다음 ▶'}</button>`}</div></div>`;
     const place = () => {
       const hole = $('.tour-hole', ov), card = $('.tour-card', ov), vh = window.innerHeight;
       if (!el) { card.style.top = Math.max(16, (vh - card.offsetHeight) / 2) + 'px'; return; }
@@ -1549,7 +1595,7 @@
     modal(`<h3>설정</h3>
       <div class="field"><label>내 이름·직책·소속</label><div class="namebox"><b>${dispName(myName())}${groupChip(myName())}</b><button class="btn sm" id="sName">고치기</button></div></div>
       <div class="field"><label>글자 크기</label><div class="chips">${[[16, '작게'], [17, '보통'], [19, '크게'], [21, '아주 크게']].map(([v, l]) => `<button data-f="${v}" class="${C.font === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
-      <div class="field"><label>화면 밝기</label><div class="chips">${[['light', '☀️ 밝게'], ['dark', '🌙 어둡게'], ['auto', '📱 휴대폰 설정대로']].map(([v, l]) => `<button data-th="${v}" class="${(C.theme || 'light') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+      <div class="field"><label>화면 밝기</label><div class="chips">${[['light', '밝게'], ['dark', '어둡게'], ['auto', '휴대폰 설정대로']].map(([v, l]) => `<button data-th="${v}" class="${(C.theme || 'light') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="field"><label>화면</label><div class="row">
         <button class="btn sm${FS.supported() ? '' : ' hidden'}" id="sFS">${FS.on() ? '전체화면 끄기' : '전체화면'}</button>
         <label class="row small" style="gap:6px"><input type="checkbox" id="sAuto"${C.autoFS ? ' checked' : ''}> 자동 전체화면</label>
@@ -1606,7 +1652,7 @@
   }
   // 공지 권한(담임목사님 등): 공지만
   async function noticeMenu() {
-    const act = await modal(`<h3>📢 공지 관리</h3>${noticeHtml()}`, [{ label: '닫기', val: false, cls: 'pri' }], bindNotice);
+    const act = await modal(`<h3>공지 관리</h3>${noticeHtml()}`, [{ label: '닫기', val: false, cls: 'pri' }], bindNotice);
     if (!act) return;
     try { await doNotice(act); } catch (e) { toast(e.message); }
     render(); noticeMenu();
@@ -1635,7 +1681,7 @@
   async function teacherMenu() {
     const tl = (S.teachers || []).map(x => typeof x === 'string' ? { name: x, depts: [] } : x).sort((a, b) => ko(a.name, b.name)), list = tl.map(x => x.name), names = S.names || [];
     let text = tl.map(x => [x.name].concat(x.depts || [], x.role === '임원' ? ['임원'] : []).join(' ')).join('\n');
-    const v = await modal(`<h3>👩‍🏫 교사·임원 명단 (출석부 권한)</h3>
+    const v = await modal(`<h3>교사·임원 명단 (출석부 권한)</h3>
       <p class="msg small">한 줄에 한 분씩 <b>성함 부서</b>로 적어 주세요. (예: 김하나 학생부)\n두 부서를 맡으면 이어서 적어요. (예: 이두리 청년부 학생부)\n교사가 아니지만 출석을 맡는 분(청년부 임원 등)은 끝에 <b>임원</b>을 붙여요. (예: 박하늘 청년부 임원)\n이 이름으로 앱에 들어오시면 <b>자동으로 그 부서 출석부</b>(연락처·심방 포함)를 보고 쓸 수 있어요. 교사는 출석부의 ‘교사’ 칸으로 가고 특별기도 대상에서 빠져요. 임원은 그대로 학년 칸에 있어요.\n부서: ${DEPTS.join(', ')}</p>
       <textarea id="tl" placeholder="예:\n김하나 학생부\n이두리 청년부\n박하늘 청년부 임원" style="min-height:160px">${esc(text)}</textarea>
       ${list.length ? `<p class="sect">지금 명단 (${list.length}명)</p><p class="small">${tl.map(x => (names.includes(x.name) ? `<b>${esc(x.name)}</b> ✓` : `<span class="muted">${esc(x.name)} (아직 안 들어옴)</span>`) + ` <small>${x.depts && x.depts.length ? esc(x.depts.join('·')) : '<span class="err">부서 없음</span>'}${x.role === '임원' ? ' · 임원' : ''}</small>`).join('<br>')}</p>` : ''}`,
@@ -1655,7 +1701,7 @@
     const act = await modal(`<h3>마스터 메뉴</h3>
       ${noticeHtml()}
       <p class="sect">권한</p>
-      <div class="row">${(S.claims || []).length ? `<button class="btn sm pri" id="mClaim">📱 폰 바꿈 승인 (${S.claims.length})</button>` : ''}<button class="btn sm pri" id="mCamp">🔥 특별기도 관리</button><button class="btn sm pri" id="mTeach">👩‍🏫 교사·임원 명단</button><button class="btn sm pri" id="mRole">권한 주기 (교사·담임목사님)</button><button class="btn sm pri" id="mLogo">로고 넣기·바꾸기</button></div>
+      <div class="row">${(S.claims || []).length ? `<button class="btn sm pri" id="mClaim">폰 바꿈 승인 (${S.claims.length})</button>` : ''}<button class="btn sm pri" id="mCamp">특별기도 관리</button><button class="btn sm pri" id="mTeach">👩‍🏫 교사·임원 명단</button><button class="btn sm pri" id="mRole">권한 주기 (교사·담임목사님)</button><button class="btn sm pri" id="mLogo">로고 넣기·바꾸기</button></div>
       <p class="sect">이름 고치기·합치기 <span class="small">(잘못 적힌 이름의 기록을 모두 옮김)</span></p>
       <div class="row"><select id="mFrom" style="flex:1 1 140px">${names.map(n => `<option>${esc(n)}</option>`).join('')}</select><span>→</span>
         <input type="text" id="mTo" list="mNames" placeholder="바른 이름" style="flex:1 1 140px"><datalist id="mNames">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
@@ -1772,7 +1818,7 @@
     if (IN_APP) { openExternal(); return; }        // 카톡 안이면 크롬·사파리로 먼저
     if (IS_IOS) { iosGuide(); return; }
     // 안드로이드: 설치 준비 신호가 조금 늦게 올 수 있어 잠깐 기다렸다가, 오면 [설치하기] 한 번 더 누르게 함
-    const v = await modal(`<h3>📲 앱 설치</h3><div class="instwait"><div class="spin"></div><p class="msg" id="iwMsg">설치 준비 중이에요…</p></div>`,
+    const v = await modal(`<h3>앱 설치</h3><div class="instwait"><div class="spin"></div><p class="msg" id="iwMsg">설치 준비 중이에요…</p></div>`,
       [{ label: '닫기', val: false }, { label: '설치하기', val: 'go', cls: 'pri big', check: () => !!installEvt }],
       (inn, close) => {
         const btn = $$('.acts button', inn)[1]; btn.disabled = true;
@@ -1794,7 +1840,7 @@
     if (samsung) how = step(1, `화면 <b>맨 아래 오른쪽 ☰</b>(줄 세 개)를 누르세요`) + step(2, `<b>＋ 현재 페이지 추가</b>를 누르세요`) + step(3, `<b>홈 화면</b>을 누르세요`);
     else if (desktop) how = step(1, `주소창 오른쪽의 <b>설치 아이콘(⊕ 모니터 모양)</b>을 누르세요`) + step(2, `<b>설치</b>를 누르세요`);
     else how = step(1, `화면 <b>맨 위 오른쪽 ⋮</b>(점 세 개)를 누르세요`) + step(2, `<b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누르세요`) + step(3, `<b>설치</b>(또는 <b>추가</b>)를 누르세요`);
-    modal(`<h3>📲 앱 설치</h3>
+    modal(`<h3>앱 설치</h3>
       <p class="msg small muted">이미 설치하셨다면 휴대폰 홈 화면에서 <b>임마누엘기도</b> 아이콘을 찾아보세요.</p>
       ${!desktop && !samsung ? '<div class="arrow-tr">⋮ 여기<br>⬆</div>' : ''}${how}`, [{ label: '알겠어요', val: true, cls: 'pri big' }]);
   }
@@ -1804,7 +1850,7 @@
     const share = '<svg class="ishare" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
     const step = (n, html) => `<div class="istep"><span class="inum">${n}</span><div>${html}</div></div>`;
     const where = !safari ? '화면의 <b>공유 버튼</b>' : ipad ? '화면 <b>맨 위 오른쪽</b>의 공유 버튼' : '화면 <b>맨 아래 가운데</b>의 공유 버튼';
-    modal(`<h3>📲 아이폰에 설치하기</h3>
+    modal(`<h3>아이폰에 설치하기</h3>
       <p class="msg small muted">아이폰은 애플이 자동 설치를 막아 두어서, 아래처럼 세 번만 눌러 주세요.</p>
       ${step(1, `${where} ${share} 을 누르세요`)}
       ${step(2, `아래로 내려서 <b>홈 화면에 추가</b> <span class="kbd">⊞</span> 를 누르세요`)}
