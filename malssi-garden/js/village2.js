@@ -158,7 +158,9 @@
     { id: 'dc-trophy-gold', name: '금 트로피', kind: 'cup', h: 1.2 },
     { id: 'dc-trophy-silver', name: '은 트로피', kind: 'cup', h: 1.15 },
     { id: 'dc-trophy-bronze', name: '동 트로피', kind: 'cup', h: 1.1 },
-    { id: 'ev-snowman', name: '눈사람', kind: 'snow', h: 1.4 }
+    { id: 'ev-snowman', name: '눈사람', kind: 'snow', h: 1.4 },
+    { id: 'ev-pouch', name: '복주머니', kind: 'fest', h: 1.0 },
+    { id: 'ev-kite', name: '설날 연', kind: 'fest', h: 1.3 }
   ];
   var DMAP = {}; DECO.forEach(function (d) { DMAP[d.id] = d; });
   var MAX_PLACED = 100, STAR = 'min-starpiece';
@@ -285,9 +287,9 @@
       var v = V(), list = shopTab === 'mine' ? DECO.filter(function (x) { return owned(x.id) > 0; }) : DECO.filter(function (x) { return x.kind === shopTab && (shopTab !== 'shop' || shopCat === 'all' || x.cat === shopCat); });
       var chips = shopTab === 'shop' ? '<div class="dccats dcfull">' + CATS.filter(function (c) { return c[0] === 'all' || DECO.some(function (x) { return x.kind === 'shop' && x.cat === c[0]; }); }).map(function (c) { return '<button data-dccat="' + c[0] + '" class="' + (shopCat === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' : '';
       var head = shopTab === 'bell' ? '<p class="hint dcfull">' + (M.rudolphOpen && M.rudolphOpen() ? '12월에 마을에 온 루돌프의 겨울 장식이에요. 선물 배달·굴뚝 배달로 모은 <b>🔔 방울</b>로 바꿔요. 지금 가진 방울 🔔' + M.bells() + '개' : '루돌프는 12월 1일부터 1월 15일까지 마을에 와요. 그때 방울로 바꿀 수 있어요.') + '</p>' : shopTab === 'star' ? '<p class="hint dcfull">밤하늘 별자리를 찾거나 별똥별에 소원을 빌면 <b>별의 조각</b>을 얻어요. 지금 가진 별의 조각 ⭐' + starCount() + '개</p>' :
-        shopTab === 'mine' ? '<p class="hint dcfull">🏆 트로피는 주말 대회 1~3등 상품, ⛄ 눈사람은 눈 오는 날 눈뭉치 세 개로 만들어요.</p>' : '<p class="hint dcfull">산 장식은 마을 풀밭이나 광장 빈칸에 놓을 수 있어요. 친구가 놀러 오면 같이 보여요.</p>';
+        shopTab === 'mine' ? '<p class="hint dcfull">🏆 트로피는 주말 대회 1~3등 상품, ⛄ 눈사람은 눈 오는 날 눈뭉치 세 개로 만들어요. 🧧 복주머니와 설날 연은 1~2월 세배 놀이 선물이에요.</p>' : '<p class="hint dcfull">산 장식은 마을 풀밭이나 광장 빈칸에 놓을 수 있어요. 친구가 놀러 오면 같이 보여요.</p>';
       d.querySelector('.dcgrid').innerHTML = head + chips + (list.length ? list.map(function (x) {
-        var have = owned(x.id), cost = x.kind === 'star' ? '⭐' + x.star + ' + ' + x.price + '코인' : x.kind === 'shop' ? M.fmt(x.price) + '코인' : x.kind === 'cup' ? '대회 상품' : x.kind === 'bell' ? '🔔' + x.bell + '방울' : '눈 오는 날';
+        var have = owned(x.id), cost = x.kind === 'star' ? '⭐' + x.star + ' + ' + x.price + '코인' : x.kind === 'shop' ? M.fmt(x.price) + '코인' : x.kind === 'cup' ? '대회 상품' : x.kind === 'bell' ? '🔔' + x.bell + '방울' : x.kind === 'fest' ? '설날 세배 선물' : '눈 오는 날';
         var can = x.kind === 'shop' ? M.P.coins >= x.price : x.kind === 'star' ? M.P.coins >= x.price && starCount() >= x.star : x.kind === 'bell' ? !!(M.rudolphOpen && M.rudolphOpen()) && M.bells() >= x.bell : false;
         return '<div class="dccard"><img src="img/w/' + x.id + '.png" alt=""><b>' + esc(x.name) + '</b><small>' + (have ? '가진 것 ' + have + '개 · 상자 ' + (v.own[x.id] || 0) : cost) + '</small>' +
           (x.kind === 'shop' || x.kind === 'star' || x.kind === 'bell' ? '<button class="btn' + (can ? ' primary' : '') + '" data-dcbuy="' + x.id + '"' + (can ? '' : ' disabled') + '>' + (have ? '하나 더 · ' + cost : x.kind === 'star' ? '만들기' : x.kind === 'bell' ? '바꾸기' : '사기') + '</button>' : '') +

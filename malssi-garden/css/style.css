@@ -2918,3 +2918,17 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .bslk img, .bslk .ic { width: 15px; height: 15px; }
 .fcard .awperk { color: #c0661f; font-weight: 800; font-size: .72rem; }
 .gpanel .gp-empty { margin: auto 0; text-align: center; }
+
+/* 설날 · 세배와 복주머니 (festival.js) */
+.gsebae { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.gsbroom { position: relative; flex: 1; min-height: 260px; border-radius: 22px; overflow: hidden; background: linear-gradient(#ffe7d6, #fff4e6 62%, #e9c9a0 62%, #d8b386); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 10px; gap: 8px; }
+.gsbroom .gbub { border: 0; order: -1; } .gsbroom .gbub .wtag { font-size: 1.3rem; } .gsbroom .gbub .w3 { display: block; font-size: 1.05rem; word-break: keep-all; }
+.gsbnpc { height: 130px; object-fit: contain; }
+.gsbbows { position: absolute; top: 8px; right: 10px; font-size: 1.2rem; letter-spacing: -2px; }
+.gpouch.open img { animation: gsbopen .5s; }
+@keyframes gsbopen { 40% { transform: scale(1.15) rotate(-6deg); } 100% { transform: none; } }
+.gsbgift { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 6px 0; } .gsbgift > img { width: 56px; height: 56px; object-fit: contain; } .gsbgift p { margin: 0; text-align: left; }
+@media (orientation: landscape) and (min-width: 700px) {
+  .gsebae { display: grid; grid-template-columns: 1.3fr 1fr; column-gap: 12px; align-items: stretch; }
+  .gsbnpc { height: 190px; } .gsebae .gpouches { align-self: center; }
+}
