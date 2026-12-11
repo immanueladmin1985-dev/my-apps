@@ -117,7 +117,7 @@
     var d = M.modal('<h3>📋 광장 게시판</h3>' +
       '<h4>오늘의 부탁</h4>' + (asks.length ? '<div class="list">' + asks.map(function (c) { var m = M.miniFor(c.id); return '<button class="reqc" data-ask="' + m.id + '"><span class="rqwho">' + resImg(c) + '<small>' + esc(c.name) + '</small></span><span class="rqtxt"><b>' + m.icon + ' ' + esc(m.name.replace(c.name + '의 ', '').replace(c.name + '와 ', '')) + '</b><small>도와주면 코인 · 친밀도 ♥</small></span><span class="rqgo">가기</span></button>'; }).join('') + '</div>' : '<p class="hint">오늘 부탁은 다 들어줬어요! 주민과 더 친해지면 새 부탁이 생겨요.</p>') +
       (M.dishOrderHtml ? M.dishOrderHtml() : '') +
-      '<h4>마을 소식</h4><ul class="unl">' + (nm ? '<li>가게 레벨 <b>' + nm.lv + '</b>이 되면 <b>새로운 친구</b>가 이사 와요.</li>' : '<li>모든 주민이 이사 왔어요!</li>') +
+      '<h4>마을 소식</h4><ul class="unl">' + (nm ? '<li>가게 레벨 <b>' + nm.lv + '</b>부터 <b>새로운 친구</b>가 이사 와요.</li>' : '<li>모든 주민이 이사 왔어요!</li>') +
       '<li>지금 주민 ' + res.length + '명이 살고 있어요.</li></ul>' +
       '<button class="btn wide" data-quests>⭐ 오늘의 퀘스트 보기</button><button class="btn primary wide" data-close>닫기</button>');
     d.addEventListener('click', function (e) {
@@ -152,7 +152,7 @@
     }
     var d = M.modal('<div class="mintro"><img class="mface" src="' + M.custImg(id, true) + '" alt=""><div class="msay"><b>' + esc(c.name) + ' <span class="hearts">' + '♥'.repeat(h) + '♡'.repeat(5 - h) + '</span></b><p>' + esc(greet(c)) + '</p></div></div>' + (M.tasteLine ? M.tasteLine(id) : '') + (M.bdayLine ? M.bdayLine(id) : '') +
       (m ? '<button class="btn ' + (mq ? 'primary' : '') + ' wide" data-play>' + m.icon + ' ' + esc(m.name) + (m.open ? (mq ? ' · 오늘의 부탁!' : ' · 연습하기') : ' · ♥' + m.heart + '에 열려요') + '</button>' : '') +
-      (M.dishGiftable && M.dishGiftable(id) ? '<button class="btn wide" data-dishg>🍲 요리 선물하기 <small>· 좋아하는 맛이면 ♥♥♥</small></button>' : '') + (M.potGiftable && M.potGiftable(id) ? '<button class="btn wide" data-gift>🎁 열매 선물하기 <small>· 친밀도 ♥</small></button>' : '') + '<button class="btn ' + (talkedToday(id) ? '' : 'primary') + ' wide" data-talk>💬 이야기하기' + (talkedToday(id) ? ' <small>(오늘 이미 이야기했어요)</small>' : ' <small>· 친밀도 ♥</small>') + '</button><button class="btn ghost wide" data-close>나가기</button>');
+      (M.dishGiftable && M.dishGiftable(id) ? '<button class="btn wide" data-dishg>🍲 요리 선물하기 <small>· 좋아하는 맛이면 ♥♥♥</small></button>' : '') + (M.potGiftable && M.potGiftable(id) ? '<button class="btn wide" data-gift>🎁 열매 선물하기 <small>· 친밀도 ♥</small></button>' : '') + (pickScene(id) ? '<button class="btn ' + (talkedToday(id) ? '' : 'primary') + ' wide" data-talk>💬 이야기하기' + (talkedToday(id) ? ' <small>(오늘 이미 이야기했어요)</small>' : ' <small>· 친밀도 ♥</small>') + '</button>' : '') + '<button class="btn ghost wide" data-close>나가기</button>');
     d.addEventListener('click', function (e) {
       if (e.target.closest('[data-play]')) { if (!m.open) { M.toast(M.j(c.name, '과', '와') + ' 더 친해지면 부탁해요'); return; } d.close(); M.miniIntro(m.id); }
       if (e.target.closest('[data-talk]')) { d.close(); talk(id); }
@@ -183,7 +183,7 @@
       walkTo(x, y, function () {
         if (pl) enter(pl.dataset.place);
         else if (rs) residentSheet(rs.dataset.res);
-        else { var nm = nextMover(); if (nm) M.modal('<div class="center"><div class="tbig">🚧</div><h3>이사 예정</h3><p>가게 레벨 <b>' + nm.lv + '</b>이 되면 <b>' + '새로운 친구</b>가 이 집터로 이사 와요.<br>정원 가게에서 손님 의뢰를 채우면 가게 레벨이 올라요.</p><button class="btn primary wide" data-close>알겠어요</button></div>'); }
+        else { var nm = nextMover(); if (nm) M.modal('<div class="center"><div class="tbig">🚧</div><h3>이사 예정</h3><p>가게 레벨 <b>' + nm.lv + '</b>부터 <b>' + '새로운 친구</b>가 이 집터로 이사 와요.<br>정원 가게에서 손님 의뢰를 채우면 가게 레벨이 올라요.</p><button class="btn primary wide" data-close>알겠어요</button></div>'); }
       });
       return;
     }
@@ -198,6 +198,7 @@
   function pickScene(id) {
     var lang = M.P.lang, all = window.LANGS[lang].stages.filter(function (s) { return s.conv && s.xf.some(function (x) { return x.aw === 'B'; }); });
     var done = all.filter(function (s) { return M.P.prog[lang][s.id]; }), pool = done.length ? done : all.slice(0, 3);
+    if (!pool.length) return null;
     var n = (new Date().getDate() * 7 + id.length * 3 + (M.gardenState().friends[id] || 0)) % pool.length;
     return pool[n];
   }

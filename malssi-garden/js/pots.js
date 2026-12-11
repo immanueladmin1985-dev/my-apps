@@ -23,7 +23,7 @@
   function fruitImg(k) { return SEEDS[k].img ? '<img class="fimg2" src="img/w/fruit-' + k + '.png" alt="' + SEEDS[k].name + '">' : '<span class="fimg2 femo">' + SEEDS[k].fruit + '</span>'; }
   M.potFruitIcon = fruitImg;
   function potMax() { return Math.max(M.P.pots ? M.P.pots.slots : 2, M.houseInfo ? M.houseInfo().pots : 6); }
-  var SLOT_COST = [0, 0, 150, 300, 500, 800];   // 3번째 칸부터
+  var SLOT_COST = [0, 0, 150, 300, 500, 800, 1200];   // 3번째 칸부터
   M.SEEDS = SEEDS;
 
   function S() {
@@ -54,8 +54,8 @@
     return sd.img ? '<img class="pimg" src="img/w/' + (sg === 1 ? 'pot-empty' : 'plant-' + p.id + '-' + sg) + '.png" alt="">' : '<span class="pe s' + sg + '">' + sd.st[sg - 1] + '</span>';
   }
   // 방 안의 화분 자리(%) — 꾸미기 모드에서 끌어서 옮길 수 있다
-  var SPOTS = [[16, 80], [30, 86], [70, 86], [84, 80], [10, 64], [90, 64]];
-  function spot(s, i) { s.pos = s.pos || []; return s.pos[i] || { x: SPOTS[i][0], y: SPOTS[i][1] }; }
+  var SPOTS = [[16, 80], [30, 86], [70, 86], [84, 80], [10, 64], [90, 64], [50, 90]];
+  function spot(s, i) { s.pos = s.pos || []; return s.pos[i] || { x: (SPOTS[i] || SPOTS[i % SPOTS.length])[0], y: (SPOTS[i] || SPOTS[i % SPOTS.length])[1] }; }
   function potSvg() {
     return '<svg class="potsvg" viewBox="0 0 60 40"><path d="M6 4 H54 L49 38 H11 Z" fill="#d9774a" stroke="#7a3e22" stroke-width="3" stroke-linejoin="round"/><rect x="3" y="2" width="54" height="9" rx="3" fill="#e88a5a" stroke="#7a3e22" stroke-width="3"/><path d="M14 18 H46" stroke="#f3a77c" stroke-width="3" stroke-linecap="round"/></svg>';
   }
@@ -185,6 +185,7 @@
     }
     if ((b = t.closest('[data-pslot]'))) {
       var cost = SLOT_COST[s.slots];
+      if (cost == null) { M.toast('화분 자리를 더 늘릴 수 없어요'); return; }
       M.confirm('화분 자리 늘리기', '<img class="inl" src="img/coin.png" alt="">' + cost + '코인으로 화분 자리를 하나 늘릴까요?', '늘리기', function () { if (!M.spend('coins', cost)) { M.toast('코인이 모자라요'); return; } s.slots++; S(); M.save(); M.sfx('win'); repaint(); });
       return;
     }

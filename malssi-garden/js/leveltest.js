@@ -22,7 +22,8 @@
     }
     function ask() {
       if (k >= qs.length) return result();
-      var it = qs[k], opts = M.shuffle([it].concat(M.shuffle(pool.filter(function (x) { return x.k !== it.k; })).slice(0, 3)));
+      var it = qs[k], seen = {}; seen[it.k] = 1;
+      var opts = M.shuffle([it].concat(M.shuffle(pool).filter(function (x) { if (seen[x.k] || x.t === it.t) return false; seen[x.k] = 1; return true; }).slice(0, 3)));
       box.innerHTML = '<div class="ltbar"><i style="width:' + Math.round(k / qs.length * 100) + '%"></i></div><p class="hint">' + (k + 1) + ' / ' + qs.length + ' · 뜻을 골라요</p>' +
         '<button class="lttop lang-' + lang + '" data-say="' + esc(it.say) + '">' + M.fz(it.t, lang) + (it.r && lang !== 'en' ? '<small>' + esc(it.r.split(' · ')[0]) + '</small>' : '') + '</button>' +
         '<div class="ltopts">' + opts.map(function (o, i) { return '<button class="opt" data-i="' + i + '">' + esc(o.k) + '</button>'; }).join('') + '</div><button class="btn ghost wide" data-lskip>모르겠어요</button>';

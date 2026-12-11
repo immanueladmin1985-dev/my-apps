@@ -895,12 +895,12 @@ window.parseLangs = function () {
         if (s.text) {   // 읽기 단계: "문장|뜻|읽기" 줄들과 내용 문제 "질문|정답|오답,오답"
           s.read = true;
           s.lines = s.text.trim().split('\n').map(function (line) { var f = line.split('|'); return { t: f[0], k: f[1] || '', r: f[2] || '' }; });
-          s.rq = s.q.trim().split('\n').map(function (line) { var f = line.split('|'); return { q: f[0], a: f[1], w: f[2].split(',') }; });
+          s.rq = s.q.trim().split('\n').map(function (line) { var f = line.split('|'); return { q: f[0], a: f[1], w: f[2].split(f[2].indexOf(';') >= 0 ? ';' : ',').filter(function (w) { return w.trim(); }) }; });
           s.items = s.items || '';
         }
-        if (s.xf) {   // 문법 단계: "바꾸기 전 → 형태|정답|오답,오답,오답|뜻"
+        if (s.xf) {   // 문법 단계: "바꾸기 전 → 형태|정답|오답,오답,오답|뜻" (오답에 쉼표가 들어가면 오답;오답;오답)
           s.gram = true;
-          s.xf = s.xf.trim().split('\n').map(function (line) { var f = line.split('|'); return { p: f[0], a: f[1], w: f[2].split(','), k: f[3] || '' }; });
+          s.xf = s.xf.trim().split('\n').map(function (line) { var f = line.split('|'); return { p: f[0], a: f[1], w: f[2].split(f[2].indexOf(';') >= 0 ? ';' : ',').filter(function (w) { return w.trim(); }), k: f[3] || '' }; });
           s.items = s.xf.map(function (x) { return x.a + '||' + x.k + '|||' + x.a; }).join('\n');
         }
         s.items = s.items.trim().split('\n').filter(Boolean).map(function (line) {

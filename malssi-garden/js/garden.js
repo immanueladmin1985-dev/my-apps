@@ -137,7 +137,7 @@
       var k = f[1], l = +f[2], C = CHAINS[k], gen = GENS[C.gen];
       title = isFound({ k: k, l: l }) ? C.names[l - 1] : '아직 못 만든 물건';
       h = '<div class="howpath">' + [1, 2, 3, 4, 5].slice(0, l).map(function (i) { return needHtml({ k: k, l: i }, false) + '<small>' + (isFound({ k: k, l: i }) ? C.names[i - 1] : '???') + '</small>'; }).map(function (x) { return '<span>' + x + '</span>'; }).join('<b class="arr">›</b>') + '</div>' +
-        '<p>' + (chainOn(k) ? '밭의 <b>' + gen.name + '</b>을(를) 누르면 ' + C.names[0] + '이(가) 나와요.' : '<b>' + gen.name + '</b>은(는) 가게 레벨 ' + gen.lv + '에 생겨요.') + ' 같은 물건 두 개를 겹치면 다음 단계가 돼요' + (l > 1 ? '. ' + C.names[0] + ' 기준으로 ' + Math.pow(2, l - 1) + '개가 필요해요' : '') + '.</p>';
+        '<p>' + (chainOn(k) ? '밭의 <b>' + gen.name + '</b>' + M.jp(gen.name, '을', '를') + ' 누르면 ' + M.j(C.names[0], '이', '가') + ' 나와요.' : '<b>' + gen.name + '</b>' + M.jp(gen.name, '은', '는') + ' 가게 레벨 ' + gen.lv + '에 생겨요.') + ' 같은 물건 두 개를 겹치면 다음 단계가 돼요' + (l > 1 ? '. ' + C.names[0] + ' 기준으로 ' + Math.pow(2, l - 1) + '개가 필요해요' : '') + '.</p>';
     } else if (f[0] === 'p') {
       var P = PRODUCTS[f[1]], nd = recipeNeed(P);
       title = P.name;
@@ -186,10 +186,10 @@
     var pool = CUSTOMERS.filter(function (c) { return c.lv <= lv; });
     var free = pool.filter(function (c) { return here.indexOf(c.id) < 0; });
     var cust = M.pick(free.length ? free : pool);
-    var need = [], rare = false;
+    var need = [], rare = false, isStarter = false;
     var chains = Object.keys(CHAINS).filter(chainOn);
     var prods = lv >= 4 ? Object.keys(PRODUCTS).filter(function (id) { return PRODUCTS[id].lv <= lv; }) : [];
-    if (g.done < 3 && !g.orders.some(function (o) { return o.starter === g.done; })) need = starter[g.done].slice();
+    if (g.done < 3 && !g.orders.some(function (o) { return o.starter === g.done; })) { need = starter[g.done].slice(); isStarter = true; }
     else if (lv >= 4 && Math.random() < 0.12 && ownedRares().length) {   // 귀한 물건 의뢰는 지금 가진 귀한 물건으로만 낸다 (없는 물건을 부탁해서 막히지 않게)
       rare = true;
       need = [{ r: M.pick(ownedRares()), n: 1 }, { k: M.pick(chains), l: 4, n: 1 }];
@@ -213,7 +213,7 @@
       else if (r.r) { rw.coins += 30; rw.fp += 20; rw.xp += 10; }
       else { rw.coins += VAL[r.l] * r.n; rw.fp += (FPV[r.l] || 0) * r.n; rw.xp += r.l * r.n; }
     });
-    return { id: 'o' + Date.now() + Math.floor(Math.random() * 1e4), cust: cust.id, need: need, rw: rw, rare: rare, starter: g.done < 3 ? g.done : null };
+    return { id: 'o' + Date.now() + Math.floor(Math.random() * 1e4), cust: cust.id, need: need, rw: rw, rare: rare, starter: isStarter ? g.done : null };
   }
   function ownedRares() { var g = G(), o = []; (g.cells || []).concat(g.bag || []).forEach(function (x) { if (x && x.r && o.indexOf(x.r) < 0) o.push(x.r); }); return o; }
   function ensureOrders() {
@@ -271,7 +271,7 @@
     }).join('') + '</div><img class="stallimg" src="img/stall' + (g.awn ? '-' + g.awn : '') + '.png" alt="">';
     el.innerHTML = g.orders.map(function (o) {
       var c = custOf(o.cust), ok = ready(o), fr = g.friends[o.cust] || 0, hearts = Math.min(5, Math.floor(fr / 4));
-      return '<div class="order' + (ok ? ' ok' : '') + (o.rare ? ' rare' : '') + '" data-o="' + o.id + '">' + (o.starter == null ? '<button class="oskip" data-skip="' + o.id + '" aria-label="의뢰 거절">✕</button>' : '') +
+      return '<div class="order' + (ok ? ' ok' : '') + (o.rare ? ' rare' : '') + '" data-o="' + o.id + '">' + (o.starter == null || o.starter < g.done ? '<button class="oskip" data-skip="' + o.id + '" aria-label="의뢰 거절">✕</button>' : '') +
         '<div class="cname"><span class="cnm">' + esc(c.name) + '</span>' + (hearts ? '<span class="hearts">♥' + hearts + '</span>' : '') + '</div>' +
         '<div class="bubble2"><div class="needs">' + o.need.map(function (r) { return needHtml(r, true); }).join('') + '</div></div>' +
         '<button class="give" data-give="' + o.id + '"' + (ok ? '' : ' disabled') + '>' + (ok ? '주기' : '<span class="mini">' + M.rewardHtml(awnBoost(o.rw)) + '</span>') + '</button></div>';
@@ -360,7 +360,7 @@
     var el = $('gBar'); if (!el) return; var g = G(), now = Date.now();
     var done = g.bench.slots.some(function (x) { return x && x.until <= now; }), run = g.bench.slots.some(function (x) { return x && x.until > now; });
     var canRow = g.rows < MAX_ROWS && g.rows < maxRows();
-    var bt = function (id, ic, label, badge, lock) { return '<button class="gb' + (lock ? ' lock' : '') + '" id="' + id + '"><span class="gbi">' + ic + '</span><small>' + label + '</small>' + (badge ? '<i class="gbb">' + badge + '</i>' : '') + '</button>'; };
+    var bt = function (id, ic, label, badge, lock) { return '<button class="gb' + (lock ? ' lock' : '') + '" id="' + id + '"><span class="gbic">' + ic + '</span><small>' + label + '</small>' + (badge ? '<i class="gbb">' + badge + '</i>' : '') + '</button>'; };
     el.innerHTML = bt('gBagBtn', '🎒', '가방', g.bag.length ? g.bag.length + '/' + BAG : '') +
       bt('gBenchBtn', '<img src="img/workbench.png" alt="">', '작업대', g.lv < 4 ? '' : done ? '완성' : run ? '⏳' : '', g.lv < 4) +
       bt('gWater', '<img src="img/waterbag.png" alt="">', '물방울') +
@@ -417,12 +417,12 @@
     }).join('') + '</div><div id="albumStory"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true });
     d.addEventListener('click', function (e) {
       var b = e.target.closest('[data-cust]'); if (!b) return;
-      var c = custOf(b.dataset.cust); if (g.lv < c.lv) { M.toast('가게 레벨 ' + c.lv + '이 되면 와요'); return; }
+      var c = custOf(b.dataset.cust); if (g.lv < c.lv) { M.toast('가게 레벨 ' + c.lv + '부터 와요'); return; }
       var lv = Math.min(5, Math.floor((g.friends[c.id] || 0) / 4)), h = '';
       for (var i = 1; i <= lv; i++) h += '<h4>♥' + i + '</h4>' + storyHtml(c, i);
       var mb = M.miniFor ? M.miniFor(c.id) : null;
       d.querySelector('#albumStory').innerHTML = (mb ? '<button class="btn primary wide" data-mplay="' + mb.id + '">' + mb.icon + ' ' + esc(mb.name) + (mb.open ? '' : ' · ♥' + mb.heart + '에 열려요') + '</button>' : '') + (h || '<p class="hint center">아직 열린 이야기가 없어요. ' + esc(c.name) + '의 의뢰를 채워 보세요!</p>');
-      var pb = d.querySelector('[data-mplay]'); if (pb) pb.onclick = function () { if (!mb.open) { M.toast(c.name + '와(과) ♥' + mb.heart + '이 되면 부탁해요'); return; } d.close(); M.miniIntro(mb.id); };
+      var pb = d.querySelector('[data-mplay]'); if (pb) pb.onclick = function () { if (!mb.open) { M.toast(M.j(c.name, '과', '와') + ' 친밀도가 ♥' + mb.heart + '만큼 쌓이면 부탁해요'); return; } d.close(); M.miniIntro(mb.id); };
     });
   }
   document.addEventListener('click', function (e) { var sl = e.target.closest && e.target.closest('.sline'); if (sl) M.say(sl.dataset.say, sl.dataset.lang); });
@@ -572,7 +572,7 @@
     if (!gen || !gen.g) return false;
     var to = nearEmpty(c);
     if (to < 0) { M.toast('빈 칸이 없어요. 합치거나 팔아서 자리를 만들어요'); M.buzz(40); return false; }
-    if (!M.spend('water', GEN_COST)) { M.toast('물방울이 부족해요. 레슨을 하거나 아래 "물방울 사기"로 살 수 있어요 💧'); M.buzz(40); return false; }
+    if (!M.spend('water', GEN_COST)) { M.toast('물방울이 부족해요. 레슨을 하거나 아래 💧물방울 버튼에서 살 수 있어요 💧'); M.buzz(40); return false; }
     var lucky = Math.random() < 0.08, it = { k: GENS[gen.g].chain, l: lucky ? 2 : 1 };
     g.cells[to] = it; found(it);
     var genEl = cellEl(c);
@@ -773,7 +773,7 @@
     if (t.closest('#gAlbum')) { albumSheet(); return; }
     if (t.closest('#gRow')) { var g = G();
       if (g.rows >= MAX_ROWS) { M.toast('밭을 끝까지 넓혔어요'); return; }
-      if (g.rows >= maxRows()) { lockedInfo('밭 넓히기', '가게 레벨 ' + (g.rows - 2) + '이 되면 밭을 한 줄 더 넓힐 수 있어요. 손님 의뢰를 채우면 가게 레벨이 올라요.'); return; } M.confirm('밭 넓히기', '<img class="inl" src="img/coin.png" alt="">' + ROW_COST[g.rows] + '코인으로 밭을 한 줄(' + COLS + '칸) 넓힐까요?', '넓히기', M.gardenExpand); return; }
+      if (g.rows >= maxRows()) { lockedInfo('밭 넓히기', '가게 레벨 ' + (g.rows - 2) + '부터 밭을 한 줄 더 넓힐 수 있어요. 손님 의뢰를 채우면 가게 레벨이 올라요.'); return; } M.confirm('밭 넓히기', '<img class="inl" src="img/coin.png" alt="">' + ROW_COST[g.rows] + '코인으로 밭을 한 줄(' + COLS + '칸) 넓힐까요?', '넓히기', M.gardenExpand); return; }
     if (t.closest('[data-bmore]')) { benchMore(); return; }
     var bn = t.closest('[data-bnew]'); if (bn) { recipeSheet(+bn.dataset.bnew); return; }
     var bg = t.closest('[data-bget]'); if (bg) { M.gardenCollect(+bg.dataset.bget); return; }
@@ -809,6 +809,9 @@
   M.gardenTake = function (key, n) {
     var g = G(); sel = -1;
     for (var i = 0; i < N() && n > 0; i++) if (keyOf(g.cells[i]) === key) { g.cells[i] = null; n--; }
+    // 밭에 모자라면 가방에서 뺀다 (gardenHave 가 가방까지 세므로, 잠근 물건은 쓰지 않는다)
+    g.bag = g.bag || [];
+    for (var j = g.bag.length - 1; j >= 0 && n > 0; j--) if (g.bag[j] && !g.bag[j].lk && keyOf(g.bag[j]) === key) { g.bag.splice(j, 1); n--; }
   };
   M.gardenItemInfo = function (key) { var k = key.charAt(0), l = +key.slice(1), C = CHAINS[k]; return C ? { name: C.names[l - 1], img: 'img/' + C.img + '-' + l + '.png' } : { name: key, img: '' }; };
   M.gardenFriendUp = function (id) { return friendUp(id, false); };

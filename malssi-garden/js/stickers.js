@@ -33,7 +33,7 @@
     ['key', '내 집 마련', '집을 2층 이상으로', function () { return (M.houseLv ? M.houseLv() : 1) >= 2; }],
     ['bike', '씽씽', '자전거 사기', function () { return !!P().bike; }],
     ['couple', '우리 둘이', '가족 연결하기', function () { var F = M.Family && M.Family.state(); return !!(F && F.ready && F.mateUid); }],
-    ['all', '모두 모았다!', '다른 스티커 24개 모으기', function () { var s = P().stickers || {}; return LIST.filter(function (x) { return x[0] !== 'all' && s[x[0]]; }).length >= 24; }]
+    ['all', '모두 모았다!', '다른 스티커 20개 모으기', function () { var s = P().stickers || {}; return LIST.filter(function (x) { return x[0] !== 'all' && s[x[0]]; }).length >= 20; }]
   ];
   M.STICKERS = LIST;
   var busy = false;

@@ -63,7 +63,7 @@
         b.onclick = function () {
           if (!alive(g) || b.disabled) return;
           if (opts[+b.dataset.i] === ans) {
-            X.setScore(g, g.score + (tries ? 8 : 20)); b.classList.add('planted'); var hole = $('cB');
+            Array.prototype.forEach.call(document.querySelectorAll('.gmushb'), function (x) { x.disabled = true; }); X.setScore(g, g.score + (tries ? 8 : 20)); b.classList.add('planted'); var hole = $('cB');
             X.fly(b.querySelector('img'), WI + 'mg2-mush.png', hole, { size: 50, ms: 500, spin: 0, end: 0.5, done: function () { if (!hole.isConnected) return; hole.innerHTML = '<i>' + esc(ans) + '</i>'; hole.classList.remove('hole'); hole.classList.add('fill'); } });
             M.sfx('ok'); M.say(sn.say, lang); npc.classList.add('walk'); setTimeout(round, 1700);
           } else { tries++; b.disabled = true; b.classList.add('miss'); M.sfx('bad'); react(npc, false); }
@@ -176,7 +176,7 @@
             if (it === seq[got]) {
               got++; b.disabled = true; b.classList.add('used'); M.sfx('pop');
               $('pGot').insertAdjacentHTML('beforeend', '<span class="gmini"><img src="' + sprite('elephant', 'side') + '" alt=""><i>' + esc(it.t) + '</i></span>');
-              if (got === seq.length) { X.setScore(g, g.score + len * 6); M.sfx('ok'); react(document.querySelector('.gwait'), true); len = Math.min(6, len + 1); setTimeout(round, 1000); }
+              if (got === seq.length) { Array.prototype.forEach.call(document.querySelectorAll('#pOpts .gtile'), function (x) { x.disabled = true; }); X.setScore(g, g.score + len * 6); M.sfx('ok'); react(document.querySelector('.gwait'), true); len = Math.min(6, len + 1); setTimeout(round, 1000); }
             } else {
               lives--; M.sfx('bad'); b.classList.add('miss'); react(document.querySelector('.gwait'), false);
               Array.prototype.forEach.call(document.querySelectorAll('#pOpts .gtile'), function (x) { x.disabled = true; });

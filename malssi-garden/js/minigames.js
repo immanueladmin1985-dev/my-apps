@@ -76,7 +76,7 @@
     if (src.length < n) { var extra = []; L.stages.forEach(function (st) { if (!st.kana && !st.gram && extra.length < n * 3) extra = extra.concat(st.items.filter(good)); }); src = src.concat(extra); }
     // 약점 공책에서 시작한 놀이: 자주 틀린 낱말을 먼저 넣고, 모자라면 배운 낱말로 채운다
     var focus = cur && cur.focus ? M.shuffle(cur.focus.filter(good)) : [];
-    var snd = function (it) { return 's:' + String(it.say || it.t || '').toLowerCase().replace(/[\s。.!?？！、,~～]/g, ''); };
+    var snd = function (it) { return 's:' + M.sndKey(it); };
     // 소리가 같은 낱말(かい: 回·階·貝)은 한 판에 하나만 넣는다 (듣고 고를 때 답이 둘이 되지 않게)
     focus.concat(M.shuffle(src)).forEach(function (it) { if (out.length < n && !seen[it.k] && !seen[it.t] && !seen[snd(it)]) { seen[it.k] = seen[it.t] = seen[snd(it)] = 1; out.push(it); } });
     return out;
@@ -156,7 +156,7 @@
     if (!g.alive || !$('mBody')) return; g.alive = false;
     var m = g.m, st = state(), first = !st.done[m.id] && !M.friendVisit, c = M.custOf(m.cust) || m.who || { name: '', em: '🙂' };
     var ratio = Math.min(1, g.score / maxScore), stars = ratio >= 0.8 ? 3 : ratio >= 0.45 ? 2 : g.score > 0 ? 1 : 0;
-    var coins = Math.round((10 + 30 * ratio) * (first ? 2 : 1)), water = first ? 10 + stars * 5 : 0;
+    var dbl = first && stars > 0, coins = Math.round((10 + 30 * ratio) * (dbl ? 2 : 1)), water = dbl ? 10 + stars * 5 : 0;
     var best = st.best[m.id] || 0; if (g.score > best) st.best[m.id] = g.score;
     if (first && stars > 0) st.done[m.id] = 1;
     M.give({ coins: coins, water: water }); pendingExp += 2 + stars;   // 토끼 경험치는 놀이를 마치고 나갈 때 준다 (레벨업 창이 놀이 위에 뜨지 않게)
@@ -278,7 +278,7 @@
         b.onclick = function () {
           if (!g.alive || b.disabled) return;
           var it = pair[+b.dataset.i], h = $('rH');
-          if (it === target) { combo++; setScore(g, g.score + 10 + Math.min(5, combo)); M.sfx('ok'); M.say(it.say, it.lang); h.className = 'rhog go' + (b.dataset.i === '1' ? 'r' : 'l'); setTimeout(function () { h.className = 'rhog'; round(); }, 420); }
+          if (it === target) { Array.prototype.forEach.call(document.querySelectorAll('.rsign'), function (x) { x.disabled = true; }); combo++; setScore(g, g.score + 10 + Math.min(5, combo)); M.sfx('ok'); M.say(it.say, it.lang); h.className = 'rhog go' + (b.dataset.i === '1' ? 'r' : 'l'); setTimeout(function () { h.className = 'rhog'; round(); }, 420); }
           else { combo = 0; M.sfx('bad'); b.disabled = true; b.classList.add('miss'); g.left = Math.max(0, g.left - 4); }
         };
       });
@@ -392,7 +392,7 @@
         var f = { el: el, it: it, x: 0.12 + ((i * 0.27 + Math.random() * 0.1) % 0.8), dir: dir, v: speed * (0.8 + Math.random() * 0.4) };
         fishes.push(f);
         el.onclick = function () {
-          if (!g.alive || el.classList.contains('miss')) return;
+          if (!g.alive || el.classList.contains('miss') || el.classList.contains('caught')) return;
           if (it === target) { setScore(g, g.score + 10 + Math.round(speed * 2)); el.classList.add('caught'); fly(el.querySelector('.fimg'), el.querySelector('.fimg').src, document.querySelector('.ppg'), { size: 70, ms: 600, spin: 30, end: 0.4, dyk: 0.6 }); M.sfx('ok'); speed = Math.min(2.2, speed + 0.1); setTimeout(round, 500); }
           else { el.classList.add('miss'); M.sfx('bad'); setScore(g, g.score - 3); }
         };

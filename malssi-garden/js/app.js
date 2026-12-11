@@ -55,8 +55,8 @@
   };
   M.paintBadges = function () {
     var set = function (t, v) { var b = document.querySelector('#nav [data-tab="' + t + '"] .badge'); if (b) { b.textContent = v || ''; b.classList.toggle('hidden', !v); } };
-    var g = P.garden, golden = false, free = 0;
-    for (var i = 0; i < g.open; i++) { var it = g.cells[i]; if (it && it.l === 5) golden = true; if (!it) free++; }
+    var g = P.garden, free = 0;
+    for (var i = 0; i < g.cells.length; i++) { if (!g.cells[i]) free++; }
     set('learn', '');
     var qb = document.querySelector('#navQuest .badge'); if (qb) { var qr = M.questReady(); qb.textContent = qr || ''; qb.classList.toggle('hidden', !qr); }
     set('garden', M.gardenOrderReady && M.gardenOrderReady() ? '📦' : (P.water >= 25 && free ? '💧' : ''));
@@ -169,7 +169,7 @@
           '<div class="nname">' + esc(s.title) + '</div></div>';
       });
     });
-    h += '</div>' + (cur >= L.stages.length ? '<div class="card center">🎉 ' + L.name + ' 초급을 모두 끝냈어요! 복습으로 실력을 다져 보세요.<br><small>다음 단계 내용은 곧 추가될 예정이에요.</small></div>' : '') +
+    h += '</div>' + (L.stages.every(function (s) { return prog[s.id]; }) ? '<div class="card center">🎉 ' + esc(L.name) + '의 모든 단계를 끝냈어요! 복습으로 실력을 다져 보세요.<br><small>새 단계는 곧 추가될 예정이에요.</small></div>' : '') +
       '<button class="btn ghost wide inst-btn" id="hInst">📲 홈 화면에 설치하기</button></div></div>';
     root.innerHTML = h;
     if (!mapScrolled) {
@@ -198,7 +198,7 @@
     var d = M.modal('<div class="ssheet"><small>' + L.flag + ' ' + esc(L.units[s.unit].title) + '</small><h3>' + esc(s.title) + '</h3>' +
       (st ? '<div class="stars sm">' + [1, 2, 3].map(function (i) { return '<span class="st' + (i <= st ? ' on' : '') + '">★</span>'; }).join('') + '</div>' : '') +
       '<p class="hint">' + (st ? (st < 3 ? '실수 없이 풀면 별 3개를 받아요' : '별을 다 모았어요! 다시 풀어도 물방울을 받아요') : '처음 끝내면 물방울 보너스 +15') + '</p>' +
-      '<div class="chips">' + s.items.map(function (it) { return '<button class="chip lang-' + it.lang + '" data-say="' + esc(it.t) + '"><b>' + esc(it.t) + '</b><small>' + esc(it.k) + '</small></button>'; }).join('') + '</div>' +
+      '<div class="chips">' + s.items.map(function (it) { return '<button class="chip lang-' + it.lang + '" data-say="' + esc(it.say || it.t) + '"><b>' + esc(it.t) + '</b><small>' + esc(it.k) + '</small></button>'; }).join('') + '</div>' +
       '<button class="btn primary wide big" id="sGo">' + (st ? '다시 하기' : '시작하기') + '</button></div>');
     d.addEventListener('click', function (e) {
       var c = e.target.closest('[data-say]'); if (c) { M.say(c.dataset.say, P.lang); return; }
@@ -214,7 +214,7 @@
     function row(x) {
       var it = x.it, r = P.srs[x.key] || [0, 0], lv = Math.min(5, r[0]);
       var long = String(it.t).length > (it.lang === 'en' ? 14 : 6) || String(it.k).length > 12;
-      return '<div class="wcell' + (long ? ' long' : '') + '"><button class="wrow lang-' + it.lang + '" data-say="' + esc(it.t) + '"><span class="wt">' + esc(it.t) + '</span><span class="wr">' + esc(it.r) + '</span><span class="wk">' + (it.e ? it.e + ' ' : '') + esc(it.k) + '</span><span class="wl">' + '●●●●●'.slice(0, lv) + '<i>' + '●●●●●'.slice(lv) + '</i></span></button>' +
+      return '<div class="wcell' + (long ? ' long' : '') + '"><button class="wrow lang-' + it.lang + '" data-say="' + esc(it.say || it.t) + '"><span class="wt">' + esc(it.t) + '</span><span class="wr">' + esc(it.r) + '</span><span class="wk">' + (it.e ? it.e + ' ' : '') + esc(it.k) + '</span><span class="wl">' + '●●●●●'.slice(0, lv) + '<i>' + '●●●●●'.slice(lv) + '</i></span></button>' +
         '<button class="wfav' + (fav[x.key] ? ' on' : '') + '" data-star="' + esc(x.key) + '" aria-label="즐겨찾기">' + (fav[x.key] ? '★' : '☆') + '</button></div>';
     }
     function list() {
@@ -251,7 +251,7 @@
     var W = ['월', '화', '수', '목', '금', '토', '일'], mx = Math.max(1, Math.max.apply(null, r.days)), L = window.LANGS[r.lang] || { flag: '', name: '' };
     return '<div class="wrep"><p class="hint">' + esc(r.week) + ' 주 · ' + L.flag + ' ' + L.name + (who ? ' · ' + esc(who) : '') + '</p>' +
       '<div class="astats"><div><b>' + r.studyDays + '/7</b><small>공부한 날</small></div><div><b>' + r.lessons + '판</b><small>레슨</small></div><div><b>+' + r.fresh + '</b><small>새 낱말</small></div><div><b>' + r.strong + '</b><small>잘 외운 낱말</small></div></div>' +
-      '<div class="chart">' + r.days.map(function (x, i) { return '<div class="cb"><i style="height:' + Math.round(x / mx * 100) + '%"></i><span>' + (x || '') + '</span><small>' + W[i] + '</small></div>'; }).join('') + '</div>' +
+      '<div class="chart c7">' + r.days.map(function (x, i) { return '<div class="cb"><i style="height:' + Math.round(x / mx * 100) + '%"></i><span>' + (x || '') + '</span><small>' + W[i] + '</small></div>'; }).join('') + '</div>' +
       (r.freshList.length ? '<h4>🌱 이번 주 새로 배운 낱말</h4><p class="wlist lang-' + r.lang + '">' + r.freshList.map(esc).join(' · ') + '</p>' : '') +
       (r.missed.length ? '<h4>✏️ 자주 틀리는 낱말</h4><div class="wmiss">' + r.missed.map(function (m) { return '<span class="lang-' + r.lang + '"><b>' + esc(m.t) + '</b>' + (m.r && m.r !== m.t ? '<small>' + esc(m.r) + '</small>' : '') + '<em>' + esc(m.k) + ' · ' + m.n + '번</em></span>'; }).join('') + '</div>' : '<p class="hint">자주 틀리는 낱말이 없어요. 아주 잘하고 있어요! 👏</p>') + '</div>';
   };
@@ -307,13 +307,20 @@
         '<div class="ifeat"><span>📖 3분 레슨</span><span>🌱 머지 정원</span><span>🐾 친구 키우기</span><span>🎁 선물 교환</span></div>' +
         '<button class="btn primary wide big" data-next>시작하기</button>';
     } else if (introStep === 1) {
-      h += '<h2>어떤 말부터 배울까요?</h2><p class="hint">언제든 바꿀 수 있고, 세 가지를 함께 배워도 돼요.</p><div class="ilangs">' + ['ja', 'en', 'zh'].map(function (c) {
+      // 1단계: 누가 배우는지 먼저 묻는다 (아이면 다음 단계에서 아이 과목을 고른다)
+      h += '<h2>누가 배우나요?</h2><div class="whochips wcfirst">' + [['아내', '남편'], ['아들', '아빠'], ['딸', '아빠'], ['아들', '엄마'], ['딸', '엄마']].map(function (w) { var on = (introData.who || '아내|남편') === w.join('|'); return '<button data-iwho="' + w.join('|') + '" class="' + (on ? 'on' : '') + '">' + w[0] + ' · ' + w[1] + '</button>'; }).join('') + '</div>' +
+        '<p class="hint">앞이 배우는 사람, 뒤가 선물을 확인하는 사람이에요.<br>아들·딸을 고르면 🧒 아이 모드(닌자 캐릭터·도장 집·탈것, 아이용 선물)로 시작해요. 설정에서 바꿀 수 있어요.</p>' +
+        '<button class="btn primary wide big" data-next>다음</button>';
+    } else if (introStep === 2) {
+      // 2단계: 배울 말(아이는 과목)
+      var kidI = /^(아들|딸)\|/.test(introData.who || ''), ll = kidI ? M.KID_LANGS : M.ADULT_LANGS;
+      if (ll.indexOf(introData.lang) < 0) introData.lang = ll[0];
+      h += '<h2>' + (kidI ? '어떤 과목부터 할까요?' : '어떤 말부터 배울까요?') + '</h2><p class="hint">언제든 바꿀 수 있고, 세 가지를 함께 배워도 돼요.</p><div class="ilangs">' + ll.map(function (c) {
         var L = window.LANGS[c]; return '<button class="ilang' + (introData.lang === c ? ' on' : '') + '" data-il="' + c + '"><span>' + L.flag + '</span><b>' + L.name + '</b><small>' + esc(L.hello) + '</small></button>';
       }).join('') + '</div><button class="btn primary wide big" data-next>다음</button>';
-    } else if (introStep === 2) {
+    } else if (introStep === 3) {
       var lk = introData.look || 'rabbit';
-      h += '<h2>누가 배우나요?</h2><div class="whochips wcfirst">' + [['아내', '남편'], ['아들', '아빠'], ['딸', '아빠'], ['아들', '엄마'], ['딸', '엄마']].map(function (w) { var on = (introData.who || '아내|남편') === w.join('|'); return '<button data-iwho="' + w.join('|') + '" class="' + (on ? 'on' : '') + '">' + w[0] + ' · ' + w[1] + '</button>'; }).join('') + '</div><p class="hint">앞이 배우는 사람, 뒤가 선물을 확인하는 사람이에요. 아들·딸을 고르면 🧒 아이 모드(닌자 캐릭터·도장 집·탈것, 아이용 선물)로 시작해요. 설정에서 바꿀 수 있어요.</p>' +
-        '<img class="ilogo" src="' + M.lookImg(lk) + '" alt=""><h3>함께할 친구를 골라 주세요</h3><p class="hint">🌱 자라는 토끼는 레벨이 오르면 모습이 바뀌어요. 다른 친구는 레벨만 올라요.</p>' + M.lookGrid(lk) +
+      h += '<img class="ilogo" src="' + M.lookImg(lk) + '" alt=""><h3>함께할 친구를 골라 주세요</h3><p class="hint">🌱 자라는 토끼는 레벨이 오르면 모습이 바뀌어요. 다른 친구는 레벨만 올라요.</p>' + M.lookGrid(lk) +
         '<h3>친구 이름</h3><input class="iname" id="iName" maxlength="8" value="' + esc(introData.name) + '">' +
         '<h3>하루 목표</h3><div class="goals">' + [[1, '가볍게'], [2, '보통'], [3, '열심히'], [5, '아주 열심히']].map(function (g) {
           return '<button class="' + (introData.goal === g[0] ? 'on' : '') + '" data-goal="' + g[0] + '"><b>' + g[0] + '판</b><small>' + g[1] + '</small></button>';
@@ -323,25 +330,31 @@
     var slot = el.querySelector('.banner-slot'); slot.appendChild($('banner'));
     paintInstall();
   }
+  function el0() { return $('intro'); }
   $('intro').addEventListener('click', function (e) {
     var t = e.target;
     var il = t.closest('[data-il]'); if (il) { introData.lang = il.dataset.il; M.say(window.LANGS[il.dataset.il].hello, il.dataset.il); intro(); return; }
-    var lkb = t.closest('[data-look]'); if (lkb) { introData.name = ($('iName') || {}).value || introData.name; introData.look = lkb.dataset.look; introData.picked = true; intro(); return; }
+    var lkb = t.closest('[data-look]'); if (lkb) {   // 다시 그리지 않고 고른 표시만 바꾼다 (격자 스크롤이 맨 위로 돌아가지 않게)
+      introData.look = lkb.dataset.look; introData.picked = true;
+      el0().querySelectorAll('[data-look]').forEach(function (b) { b.classList.toggle('on', b === lkb); });
+      var lg = el0().querySelector('.ilogo'); if (lg) lg.src = M.lookImg(introData.look);
+      return;
+    }
     var iw = t.closest('[data-iwho]');
     if (iw) {   // 아들·딸이 배우면 아이 모드를 켜고, 아직 친구를 안 골랐으면 닌자를 먼저 골라 둔다
       introData.name = ($('iName') || {}).value || introData.name; introData.who = iw.dataset.iwho;
       var kid = /^(아들|딸)\|/.test(introData.who); P.kid = kid; if (kid && !introData.picked) introData.look = 'njfire'; if (!kid && !introData.picked) introData.look = 'rabbit';
       intro(); return;
     }
-    var g = t.closest('[data-goal]'); if (g) { introData.name = ($('iName') || {}).value || introData.name; introData.goal = +g.dataset.goal; intro(); return; }
+    var g = t.closest('[data-goal]'); if (g) { introData.goal = +g.dataset.goal; el0().querySelectorAll('.goals [data-goal]').forEach(function (b) { b.classList.toggle('on', b === g); }); return; }
     if (t.closest('[data-next]')) {
-      if (introStep === 2) {
+      if (introStep === 3) {
         P.petName = (($('iName') || {}).value || '').trim() || '말랑이';
         P.lang = introData.lang; P.set.goal = introData.goal; P.started = true;
-        P.look = { ch: introData.look || 'rabbit', grow: (introData.look || 'rabbit') === 'rabbit' }; var iwv = (introData.who || '아내|남편').split('|'); M.setWho(iwv[0], iwv[1]); M.setKid(/^(아들|딸)$/.test(iwv[0])); if (P.kid) P.lang = 'math';
+        P.look = { ch: introData.look || 'rabbit', grow: (introData.look || 'rabbit') === 'rabbit' }; var iwv = (introData.who || '아내|남편').split('|'); M.setWho(iwv[0], iwv[1]); M.setKid(/^(아들|딸)$/.test(iwv[0])); if (M.langList().indexOf(introData.lang) >= 0) P.lang = introData.lang;
         $('view').insertBefore($('banner'), $('view').firstChild);
         M.save(); M.render();
-        M.modal('<div class="center"><img class="bigpet popin" src="' + M.petImg('happy') + '" alt=""><h3>' + esc(M.j(P.petName, '과', '와')) + ' 함께 시작해요!</h3><p>첫 레슨을 끝내면 물방울을 받아요.<br>물방울로 정원에 씨앗을 뿌려 보세요 🌱</p><button class="btn primary wide" data-close>좋아요</button></div>');
+        M.modal('<div class="center"><img class="bigpet popin" src="' + M.petImg('happy') + '" alt=""><h3>' + esc(M.j(P.petName, '과', '와')) + ' 함께 시작해요!</h3><p>첫 레슨을 끝내면 물방울을 받아요.<br>물방울은 🏡 마을의 정원 가게에서 재료를 만드는 데 써요 🌱</p><button class="btn primary wide" data-close>좋아요</button></div>');
         dayCheck();
         return;
       }
@@ -563,7 +576,7 @@
     if (ms) M.toast('🔥 ' + ms[0] + '일 연속! 퀘스트에서 선물을 받아요');
     if (first && S.stage) {
       var L = window.LANGS[S.lang], last = L.stages.filter(function (s) { return s.unit === S.stage.unit; }).pop();
-      if (last.id === S.stage.id) M.toast('🎉 ' + (S.stage.unit + 1) + '단원을 끝냈어요!');
+      if (last.id === S.stage.id) { var ulv = L.units[S.stage.unit].level || 'base', unum = L.units.slice(0, S.stage.unit + 1).filter(function (x) { return (x.level || 'base') === ulv; }).length; M.toast('🎉 ' + unum + '단원을 끝냈어요! (' + L.units[S.stage.unit].title + ')'); }
     }
     if (false) M.queuePopup(function () {   // 자동 안내 창은 띄우지 않는다 (도움말 버튼으로 본다)   // 다음 레슨을 바로 이어서 하면 레슨이 끝난 뒤에 뜬다
       var d = M.modal('<div class="center"><img class="bigpet popin" src="img/water.png" alt=""><h3>첫 물방울을 받았어요!</h3><p>아래 <b>🌱 정원</b>에서 생산기를 눌러 재료를 만들고 손님 의뢰를 채워 보세요.</p><div class="row2"><button class="btn ghost" data-close>나중에</button><button class="btn primary" data-close data-goto="garden">정원 가기</button></div></div>');

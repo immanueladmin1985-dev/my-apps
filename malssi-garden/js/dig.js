@@ -72,7 +72,7 @@
     var cb = t.closest('[data-dc]'); if (!cb) return;
     var i = +cb.dataset.dc, c = b.cells[i];
     if (c.h <= 0) { if (c.it && !c.got) collect(i); return; }
-    if (d[tool] <= 0) { say(tool === 'shovel' ? '삽이 다 떨어졌구먼. 조금 쉬었다 오거나 레슨을 하고 오게!' : TOOL[tool][1] + '이(가) 없다네. 도구 가게에서 살 수 있지.'); M.sfx('bad'); return; }
+    if (d[tool] <= 0) { say(tool === 'shovel' ? '삽이 다 떨어졌구먼. 조금 쉬었다 오거나 레슨을 하고 오게!' : M.j(TOOL[tool][1], '이', '가') + ' 없다네. 도구 가게에서 살 수 있지.'); M.sfx('bad'); return; }
     if (tool === 'shovel' && d.shovel >= MAXS) d.at = Date.now();
     d[tool]--;
     var area = (tool === 'bomb' || tool === 'light') ? around(i) : [i];

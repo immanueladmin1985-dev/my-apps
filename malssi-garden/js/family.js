@@ -553,7 +553,7 @@
     } else if (c.t === 'qok') {
       var q = findBy(P.requests, c.id); if (!q || q.status !== 'wait') return;
       q.status = 'ok'; P.rewards.push({ id: 'r' + Date.now() + Math.floor(Math.random() * 99), e: q.e, name: q.name, price: num(c.pts, 1, 1000000, 100), link: q.link, won: q.won });
-      M.toast('💌 신청한 "' + q.name + '"이(가) 선물 목록에 올라왔어요');
+      M.toast('💌 신청한 "' + q.name + '"' + M.jp(q.name, '이', '가') + ' 선물 목록에 올라왔어요');
     } else if (c.t === 'qno') {
       var q2 = findBy(P.requests, c.id); if (!q2 || q2.status !== 'wait') return; q2.status = 'no';
     } else if (c.t === 'gift') {

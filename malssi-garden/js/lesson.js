@@ -24,7 +24,7 @@
   function options(it, field) {
     var seen = {}; seen[it[field]] = 1;
     var out = [it], st = stageOf(it);
-    var snd = function (x) { return String(x.say || x.t || '').toLowerCase().replace(/[\s。.!?？！、,~～]/g, ''); }, s0 = snd(it);
+    var snd = M.sndKey, s0 = snd(it);
     // 답이 같은 다른 문제(3+4, 5+2)와, 소리가 같은 다른 낱말(かい: 回·階·貝)은 보기에 넣지 않는다 (눌렀을 때 똑같이 들리지 않게)
     var ss = {}; ss[s0] = 1;   // 보기끼리도 소리가 겹치지 않게
     var same = function (x) { return (field === 't' && x.k === it.k) || ss[snd(x)]; };
@@ -36,9 +36,11 @@
     return M.shuffle(out);
   }
   // 짝 맞추기용: 뜻·글자·소리가 겹치지 않는 낱말만 n개 고른다
-  function matchSet(list, n) { var seen = {}, out = []; M.shuffle(list).forEach(function (x) { var s = 's:' + String(x.say || x.t || '').toLowerCase().replace(/[\s。.!?？！、,~～]/g, ''); if (out.length < n && !seen['k:' + x.k] && !seen['t:' + x.t] && !seen[s]) { seen['k:' + x.k] = seen['t:' + x.t] = seen[s] = 1; out.push(x); } }); return out; }
+  function matchSet(list, n) { var seen = {}, out = []; M.shuffle(list).forEach(function (x) { var s = 's:' + M.sndKey(x); if (out.length < n && !seen['k:' + x.k] && !seen['t:' + x.t] && !seen[s]) { seen['k:' + x.k] = seen['t:' + x.t] = seen[s] = 1; out.push(x); } }); return out; }
+  // 소리 낼 글자가 없는 낱말(문장 부호 . ? ! 같은 것)은 듣기·말하기로 내지 않는다
+  function silent(it) { return !/[\p{L}\p{N}]/u.test(String(it.say || it.t || '')); }
   function pickQ(it, type) {
-    if (type === 'listen' && !M.ttsOK()) type = 'target';
+    if (type === 'listen' && (!M.ttsOK() || silent(it))) type = 'target';
     return { type: type, item: it, opts: null };   // 보기는 show() 에서 만든다
   }
   function buildQ(sent, lang) {
@@ -102,7 +104,7 @@
       // 나는 늘 B 역할을 맡는다(문제마다 역할이 바뀌면 헷갈리므로). A 쪽 대답은 듣고 고르기로 낸다
       var mine = stage.xf.filter(function (x) { return stage.dlg[x.di].who === 'B'; }), other = stage.xf.filter(function (x) { return stage.dlg[x.di].who !== 'B'; });
       mine.forEach(function (x) { var q = xformQ(x, lang); q.sub = x.pk; q.pr = x.pr; q.chat = stage.dlg.slice(0, x.di).map(function (d, i) { return { i: i, t: d.t, k: d.k, r: d.r, me: d.who === 'B' }; }); qs.push(q); });
-      other.concat(M.shuffle(mine).slice(0, Math.max(0, 3 - other.length))).forEach(function (x) { var q = xformQ(x, lang); q.audio = x.p; qs.push(q); });
+      other.concat(M.shuffle(mine).slice(0, Math.max(0, 3 - other.length))).forEach(function (x) { var q = xformQ(x, lang); if (M.ttsOK()) q.audio = x.p; qs.push(q); });
       // 말로 대답하기: 마이크가 되면 내 대사 두 개를 직접 소리 내어 말한다 (정답 대사나 다른 맞는 대사 어느 쪽이든 인정)
       if (canSpeak && !stage.nospeak) M.shuffle(mine).slice(0, 2).forEach(function (x) {
         var it = { t: x.item.t, say: x.item.say || x.item.t, k: x.item.k, r: x.item.r || '', lang: lang, alt: (x.alts || []).map(function (a) { return a.t; }) };
@@ -116,10 +118,12 @@
       for (var pi = 0; pi + 1 < stage.items.length; pi += 2) prs.push([stage.items[pi], stage.items[pi + 1]]);
       prs.forEach(function (pr, k) {
         qs.push({ type: 'pairteach', pair: pr, item: pr[0] });
-        [0, 1, 0, 1].forEach(function () { var it = M.pick(pr); qs.push({ type: 'listen', item: it, opts: M.shuffle(pr.slice()), fixed: true }); });
+        // 음성 합성이 없는 기기에서는 듣고 고르기 대신 뜻 고르기로 낸다
+        [0, 1, 0, 1].forEach(function () { var it = M.pick(pr); qs.push(M.ttsOK() ? { type: 'listen', item: it, opts: M.shuffle(pr.slice()), fixed: true } : pickQ(it, 'meaning')); });
       });
-      for (var r = 0; r < 8; r++) { var pr2 = M.pick(prs), it2 = M.pick(pr2); qs.push({ type: 'listen', item: it2, opts: M.shuffle(pr2.slice()), fixed: true }); }
-      qs.push({ type: 'match', items: matchSet(stage.items, 6) });
+      for (var r = 0; r < 8; r++) { var pr2 = M.pick(prs), it2 = M.pick(pr2); qs.push(M.ttsOK() ? { type: 'listen', item: it2, opts: M.shuffle(pr2.slice()), fixed: true } : pickQ(it2, 'meaning')); }
+      var ms2 = matchSet(stage.items, 6);
+      if (ms2.length >= 3) qs.push({ type: 'match', items: ms2 });
       return qs;
     }
     if (stage && stage.gram) {
@@ -153,7 +157,9 @@
         chunk.forEach(function (it) { qs.push(pickQ(it, cyc[n++ % 3])); });
       }
       known.forEach(function (it) { qs.push(pickQ(it, cyc[n++ % 3])); });
-      qs.push({ type: 'match', items: matchSet(stage.items, 5) });   // 짝 맞추기는 모두 배운 뒤에
+      // 짝 맞추기는 모두 배운 뒤에 (낱말이 1~2개뿐인 단계는 짝 맞추기를 뺀다)
+      var ms = matchSet(stage.items, 5);
+      if (ms.length >= 3) qs.push({ type: 'match', items: ms });
       // 다른 단어도 한 번 더 (같은 단계 안에서 반대 방향으로)
       M.shuffle(stage.items).slice(0, 2).forEach(function (it) { qs.push(pickQ(it, stage.ear ? 'listen' : 'target')); });
       var rest = [];
@@ -176,7 +182,7 @@
       window.LANGS[lang].stages.forEach(function (s) { if (M.P.prog[lang][s.id]) ss = ss.concat(s.sents); });
       M.shuffle(ss).slice(0, 2).forEach(function (s, k) { var pr = sentPair(s, lang); qs.splice.apply(qs, [Math.min(qs.length, 5 + k * 3), 0].concat(Array.isArray(pr) ? pr : [pr])); });
       if (canSpeak) {
-        var sp2 = its.filter(function (it) { return !stageOf(it).nospeak; });
+        var sp2 = its.filter(function (it) { return !stageOf(it).nospeak && !silent(it); });
         if (sp2.length) qs.splice(Math.min(qs.length, 7), 0, { type: 'speak', item: M.pick(sp2) });
       }
     }
@@ -497,7 +503,13 @@
       heard.innerHTML = '들린 말: <b>' + esc(bm.h) + '</b>' + (score < 0.98 ? '<div class="sdiff lang-' + S.lang + '">' + speakDiff(bm.t, bm.h, S.lang) + '</div>' : '');
       var lr = S.lang === 'en' ? lrTip(bm.t, bm.h) : '';
       if (lr) heard.innerHTML += '<small class="sdtip lrtip">' + lr + '</small>';
-      if (score >= 0.42) { M.P.stats.speak++; judge(true, q, '발음이 좋아요! ' + Math.round(score * 100) + '점'); }
+      // 발음 구별 단계(L·R, F·P 등)는 짝 소리로 말해도 맞다고 하지 않게, 같은 단계의 다른 낱말과도 비교한다
+      var rivals = [];
+      try { var stq = !q.talk && q.item && q.item.sid ? stageOf(q.item) : null; if (stq && stq.ear) rivals = stq.items.filter(function (x) { return x.t !== q.item.t; }).map(function (x) { return x.say || x.t; }); } catch (e) {}
+      var rb = rivals.length ? M.bestMatch(res, rivals, S.lang) : null;
+      var pass = score >= (rivals.length ? 0.8 : 0.42) && !(rb && rb.s >= score);
+      if (rb && rb.s >= score && rb.s >= 0.6) heard.innerHTML += '<small class="sdtip">짝 소리 「' + esc(rb.t) + '」에 더 가깝게 들렸어요.</small>';
+      if (pass) { M.P.stats.speak++; judge(true, q, '발음이 좋아요! ' + Math.round(score * 100) + '점'); }
       else {
         q.fails++;
         heard.innerHTML += '<small class="sdtip">빨간 부분이 다르게 들렸어요. 🔊로 그 부분을 잘 듣고 한 번 더 해 볼까요?' + (S.lang === 'ja' && /[\u4e00-\u9fff]/.test(bm.h) && !/[\u4e00-\u9fff]/.test(bm.t) ? '<br>※ 기계가 한자로 받아 적으면 맞게 말해도 다르게 보일 수 있어요.' : '') + '</small>';
@@ -567,10 +579,13 @@
       if (goalHit && M.queuePopup) M.queuePopup(function () { return M.openChest(M.rollChest(false), '오늘 목표 달성 상자'); });
       if (M.afterLesson) M.afterLesson(done, first);
     };
-    $('lDone').addEventListener('click', function () { closeLesson(); after(); });
-    if (nextSt) $('lGo').addEventListener('click', function () { after(); M.startLesson(lang, nextSt); });
+    // 결과 화면에서 ✕로 닫아도 목표 상자와 레슨 뒤 처리가 빠지지 않게 남겨 둔다
+    var afterOnce = function () { if (M._afterLesson !== afterOnce) return; M._afterLesson = null; after(); };
+    M._afterLesson = afterOnce;
+    $('lDone').addEventListener('click', function () { closeLesson(); afterOnce(); });
+    if (nextSt) $('lGo').addEventListener('click', function () { afterOnce(); M.startLesson(lang, nextSt); });
     var wasWrong = M.wrongMode;
-    $('lAgain').addEventListener('click', function () { after(); M.startLesson(lang, st || null, wasWrong); });
+    $('lAgain').addEventListener('click', function () { afterOnce(); M.startLesson(lang, st || null, wasWrong); });
   }
   function closeLesson() {
     S = null;
@@ -584,8 +599,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     $('lesson').addEventListener('click', onTap);
     $('lQuit').addEventListener('click', function () {
-      if (!S) { closeLesson(); return; }
-      M.confirm('레슨을 그만할까요?', '지금까지 푼 문제는 저장되지 않아요.', '그만하기', closeLesson, true);
+      if (!S) { closeLesson(); if (M._afterLesson) M._afterLesson(); return; }
+      M.confirm('레슨을 그만할까요?', '이번 판의 별과 보상은 받지 못해요.', '그만하기', closeLesson, true);
     });
   });
 

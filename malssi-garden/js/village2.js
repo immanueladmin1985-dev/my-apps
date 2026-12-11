@@ -256,7 +256,7 @@
     if (i < 0) return;
     v.at.splice(i, 1); v.own[d.id] = (v.own[d.id] || 0) + 1; picking = d.id; M.save();
     if (M.World && M.World.decoApply) M.World.decoApply();
-    M.toast('📦 ' + (DMAP[d.id] || {}).name + '을(를) 장식 상자에 넣었어요');
+    M.toast('📦 ' + M.j((DMAP[d.id] || {}).name, '을', '를') + ' 장식 상자에 넣었어요');
     paintBar();
   };
   function paintBar() {
@@ -267,7 +267,7 @@
     var cur = M.decoPicking(), gh = M.World && M.World.ghost && M.World.ghost();
     if (gh && gh.id !== cur) { M.World.ghostClear(); gh = null; }
     var tip = gh ? (gh.why ? '<span class="dcbad">' + esc(gh.why) + '</span> 다른 칸을 누르거나 화살표로 옮겨요' : '보이는 자리가 좋으면 <b>여기에 놓기</b>를 눌러요. 다른 칸을 누르면 그쪽으로 옮겨요')
-      : cur ? '놓을 칸을 누르면 <b>' + esc(DMAP[cur].name) + '</b>이(가) 어떻게 보일지 먼저 보여 줘요' : '장식이 없으면 가게에서 사 주세요';
+      : cur ? '놓을 칸을 누르면 <b>' + esc(DMAP[cur].name) + '</b>' + M.jp(DMAP[cur].name, '이', '가') + ' 어떻게 보일지 먼저 보여 줘요' : '장식이 없으면 가게에서 사 주세요';
     b.innerHTML = '<div class="dchead"><b>🪑 마을 꾸미기</b><small>' + tip + '</small>' + (gh ? '' : '<small class="dcsub">놓인 장식(흰 점선)을 누르면 상자에 넣고, 광장 시설·주민 우체통(노란 점선)을 누르면 모양을 바꿔요</small>') + '</div>' +
       (gh ? '<div class="dcghost"><div class="dcarrows"><button class="btn" data-dcmv="-1,0" aria-label="왼쪽">◀</button><button class="btn" data-dcmv="0,-1" aria-label="위">▲</button><button class="btn" data-dcmv="0,1" aria-label="아래">▼</button><button class="btn" data-dcmv="1,0" aria-label="오른쪽">▶</button></div>' +
         '<button class="btn primary" data-dcput' + (gh.why ? ' disabled' : '') + '>✔ 여기에 놓기</button><button class="btn ghost dcx" data-dcx aria-label="취소">✕</button></div>' : '') +
@@ -305,7 +305,7 @@
         if (x.kind === 'bell') { if (!M.bellSpend(x.bell)) { M.toast('방울이 모자라요. 루돌프 놀이로 모아요'); return; } }
         else if (!M.spend('coins', x.price)) { M.toast('코인이 모자라요'); return; }
         if (x.kind === 'star') useStar(x.star);
-        M.decoGive(x.id, 1); M.sfx && M.sfx('win'); M.toast('🪑 ' + x.name + '을(를) 장식 상자에 넣었어요. "놓기"를 눌러 마을에 놓아요');
+        M.decoGive(x.id, 1); M.sfx && M.sfx('win'); M.toast('🪑 ' + M.j(x.name, '을', '를') + ' 장식 상자에 넣었어요. "놓기"를 눌러 마을에 놓아요');
         paint(); return;
       }
       var p = e.target.closest('[data-dcplace]'); if (p) { d.close(); M.decoStart(p.dataset.dcplace); return; }

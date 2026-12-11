@@ -148,7 +148,7 @@
           if (!alive(g) || b.disabled) return;
           var it = four[+b.dataset.i];
           if (it === target) {
-            combo++; X.setScore(g, g.score + [0, 15, 10, 6][Math.min(3, opened)] + Math.min(6, combo)); b.classList.add('ok'); X.fxAt(b, 'sparkle'); M.sfx('ok'); M.say(it.say, it.lang); react(npc, true);
+            Array.prototype.forEach.call(document.querySelectorAll('.gropts .gtile'), function (x) { x.disabled = true; }); combo++; X.setScore(g, g.score + [0, 15, 10, 6][Math.min(3, opened)] + Math.min(6, combo)); b.classList.add('ok'); X.fxAt(b, 'sparkle'); M.sfx('ok'); M.say(it.say, it.lang); react(npc, true);
             Array.prototype.forEach.call(document.querySelectorAll('.gcard'), function (c) { c.classList.add('open'); });
             setTimeout(round, 1100);
           } else { combo = 0; b.disabled = true; b.classList.add('miss'); M.sfx('bad'); react(npc, false); var shut = document.querySelector('.gcard:not(.open)'); if (shut) flip(shut); }
@@ -188,7 +188,7 @@
       n++;
       var m = M.pick(MENU), o = { m: m, n: 1 + Math.floor(Math.random() * 3), t: m.hot ? M.pick(['hot', 'iced']) : '', v: Math.random() < 0.4, s: n >= 3 && m.zm === '杯' && Math.random() < 0.75 ? M.pick(['s', 'm', 'l']) : '' };   // 셋째 손님부터는 컵 크기도 말한다
       var text = orderText(lang, o), guest = guests[(n * 5 + Math.floor(Math.random() * 3)) % guests.length], pick = { n: 0, t: '', m: '', s: '' }, tries = 0;
-      $('mBody').innerHTML = '<div class="gcafe"><div class="gcounter"><img class="gnpc gcat" id="cN" src="' + WI + 'mg4-cat-order.png" alt=""><img class="gguest" src="' + sprite(guest) + '" alt=""><button class="gbub order lang-' + lang + '" id="cQ"><small>손님 ' + n + ' / ' + total + ' · 눌러서 다시 듣기</small><b>' + esc(text) + '</b><em id="cK"></em></button></div>' +
+      $('mBody').innerHTML = '<div class="gcafe"><div class="gcounter"><img class="gnpc gcat" id="cN" src="' + WI + 'mg4-cat-order.png" alt=""><img class="gguest" src="' + sprite(guest) + '" alt=""><button class="gbub gorder lang-' + lang + '" id="cQ"><small>손님 ' + n + ' / ' + total + ' · 눌러서 다시 듣기</small><b>' + esc(text) + '</b><em id="cK"></em></button></div>' +
         '<div class="gpad"><img class="gpadtop" src="' + WI + 'mg3-order-pad.png" alt=""><div class="gprow"><span>개수</span>' + [1, 2, 3].map(function (k) { return '<button data-n="' + k + '">' + k + '</button>'; }).join('') + '</div>' +
         '<div class="gprow"><span>온도</span><button data-t="hot"><img src="' + WI + 'mg3-steam.png" alt="">따뜻하게</button><button data-t="iced"><img src="' + WI + 'mg3-ice.png" alt="">차갑게</button><button data-t="">그대로</button></div>' +
         (n >= 3 ? '<div class="gprow cups"><span>크기</span>' + [['s', '작게'], ['m', '보통'], ['l', '크게']].map(function (c) { return '<button data-s="' + c[0] + '"><img src="' + WI + 'mg3-cup-' + c[0] + '.png" alt="">' + c[1] + '</button>'; }).join('') + '<button data-s="" class="on">말 안 함</button></div>' : '') +

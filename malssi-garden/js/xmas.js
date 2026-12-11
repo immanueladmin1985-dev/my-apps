@@ -7,7 +7,7 @@
   M.xmasGame = XM;
   M.xmasOn = function () { return !!(M.rudolphOpen && M.rudolphOpen()); };
   M.xmasDone = function () { return (M.P.xmasDay || '') === M.today(); };
-  M.xmasStart = function () { if (!M.xmasOn()) { M.toast('12월에 열리는 놀이예요'); return; } M.rudolphGame('xmas'); };
+  M.xmasStart = function () { if (!M.xmasOn()) { M.toast('12월 1일부터 1월 15일까지 열리는 놀이예요'); return; } M.rudolphGame('xmas'); };
   X.SCENES.xmas = [WI + 'ev-tree.png', WI + 'ev-gift.png', '마을 모두에게 선물을 전했어요! 메리 크리스마스!'];
   X.GAMES.xmas = function (g) {
     var pool = X.words(16, function (it) { return !!it.e && !/[다요]\s*$|니다|세요|\?/.test(it.k) && it.t.length <= 8; });   // 물건 낱말만 (인사말 제외)

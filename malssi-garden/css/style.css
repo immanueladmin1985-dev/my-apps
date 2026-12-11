@@ -584,6 +584,7 @@ img.bem { width: 48px; height: 48px; object-fit: contain; }
 .fld input { display: block; width: 100%; margin-top: 4px; padding: 10px; border-radius: 12px; border: 2px solid var(--line); }
 .astats { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; text-align: center; }
 .chart { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; height: 120px; align-items: end; }
+.chart.c7 { grid-template-columns: repeat(7, 1fr); gap: 8px; }
 .cb { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; font-size: .65rem; }
 .cb i { width: 100%; background: var(--mint); border-radius: 4px 4px 0 0; min-height: 2px; }
 .cb small { font-size: .62rem; color: var(--sub); }
@@ -654,6 +655,7 @@ img.bem { width: 48px; height: 48px; object-fit: contain; }
 .lvtabs { display: flex; gap: 6px; overflow-x: auto; margin: 12px 0 0; padding-bottom: 2px; position: sticky; top: 0; z-index: 4; background: var(--bg); padding-top: 6px; }
 .lvtabs button { flex: 1 0 auto; min-width: 84px; display: flex; flex-direction: column; align-items: center; padding: 6px 10px; border-radius: 14px; background: #fff; border: 2px solid var(--line); font-weight: 800; font-size: .88rem; }
 .lvtabs button small { color: var(--sub); font-weight: 600; font-size: .72rem; }
+.lvtabs { scrollbar-width: none; } .lvtabs::-webkit-scrollbar { display: none; }
 .lvtabs button.on { background: var(--mint); border-color: var(--mint-d); color: #fff; }
 .lvtabs button.on small { color: #e8fff5; }
 
@@ -672,11 +674,11 @@ img.bem { width: 48px; height: 48px; object-fit: contain; }
 /* 정원 아래 버튼 줄 */
 .gbar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; max-width: 520px; margin: 8px auto 0; }
 .gb { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; background: #fff; border-radius: 14px; padding: 6px 2px 4px; box-shadow: var(--sh); font-weight: 700; }
-.gb .gbi { font-size: 1.5rem; line-height: 30px; height: 30px; }
-.gb .gbi img { width: 30px; height: 30px; object-fit: contain; }
+.gb .gbic { font-size: 1.5rem; line-height: 30px; height: 30px; }
+.gb .gbic img { width: 30px; height: 30px; object-fit: contain; }
 .gb small { font-size: .72rem; }
 .gb.lock { opacity: .55; }
-.gb.lock .gbi::after { content: '🔒'; font-size: .7rem; position: absolute; top: 2px; right: 6px; }
+.gb.lock .gbic::after { content: '🔒'; font-size: .7rem; position: absolute; top: 2px; right: 6px; }
 .gbb { position: absolute; top: -6px; right: -2px; background: var(--red); color: #fff; font-style: normal; font-size: .62rem; font-weight: 800; border-radius: 8px; padding: 1px 5px; border: 2px solid #fff; }
 .gpanel { margin-top: 8px; }
 .bag { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
@@ -1830,8 +1832,8 @@ img.photo { display: block; width: 100%; border-radius: 10px; box-shadow: 0 4px 
 .gcounter { position: relative; display: flex; align-items: flex-end; gap: 6px; }
 .gcafeimg { width: 44%; max-width: 200px; }
 .gguest { position: absolute; left: 40%; bottom: 0; height: 74px; z-index: 1; }
-.gbub.order { flex: 1; margin: 0 0 30px 52px; border: 0; text-align: left; }
-.gbub.order b { font-size: 1.05rem; } .gbub.order em { display: block; font-style: normal; color: var(--mint-d); font-size: .82rem; font-weight: 700; }
+.gbub.gorder { flex: 1; margin: 0 0 30px 52px; border: 0; text-align: left; }
+.gbub.gorder b { font-size: 1.05rem; } .gbub.gorder em { display: block; font-style: normal; color: var(--mint-d); font-size: .82rem; font-weight: 700; }
 .gpad { background: linear-gradient(#fffdf6, #fff6e2); border: 2px solid #e8d6b4; border-radius: 18px; padding: 10px; box-shadow: 0 4px 0 #e8d6b4; display: flex; flex-direction: column; gap: 8px; }
 .gprow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .gprow > span { width: 34px; font-weight: 800; font-size: .8rem; color: #8a5a22; flex: none; }
@@ -2084,7 +2086,7 @@ img.photo { display: block; width: 100%; border-radius: 10px; box-shadow: 0 4px 
   .gspicy, .gshell, .gcloze, .gsleep, .gseeds, .gbamboo, .griddle, .gparade, .gbazaar, .gcafe { display: grid; grid-template-columns: 1.3fr 1fr; column-gap: 24px; row-gap: 10px; align-content: center; grid-auto-rows: min-content; }
   .gkitchen, .gsea, .gforest, .gtreebox, .gnuts, .gbstage, .groad, .gcards, .gstall, .gcounter { grid-column: 1; grid-row: 1 / span 8; min-height: 62vh; max-height: none; align-self: stretch; }
   .griddle .grstage { grid-column: 2; } .griddle .gcards { align-items: center; } .griddle .gcard { max-width: 210px; }
-  .gcafe .gcounter { flex-direction: column; justify-content: center; align-items: center; } .gcafe .gcounter .gnpc.gcat { height: 220px; } .gcafe .gbub.order { margin: 10px 0 0; }
+  .gcafe .gcounter { flex-direction: column; justify-content: center; align-items: center; } .gcafe .gcounter .gnpc.gcat { height: 220px; } .gcafe .gbub.gorder { margin: 10px 0 0; }
   .gbazaar .gstall { flex-direction: column; justify-content: center; align-items: center; } .gbazaar .gstall .gnpc.gcamel { height: 260px; } .gbazaar .gstall .gbub { margin: 10px 0 0; }
   .gchef .gnpc { height: 300px; } .gpotbox .gpotimg { width: 320px; } .gpotbox .gpotimg.f3 { width: 360px; }
   .gpeps, .gropts, .gsopts { align-self: center; }
@@ -2097,7 +2099,7 @@ img.photo { display: block; width: 100%; border-radius: 10px; box-shadow: 0 4px 
   .lbody > .rdcard { max-width: 760px; margin: 0 auto; width: 100%; } .rdcard .rds { font-size: 1.35rem; }
 }
 @media (min-width: 900px) and (orientation: landscape) {
-  .gcafe .gcounter .gbub.order, .gbazaar .gstall .gbub { width: 86%; flex: none; margin-right: 0; }
+  .gcafe .gcounter .gbub.gorder, .gbazaar .gstall .gbub { width: 86%; flex: none; margin-right: 0; }
   .gcafe .gcounter .gguest { position: static; height: 90px; }
   .gtreebox .gnpcbtn .gnpc.gkoala { height: 260px; }
   .lbody:has(> .rdfold) > .qcard.rdq { min-height: 0; }
@@ -2346,7 +2348,9 @@ img.photo { display: block; width: 100%; border-radius: 10px; box-shadow: 0 4px 
 .whochips button { padding: 8px 12px; border-radius: 14px; background: #fff; border: 2px solid var(--line); font-weight: 800; }
 .whochips button.on { border-color: var(--mint); background: var(--mint-l); }
 .whochips input { flex: 1; min-width: 90px; padding: 8px 10px; border-radius: 14px; border: 2px solid var(--line); }
-.whochips.wcfirst { justify-content: center; }
+.whochips.wcfirst { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.whochips.wcfirst button { padding: 12px 8px; font-size: 15px; }
+.whochips.wcfirst button:first-child { grid-column: 1 / -1; }
 .lkgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; max-height: 300px; overflow-y: auto; padding: 4px; margin: 6px 0 10px; }
 .lk { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 4px; border-radius: 16px; background: #fff; border: 2px solid var(--line); }
 .lk img { width: 52px; height: 52px; object-fit: contain; }
@@ -2402,8 +2406,8 @@ body.admin-only #adminHome { display: flex; position: fixed; inset: 0; align-ite
 
 /* 카페: 손님은 오른쪽 끝에, 주문 말풍선은 고양이와 손님 사이 */
 .gcounter .gguest { left: auto !important; right: 0; height: 70px; }
-.gbub.order { margin: 0 64px 30px 6px !important; }
-@media (min-width: 900px) and (orientation: landscape) { .gcafe .gcounter .gguest { position: absolute; right: 8px; bottom: 8px; } .gcafe .gbub.order { margin: 10px 0 0 !important; } }
+.gbub.gorder { margin: 0 64px 30px 6px !important; }
+@media (min-width: 900px) and (orientation: landscape) { .gcafe .gcounter .gguest { position: absolute; right: 8px; bottom: 8px; } .gcafe .gbub.gorder { margin: 10px 0 0 !important; } }
 /* 수달·사슴·햄찌: 놀이판은 알맞은 크기로, 문제와 보기는 놀이판 바로 아래에 (휴대폰 세로) */
 @media not all and (min-width: 900px) and (orientation: landscape) {
   .gshell, .gcloze, .gseeds { justify-content: flex-start; }

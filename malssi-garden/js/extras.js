@@ -144,7 +144,7 @@
         if (ok) {
           if (m.gift[0] === 'item') M.gatherGot(m.gift[1]); else { var g = {}; g[m.gift[0]] = m.gift[1]; M.give(g); }
           M.gardenFriendUp(m.from); M.sfx('win');
-          M.modal('<div class="center"><img class="mface" src="' + M.custImg(m.from, true) + '" alt=""><h3>답장을 잘 보냈어요!</h3><p class="lang-' + lang + '"><b>' + M.fz(m.t, lang) + '</b></p><p>' + esc(m.k) + '</p><p class="hint">' + esc(c.name) + '이(가) 선물을 보냈어요</p><button class="btn primary wide" data-close>고마워요</button></div>');
+          M.modal('<div class="center"><img class="mface" src="' + M.custImg(m.from, true) + '" alt=""><h3>답장을 잘 보냈어요!</h3><p class="lang-' + lang + '"><b>' + M.fz(m.t, lang) + '</b></p><p>' + esc(m.k) + '</p><p class="hint">' + esc(M.j(c.name, '이', '가')) + ' 선물을 보냈어요</p><button class="btn primary wide" data-close>고마워요</button></div>');
         } else { M.sfx('bad'); M.modal('<div class="center"><h3>아쉬워요</h3><p class="lang-' + lang + '"><b>' + M.fz(m.t, lang) + '</b></p><p>' + esc(m.k) + '</p><button class="btn primary wide" data-close>알겠어요</button></div>'); }
       }
     });
@@ -167,7 +167,7 @@
       if (ok) {
         if (m.gift[0] === 'item') M.gatherGot(m.gift[1]); else { var g = {}; g[m.gift[0]] = m.gift[1]; M.give(g); }
         M.gardenFriendUp(m.from); M.sfx('win');
-        M.modal('<div class="center"><img class="mface" src="' + M.custImg(m.from, true) + '" alt=""><h3>정답! 「' + esc(m.k) + '」</h3><p>' + esc(c.name) + '이(가) 선물을 함께 보냈어요 ' + (m.gift[0] === 'item' ? '<img class="inl" src="img/w/mail-gift.png" alt="" style="width:28px;height:28px">' : M.rewardHtml((function () { var g = {}; g[m.gift[0]] = m.gift[1]; return g; })())) + '</p><button class="btn primary wide" data-close>좋아요</button></div>');
+        M.modal('<div class="center"><img class="mface" src="' + M.custImg(m.from, true) + '" alt=""><h3>정답! 「' + esc(m.k) + '」</h3><p>' + esc(M.j(c.name, '이', '가')) + ' 선물을 함께 보냈어요 ' + (m.gift[0] === 'item' ? '<img class="inl" src="img/w/mail-gift.png" alt="" style="width:28px;height:28px">' : M.rewardHtml((function () { var g = {}; g[m.gift[0]] = m.gift[1]; return g; })())) + '</p><button class="btn primary wide" data-close>좋아요</button></div>');
       } else { M.sfx('bad'); M.modal('<div class="center"><h3>아쉬워요</h3><p>뜻은 「<b>' + esc(m.k) + '</b>」이었어요.</p><button class="btn primary wide" data-close>알겠어요</button></div>'); }
     });
   }
@@ -602,7 +602,7 @@
       buy: (c.buy || []).slice(0, 60).filter(function (b) { return M.GATHER.ITEMS[b.id]; }).map(function (b) { return { id: String(b.id), price: num(b.price, 1, 100000), n: num(b.n, 1, 999) }; }) };
     M.save(); M.toast('🦝 ' + ((M.Family && M.Family.mateName()) || M.who('A')) + ' 너구리가 마을 광장에 특별 장터를 열었어요!');
   };
-  M.marketToday = function () { var n = Math.floor(Date.now() / 86400000); return n % 3 === 0 || !!M.hmarket(); };
+  M.marketToday = function () { var n = M.daysBetween('2024-01-01', M.today()); return n % 3 === 0 || !!M.hmarket(); };
   function hmarketSheet() {
     var h = M.hmarket(); if (!h) return;
     var who = (M.Family && M.Family.mateName()) || M.who('A'), bag = (M.P.gather && M.P.gather.bag) || {}, I = M.GATHER.ITEMS;
@@ -618,7 +618,7 @@
       var a = e.target.closest('[data-hs]'), b = e.target.closest('[data-hb]');
       if (a) { var s = h.sell[+a.dataset.hs], f = hInfo(s.k, s.id); if (!s || s.n <= 0) return;
         if (!M.spend('coins', s.price)) { M.toast('코인이 모자라요'); return; }
-        hGive(s.k, s.id); s.n--; h.sold++; M.save(); M.sfx('coin'); if (M.paintTop) M.paintTop(); M.toast(f.name + '을(를) 샀어요!' + (s.k === 'furn' ? ' 방에 놓았어요' : '')); paint(); if (M.recipeCheck) setTimeout(M.recipeCheck, 600); return; }
+        hGive(s.k, s.id); s.n--; h.sold++; M.save(); M.sfx('coin'); if (M.paintTop) M.paintTop(); M.toast(M.j(f.name, '을', '를') + ' 샀어요!' + (s.k === 'furn' ? ' 방에 놓았어요' : '')); paint(); if (M.recipeCheck) setTimeout(M.recipeCheck, 600); return; }
       if (b && !b.disabled) { var o = h.buy.filter(function (z) { return z.id === b.dataset.hb; })[0], have = bag[o.id] || 0; if (!have || o.n <= 0) return;
         if (M.bugKeep && M.bugKeep(o.id) && have <= 1) { M.toast('🔒 키우는 곤충이라 마지막 한 마리는 팔 수 없어요'); return; }
         bag[o.id]--; o.n--; h.bought++; M.give({ coins: o.price }); M.sfx('coin'); M.save(); if (M.paintTop) M.paintTop(); paint(); }
@@ -662,7 +662,7 @@
       var f = pick.filter(function (z) { return z.id === b.dataset.mk; })[0], pr = Math.round(f.price * x.marketDisc.rate);
       M.confirm(f.name, '<img class="inl" src="img/coin.png" alt="">' + pr + '코인에 살까요? 우리 집 방에 놓여요.', '사기', function () {
         if (!M.spend('coins', pr)) { M.toast('코인이 모자라요'); return; }
-        M.P.room.owned[f.id] = true; M.P.room.placed[f.id] = { x: 50, y: f.wall ? 30 : 70 }; ML.sold[f.id] = 1; M.save(); M.sfx('coin'); d.close(); M.marketSheet(); M.toast(f.name + '을(를) 샀어요! 방에 놓았어요');
+        M.P.room.owned[f.id] = true; M.P.room.placed[f.id] = { x: 50, y: f.wall ? 30 : 70 }; ML.sold[f.id] = 1; M.save(); M.sfx('coin'); d.close(); M.marketSheet(); M.toast(M.j(f.name, '을', '를') + ' 샀어요! 방에 놓았어요');
       });
     });
   };

@@ -480,7 +480,7 @@
 
   // ---------- 그리기 ----------
   function draw(now) {
-    if (!mounted || !cv.isConnected) { raf = 0; if (M.Family && M.Family.leaveVillage) M.Family.leaveVillage(); return; }
+    if (!mounted || !cv.isConnected || (mounted.classList && mounted.classList.contains('hidden'))) { raf = 0; if (M.Family && M.Family.leaveVillage) M.Family.leaveVillage(); return; }
     var dt = Math.min(60, now - (lastT || now)); lastT = now;
     stepActor(me, dt); npcs.forEach(function (n) { npcThink(n, dt); stepActor(n, dt); }); mates().forEach(function (a) { stepActor(a, dt); });
     [me].concat(mates()).forEach(function (a) { if (a && a.say && a.sayUntil && now > a.sayUntil) a.say = null; });
@@ -887,7 +887,7 @@
       var c = residentAt(l.k), door = { x: l.x + 1, y: l.y + 3 };
       if (c && M.residentAsleep(c.id)) { M.toast('💤 ' + M.j(c.name, '은', '는') + ' 쿨쿨 자고 있어요. 아침 6시쯤 일어나요'); return; }
       if (c) { var out = npcs.filter(function (n) { return n.id === c.id; })[0]; if (out) { M.toast(M.j(c.name, '은', '는') + ' 밖에서 산책 중이에요. 찾아가 볼게요!'); talkTo(out); return; } goTo(door.x, door.y, function () { me.d = 'up'; M.V.resident(c.id); }); return; }
-      if (l.k === M.V.residents().length && M.V.nextMover()) { var nm = M.V.nextMover(); M.modal('<div class="center"><div class="tbig">🚧</div><h3>이사 예정</h3><p>가게 레벨 <b>' + nm.lv + '</b>이 되면 <b>새로운 친구</b>의 집이 여기에 생겨요.</p><button class="btn primary wide" data-close>알겠어요</button></div>'); return; }
+      if (l.k === M.V.residents().length && M.V.nextMover()) { var nm = M.V.nextMover(); M.modal('<div class="center"><div class="tbig">🚧</div><h3>이사 예정</h3><p>가게 레벨 <b>' + nm.lv + '</b>부터 <b>새로운 친구</b>의 집이 여기에 생겨요.</p><button class="btn primary wide" data-close>알겠어요</button></div>'); return; }
     }
     if (tx >= BOARD.x && tx <= BOARD.x + 1 && ty >= BOARD.y - 2 && ty <= BOARD.y + 1) { goTo(BOARD.x, BOARD.y + 1, function () { me.d = 'up'; M.V.enter('board'); }); return; }
     if ((tx === PIER.x + 1 && ty === PIER.y) || (tx === PIER.x && ty === PIER.y)) { goTo(PIER.x, PIER.y, function () { me.d = 'down'; M.fishStart('sea'); }); return; }

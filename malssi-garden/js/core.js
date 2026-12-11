@@ -135,6 +135,8 @@
     var g = M.P.garden;
     if (!Array.isArray(g.cells)) g.cells = [];   // 밭 줄 수 맞추기는 garden.js 가 한다
     migrate(M.P); migrate3(M.P); migrate4(M.P);
+    // 숫자가 깨진 재화(NaN 등)는 0으로 되돌린다
+    ['water', 'coins', 'fp', 'xp'].forEach(function (k) { if (typeof M.P[k] !== 'number' || !isFinite(M.P[k])) M.P[k] = 0; });
     Object.keys(window.LANGS || {}).forEach(function (c) { if (!M.P.prog[c]) M.P.prog[c] = {}; });   // 새 과목(아이 모드 수학·국어·영어)도 기록 자리를 만든다
     if (M.applyFonts) M.applyFonts();
   };
@@ -177,6 +179,8 @@
     P.v = 4;
   }
   // 받침에 맞는 조사를 붙인다: M.j('토끼', '를', '을')가 아니라 M.j(낱말, 받침 있을 때, 받침 없을 때)
+  // 조사만 돌려준다 (낱말을 <b> 등으로 감쌀 때)
+  M.jp = function (w, withB, noB) { w = String(w || ''); return M.j(w, withB, noB).slice(w.length); };
   M.j = function (w, withB, noB) {
     w = String(w || ''); var c = w.charCodeAt(w.length - 1) - 0xAC00;
     var has = c >= 0 && c <= 11171 ? c % 28 !== 0 : false;
@@ -189,7 +193,11 @@
     if (!o || o.app !== 'malssi-garden' || !o.data) throw new Error('bad');
     M.P = merge(M.defaults(), o.data); M.save(); if (M.applyFonts) M.applyFonts();
   };
-  M.reset = function () { try { localStorage.removeItem(KEY); } catch (e) {} };
+  M.reset = function () {
+    // 새로고침할 때 pagehide 저장이 지운 기록을 다시 써 넣지 않게 저장을 멈춘다
+    M.save = function () {};
+    try { localStorage.removeItem(KEY); } catch (e) {}
+  };
 
   // ---------- 재화 ----------
   // 토끼 레벨이 오를수록 물방울을 더 받는다
@@ -203,7 +211,7 @@
     M.save(); M.paintTop(true);
   };
   M.spend = function (kind, n) {
-    if (M.P[kind] < n) return false;
+    if (typeof n !== 'number' || !(n >= 0) || !(M.P[kind] >= n)) return false;
     M.P[kind] -= n; M.save(); M.paintTop(); return true;
   };
   M.rewardHtml = function (o) {
@@ -328,10 +336,18 @@
   // ---------- 복습 (간격 반복) ----------
   var GAP = [0, 1, 2, 4, 7, 15, 30];
   M.itemKey = function (it) { return it.lang + ':' + it.t; };
+  // 소리 비교용 열쇠: 보기·짝 맞추기에서 똑같이 들리는 낱말을 거른다.
+  // 중국어는 한자가 달라도 병음이 같으면(他·她, 在·再) 같은 소리로 본다.
+  M.sndKey = function (x) {
+    var b = x.say || x.t || '';
+    if (x.lang === 'zh' && x.r && !x.kana) { var r0 = String(x.r).split(' · ')[0]; if (/[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/i.test(r0)) b = r0; }
+    return String(b).toLowerCase().replace(/[\s。.!?？！、,~～]/g, '');
+  };
   M.srsHit = function (it, ok) {
     var k = M.itemKey(it), s = M.P.srs[k] || [0, 0];
     if (!s[3]) s[3] = Date.now();
-    if (ok) { s[0] = Math.min(6, s[0] + 1); s[1] = Date.now() + GAP[s[0]] * 86400000; }
+    // 맞힌 단계 올리기는 하루에 한 번만 (한 판에서 여러 번 맞혀도 다음 복습이 너무 멀어지지 않게)
+    if (ok) { var td = M.today(); if (s[5] !== td) { s[0] = Math.min(6, s[0] + 1); s[5] = td; } s[1] = Date.now() + GAP[s[0]] * 86400000; }
     else { s[0] = 0; s[1] = Date.now(); s[2] = (s[2] || 0) + 1; s[4] = Date.now(); }
     M.P.srs[k] = s;
   };
@@ -356,7 +372,7 @@
   };
   M.learnedCount = function (lang) {
     if (lang) return M.learnedItems(lang).length;
-    return M.learnedItems('ja').length + M.learnedItems('en').length + M.learnedItems('zh').length;
+    return M.langList().reduce(function (n, l) { return n + (M.P.prog[l] ? M.learnedItems(l).length : 0); }, 0);
   };
   // 하루 복습 상한: 복습할 낱말이 많이 쌓여도 하루 30개까지만 권한다 (더 하고 싶으면 계속할 수 있다)
   M.REVIEW_CAP = 30;
@@ -649,8 +665,10 @@
       d.querySelector('.hint').classList.add('hidden');
       var rw = d.querySelector('.rws'); rw.innerHTML = M.rewardHtml(o); rw.classList.remove('hidden');
       d.querySelector('[data-close]').classList.remove('hidden');
-      M.give(o); M.sfx('win'); M.buzz(30);
+      M.sfx('win'); M.buzz(30);
     };
+    // 상자를 열기 전에 앱을 닫아도 보상이 사라지지 않게 창을 띄울 때 바로 준다
+    M.give(o);
     img.addEventListener('click', open);
     d.querySelector('.hint').addEventListener('click', open);
     if (M.fast) open();

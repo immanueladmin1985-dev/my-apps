@@ -271,9 +271,9 @@
   };
 
   document.addEventListener('click', function (e) {
-    var r = e.target.closest('[data-redeem]'); if (r) { redeem(r.dataset.redeem); return; }
-    var gb = e.target.closest('[data-goal]'); if (gb) { if (M.P.fp < (M.Social.goals().filter(function (g) { return g.id === gb.dataset.goal; })[0] || {}).price) { M.toast('꽃 포인트가 모자라요'); return; } M.Social.goalAchieve(gb.dataset.goal); return; }
-    var b = e.target.closest('[data-buy]'); if (b) { buy(b.dataset.buy); return; }
+    var r = e.target.closest('#shopView [data-redeem]'); if (r) { redeem(r.dataset.redeem); return; }
+    var gb = e.target.closest('#shopView [data-goal]'); if (gb) { if (M.P.fp < (M.Social.goals().filter(function (g) { return g.id === gb.dataset.goal; })[0] || {}).price) { M.toast('꽃 포인트가 모자라요'); return; } M.Social.goalAchieve(gb.dataset.goal); return; }
+    var b = e.target.closest('#shopView [data-buy]'); if (b) { buy(b.dataset.buy); return; }
     if (e.target.closest('#sAdmin')) M.openAdmin();
     if (e.target.closest('#sReq')) requestSheet();
     var lk = e.target.closest('[data-link]'); if (lk) openLink(lk.dataset.link);

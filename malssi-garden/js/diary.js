@@ -4,14 +4,15 @@
   var M = window.M, $ = function (id) { return document.getElementById(id); };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var WX = [
-    { id: 'sun', e: '☀️', ko: '맑음', ja: 'はれ', en: 'sunny', zh: '晴天' },
-    { id: 'cloud', e: '☁️', ko: '흐림', ja: 'くもり', en: 'cloudy', zh: '阴天' },
-    { id: 'rain', e: '🌧️', ko: '비', ja: 'あめ', en: 'rainy', zh: '下雨' },
-    { id: 'snow', e: '❄️', ko: '눈', ja: 'ゆき', en: 'snowy', zh: '下雪' }
+    { id: 'sun', e: '☀️', ko: '맑음', kos: '오늘은 맑았어요.', ja: 'はれ', en: 'sunny', zh: '晴天' },
+    { id: 'cloud', e: '☁️', ko: '흐림', kos: '오늘은 흐렸어요.', ja: 'くもり', en: 'cloudy', zh: '阴天' },
+    { id: 'rain', e: '🌧️', ko: '비', kos: '오늘은 비가 왔어요.', ja: 'あめ', en: 'rainy', zh: '下雨' },
+    { id: 'snow', e: '❄️', ko: '눈', kos: '오늘은 눈이 왔어요.', ja: 'ゆき', en: 'snowy', zh: '下雪' }
   ];
   function wxLine(lang, w) {
     if (lang === 'ja') return 'きょうは' + w.ja + 'でした。';
     if (lang === 'zh') return '今天' + w.zh + '。';
+    if (lang === 'kor' || lang === 'math') return w.kos;
     return 'It was ' + w.en + ' today.';
   }
   var STAMPS = ['🌸', '🍰', '☕', '🐶', '🐱', '🎵', '📚', '🍙', '🌈', '💖', '⭐', '🍜'];
@@ -57,7 +58,7 @@
       body.innerHTML = '<p class="dyq">2. 오늘 하고 싶은 말을 골라요</p><div class="dycands">' + cands.map(function (x, i) { return '<button data-sn="' + i + '"><b>' + esc(x.k) + '</b></button>'; }).join('') + '</div>';
     }
     function step3() {
-      var sn = st.sn, picked = [], tiles = M.shuffle(sn.w.map(function (w, i) { return { w: w, id: i }; })), sp = lang === 'en' ? ' ' : '';
+      var sn = st.sn, picked = [], tiles = M.shuffle(sn.w.map(function (w, i) { return { w: w, id: i }; })), sp = ((window.LANGS || {})[lang] || {}).sep || '';
       body.innerHTML = '<p class="dyq">3. 낱말 조각을 차례대로 눌러 문장을 만들어요</p><div class="dykhint">' + esc(sn.k) + '</div><div class="dyslots lang-' + lang + '" id="dyS"></div>' +
         '<div class="dytiles lang-' + lang + '">' + tiles.map(function (t) { return '<button class="tile" data-ti="' + t.id + '">' + M.fz(t.w, lang) + '</button>'; }).join('') + '</div>' +
         '<div class="dyrow"><button class="btn ghost" id="dyUndo">하나 지우기</button><button class="btn ghost" id="dyHear">🔊 듣기</button></div><p class="hint center" id="dyMsg"></p>';
