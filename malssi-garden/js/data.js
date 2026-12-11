@@ -946,6 +946,8 @@ window.parseLangs = function () {
     });
   });
 })();
+  // 그림이 없는 일본어·중국어 낱말에 뜻으로 그림을 붙인다 (data-emoji.js)
+  if (window.fillEmoji) window.fillEmoji();
 };
 
 // 배우기 카드에 붙이는 도움말

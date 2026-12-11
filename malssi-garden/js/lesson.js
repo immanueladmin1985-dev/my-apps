@@ -75,7 +75,34 @@
   }
   // 처음 보는 문장은 낱말 뜻과 어순을 먼저 보여 준다
   function sentKey(s) { return 'S:' + s.lang + ':' + s.t; }
-  function sentPair(s, lang) { var b = buildQ(s, lang); return M.P.srs[sentKey(s)] ? b : [{ type: 'steach', sent: s }, b]; }
+  function sentPair(s, lang) {
+    var b = buildQ(s, lang);
+    if (!M.P.srs[sentKey(s)]) return [{ type: 'steach', sent: s }, b];
+    // 이미 배운 문장은 가끔 뜻 없이 소리만 듣고 순서대로 맞춘다
+    if (M.ttsOK() && !stageOf(s).kana && Math.random() < 0.4) { b.ear = true; b.mute = true; }
+    return b;
+  }
+  // 받아쓰기: 낱말을 듣고 글자 조각을 순서대로 누른다 (휴대폰 자판 없이). 알맞은 낱말이 없으면 null
+  var KANA = 'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだでどばびぶべぼぱぴぷぺぽっゃゅょー';
+  function spellWord(it) {
+    if (!it || it.kana || silent(it)) return '';
+    if (it.lang === 'en') return /^[a-z]{3,8}$/.test(it.t) ? it.t : '';
+    if (it.lang === 'ja') { var r = jaKanji(it) ? String(it.r).split(' · ')[0] : it.t; return /^[\u3041-\u3096\u30fc]{2,6}$/.test(r) ? r : ''; }
+    if (it.lang === 'zh') return /^[\u4e00-\u9fff]{2,4}$/.test(it.t) ? it.t : '';
+    return '';
+  }
+  function spellQ(it) {
+    var w = spellWord(it); if (!w) return null;
+    var ch = Array.from(w), extra = [], pool2;
+    if (it.lang === 'en') pool2 = Array.from('abcdefghijklmnoprstuwy');
+    else if (it.lang === 'ja') pool2 = Array.from(KANA);
+    else { pool2 = []; M.learnedItems(it.lang).forEach(function (x) { if (/^[\u4e00-\u9fff]+$/.test(x.t)) pool2 = pool2.concat(Array.from(x.t)); }); if (pool2.length < 6) pool2 = Array.from('的一是不了人我在有他这中大来上个们到说'); }
+    M.shuffle(pool2).forEach(function (c) { if (extra.length < 2 && ch.indexOf(c) < 0 && extra.indexOf(c) < 0) extra.push(c); });
+    return { type: 'spell', item: it, ans: ch, tiles: M.shuffle(ch.concat(extra)).map(function (c, i) { return { w: c, id: i }; }), mute: true };
+  }
+  // 그림만 보고 알 수 있는 낱말(짧은 이름씨)만 그림 문제로 낸다. 인사말·움직임처럼 그림이 여러 뜻으로 읽히는 것은 뺀다
+  function picOK(x) { var k = String(x.k || '').split(/[,·/;(]/)[0].trim(); return !!x.e && !silent(x) && /^[가-힣]{1,4}$/.test(k) && ' 나 저 너 우리 그 이것 저것 그것 여기 저기 거기 어디 무엇 누구 '.indexOf(' ' + k + ' ') < 0 && !/(다|요|해|봐|네|죠|지)$/.test(k); }
+  function spellOf(list) { if (!M.ttsOK()) return null; var c = M.shuffle(list).filter(function (x) { return spellWord(x); }); return c.length ? spellQ(c[0]) : null; }
   function flat(a) { var o = []; a.forEach(function (x) { if (Array.isArray(x)) o = o.concat(x); else o.push(x); }); return o; }
   function gloss(w, lang) {
     var n = w.toLowerCase().replace(/[,.?!，。？！]/g, '');
@@ -164,6 +191,13 @@
       M.shuffle(stage.items).slice(0, 2).forEach(function (it) { qs.push(pickQ(it, stage.ear ? 'listen' : 'target')); });
       var rest = [];
       M.shuffle(stage.sents).slice(0, 2).forEach(function (s) { rest.push(sentPair(s, lang)); });
+      // 그림 보고 고르기 · 받아쓰기 (일본어·중국어·영어)
+      if (lang === 'ja' || lang === 'zh' || lang === 'en') {
+        var pics = M.shuffle(stage.items).filter(picOK);
+        if (pics.length) rest.push({ type: 'pic', item: pics[0], opts: null });
+        var sq = spellOf(stage.items);
+        if (sq) rest.push(sq);
+      }
       var sp = speakable(stage, lang);
       if (canSpeak && sp.length) rest.push({ type: 'speak', item: M.pick(sp) });
       var prev = M.learnedItems(lang).filter(function (it) { return it.sid !== stage.id; });
@@ -181,6 +215,8 @@
       var ss = [];
       window.LANGS[lang].stages.forEach(function (s) { if (M.P.prog[lang][s.id]) ss = ss.concat(s.sents); });
       M.shuffle(ss).slice(0, 2).forEach(function (s, k) { var pr = sentPair(s, lang); qs.splice.apply(qs, [Math.min(qs.length, 5 + k * 3), 0].concat(Array.isArray(pr) ? pr : [pr])); });
+      var sq2 = (lang === 'ja' || lang === 'zh' || lang === 'en') ? spellOf(its) : null;
+      if (sq2) qs.splice(Math.min(qs.length, 4), 0, sq2);
       if (canSpeak) {
         var sp2 = its.filter(function (it) { return !stageOf(it).nospeak && !silent(it); });
         if (sp2.length) qs.splice(Math.min(qs.length, 7), 0, { type: 'speak', item: M.pick(sp2) });
@@ -237,12 +273,14 @@
       (R ? '<circle cx="121" cy="63" r="7" fill="none" stroke="#e5484d" stroke-width="2" stroke-dasharray="3 2"/>' : '<circle cx="141" cy="66" r="6" fill="none" stroke="#2a9d6f" stroke-width="2.5"/>') +
       '</svg><span class="mcap">' + (R ? '혀끝을 뒤로 말고, 어디에도 닿지 않아요 · 입술은 “우”' : '혀끝이 윗니 뒤 잇몸에 딱 닿아요') + '</span>';
   }
-  var TITLES = { pairteach: '두 소리를 비교해요', dialog: '대화를 들어 봐요', rule: '문법을 배워요', xform: '알맞게 바꿔 보세요', steach: '문장을 배워요', teach: '새로 배워요', meaning: '뜻을 골라 보세요', target: '알맞은 말을 골라 보세요', listen: '잘 듣고 골라 보세요', match: '짝을 맞춰 보세요', build: '순서대로 눌러 만들어 보세요', speak: '소리 내어 따라 말해 보세요' };
+  var TITLES = { pairteach: '두 소리를 비교해요', dialog: '대화를 들어 봐요', rule: '문법을 배워요', xform: '알맞게 바꿔 보세요', steach: '문장을 배워요', teach: '새로 배워요', meaning: '뜻을 골라 보세요', target: '알맞은 말을 골라 보세요', listen: '잘 듣고 골라 보세요', match: '짝을 맞춰 보세요', build: '순서대로 눌러 만들어 보세요', pic: '그림에 맞는 말을 골라 보세요', spell: '잘 듣고 글자를 순서대로 눌러 보세요', speak: '소리 내어 따라 말해 보세요' };
 
   function show() {
     var q = S.qs[S.i]; S.answered = false; q.pick = null; bar();
-    if (q.item && !q.opts && (q.type === 'meaning' || q.type === 'target' || q.type === 'listen')) {
+    if (q.item && !q.opts && (q.type === 'meaning' || q.type === 'target' || q.type === 'listen' || q.type === 'pic')) {
       q.opts = options(q.item, q.type === 'meaning' ? 'k' : 't');
+      // 그림 문제: 같은 그림이 붙은 다른 낱말은 보기에서 뺀다
+      if (q.type === 'pic') q.opts = q.opts.filter(function (o) { return o === q.item || o.e !== q.item.e; });
       if (q.opts.length < 2) {   // 배운 것이 모자라면 같은 단계의 다른 낱말로 채운다 (보기가 하나뿐이면 안 되므로)
         var f = q.type === 'meaning' ? 'k' : 't', seen = {}; q.opts.forEach(function (o) { seen[o[f]] = 1; });
         M.shuffle(stageOf(q.item).items).forEach(function (x) { if (q.opts.length < 3 && !seen[x[f]]) { seen[x[f]] = 1; q.opts.push(x); } });
@@ -251,7 +289,7 @@
     }
     var body = $('lBody');
     var kidT = { math: { meaning: '답을 골라 보세요', target: '이 답이 나오는 것을 골라 보세요', match: '문제와 답을 짝지어 보세요' }, kor: { meaning: '알맞은 것을 골라 보세요', target: '알맞은 낱말을 골라 보세요', listen: '잘 듣고 낱말을 골라 보세요' }, ken: { meaning: '뜻을 골라 보세요', target: '알맞은 영어를 골라 보세요' } }[S.lang] || {};
-    var h = '<div class="qt">' + (kidT[q.type] || TITLES[q.type]) + '</div>';
+    var h = '<div class="qt">' + (kidT[q.type] || (q.ear ? '잘 듣고 순서대로 눌러 보세요' : TITLES[q.type])) + '</div>';
     var it = q.item;
     if (q.type === 'teach') {
       var tip = it.lang === 'ja' && it.kana && window.TIPS[it.t];
@@ -310,8 +348,15 @@
       h += '<div class="match"><div class="mcol">' + left.map(function (x) { return '<button class="mt lang-' + x.lang + '" data-side="l" data-k="' + esc(x.t) + '" data-say="' + esc(x.say) + '">' + (jaKanji(x) ? rubyW(x) : esc(x.t)) + '</button>'; }).join('') + '</div>' +
         '<div class="mcol">' + right.map(function (x) { return '<button class="mt" data-side="r" data-k="' + esc(x.t) + '">' + (x.e ? x.e + ' ' : '') + esc(x.k) + '</button>'; }).join('') + '</div></div>';
       q.left = q.items.length; q.sel = null;
+    } else if (q.type === 'pic') {
+      h += '<div class="qcard ko pic"><div class="bigE picE">' + it.e + '</div></div>';
+      h += '<div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt tgt lang-' + o.lang + '" data-i="' + i + '"><span class="ot">' + (jaKanji(o) ? rubyW(o) : esc(o.t)) + '</span>' + (o.lang === 'zh' && !o.kana ? '<small>' + esc(String(o.r).split(' · ')[0]) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+    } else if (q.type === 'spell') {
+      h += '<div class="qcard listen spellq">' + sayBtn(it.say, true) + '<div class="fk sm">' + (it.e ? it.e + ' ' : '') + esc(it.k) + '</div></div>';
+      h += '<div class="slots lang-' + S.lang + '" id="bSlots"></div><div class="tiles lang-' + S.lang + '" id="bTiles">' + q.tiles.map(function (t) { return '<button class="tile" data-id="' + t.id + '">' + esc(t.w) + '</button>'; }).join('') + '</div>';
+      q.chosen = [];
     } else if (q.type === 'build') {
-      h += '<div class="qcard ko small"><div class="fk">' + esc(q.sent.k) + '</div></div>';
+      h += q.ear ? '<div class="qcard listen">' + sayBtn(q.sent.say, true) + '</div>' : '<div class="qcard ko small"><div class="fk">' + esc(q.sent.k) + '</div></div>';
       h += '<div class="slots lang-' + S.lang + '" id="bSlots"></div><div class="tiles lang-' + S.lang + '" id="bTiles">' + q.tiles.map(function (t) { return '<button class="tile" data-id="' + t.id + '">' + M.fz(t.w, S.lang) + '</button>'; }).join('') + '</div>';
       q.chosen = [];
     } else if (q.type === 'speak' && q.talk) {
@@ -333,12 +378,13 @@
     var cbx = $('chatBox'); if (cbx) cbx.scrollTop = cbx.scrollHeight;
     if (q.type === 'teach' || q.type === 'steach' || q.type === 'rule' || q.type === 'dialog' || q.type === 'pairteach' || q.type === 'readcard') foot('<button class="btn primary wide" id="tNext">알겠어요</button>');
     else if (q.opts) foot('<button class="btn primary wide" id="oCheck" disabled>확인</button>');
-    else if (q.type === 'build') foot('<button class="btn primary wide" id="bCheck" disabled>확인</button>');
+    else if (q.type === 'build' || q.type === 'spell') foot('<button class="btn primary wide" id="bCheck" disabled>확인</button>');
     else if (q.type === 'speak') foot('<button class="btn ghost wide" id="sSkip">지금은 말할 수 없어요</button>');
     else foot('');
     if (q.type === 'steach') setTimeout(function () { if (S && S.qs[S.i] === q) M.say(q.sent.say, S.lang); }, M.fast ? 0 : 250);
     if (q.type === 'rule' && q.stage.tip && M.P.kid) setTimeout(function () { if (S && S.qs[S.i] === q) M.say(q.stage.tip, 'kor'); }, M.fast ? 0 : 300);   // 아이 모드: 알아 두기를 소리 내어 읽어 준다
-    var auto = !q.talk && (q.type === 'teach' || q.type === 'listen' || (M.P.set.autoAudio && (q.type === 'meaning' || q.type === 'speak')));
+    if (q.ear) setTimeout(function () { if (S && S.qs[S.i] === q) M.say(q.sent.say, S.lang); }, M.fast ? 0 : 250);
+    var auto = !q.talk && (q.type === 'teach' || q.type === 'listen' || q.type === 'spell' || (M.P.set.autoAudio && (q.type === 'meaning' || q.type === 'speak')));
     if ($('talkShow')) $('talkShow').onclick = function () { var th = $('talkHint'); if (th) th.classList.remove('hid'); this.remove(); q.hinted = true; M.say(it.say, it.lang, false, false, 'B'); };
     if (q.talk && q.chat.length) { var lastYou = q.chat[q.chat.length - 1]; if (!lastYou.me) setTimeout(function () { if (S && S.qs[S.i] === q) M.say(lastYou.t, S.lang, false, false, 'A'); }, M.fast ? 0 : 250); }
     var convSay = q.type === 'xform' && (q.audio || q.sub != null) ? (q.audio || q.p) : null;   // 회화: 상대 말을 읽어 준다
@@ -351,7 +397,7 @@
     if (S.answered) return; S.answered = true;
     if (ok) {
       S.combo++; S.best = Math.max(S.best, S.combo); S.correct++; S.done++;
-      if (q.type === 'listen') S.listenOK++;
+      if (q.type === 'listen' || q.type === 'spell' || q.ear) S.listenOK++;
       if (q.type === 'speak') S.speakOK++;
       M.sfx('ok'); M.buzz(15);
     } else {
@@ -416,7 +462,12 @@
       return;
     }
     var tile = t.closest('.tile');
-    if (tile && !S.answered && q.type === 'build') { buildTap(q, tile); return; }
+    if (tile && !S.answered && (q.type === 'build' || q.type === 'spell')) { buildTap(q, tile); return; }
+    if (t.closest('#bCheck') && !S.answered && q.type === 'spell') {
+      var gotS = q.chosen.map(function (id) { return tileOf(q, id).w; }).join('');
+      judge(gotS === q.ans.join(''), q, (gotS === q.ans.join('') ? '' : '정답: ') + answerInfo(q.item), q.item.say);
+      return;
+    }
     if (t.closest('#bCheck') && !S.answered) {
       var got = q.chosen.map(function (id) { return tileOf(q, id).w; }).join('\u0001');
       var ok2 = got === q.sent.w.join('\u0001');
@@ -454,7 +505,7 @@
       if (tile.classList.contains('used')) return;
       q.chosen.push(id); tile.classList.add('used');
       var w = tileOf(q, id).w;
-      var c = document.createElement('button'); c.className = 'tile'; c.dataset.id = id; c.innerHTML = M.fz(w, S.lang);
+      var c = document.createElement('button'); c.className = 'tile'; c.dataset.id = id; c.innerHTML = q.type === 'spell' ? esc(w) : M.fz(w, S.lang);
       $('bSlots').appendChild(c);
       if (q.mute) M.sfx('tap'); else M.say(w, S.lang);
     }
@@ -610,7 +661,7 @@
     var q = S.qs[S.i];
     if (S.answered) { $('lNext').click(); return 'next'; }
     if (q.type === 'teach' || q.type === 'steach' || q.type === 'rule' || q.type === 'dialog' || q.type === 'pairteach' || q.type === 'readcard') { $('tNext').click(); return q.type; }
-    if (q.type === 'meaning' || q.type === 'target' || q.type === 'listen' || q.type === 'xform') {
+    if (q.type === 'meaning' || q.type === 'target' || q.type === 'listen' || q.type === 'xform' || q.type === 'pic') {
       var idx = q.opts.findIndex(function (o) { return wrong ? o.t !== q.item.t : o.t === q.item.t; });
       if (idx < 0) idx = q.opts.findIndex(function (o) { return o.t === q.item.t; });
       document.querySelector('.opt[data-i="' + idx + '"]').click();
@@ -621,6 +672,13 @@
         document.querySelector('.mt[data-side="l"][data-k="' + k + '"]').click();
         document.querySelector('.mt[data-side="r"][data-k="' + k + '"]').click();
       });
+    } else if (q.type === 'spell') {
+      var usedS = {};
+      (wrong ? q.ans.slice().reverse() : q.ans).forEach(function (c) {
+        var t2 = q.tiles.filter(function (x) { return x.w === c && !usedS[x.id]; })[0]; usedS[t2.id] = 1;
+        document.querySelector('#bTiles [data-id="' + t2.id + '"]').click();
+      });
+      $('bCheck').click();
     } else if (q.type === 'build') {
       var used = {};
       (wrong ? q.sent.w.slice().reverse() : q.sent.w).forEach(function (w) {

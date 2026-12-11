@@ -35,6 +35,7 @@ const CORE = [
   './js/data-read2.js',
   './js/data-read3.js',
   './js/data-ear.js',
+  './js/data-emoji.js',
   './js/data-story.js',
   './js/data-kid.js',
   './js/core.js',

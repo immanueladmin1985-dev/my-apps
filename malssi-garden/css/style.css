@@ -2932,3 +2932,8 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
   .gsebae { display: grid; grid-template-columns: 1.3fr 1fr; column-gap: 12px; align-items: stretch; }
   .gsbnpc { height: 190px; } .gsebae .gpouches { align-self: center; }
 }
+/* 그림 보고 고르기 · 받아쓰기 */
+.qcard.pic .picE { font-size: 4.4rem; line-height: 1.1; }
+.qcard.spellq .fk.sm { margin-top: 6px; }
+.tiles.lang-en .tile, .slots.lang-en .tile { text-transform: none; min-width: 2.4em; }
+@media (orientation: landscape) and (max-height: 520px) { .qcard.pic .picE { font-size: 3rem; } }
