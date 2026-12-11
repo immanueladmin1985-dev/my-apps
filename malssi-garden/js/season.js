@@ -39,12 +39,13 @@
   };
 
   // ---------- 별똥별 (맑은 밤) ----------
+  // 하룻밤(저녁 8시~새벽 5시)을 한 날로 센다. 자정이 지나도 횟수가 다시 채워지지 않게, 새벽은 전날 밤으로 친다.
   var starT = 0;
   M.starTick = function (host) {
     var h = M.now().getHours(), night = h >= 20 || h < 5, w = M.weather();
     if (!night || (w !== 'clear' && w !== 'rainbow') || !host || document.getElementById('wStar')) return;
     if (Date.now() < starT) return; starT = Date.now() + 240000 + Math.random() * 240000;   // 4~8분마다 한 번 살펴보고
-    var sk = 'st' + M.today(); M.P.ui = M.P.ui || {}; if (M.P.ui.starDay !== sk) { M.P.ui.starDay = sk; M.P.ui.starN = 0; }
+    var sk = 'st' + M.ymd(new Date(M.now().getTime() - (h < 5 ? 12 * 3600000 : 0))); M.P.ui = M.P.ui || {}; if (M.P.ui.starDay !== sk) { M.P.ui.starDay = sk; M.P.ui.starN = 0; }
     if ((M.P.ui.starN || 0) >= 3 || Math.random() > 0.35) return;   // 하룻밤에 많아야 3번
     M.P.ui.starN = (M.P.ui.starN || 0) + 1; M.save();
     var b = document.createElement('button'); b.id = 'wStar'; b.className = 'wstar'; b.innerHTML = '<img src="img/w/wx-star.png" alt="별똥별">';

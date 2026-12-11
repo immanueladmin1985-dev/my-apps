@@ -39,9 +39,6 @@
     if (t === tab) return;
     if (M.stopEditing) M.stopEditing();
     tab = t; $('view').scrollTop = 0; M.render();
-    var tipsOld = { garden: ['seenGarden', '🏪 정원 가게', '<b>① 생산기 누르기</b>: 밭에 있는 👝 씨앗 주머니, 🪵 도토리 바구니를 누르면 재료가 나와요(물방울 5). 꾹 누르면 계속 나와요.<br><b>② 합치기</b>: 같은 것끼리 끌어다 겹치면 한 단계 자라요.<br><b>③ 손님 의뢰</b>: 위에 온 손님이 원하는 것을 만들어 <b>주기</b>를 누르면 코인, <img class="inl" src="img/flower-point.png" alt="">꽃 포인트, 가게 경험치를 받아요.<br><br>가게 레벨이 오르면 새 생산기, 새 손님, 작업대가 열리고 밭도 넓힐 수 있어요.'],
-      home: ['seenHome', '🏠 ' + esc(P.petName) + '의 집', '코인으로 먹이를 주면 ' + esc(M.j(P.petName, '이가', '가')) + ' 자라요. 레벨이 오를수록 레슨에서 <b>물방울을 더</b> 받아요.<br><br>가구 상점에서 가구를 사서 방을 꾸며 보세요.'],
-      shop: ['seenShop', '🎁 상점', '<b>꽃 포인트</b>를 모아 ' + M.whoJ('A', '이', '가') + ' 등록한 <b>진짜 선물</b>로 바꿀 수 있어요. 바꾸면 쿠폰이 생기고, ' + M.whoJ('A', '이', '가') + ' 확인하면 선물을 받아요.'] };
   };
   // 도움말: 저절로 띄우지 않고, 화면 오른쪽 위 작은 ? 버튼을 눌렀을 때만 보여 준다
   M.help = function (t) {
@@ -578,11 +575,6 @@
       var L = window.LANGS[S.lang], last = L.stages.filter(function (s) { return s.unit === S.stage.unit; }).pop();
       if (last.id === S.stage.id) { var ulv = L.units[S.stage.unit].level || 'base', unum = L.units.slice(0, S.stage.unit + 1).filter(function (x) { return (x.level || 'base') === ulv; }).length; M.toast('🎉 ' + unum + '단원을 끝냈어요! (' + L.units[S.stage.unit].title + ')'); }
     }
-    if (false) M.queuePopup(function () {   // 자동 안내 창은 띄우지 않는다 (도움말 버튼으로 본다)   // 다음 레슨을 바로 이어서 하면 레슨이 끝난 뒤에 뜬다
-      var d = M.modal('<div class="center"><img class="bigpet popin" src="img/water.png" alt=""><h3>첫 물방울을 받았어요!</h3><p>아래 <b>🌱 정원</b>에서 생산기를 눌러 재료를 만들고 손님 의뢰를 채워 보세요.</p><div class="row2"><button class="btn ghost" data-close>나중에</button><button class="btn primary" data-close data-goto="garden">정원 가기</button></div></div>');
-      d.querySelector('[data-goto]').addEventListener('click', function () { M.go('garden'); });
-      return d;
-    });
   };
 
   // ---------- 하루가 바뀔 때 알림 차례대로 ----------

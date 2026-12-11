@@ -135,6 +135,11 @@
     return [{ id: 'hYard', e: '🌷', n: '정원', hot: M.gardenOrderReady && M.gardenOrderReady(), main: 1 }, { id: 'hFeed', e: '🥕', n: '먹이', hot: full < 30, main: 1 }, { id: 'hEdit', e: editing ? '✅' : '✏️', n: editing ? '완료' : '꾸미기', hot: editing, main: 1 }, { id: 'hCook', e: '🍳', n: '요리', main: 1 },
       { id: 'hShop', e: '🛋️', n: '상점' }, { id: 'hPots', e: '🪴', n: '화분', hot: M.potAlert && M.potAlert() }, { id: 'hMail', e: '📮', n: '편지', hot: M.mailUnread && M.mailUnread(), badge: 1 }, { id: 'hHouse', e: '🔨', n: '집' }, { id: 'hDiary', e: '📔', n: '그림일기', hot: M.diaryReady && M.diaryReady() }];
   }
+  // 아래 줄은 더보기까지 5칸만 쓴다 (작은 휴대폰에서 빽빽하지 않게). 할 일이 있는 것을 먼저 앞에 두고, 못 나온 할 일이 있으면 더보기에 표시한다
+  function barTools(full) {
+    var all = toolList(full), hot = all.filter(function (b) { return b.hot; }), keep = hot.concat(all.filter(function (b) { return b.main && !b.hot; })).slice(0, 4);
+    return { vis: all.filter(function (b) { return keep.indexOf(b) >= 0; }), moreHot: hot.some(function (b) { return keep.indexOf(b) < 0; }) };
+  }
   function toolBtn(b) { return '<button class="ht' + (b.hot ? ' hot' : '') + '" id="' + b.id + '"><span>' + b.e + '</span><small>' + b.n + '</small>' + (b.badge && b.hot ? '<i class="nbadge">' + b.hot + '</i>' : '') + '</button>'; }
   // 방 확대·이동 (두 손가락으로 벌리기, 확대한 뒤 끌기). 꾸미기 중에는 원래 크기로 둔다
   var Z = { s: 1, x: 0, y: 0 };
@@ -201,8 +206,8 @@
       '<div class="hstat"><b>' + esc(P.petName) + ' <small>Lv.' + p.lv + '</small></b>' +
       '<span class="hs">💧 레슨 보너스 +' + M.petBonus() + '%</span></div>' +
       // 자주 쓰는 4개는 늘 보이고, 나머지는 할 일이 있을 때만 앞으로 나온다 (그 밖에는 더보기)
-      '<div class="htools">' + toolList(full).filter(function (b) { return b.main || b.hot; }).map(toolBtn).join('') +
-      '<button class="ht" id="hMore"><span>⋯</span><small>더보기</small></button></div></div>';
+      '<div class="htools">' + barTools(full).vis.map(toolBtn).join('') +
+      '<button class="ht' + (barTools(full).moreHot ? ' hot' : '') + '" id="hMore"><span>⋯</span><small>더보기</small></button></div></div>';
     root.innerHTML = h;
   };
   function rerender() { var r = $('homeView'); if (r) M.renderHome(r); }

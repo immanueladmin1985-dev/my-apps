@@ -91,6 +91,7 @@
   // ---------- 날짜 ----------
   function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   M.today = function () { return ymd(M.now()); };
+  M.ymd = ymd;
   M.now = function () { return new Date(Date.now() + (M.dayShift || 0) * 86400000); };
   M.dayShift = 0;   // 자동 점검에서 날짜를 옮겨 볼 때 쓴다
   M.addDays = function (s, n) { var p = s.split('-'); var d = new Date(+p[0], +p[1] - 1, +p[2] + n); return ymd(d); };
@@ -186,7 +187,13 @@
     var has = c >= 0 && c <= 11171 ? c % 28 !== 0 : false;
     return w + (has ? withB : noB);
   };
-  M.save = function () { try { localStorage.setItem(KEY, JSON.stringify(M.P)); } catch (e) {} };
+  // 저장 공간이 모자라면 게임 기록이 먼저다: 사진첩의 오래된 사진부터 덜어 내고 다시 저장한다 (사진은 많아야 12장이라 반복도 12번까지)
+  M.save = function () {
+    var txt; try { txt = JSON.stringify(M.P); } catch (e) { return; }
+    for (var i = 0; i < 13; i++) {
+      try { localStorage.setItem(KEY, txt); return; } catch (e) { if (!(M.photoTrim && M.photoTrim())) return; }
+    }
+  };
   M.exportData = function () { return JSON.stringify({ app: 'malssi-garden', at: new Date().toISOString(), data: M.P }); };
   M.importData = function (text) {
     var o = JSON.parse(text);

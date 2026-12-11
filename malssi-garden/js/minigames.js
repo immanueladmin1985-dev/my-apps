@@ -557,11 +557,12 @@
   // 따라 말하기: 꽥꽥이가 말한 낱말을 마이크로 따라 한다. 마이크가 없으면 듣고 고르기
   GAMES.echo = function (g) {
     var pool = words(10, function (it) { return it.t.length <= 10; }); if (!need(pool, 3)) return;
-    var mic = M.speechOK() && M.P.set.speak !== false, n = 0, list = pool.slice(0, 8);
+    var mic = M.speechOK() && M.P.set.speak !== false, n = 0, list = pool.slice(0, 8), rid = 0;
+    // rid: 판 번호. 늦게 온 음성 인식 결과가 다음 낱말을 건너뛰게 하지 않는다
     function round() {
       if (!g.alive || !$('mBody')) return;
       if (n >= list.length) { finish(g, list.length * 15); return; }
-      var it = list[n++], fails = 0;
+      var it = list[n++], fails = 0, my = ++rid;
       var say = function () { M.say(it.say, it.lang); };
       if (mic) {
         $('mBody').innerHTML = headHtml(g, '<small>' + n + ' / ' + list.length + '</small><p>꽥꽥이를 따라 말해 보세요</p>') +
@@ -574,12 +575,12 @@
           b.classList.add('on'); $('eMsg').textContent = '듣고 있어요… 말해 보세요';
           var targets = [it.t, it.say].concat(it.alt || []); if (it.r && it.lang === 'ja') targets.push(it.r.split(' · ')[0]);
           M.listen(it.lang).then(function (res) {
-            if (!g.alive || !$('eMic')) return; $('eMic').classList.remove('on');
+            if (!g.alive || my !== rid || !$('eMic')) return; $('eMic').classList.remove('on');
             if (!res.length) { $('eMsg').textContent = '소리가 들리지 않았어요. 다시 눌러 보세요'; return; }
             var bm = M.bestMatch(res, targets, it.lang);
-            if (bm.s >= 0.42) { setScore(g, g.score + Math.round(8 + bm.s * 7)); M.sfx('ok'); $('eMsg').innerHTML = '꽥! 잘했어요 · 들린 말: <b>' + esc(bm.h) + '</b>'; setTimeout(round, 1200); }
+            if (bm.s >= 0.42) { setScore(g, g.score + Math.round(8 + bm.s * 7)); M.sfx('ok'); $('eMsg').innerHTML = '꽥! 잘했어요 · 들린 말: <b>' + esc(bm.h) + '</b>'; setTimeout(function () { if (rid === my) round(); }, 1200); }
             else { fails++; M.sfx('bad'); $('eMsg').innerHTML = '들린 말: <b>' + esc(bm.h) + '</b> · 한 번 더!'; if (fails >= 2) $('eSkip').classList.remove('hidden'); }
-          }).catch(function () { if (!g.alive || !$('mBody')) return; mic = false; M.toast('마이크를 쓸 수 없어서 듣고 고르기로 바꿨어요'); n--; round(); });
+          }).catch(function () { if (!g.alive || my !== rid || !$('mBody')) return; mic = false; M.toast('마이크를 쓸 수 없어서 듣고 고르기로 바꿨어요'); n--; round(); });
         };
       } else {
         var three = M.shuffle([it].concat(M.shuffle(pool.filter(function (x) { return x !== it; })).slice(0, 2)));
@@ -589,7 +590,7 @@
         $('eHear').onclick = say;
         bindOpts('.eopt', function (b) {
           if (!g.alive || !$('mBody')) return;
-          if (three[+b.dataset.i] === it) { setScore(g, g.score + (fails ? 6 : 15)); b.classList.add('ok'); M.sfx('ok'); setTimeout(round, 700); }
+          if (three[+b.dataset.i] === it) { setScore(g, g.score + (fails ? 6 : 15)); b.classList.add('ok'); M.sfx('ok'); setTimeout(function () { if (rid === my) round(); }, 700); }
           else { fails++; b.disabled = true; b.classList.add('miss'); M.sfx('bad'); }
         });
       }

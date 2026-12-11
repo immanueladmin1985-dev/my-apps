@@ -672,7 +672,7 @@ img.bem { width: 48px; height: 48px; object-fit: contain; }
 #learnView .langbar { margin-right: 32px; }
 #shopView .shop { padding-top: 34px; } #homeView .home { padding-top: 6px; }
 /* 정원 아래 버튼 줄 */
-.gbar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; max-width: 520px; margin: 8px auto 0; }
+.gbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; gap: 5px; max-width: 520px; margin: 8px auto 0; }
 .gb { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; background: #fff; border-radius: 14px; padding: 6px 2px 4px; box-shadow: var(--sh); font-weight: 700; }
 .gb .gbic { font-size: 1.5rem; line-height: 30px; height: 30px; }
 .gb .gbic img { width: 30px; height: 30px; object-fit: contain; }

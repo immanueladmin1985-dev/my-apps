@@ -52,7 +52,8 @@
   // 맞힐 때마다 새끼 오리가 한 마리씩 엄마 꽥꽥이를 따라온다
   G.echo = function (g) {
     var pool = X.words(10, function (it) { return it.t.length <= 10; }); if (!X.need(pool, 3)) return;
-    var mic = M.speechOK() && M.P.set.speak !== false, n = 0, list = pool.slice(0, 8), kids = 0;
+    var mic = M.speechOK() && M.P.set.speak !== false, n = 0, list = pool.slice(0, 8), kids = 0, rid = 0;
+    // rid: 판 번호. 늦게 온 음성 인식 결과나 넘어가기와 겹친 타이머가 다음 낱말을 건너뛰지 않게, 지난 판의 일은 버린다
     function ripple() { var w = $('eW'); if (!w) return; var r = document.createElement('i'); r.className = 'grip'; w.appendChild(r); setTimeout(function () { r.remove(); }, 1300); }
     function addKid() {
       kids++; var d = $('eD'); if (!d) return;
@@ -67,12 +68,12 @@
       X.setScore(g, g.score + pts); M.sfx('ok'); ripple(); addKid();
       var d = $('eN'); if (d) { d.src = WI + 'ch-duck-happy.png'; bounce(d, 'hop'); }
       if (msg && $('eMsg')) $('eMsg').innerHTML = msg;
-      setTimeout(round, 1300);
+      var r0 = rid; setTimeout(function () { if (rid === r0) round(); }, 1300);
     }
     function round() {
       if (!alive(g)) return;
       if (n >= list.length) { X.finish(g, list.length * 15); return; }
-      var it = list[n++], fails = 0;
+      var it = list[n++], fails = 0, my = ++rid;
       var say = function () { M.say(it.say, it.lang); ripple(); bounce($('eN'), 'hop'); };
       var head = '<div class="gbub"><small>' + n + ' / ' + list.length + ' · 새끼 오리 ' + kids + '마리</small>';
       if (mic) {
@@ -83,12 +84,12 @@
           b.classList.add('on'); $('eMsg').textContent = '듣고 있어요… 말해 보세요';
           var targets = [it.t, it.say].concat(it.alt || []); if (it.r && it.lang === 'ja') targets.push(it.r.split(' · ')[0]);
           M.listen(it.lang).then(function (res) {
-            if (!alive(g) || !$('eMic')) return; $('eMic').classList.remove('on');
+            if (!alive(g) || my !== rid || !$('eMic')) return; $('eMic').classList.remove('on');
             if (!res.length) { $('eMsg').textContent = '소리가 들리지 않았어요. 다시 눌러 보세요'; return; }
             var bm = M.bestMatch(res, targets, it.lang);
             if (bm.s >= 0.42) good(Math.round(8 + bm.s * 7), '꽥! 잘했어요 · 들린 말: <b>' + esc(bm.h) + '</b>');
             else { fails++; M.sfx('bad'); bounce($('eN'), 'nope'); $('eMsg').innerHTML = '들린 말: <b>' + esc(bm.h) + '</b> · 한 번 더!'; if (fails >= 2) $('eSkip').classList.remove('hidden'); }
-          }).catch(function () { if (!alive(g)) return; mic = false; M.toast('마이크를 쓸 수 없어서 듣고 고르기로 바꿨어요'); n--; round(); });
+          }).catch(function () { if (!alive(g) || my !== rid) return; mic = false; M.toast('마이크를 쓸 수 없어서 듣고 고르기로 바꿨어요'); n--; round(); });
         };
       } else {
         var three = M.shuffle([it].concat(M.shuffle(pool.filter(function (x) { return x !== it; })).slice(0, 2)));

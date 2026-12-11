@@ -340,13 +340,15 @@
   function end(won) {
     if (!G || !G.alive) return; G.alive = false; cancelAnimationFrame(G.raf);
     var b = B(), opt = G.opt, up = '', coins = 0, myId = G.my.id, oi = opt.league;
-    if (opt.friend) { coins = friendReward(opt.friend, won); if (won) { b.lv[myId] = Math.min(20, (b.lv[myId] || 1) + 1); if (b.rep === myId) publishRep(); } }
+    // 레벨은 비슷하거나 센 상대를 이겼을 때만 오른다 (약한 상대를 되풀이해 이겨 레벨이 끝없이 오르지 않게)
+    var oppLv = opt.friend ? (opt.friend.lv || 1) : LEAGUE[oi].lv, lvUp = function () { var cur = b.lv[myId] || 1; if (oppLv + 2 >= cur) { b.lv[myId] = Math.min(20, cur + 1); return ''; } return '<p class="hint">상대가 많이 약해서 레벨은 오르지 않았어요. 더 센 상대에게 도전해 봐요</p>'; };
+    if (opt.friend) { coins = friendReward(opt.friend, won); if (won) { up = lvUp(); if (b.rep === myId) publishRep(); } }
     else if (won) {
       var first = !b.won[oi];
       coins = first ? 30 + oi * 15 : 8; b.won[oi] = 1;
       if (oi === b.rank && b.rank < LEAGUE.length - 1) { b.rank++; up = '<p>🏆 다음 단계 상대가 열렸어요!</p>'; }
       else if (oi === b.rank && b.rank === LEAGUE.length - 1 && !b.champ) { b.champ = 1; up = '<p>👑 곤충 리그 챔피언이 됐어요!</p>'; coins += 300; }
-      b.lv[myId] = Math.min(20, (b.lv[myId] || 1) + 1);
+      up += lvUp();
       M.give({ coins: coins }); if (M.quest) M.quest('gather', 1);
       if (b.rep === myId) publishRep();
     }

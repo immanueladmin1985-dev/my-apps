@@ -21,7 +21,7 @@
         '<div class="wkn"><span class="wkmiss">틀림 ' + (s[2] || 0) + '번</span><span class="wklv">' + [0, 1, 2, 3].map(function (k) { return '<i class="' + (k < lv ? 'on' : '') + '"></i>'; }).join('') + '</span></div>' +
         '<button class="wkok" data-wko="' + i + '">알아요</button></div>';
     }
-    var d = M.modal('<h3>📓 약점 공책</h3><p class="hint">자주 틀린 낱말을 모았어요. 복습에서 네 번 넘게 맞히면 공책에서 빠져요. 이미 확실히 아는 낱말은 "알아요"를 눌러 빼 주세요.</p>' +
+    var d = M.modal('<h3>📓 약점 공책</h3><p class="hint">자주 틀린 낱말을 모았어요. 서로 다른 날에 네 번 맞히면(점 4개) 공책에서 빠지고, 중간에 틀리면 처음부터 다시 세요. 이미 확실히 아는 낱말은 "알아요"를 눌러 빼 주세요.</p>' +
       '<div class="wkbtns"><button class="btn primary" data-wkplay><span>🎮</span> 약점 낱말로 놀이</button><button class="btn" data-wkrv' + (list.length >= 3 ? '' : ' disabled') + '><span>🎯</span> 부엉이 복습</button></div>' +
       '<div class="wklist" id="wkList">' + list.map(row).join('') + '</div><button class="btn ghost wide" data-close>닫기</button>', { page: true, cls: 'bagsheet wkbook' });
     d.addEventListener('click', function (e) {

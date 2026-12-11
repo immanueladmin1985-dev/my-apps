@@ -359,13 +359,14 @@
   function paintBar() {
     var el = $('gBar'); if (!el) return; var g = G(), now = Date.now();
     var done = g.bench.slots.some(function (x) { return x && x.until <= now; }), run = g.bench.slots.some(function (x) { return x && x.until > now; });
+    // 넓히기는 지금 넓힐 수 있을 때만 보여 준다 (아래 줄을 5칸으로 줄여 작은 휴대폰에서도 넉넉하게)
     var canRow = g.rows < MAX_ROWS && g.rows < maxRows();
     var bt = function (id, ic, label, badge, lock) { return '<button class="gb' + (lock ? ' lock' : '') + '" id="' + id + '"><span class="gbic">' + ic + '</span><small>' + label + '</small>' + (badge ? '<i class="gbb">' + badge + '</i>' : '') + '</button>'; };
     el.innerHTML = bt('gBagBtn', '🎒', '가방', g.bag.length ? g.bag.length + '/' + BAG : '') +
       bt('gBenchBtn', '<img src="img/workbench.png" alt="">', '작업대', g.lv < 4 ? '' : done ? '완성' : run ? '⏳' : '', g.lv < 4) +
       bt('gWater', '<img src="img/waterbag.png" alt="">', '물방울') +
       bt('gBookBtn', '📖', '도감') +
-      bt('gRow', '🔨', '넓히기', canRow ? '' : '', !canRow) +
+      (canRow ? bt('gRow', '🔨', '넓히기', '!') : '') +
       bt('gAlbum', '📒', '손님');
   }
   M.gardenBar = paintBar;

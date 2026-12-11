@@ -441,10 +441,11 @@
     var sayB = t.closest('[data-say]');
     if (sayB) { M.say(sayB.dataset.say, S.lang, !!sayB.dataset.slow, false, sayB.dataset.who || (q.pw && q.audio && sayB.dataset.say === q.audio ? q.pw : q.pw && sayB.dataset.say === q.p ? q.pw : undefined)); return; }
     var opt = t.closest('.opt');
-    if (opt && !S.answered) {   // 먼저 고르기만 한다 (외국어 보기는 소리를 들려준다)
+    // 먼저 고르기만 한다. 외국어 보기는 소리를 들려주되, 듣고 고르는 문제는 보기 소리로 정답을 맞혀 볼 수 있으니 확인 뒤에만 들려준다
+    if (opt && !S.answered) {
       q.pick = +opt.dataset.i;
       Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (b) { b.classList.toggle('pick', b === opt); });
-      if (q.type !== 'meaning') M.say(q.opts[q.pick].say, S.lang); else M.sfx('tap');
+      if (q.type !== 'meaning' && q.type !== 'listen') M.say(q.opts[q.pick].say, S.lang); else M.sfx('tap');
       $('oCheck').disabled = false;
       return;
     }
@@ -513,7 +514,7 @@
   }
   // 정답과 들린 말을 맞춰 보고, 정답에서 들리지 않은 부분을 빨갛게 표시한다 (영어는 낱말, 나머지는 글자 단위)
   function speakDiff(target, heardText, lang) {
-    var word = lang === 'en';
+    var word = lang === 'en' || lang === 'ken';
     var tu = word ? target.split(/\s+/) : Array.from(target), hu = word ? heardText.split(/\s+/) : Array.from(heardText);
     var nz = function (x) { return M.norm(x, lang); };
     var tn = tu.map(nz), hn = hu.map(nz), m = tn.length, n = hn.length, L = [];
@@ -552,7 +553,7 @@
       var bm = M.bestMatch(res, targets, S.lang), score = bm.s;
       if (q.talk && $('talkHint')) $('talkHint').classList.remove('hid');
       heard.innerHTML = '들린 말: <b>' + esc(bm.h) + '</b>' + (score < 0.98 ? '<div class="sdiff lang-' + S.lang + '">' + speakDiff(bm.t, bm.h, S.lang) + '</div>' : '');
-      var lr = S.lang === 'en' ? lrTip(bm.t, bm.h) : '';
+      var lr = S.lang === 'en' || S.lang === 'ken' ? lrTip(bm.t, bm.h) : '';
       if (lr) heard.innerHTML += '<small class="sdtip lrtip">' + lr + '</small>';
       // 발음 구별 단계(L·R, F·P 등)는 짝 소리로 말해도 맞다고 하지 않게, 같은 단계의 다른 낱말과도 비교한다
       var rivals = [];

@@ -187,16 +187,18 @@
   function saveAlbum(a) { while (true) { try { localStorage.setItem(ALBUM, JSON.stringify(a)); return true; } catch (e) { if (!a.length) return false; a = a.slice(1); } } }
   function addPhoto(url, cap) { var a = album(); a.push({ u: url, c: cap, at: Date.now() }); a = a.slice(-MAXP); saveAlbum(a); }
   M.photoAdd = addPhoto;
+  // 게임 기록을 저장할 자리가 모자랄 때 가장 오래된 사진 한 장을 지운다 (지웠으면 true)
+  M.photoTrim = function () { var a = album(); if (!a.length) return false; a.shift(); try { if (a.length) localStorage.setItem(ALBUM, JSON.stringify(a)); else localStorage.removeItem(ALBUM); } catch (e) { try { localStorage.removeItem(ALBUM); } catch (e2) {} } return true; };
   // 폴라로이드 틀에 넣고 글씨를 쓴다
   function frame(src, cap) {
-    var maxW = 720, sc = Math.min(1, maxW / src.width), w = Math.round(src.width * sc), h = Math.round(src.height * sc), pad = 18, foot = 58;
+    var maxW = 560, sc = Math.min(1, maxW / src.width), w = Math.round(src.width * sc), h = Math.round(src.height * sc), pad = 18, foot = 58;
     var c = document.createElement('canvas'); c.width = w + pad * 2; c.height = h + pad + foot;
     var g = c.getContext('2d'); g.fillStyle = '#fffdf7'; g.fillRect(0, 0, c.width, c.height);
     g.drawImage(src, pad, pad, w, h);
     g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 2; g.strokeRect(pad, pad, w, h);
     g.fillStyle = '#6b4e3d'; g.font = '700 22px Jua, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(cap, c.width / 2, h + pad + foot / 2);
-    return c.toDataURL('image/jpeg', 0.82);
+    return c.toDataURL('image/jpeg', 0.75);
   }
   function capText(where) { var d = M.now(); return '🐰 ' + M.P.petName + '네 ' + where + ' · ' + d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate(); }
   function flash() { var f = document.createElement('div'); f.className = 'camflash'; document.body.appendChild(f); setTimeout(function () { f.remove(); }, 450); M.sfx && M.sfx('pop'); }
