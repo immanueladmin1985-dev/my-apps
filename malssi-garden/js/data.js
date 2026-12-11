@@ -909,7 +909,8 @@ window.parseLangs = function () {
         });
         if (s.gram) s.xf.forEach(function (x, i) { x.item = s.items[i]; });
         if (s.conv) s.xf.forEach(function (x, i) { var ai = s.dli[i], pv = s.dlg[ai - 1]; x.di = ai; x.alts = s.dlg[ai].alts; x.pw = pv.who; x.aw = s.dlg[ai].who; x.pk = pv.k; x.pr = pv.r; x.item.r = s.dlg[ai].r || ''; });
-        if (!(s.sents || '').trim() && SM[code] && SM[code][s.title]) s.sents = SM[code][s.title];
+        // 단계 안 예문과 예문 파일(data-sents*.js)의 예문을 합친다
+        if (SM[code] && SM[code][s.title]) s.sents = ((s.sents || '').trim() ? s.sents.trim() + '\n' : '') + SM[code][s.title];
         s.sents = (s.sents || '').trim().split('\n').filter(Boolean).map(function (line) {
           var f = line.split('|'), toks = f[0].split('/'), sep = s.sep != null ? s.sep : L.sep;
           var w = toks.map(function (x) { return x.split('=')[0]; }), g = toks.map(function (x) { return x.split('=')[1] || ''; });
