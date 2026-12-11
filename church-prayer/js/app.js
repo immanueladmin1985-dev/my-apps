@@ -55,7 +55,7 @@
     waitTimer = setTimeout(() => {   // 아주 빨리 끝나면 깜빡이지 않게 조금 있다가 띄움
       let w = $('#wait');
       if (!w) { w = document.createElement('div'); w.id = 'wait'; w.className = 'wait'; document.body.appendChild(w); }
-      w.innerHTML = `<div class="wait-card"><div class="wait-ic">${ic('cross')}</div><div class="spin"></div><p>${esc(msg)}…</p><p class="small muted">잠시만 기다려 주세요</p></div>`;
+      w.innerHTML = `<div class="wait-card"><div class="wait-ic">${ic('wait')}</div><div class="spin"></div><p>${esc(msg)}…</p><p class="small muted">잠시만 기다려 주세요</p></div>`;
       w.classList.add('show');
     }, 150);
   }
@@ -168,7 +168,8 @@
     right: '<path d="M9.5 6l6 6-6 6"/>'
   };
   const MK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  const ic = (n, c) => `<svg class="ic${c ? ' ' + c : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
+  const IMIC = ['pen', 'cal', 'chart', 'book', 'candle', 'roll', 'cross', 'pray', 'wait'];
+  const ic = (n, c) => IMIC.includes(n) ? `<span class="ic im i-${n}${c ? ' ' + c : ''}" aria-hidden="true"></span>` : `<svg class="ic${c ? ' ' + c : ''}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] || ''}</svg>`;
 
   /* ---------- 창(모달) ---------- */
   let modalResolve = null;
@@ -1044,8 +1045,8 @@
     app.innerHTML = `<div class="welcome launcher">${brandHtml()}
       <p class="lead">${dispName(myName())}, 어디로 갈까요?</p>
       ${topBanners()}${S.notices && S.notices[0] ? `<button class="notice one" id="lNt">${ic('bell')}<span>${esc(S.notices[0].text.replace(/\n/g, ' '))}</span></button>` : ''}
-      <button class="lcard" id="goPray"><span class="li">${ic('cross')}</span><b>기도</b><small>매일 기도 · 특별기도</small></button>
-      <button class="lcard att" id="goAtt"><span class="li">${ic('roll')}</span><b>출석부</b><small>${esc(myDepts().length > 4 ? '모든 부서' : myDepts().join(' · '))}</small></button>
+      <button class="lcard" id="goPray"><span class="li pic"><img src="img/pray.jpg" alt=""></span><b>기도</b><small>매일 기도 · 특별기도</small></button>
+      <button class="lcard att" id="goAtt"><span class="li pic"><img src="img/roll.jpg" alt=""></span><b>출석부</b><small>${esc(myDepts().length > 4 ? '모든 부서' : myDepts().join(' · '))}</small></button>
     </div>`;
     $('#goPray').onclick = () => { mode = 'pray'; render(); showNotices(false); };
     bindBanners(); const ln = $('#lNt'); if (ln) ln.onclick = () => showNotices(true);
@@ -1134,7 +1135,7 @@
     const isSun = attDate === lastSunday();
     app.innerHTML = `<header><div class="top">
         <h1 class="htitle"><span class="hmark">${ic('roll')}</span><span>출석부</span></h1>
-        <button class="icon" id="tMode" aria-label="기도로 가기">${ic('cross')}</button>
+        <button class="icon" id="tMode" aria-label="기도로 가기">${ic('pray')}</button>
         <button class="icon" id="tTheme" aria-label="밝게·어둡게">${isDark() ? ICON.sun : ICON.moon}</button>
         <button class="icon" id="tFS" aria-label="전체화면">${ICON.fsOn}</button>
         <button class="icon" id="tSet" aria-label="설정">${ICON.gear}</button></div></header>
