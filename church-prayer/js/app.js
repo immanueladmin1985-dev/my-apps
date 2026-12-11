@@ -94,7 +94,9 @@
     render();
   }
   // 인터넷이 안 될 때 저장한 것은 모아 두었다가 다시 보냄
+  let pickQ = Promise.resolve(), pendPick = [];
   async function flush() {
+    await pickQ;
     while (C.pending.length) {
       const p = C.pending[0];
       try { await api('save', p); }
@@ -756,17 +758,31 @@
       <p class="small muted">${others.length ? '함께 기도하는 분: ' + others.map(esc).join(', ') : '아직 나만 기도하고 있어요'}</p></div>
       ${canEdit ? `<button class="btn ghost sm" data-unpick="${esc(x.id)}">빼기</button>` : ''}</div>`;
   }
+  function applyPick(op, on) {
+    const sp = S && S.sp; if (!sp) return;
+    const pc = sp.picks[op.camp] = sp.picks[op.camp] || {}, arr = pc[op.who] = pc[op.who] || [];
+    const i = arr.indexOf(op.tid);
+    if (on && i < 0) arr.push(op.tid);
+    if (!on && i >= 0) arr.splice(i, 1);
+  }
   async function doPick(c, tid, on) {
     const who = spWho();
     if (on && picksOf(c, who).length >= c.picks) { toast(`${c.picks}명까지 고를 수 있어요. 먼저 한 명을 빼 주세요`); return; }
     if (!on && !(await confirmBox('기도 대상 빼기', `<b>${esc(tName(tid))}</b>을(를) 기도할 사람에서 뺄까요?`, '빼기'))) return;
-    const p = { camp: c.id, target: tid, on }; if (who !== myName()) p.name = who;
-    try {
-      await api('pick', p);
-      const n = picksOf(c, who).length;
-      toast(on ? `${tName(tid)} — 기도할게요${n < c.picks ? ` (${c.picks - n}명 더 고를 수 있어요)` : ''}` : '뺐어요');
-    } catch (e) { toast(e.message); }
+    const op = { camp: c.id, who, tid, on };
+    applyPick(op, on); pendPick.push(op);
+    const n = picksOf(c, who).length;
+    toast(on ? `${tName(tid)} 님을 위해 기도할게요${n < c.picks ? ` (${c.picks - n}명 더 고를 수 있어요)` : ''}` : '뺐어요');
     render();
+    const p = { camp: c.id, target: tid, on }; if (who !== myName()) p.name = who;
+    pickQ = pickQ.then(async () => {
+      let err = null;
+      try { await apiRaw('pick', p); } catch (e) { err = e; }
+      pendPick = pendPick.filter(x => x !== op);
+      if (err) { applyPick(op, !on); toast(`${tName(tid)} 님 ${on ? '고르기' : '빼기'}를 저장하지 못했어요. ${err.message}`); }
+      pendPick.forEach(x => applyPick(x, x.on));
+      render();
+    });
   }
   async function toggleSp(c, who, d) {
     const L = SPS().log, cl = L[c.id] = L[c.id] || {}, o = cl[who] = cl[who] || {}, on = !o[d];
