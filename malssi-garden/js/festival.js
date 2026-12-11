@@ -18,7 +18,7 @@
     { id: 'rainbow', months: [5, 6], chip: '무지개', img: 'wx-rainbow.png', m: { id: 'rainbow', cust: 'duck', solo: true, icon: '🌈', name: '비와 무지개', thanks: '비가 그치고 커다란 무지개가 떴어요!', after: function (g, st) { return evGift('rainbow', st, '', '', 'wx-rainbow.png'); } } },
     { id: 'fireworks', months: [7], chip: '불꽃놀이', img: 'fx-burst.png', m: { id: 'fireworks', cust: 'fox', solo: true, icon: '🎆', name: '여름 불꽃놀이', thanks: '펑! 펑! 올해 불꽃놀이도 정말 예뻤어요.' } },
     { id: 'firefly', months: [7], chip: '반딧불', img: 'bug-firefly.png', m: { id: 'firefly', cust: 'owl', solo: true, icon: '✨', name: '반딧불 단어잡기', thanks: '병 안이 반딧불이로 반짝반짝해요!', after: function (g, st) { return evGift('firefly', st, 'dc-fireflypost', '반딧불이 병 기둥', 'bug-firefly.png'); } } },
-    { id: 'songpyeon', months: [8], chip: '송편', img: 'dc-moonlamp.png', m: { id: 'songpyeon', cust: 'bear', solo: true, icon: '🌕', name: '추석 송편 빚기', thanks: '쟁반 가득 송편을 빚었어요! 보름달처럼 넉넉한 추석 보내요.', after: function (g, st) { return evGift('songpyeon', st, 'dc-moonlamp', '달 가로등', 'dc-moonlamp.png'); } } },
+    { id: 'songpyeon', months: [8], chip: '송편', img: 'ev-songpyeon.png', m: { id: 'songpyeon', cust: 'bear', solo: true, icon: '🌕', name: '추석 송편 빚기', thanks: '쟁반 가득 송편을 빚었어요! 보름달처럼 넉넉한 추석 보내요.', after: function (g, st) { return evGift('songpyeon', st, 'dc-moonlamp', '달 가로등', 'dc-moonlamp.png'); } } },
     { id: 'flowershow', months: [9, 10], chip: '품평회', img: 'plant-rose-5.png', m: { id: 'flowershow', cust: 'owl', solo: true, icon: '🏵️', name: '화분 품평회', thanks: '심사가 모두 끝났어요. 화분들이 정말 훌륭했어요!', after: function (g, st) { var t = trophyOf(g); return evGift('flowershow', st, t[0], t[1], t[0] + '.png'); } } }
   ];
   // 지금 열린 행사들 (설날처럼 한 달에 두 개가 열릴 수도 있다)
@@ -36,7 +36,7 @@
   X.SCENES.treasure = [WI + 'ch-chick-happy.png', WI + 'dg-chestopen.png', '숨은 보물을 모두 찾았어요!'];
   X.SCENES.rainbow = [WI + 'ch-duck-happy.png', WI + 'wx-rainbow.png', '비가 그치고 무지개가 떴어요!'];
   X.SCENES.firefly = [WI + 'ch-owl-happy.png', WI + 'dc-fireflypost.png', '반딧불이 병이 환하게 빛나요!'];
-  X.SCENES.songpyeon = [WI + 'ch-bear-happy.png', WI + 'dc-moonlamp.png', '보름달 아래 송편을 다 빚었어요!'];
+  X.SCENES.songpyeon = [WI + 'ch-bear-happy.png', WI + 'ev-songpyeon.png', '보름달 아래 송편을 다 빚었어요!'];
   X.SCENES.flowershow = [WI + 'ch-owl-happy.png', WI + 'plant-rose-5.png', '품평회가 멋지게 끝났어요!'];
 
   // ---------- 설날 · 세배와 복주머니 ----------
@@ -283,7 +283,7 @@
     evQuiz(g, { id: 'songpyeon', n: 3, total: 8, pts: 12, time: 100, who: 'bear',
       stage: function () { var s = '<i class="gspmoon"></i><div class="gsptray" id="evTray">'; for (var i = 0; i < sp.n; i++) s += spHtml(i); return s + '</div>'; },
       opt: function (it, i) { return '<span class="gspfill f' + i + '">' + ['깨', '콩', '밤'][i] + '</span>'; },
-      ok: function () { var t = $('evTray'); if (!t) return; t.insertAdjacentHTML('beforeend', spHtml(sp.n)); var last = t.lastElementChild; if (last) last.classList.add('new'); sp.n++; }
+      ok: function (b) { var t = $('evTray'); if (!t) return; if (b) flyTo(b, 'ev-songpyeon.png', 'evTray', 44); var k = sp.n++; setTimeout(function () { var t2 = $('evTray'); if (!t2) return; t2.insertAdjacentHTML('beforeend', spHtml(k)); var last = t2.lastElementChild; if (last) last.classList.add('new'); }, b ? 550 : 0); }
     });
   };
   // 화분 품평회 (10~11월): 심사위원이 낱말을 말하면 뜻이 적힌 화분에 리본을 단다. 틀린 횟수로 금·은·동 트로피
