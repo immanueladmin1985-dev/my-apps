@@ -2940,3 +2940,65 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .qcard.spellq .fk.sm { margin-top: 6px; }
 .tiles.lang-en .tile, .slots.lang-en .tile { text-transform: none; min-width: 2.4em; }
 @media (orientation: landscape) and (max-height: 520px) { .qcard.pic .picE { font-size: 3rem; } }
+/* 달마다 새 행사 (festival.js evQuiz): 보물찾기·비와 무지개·반딧불·송편·화분 품평회 */
+.gev { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.gevstage { position: relative; flex: 1; min-height: 240px; border-radius: 22px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4%; }
+.gevnpc { height: min(24vh, 140px); position: relative; z-index: 2; }
+.gevcol { display: flex; flex-direction: column; gap: 8px; }
+.gevcol .gbub { border: 0; } .gevcol .gbub .wtag { font-size: 1.35rem; }
+.gevopts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.gevopt { position: relative; min-height: 112px; background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
+.gevopt > img, .gevopt > span { flex: 1; min-height: 0; width: 100%; max-height: 84px; object-fit: contain; }
+.gevopt b { position: relative; z-index: 1; background: rgba(255,255,255,.95); border-radius: 10px; padding: 2px 6px; font-size: .9rem; word-break: keep-all; line-height: 1.15; box-shadow: 0 2px 4px rgba(0,0,0,.1); }
+.gevopt b i { font-style: normal; margin-right: 2px; }
+.gevopt.miss { opacity: .35; animation: gnope .45s; } .gevopt.ok b { background: #d8f5e6; } .gevopt.ok > img { animation: gsbopen .5s; }
+/* 보물찾기 */
+.gev-treasure .gevstage { background: linear-gradient(#bfe8ff, #e6f7ff 52%, #b9e48f 52%, #8fcf63); }
+.gtbush { position: absolute; bottom: 22%; width: 90px; height: 54px; background: radial-gradient(circle at 30% 60%, #5fae45 0 40%, transparent 41%), radial-gradient(circle at 65% 45%, #6dbd50 0 44%, transparent 45%), radial-gradient(circle at 50% 75%, #4f9c3a 0 46%, transparent 47%); }
+.gtbush.b1 { left: 4%; } .gtbush.b2 { right: 6%; bottom: 30%; transform: scale(.8); } .gtbush.b3 { left: 38%; bottom: 46%; transform: scale(.6); }
+.gtbag { position: absolute; top: 10px; right: 10px; z-index: 3; display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,.92); border-radius: 14px; padding: 3px 10px 3px 4px; }
+.gtbag img { width: 36px; height: 36px; object-fit: contain; } .gtbag b { font-size: 1rem; }
+/* 비와 무지개 */
+.gev-rainbow .gevstage { background: linear-gradient(#9fb3c8, #dbe6ef 60%, #b5dc93 60%, #93c86c); }
+.grbarc { position: absolute; left: 50%; bottom: 40%; width: 0; height: 0; z-index: 1; }
+.grbarc i { position: absolute; left: 50%; bottom: 0; border-radius: 50% 50% 0 0 / 100% 100% 0 0; border: 9px solid transparent; border-bottom: 0; opacity: 0; transform: translateX(-50%) scale(.6); transition: opacity .5s, transform .5s; }
+.grbarc i.on { opacity: .9; transform: translateX(-50%); }
+.grbarc .c0 { width: 260px; height: 130px; border-top-color: #ff5b5b; border-left-color: #ff5b5b; border-right-color: #ff5b5b; }
+.grbarc .c1 { width: 242px; height: 121px; border-color: #ff9d3b; border-bottom: 0; }
+.grbarc .c2 { width: 224px; height: 112px; border-color: #ffd93b; border-bottom: 0; }
+.grbarc .c3 { width: 206px; height: 103px; border-color: #6fd36a; border-bottom: 0; }
+.grbarc .c4 { width: 188px; height: 94px; border-color: #4fb4f0; border-bottom: 0; }
+.grbarc .c5 { width: 170px; height: 85px; border-color: #5a6cf0; border-bottom: 0; }
+.grbarc .c6 { width: 152px; height: 76px; border-color: #a66ff0; border-bottom: 0; }
+.grdrop { position: absolute; top: -20px; width: 6px; height: 14px; border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%; background: #5aa9e6; opacity: .7; animation: grfall 1.4s linear infinite; z-index: 2; }
+.grdrop.d1 { left: 12%; } .grdrop.d2 { left: 30%; animation-delay: -.5s; } .grdrop.d3 { left: 52%; animation-delay: -1s; } .grdrop.d4 { left: 70%; animation-delay: -.3s; } .grdrop.d5 { left: 88%; animation-delay: -.8s; }
+@keyframes grfall { to { transform: translateY(420px); } }
+.grbdrop { display: block; max-width: 70px; max-height: 76px; aspect-ratio: 3 / 4; margin: 0 auto; border-radius: 50% 50% 50% 50% / 64% 64% 36% 36%; background: radial-gradient(circle at 35% 40%, #fff 0 10%, transparent 11%), linear-gradient(#9ad5ff, #4fa6e8); transform: rotate(180deg); box-shadow: 0 3px 6px rgba(0,0,0,.15); }
+/* 반딧불 */
+.gev-firefly .gevstage { background: linear-gradient(#0f1633, #23295c 72%, #23402e 72%, #1c3324); }
+.gev-firefly .gevopt b { background: rgba(255,250,210,.95); }
+.gffbug { animation: gffly 2.6s ease-in-out infinite; filter: drop-shadow(0 0 8px rgba(255,240,120,.9)); }
+.gffbug.f1 { animation-delay: -.9s; } .gffbug.f2 { animation-delay: -1.7s; }
+@keyframes gffly { 25% { transform: translate(6px, -8px) rotate(6deg); } 50% { transform: translate(-4px, -14px) rotate(-4deg); } 75% { transform: translate(-6px, -4px) rotate(4deg); } }
+.gffjar { position: absolute; left: 8px; bottom: 6px; z-index: 3; display: flex; align-items: flex-end; }
+.gffjar img { height: 110px; width: auto; object-fit: contain; } .gffjar.glow img { filter: drop-shadow(0 0 12px rgba(255,240,120,.95)); }
+.gffjar b { color: #fff6b0; font-size: 1.1rem; margin-left: -6px; }
+/* 추석 송편 */
+.gev-songpyeon .gevstage { background: linear-gradient(#1f2550, #3a3f7a 64%, #c99a64 64%, #b0834f); }
+.gspmoon { position: absolute; top: 12px; right: 14%; width: 70px; height: 70px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #fffbe0, #ffe48a); box-shadow: 0 0 30px rgba(255,228,138,.8); }
+.gsptray { position: absolute; left: 6px; bottom: 8px; width: 46%; min-height: 40px; display: flex; flex-wrap: wrap; gap: 2px; align-content: flex-end; padding: 6px; border-radius: 50%; background: #e9d2b0; box-shadow: inset 0 -4px 0 #d2b48a; z-index: 1; }
+.gspimg { width: 34px; height: 34px; object-fit: contain; }
+.gspcss { width: 30px; height: 18px; margin-top: 8px; border-radius: 18px 18px 6px 6px / 18px 18px 6px 6px; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.2); }
+.gsptray .new { animation: gpopin .4s; }
+.gspfill { display: grid; place-items: center; max-width: 76px; aspect-ratio: 1; margin: 0 auto; border-radius: 50%; font-weight: 800; font-size: 1.1rem; color: #6b4a2a; background: radial-gradient(circle, #fff 0 40%, transparent 41%), #f3e1c4; box-shadow: inset 0 -4px 0 #dcc29a; }
+.gspfill.f0 { background: radial-gradient(circle, #fff 0 40%, transparent 41%), #e8d9c0; } .gspfill.f1 { background: radial-gradient(circle, #fff 0 40%, transparent 41%), #d9e7b8; } .gspfill.f2 { background: radial-gradient(circle, #fff 0 40%, transparent 41%), #e8c9a0; }
+/* 화분 품평회 */
+.gev-flowershow .gevstage { background: linear-gradient(#ffe9d6, #fff4ea 62%, #d9b991 62%, #c7a57b); }
+.gfsign { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); background: #fff; border: 3px solid #e7c58f; border-radius: 12px; padding: 4px 12px; font-weight: 800; white-space: nowrap; z-index: 3; }
+.gfstable { position: absolute; left: 6%; right: 6%; bottom: 10%; height: 18px; border-radius: 6px; background: #b7895a; box-shadow: 0 6px 0 #9a6f45; }
+.gfsribbon { position: absolute; top: 2px; right: 8%; width: 40px; height: 40px; object-fit: contain; animation: gpopin .4s; z-index: 2; }
+@media (orientation: landscape) and (min-width: 700px) {
+  .gev { display: grid; grid-template-columns: 1.3fr 1fr; column-gap: 14px; align-items: stretch; }
+  .gevstage { min-height: 56vh; } .gevcol { justify-content: center; } .gevnpc { height: min(34vh, 210px); }
+  .gevopt { min-height: 140px; } .gevopt > img, .gevopt > span { max-height: 110px; }
+}
