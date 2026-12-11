@@ -22,14 +22,17 @@
       ['min-rainbowq', f >= 8 ? 0.3 : 0], ['min-starpiece', f >= 10 ? 0.3 : 0], ['min-dragoneye', f >= 12 ? 0.25 : 0], ['min-mana', f >= 14 ? 0.2 : 0],
       ['fos-fern', 2], ['fos-shellfos', 2], ['fos-egg', f >= 3 ? 1 : 0], ['fos-trexclaw', f >= 5 ? 0.6 : 0], ['fos-trihorn', f >= 6 ? 0.5 : 0], ['fos-brachneck', f >= 7 ? 0.4 : 0], ['fos-goldorn', f >= 8 ? 0.3 : 0]];
   }
+  // 주말(토·일) 보물 축제: 귀한 광물·화석이 평소의 2배, 보물 상자도 2배 잘 나온다
+  function weekend() { var w = (M.now ? M.now() : new Date()).getDay(); return w === 0 || w === 6; }
+  M.digWeekend = weekend;
   function pickW(list) { var s = list.reduce(function (a, x) { return a + x[1]; }, 0), r = Math.random() * s; for (var i = 0; i < list.length; i++) { r -= list[i][1]; if (r <= 0) return list[i][0]; } return list[0][0]; }
   function newBoard(f) {
     var hard = function () { var r = Math.random(); return f < 3 ? (r < 0.7 ? 1 : 2) : f < 8 ? (r < 0.35 ? 1 : r < 0.8 ? 2 : 3) : (r < 0.2 ? 1 : r < 0.6 ? 2 : 3); };
     var cells = []; for (var i = 0; i < COLS * ROWS; i++) cells.push({ h: hard(), it: null, got: false, glow: false });
     var n = Math.min(8, 4 + Math.floor(f / 3)), idx = M.shuffle(cells.map(function (_, i) { return i; }));
-    // 귀한 것(무게 1 미만)은 1.5배 잘 나오게 한다
-    var tb = table(f).map(function (x) { return [x[0], x[1] > 0 && x[1] < 1 ? x[1] * 1.5 : x[1]]; });
-    var rares = tb.filter(function (x) { return x[1] > 0 && x[1] < 1.5; }).map(function (x) { return x[0]; });
+    // 귀한 것(무게 1 미만)은 1.5배(주말에는 3배) 잘 나오게 한다
+    var we = weekend(), tb = table(f).map(function (x) { return [x[0], x[1] > 0 && x[1] < 1 ? x[1] * (we ? 3 : 1.5) : x[0] === 'chest' && we ? x[1] * 2 : x[1]]; });
+    var rares = table(f).filter(function (x) { return x[1] > 0 && x[1] < 1.5; }).map(function (x) { return x[0]; });
     for (var k = 0; k < n; k++) cells[idx[k]].it = pickW(M.gatherLucky ? M.gatherLucky(tb) : tb);
     if (Math.random() < 0.5) cells[idx[n]].it = 'word';   // 단어 바위 (보물 개수에는 넣지 않는다)
     // 귀한 것이 안 나온 층이 3번 이어지면 이번 층에는 하나를 꼭 묻어 둔다 (도감에 없는 것부터)
@@ -40,7 +43,7 @@
       cells[idx[0]].it = pool[Math.floor(Math.random() * pool.length)]; has = sure = true;
     }
     d.dry = has ? 0 : (d.dry || 0) + 1;
-    return { cells: cells, total: n, sure: sure };
+    return { cells: cells, total: n, sure: sure, we: we };
   }
   var tool = 'shovel';
   M.digOpen = function () {
@@ -56,7 +59,7 @@
     var d = S(), b = d.board, el = $('digGame'); if (!el) return;
     var done = found(b) >= b.total;
     el.innerHTML = '<div class="mhead"><button class="ib" id="dgQuit" aria-label="나가기">✕</button><button class="ib mrep" data-report aria-label="이상한 곳 신고하기">🐞</button><span class="mgt">⛏️ 땅굴 ' + d.floor + '층</span><span class="mscore">💎 ' + found(b) + ' / ' + b.total + '</span></div>' +
-      '<div class="dgmole"><img src="img/w/cust-mole.png" alt=""><div class="msay"><b>두더 영감</b><p id="dgSay">' + (done ? '허허, 다 찾았구먼! 아래층으로 내려가 볼까?' : '이 층에 보물이 <b>' + b.total + '개</b> 숨어 있다네. ' + (b.sure ? '귀한 것 냄새가 나는구먼! ✨' : '단단한 흙은 여러 번 파야 해!')) + '</p></div></div>' +
+      '<div class="dgmole"><img src="img/w/cust-mole.png" alt=""><div class="msay"><b>두더 영감</b><p id="dgSay">' + (done ? '허허, 다 찾았구먼! 아래층으로 내려가 볼까?' : '이 층에 보물이 <b>' + b.total + '개</b> 숨어 있다네. ' + (b.sure ? '귀한 것 냄새가 나는구먼! ✨' : b.we ? '주말 보물 축제라 귀한 돌이 두 배로 묻혀 있다네! 🎉' : '단단한 흙은 여러 번 파야 해!')) + '</p></div></div>' +
       '<div class="dgboard" id="dgBoard">' + b.cells.map(function (c, i) {
         var inner = '';
         if (c.h > 0) inner = '<img class="dt" src="img/w/dt-' + (c.h >= 3 ? 'rock' : c.h === 2 ? 'hard' : (c.cracked ? 'crack' : 'soft')) + '.png" alt="">' + (c.glow ? '<i class="dglow">✨</i>' : '');

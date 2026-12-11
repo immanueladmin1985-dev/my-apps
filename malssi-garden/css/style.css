@@ -2535,6 +2535,9 @@ body.admin-only #masterHome { display: flex; position: fixed; inset: 0; align-it
 .fsodds span { padding: 4px 10px; border-radius: 12px; font-weight: 800; font-size: .85rem; background: #f3efe8; }
 .fsodds .r2 { background: #e6f4ff; color: #2b6aa3; } .fsodds .r3 { background: #fff2cc; color: #9a6a00; }
 .fsodds small { width: 100%; color: var(--sub); font-size: .74rem; }
+.fsweek { display: flex; gap: 10px; align-items: center; background: #eaf7ff; border-radius: 12px; padding: 6px 10px; margin: 4px 0; }
+.fsweek img { width: 44px; height: 44px; object-fit: contain; flex: none; }
+.fsweek span { display: flex; flex-direction: column; } .fsweek small { color: var(--sub); font-size: .74rem; }
 .fstabs { margin: 8px 0; } .fstabs button { flex: none; padding: 8px 14px; border-radius: 14px; background: #fff; border: 2px solid var(--line); font-weight: 800; }
 .fstabs button.on { background: #3c9bd6; border-color: #3c9bd6; color: #fff; }
 .fslist { display: grid; grid-template-columns: 1fr; gap: 8px; }

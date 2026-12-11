@@ -139,12 +139,22 @@
   function caughtTotal() { var d = dex(); return Object.keys(d).reduce(function (a, k) { return a + ((d[k] && d[k].n) || 0); }, 0); }
   M.fishCaughtTotal = caughtTotal;
   function big(f) { return f.size[1] >= 80; }
+  // 이번 주 물고기: 주마다(월요일 시작) 귀한 물고기 하나를 정해, 시간대와 상관없이 3배 잘 물게 한다.
+  // 이번 주에 처음 잡으면 코인 선물, 팔 때도 1.5배. 날씨 물고기는 빼고, 강·바다를 번갈아 고른다
+  function weekFish() {
+    var ws = M.weekStart(M.today()), p = ws.split('-'), n = Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 604800000);
+    var at = n % 2 ? 'sea' : 'river', list = FISH.filter(function (f) { return f.r >= 2 && !f.wx && f.at === at; });
+    var h = Math.imul(n, 2654435761) >>> 0;
+    return { f: list[h % list.length], ws: ws };
+  }
+  M.weekFish = weekFish;
   function weights(where, mult) {
-    var now = slot(), wx = M.weather ? M.weather() : 'clear', pool = FISH.filter(function (f) { return f.at === where && f.t.indexOf(now) >= 0 && (!f.wx || f.wx === wx); });
+    var now = slot(), wx = M.weather ? M.weather() : 'clear', wk = weekFish().f.id, pool = FISH.filter(function (f) { return f.at === where && (f.t.indexOf(now) >= 0 || f.id === wk) && (!f.wx || f.wx === wx); });
     var luck = M.luckOn && M.luckOn(), mu = (mult || 1) * rodNow().luck, fl = floatNow().id;
     var w = pool.map(function (f) {
       var x = f.r === 1 ? 10 : f.r === 2 ? 5 * Math.sqrt(mu) : (luck ? 3 : 1.3) * mu;
       if (f.wx) x *= 2.5;
+      if (f.id === wk) x *= 3;
       if (wx === 'rain' && (f.id === 'frog' || f.id === 'tadpole')) x *= 3;
       if (fl === 'small') x *= f.r === 1 ? 3 : 0.6;
       else if (fl === 'big' && big(f)) x *= 2.5;
@@ -174,7 +184,8 @@
     function now() {
       var r = rodNow(), fl = floatNow(), bk = b.use || 'worm', o = odds(where, bk), pc = function (x) { return x < 0.01 && x > 0 ? '1%↓' : Math.round(x * 100) + '%'; };
       d.querySelector('#fsNow').innerHTML = '<div class="fsnow"><span class="fsrod" style="--rc:' + r.col + '"><img src="img/w/rod-' + r.id + '.png" alt=""></span><span><b>' + r.name + '</b><small>' + '<img class="inl" src="img/w/float-' + fl.id + '.png" alt=""> ' + fl.name + ' · ' + bIcon(bk) + ' ' + BAITS[bk].name + ' (' + baitLeft(bk) + ')</small></span></div>' +
-        '<div class="fsodds"><span class="r1">★ ' + pc(o[1]) + '</span><span class="r2">★★ ' + pc(o[2]) + '</span><span class="r3">★★★ ' + pc(o[3]) + '</span><small>지금(' + TNAME[slot()] + ') 이 장비로 물 확률 · 잡은 물고기 ' + caughtTotal() + '마리</small></div>';
+        '<div class="fsodds"><span class="r1">★ ' + pc(o[1]) + '</span><span class="r2">★★ ' + pc(o[2]) + '</span><span class="r3">★★★ ' + pc(o[3]) + '</span><small>지금(' + TNAME[slot()] + ') 이 장비로 물 확률 · 잡은 물고기 ' + caughtTotal() + '마리</small></div>' +
+        (function () { var W = weekFish(), got = M.P.weekFishGot === W.ws; return '<div class="fsweek"><img src="img/w/fish-' + W.f.id + '.png" alt=""><span><b>이번 주 물고기: ' + W.f.ko + '</b><small>' + (W.f.at === 'river' ? '강' : '바다') + '에서 아무 때나 3배 잘 물어요 · ' + (got ? '이번 주 선물은 받았어요 · 팔면 1.5배' : '이번 주에 처음 잡으면 코인 150 선물') + '</small></span></div>'; })();
       d.querySelector('#fsTabs').innerHTML = [['rod', '<img class="fsti" src="img/w/rod-' + r.id + '.png" alt=""> 낚싯대'], ['float', '<img class="fsti" src="img/w/float-' + fl.id + '.png" alt=""> 찌'], ['bait', bIcon(bk, 'fsti') + ' 미끼']].map(function (t) { return '<button data-fst="' + t[0] + '" class="' + (tab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
       var n = caughtTotal(), coins = M.P.coins || 0, body = d.querySelector('#fsBody');
       if (tab === 'rod') body.innerHTML = '<div class="fslist">' + RODS.map(function (r) {
@@ -430,10 +441,13 @@
       var cupMsg = M.cupFish ? M.cupFish(f, size) : '';
       var rec = d[f.id] || { n: 0, max: 0 }; rec.n++; var best = size > rec.max; rec.max = Math.max(rec.max, size); d[f.id] = rec;
       var price = Math.round(f.price * (0.7 + 0.6 * (size - f.size[0]) / (f.size[1] - f.size[0] || 1)));
+      var W = weekFish(), isWk = W.f.id === f.id, wkGift = isWk && M.P.weekFishGot !== W.ws;
+      if (isWk) price = Math.round(price * 1.5);
+      if (wkGift) { M.P.weekFishGot = W.ws; M.give({ coins: 150 }); }
       M.save(); if (M.quest) M.quest('fish', 1);
-      var p = panel('<div class="fbig"><img class="fsplash" src="img/w/fx-splash.png" alt="">' + fimg(f) + '</div><h3>' + f.ko + (first ? ' <span class="newtag">처음!</span>' : '') + '</h3><p class="rar r' + M.rarity(f.price, f.r).n + '">' + M.rarity(f.price, f.r).stars + ' ' + M.rarity(f.price, f.r).name + '</p>' +
+      var p = panel('<div class="fbig"><img class="fsplash" src="img/w/fx-splash.png" alt="">' + fimg(f) + '</div><h3>' + f.ko + (first ? ' <span class="newtag">처음!</span>' : '') + (isWk ? ' <span class="newtag">이번 주 물고기</span>' : '') + '</h3><p class="rar r' + M.rarity(f.price, f.r).n + '">' + M.rarity(f.price, f.r).stars + ' ' + M.rarity(f.price, f.r).name + '</p>' +
         '<button class="fname lang-' + lang + '" data-fsay="' + esc(nm.t) + '">🔊 <b>' + esc(nm.t) + '</b>' + (nm.r ? '<small>' + esc(nm.r) + '</small>' : '') + '</button>' +
-        '<p>' + size + 'cm' + (best && !first ? ' · 최고 기록!' : '') + (bonus ? ' · 이름 맞힘 보너스 +20%' : '') + '</p>' + (cupMsg ? '<p class="cupmsg">' + cupMsg + '</p>' : '') +
+        '<p>' + size + 'cm' + (best && !first ? ' · 최고 기록!' : '') + (bonus ? ' · 이름 맞힘 보너스 +20%' : '') + '</p>' + (wkGift ? '<p class="cupmsg">이번 주 물고기를 잡아서 코인 150을 받았어요!</p>' : '') + (cupMsg ? '<p class="cupmsg">' + cupMsg + '</p>' : '') +
         '<button class="btn primary wide" id="fAgain">🧺 가방에 넣고 계속 낚시하기</button><button class="btn wide" id="fKeep">🧺 가방에 넣고 그만하기</button>' +
         '<div class="row2"><button class="btn ghost" id="fSell">팔기 <img class="inl" src="img/coin.png" alt="">' + price + '</button><button class="btn ghost" id="fRel">놓아주기</button></div><p class="hint">박물관 물고기 도감에 기록했어요</p>');
       if (!p) return;

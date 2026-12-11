@@ -62,6 +62,15 @@
     { cust: 'hamster', bug: 'cicada', lv: 4 }, { cust: 'fox', bug: 'bug-longhorn', lv: 5 }, { cust: 'cat', bug: 'dragonfly', lv: 6 },
     { cust: 'bear', bug: 'beetle', lv: 7 }, { cust: 'owl', bug: 'bug-jewel', lv: 8 }, { cust: 'lion', bug: 'stag', lv: 10 }, { cust: 'monkey', bug: 'bug-goldstag', lv: 12 }
   ];
+  // 주간 보스: 챔피언이 된 뒤 열린다. 주마다(월요일 시작) 리그에 없는 값비싼 곤충 8가지 중 하나와 주민이 바뀌고, 이길수록 다음 주 보스가 세진다
+  function bossOpp() {
+    var b = B(), ws = M.weekStart(M.today()), p = ws.split('-'), n = Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 604800000);
+    var IT = M.GATHER.ITEMS, pool = Object.keys(IT).filter(function (k) { return IT[k].cat === 'bug' && !LEAGUE.some(function (o) { return o.bug === k; }); }).sort(function (a, c) { return (IT[c].price - IT[a].price) || (a < c ? -1 : 1); }).slice(0, 8);
+    if (!pool.length) pool = ['stag'];
+    var bb = b.boss = b.boss && b.boss.ws === ws ? b.boss : { ws: ws, won: 0, wins: (b.boss && b.boss.wins) || 0 };
+    return { cust: ['lion', 'owl', 'bear', 'monkey', 'fox', 'cat'][n % 6], bug: pool[(Math.imul(n, 2654435761) >>> 0) % pool.length], lv: Math.min(20, 14 + 2 * bb.wins), won: bb.won };
+  }
+  M.bugBoss = bossOpp;
   function mvName(m) { var L = M.P.lang, v = m[L] || m.en; if (L === 'kor' || L === 'math') return { t: m.ko, r: '' }; if (L === 'ken') v = m.en; return { t: v[0], r: L === 'en' || L === 'ken' ? '' : v[1] }; }
   function sayLang() { return M.P.lang === 'ken' ? 'en' : M.P.lang; }
   function bugName(id) { var it = item(id), L = M.P.lang; if (L === 'kor' || L === 'math') return it.ko; var v = it[L === 'ken' ? 'en' : L] || it.en; return v[0]; }
@@ -167,6 +176,8 @@
       var t = e.target.closest('[data-bt]'); if (t) { atab = t.dataset.bt; paint(); return; }
       var o = e.target.closest('[data-opp]');
       if (o && !o.disabled) { if (!myBugs().length) { M.toast('가방에 곤충이 없어요. 마을에서 곤충을 잡아 와요!'); return; } d.close(); pickBug({ league: +o.dataset.opp }); return; }
+      var bs = e.target.closest('[data-boss]');
+      if (bs && !bs.disabled) { if (!myBugs().length) { M.toast('가방에 곤충이 없어요. 마을에서 곤충을 잡아 와요!'); return; } d.close(); pickBug({ boss: 1 }); return; }
       var rep = e.target.closest('[data-rep]'); if (rep) { setRep(rep.dataset.rep); paint(); return; }
       var ff = e.target.closest('[data-ffight]'); if (ff) { var fo = friendOpp(ff.dataset.ffight); if (!fo) return; if (!myBugs().length) { M.toast('가방에 곤충이 없어요'); return; } d.close(); pickBug({ friend: fo }); return; }
       var fa = e.target.closest('[data-fauto]'); if (fa) { var fo2 = friendOpp(fa.dataset.fauto); if (!fo2) return; if (!B().rep || !item(B().rep)) { M.toast('먼저 "내 곤충·필살기"에서 대표 곤충을 정해 주세요'); atab = 'mine'; paint(); return; } autoResult(fo2); return; }
@@ -177,7 +188,10 @@
     return '<div class="list">' + LEAGUE.map(function (o, i) {
       var c = M.custOf(o.cust) || { name: o.cust }, lock = i > b.rank, it = item(o.bug), sp = SPECIAL[kindOf(o.bug)];
       return '<button class="litem bbopp' + (lock ? ' lock' : '') + '" data-opp="' + i + '"' + (lock ? ' disabled' : '') + '>' + (b.rank > i || (b.champ && i === LEAGUE.length - 1) ? '<img class="bbmedal" src="img/w/' + (i >= 6 ? 'bb-trophy' : i >= 3 ? 'bb-silver' : 'bb-bronze') + '.png" alt="">' : '') + '<span class="le dishe"><img src="' + (M.custImg(o.cust) || it.img) + '" alt=""></span><span class="ln">' + (i + 1) + '단계 · ' + esc(c.name) + '<small>' + (lock ? '앞 단계를 이기면 열려요' : '🪲 ' + esc(it.ko) + ' Lv.' + o.lv + ' · ' + sp.ic + ' ' + sp.name + (b.won[i] ? ' · 오늘 이겼어요 ✔' : '')) + '</small></span><img class="bbbug" src="' + it.img + '" alt=""></button>';
-    }).join('') + '</div>' + (mine.length ? '' : '<p class="hint center">가방에 곤충이 없어요. 마을에서 곤충을 잡아 와요!</p>');
+    }).join('') + (function () {
+      var bo = bossOpp(), c = M.custOf(bo.cust) || { name: bo.cust }, it = item(bo.bug), sp = SPECIAL[kindOf(bo.bug)], lock = !b.champ;
+      return '<button class="litem bbopp bbboss' + (lock ? ' lock' : '') + '" data-boss' + (lock ? ' disabled' : '') + '>' + (bo.won ? '<img class="bbmedal" src="img/w/bb-crown.png" alt="">' : '') + '<span class="le dishe"><img src="' + (M.custImg(bo.cust) || it.img) + '" alt=""></span><span class="ln">이번 주 보스 · ' + esc(c.name) + '<small>' + (lock ? '10단계 챔피언이 되면 열려요' : '🪲 ' + esc(it.ko) + ' Lv.' + bo.lv + ' · ' + sp.ic + ' ' + sp.name + (bo.won ? ' · 이번 주에 이겼어요 ✔' : ' · 이기면 코인 400') + ' · 월요일마다 바뀌어요') + '</small></span><img class="bbbug" src="' + it.img + '" alt=""></button>';
+    })() + '</div>' + (mine.length ? '' : '<p class="hint center">가방에 곤충이 없어요. 마을에서 곤충을 잡아 와요!</p>');
   }
   function bugCard(k, extra) {
     var b = B(), s = stats(k, b.lv[k]), sp = SPECIAL[s.kind], mv = MOVES.filter(function (m) { return m.id === s.style; })[0];
@@ -244,7 +258,7 @@
   function fight(opt, myId) {
     M.closeSheets();
     if (typeof opt === 'number') opt = { league: opt };
-    var b = B(), o = opt.friend ? { bug: opt.friend.id, lv: opt.friend.lv } : LEAGUE[opt.league], c = opt.friend ? { name: opt.friend.name } : M.custOf(o.cust) || { name: '상대' };
+    var b = B(), o = opt.friend ? { bug: opt.friend.id, lv: opt.friend.lv } : opt.boss ? bossOpp() : LEAGUE[opt.league], c = opt.friend ? { name: opt.friend.name } : M.custOf(o.cust) || { name: '상대' };
     var me = stats(myId, b.lv[myId]), op = stats(o.bug, o.lv);
     G = { opt: opt, my: side(myId, me), op: side(o.bug, op), turn: 0, busy: false, alive: true, t0: performance.now() };
     var el = document.createElement('div'); el.id = 'bbattle'; el.className = 'bbattle';
@@ -298,7 +312,7 @@
     $('bbGM').style.width = G.my.g + '%'; $('bbGO').style.width = G.op.g + '%';
     $('bbTurn').textContent = (G.turn + 1) + '턴'; $('bbHtM').textContent = Math.max(0, G.my.hp) + ' / ' + G.my.s.hp; $('bbHtO').textContent = Math.max(0, G.op.hp) + ' / ' + G.op.s.hp;
     $('bbStM').innerHTML = stIcons(G.my); $('bbStO').innerHTML = stIcons(G.op);
-    var sb = $('bbSpBtn'), ready = G.my.g >= 100; sb.disabled = !ready; sb.classList.toggle('ready', ready); $('bbSpTxt').textContent = ready ? '필살기 준비 완료!' : '게이지 ' + Math.floor(G.my.g) + '%';
+    var sb = $('bbSpBtn'), ready = G.my.g >= 100; if (!sb) return; sb.disabled = !ready; sb.classList.toggle('ready', ready); $('bbSpTxt').textContent = ready ? '필살기 준비 완료!' : '게이지 ' + Math.floor(G.my.g) + '%';
   }
   function fx(id, src) { var e = $(id); if (!e) return; e.src = 'img/w/' + src + '.png'; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   function spFx(id, em) { var e = $(id); if (!e) return; e.innerHTML = em; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
@@ -341,8 +355,16 @@
     if (!G || !G.alive) return; G.alive = false; cancelAnimationFrame(G.raf);
     var b = B(), opt = G.opt, up = '', coins = 0, myId = G.my.id, oi = opt.league;
     // 레벨은 비슷하거나 센 상대를 이겼을 때만 오른다 (약한 상대를 되풀이해 이겨 레벨이 끝없이 오르지 않게)
-    var oppLv = opt.friend ? (opt.friend.lv || 1) : LEAGUE[oi].lv, lvUp = function () { var cur = b.lv[myId] || 1; if (oppLv + 2 >= cur) { b.lv[myId] = Math.min(20, cur + 1); return ''; } return '<p class="hint">상대가 많이 약해서 레벨은 오르지 않았어요. 더 센 상대에게 도전해 봐요</p>'; };
+    var oppLv = opt.friend ? (opt.friend.lv || 1) : opt.boss ? bossOpp().lv : LEAGUE[oi].lv, lvUp = function () { var cur = b.lv[myId] || 1; if (cur >= 20) return ''; if (oppLv + 2 >= cur) { b.lv[myId] = Math.min(20, cur + 1); return ''; } return '<p class="hint">상대가 많이 약해서 레벨은 오르지 않았어요. 더 센 상대에게 도전해 봐요</p>'; };
     if (opt.friend) { coins = friendReward(opt.friend, won); if (won) { up = lvUp(); if (b.rep === myId) publishRep(); } }
+    else if (opt.boss) {
+      if (won) {
+        var bb = b.boss;
+        if (!bb.won) { bb.won = 1; bb.wins = (bb.wins || 0) + 1; coins = 400; up = '<p>👑 이번 주 보스를 이겼어요! 다음 주 보스는 더 세져요</p>'; } else coins = 20;
+        up += lvUp(); M.give({ coins: coins }); if (M.quest) M.quest('gather', 1);
+        if (b.rep === myId) publishRep();
+      }
+    }
     else if (won) {
       var first = !b.won[oi];
       coins = first ? 30 + oi * 15 : 8; b.won[oi] = 1;
@@ -355,7 +377,7 @@
     M.save(); M.sfx(won ? 'win' : 'bad');
     var el = $('bbattle'); if (!el) return;
     el.querySelector('.bbmoves').innerHTML = ''; el.querySelector('.bbpow').style.display = 'none';
-    var prize = opt.friend ? 'bb-trophy' : b.champ && oi === LEAGUE.length - 1 ? 'bb-crown' : oi >= 6 ? 'bb-trophy' : oi >= 3 ? 'bb-silver' : 'bb-bronze';
+    var prize = opt.boss ? 'bb-crown' : opt.friend ? 'bb-trophy' : b.champ && oi === LEAGUE.length - 1 ? 'bb-crown' : oi >= 6 ? 'bb-trophy' : oi >= 3 ? 'bb-silver' : 'bb-bronze';
     $('bbMsg').innerHTML = '<div class="bbend">' + (won ? '<img class="bbprize" src="img/w/' + prize + '.png" alt="">' : '<div class="tbig">😢</div>') + '<h3>' + (won ? '이겼어요!' : '졌어요…') + '</h3>' +
       (won ? '<p>' + esc(item(myId).ko) + ' Lv.' + b.lv[myId] + (coins ? ' · +' + coins + '코인' : '') + '</p>' : '<p class="hint">필살기 게이지는 맞을수록 빨리 차요. 상대 필살기를 피하는 기술도 써 봐요</p>') + up +
       (won ? '<div id="bbQuiz"></div>' : '') + '<button class="btn primary wide" id="bbAgain">다시 도전</button><button class="btn ghost wide" id="bbOut">경기장으로</button></div>';
