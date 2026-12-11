@@ -69,7 +69,7 @@
   // 문법 단원(GR)은 단어 단계와 따로 진행한다 (단어를 다 끝내지 않아도 시작할 수 있다)
   function gr(s) { var lv = window.LANGS[s.lang].units[s.unit].level || ''; return lv === 'GR' || lv === 'CV' || lv === 'CO' || lv === 'RD' || lv === 'PR' || /^K\d$/.test(lv); }   // 아이 과목은 수준마다 따로 시작할 수 있다
   function firstOpen(L, prog, wantGr) { var i = L.stages.findIndex(function (s) { return !prog[s.id] && gr(s) === wantGr; }); return i < 0 ? L.stages.length : i; }
-  var LVNAME = { PR: '발음', RD: '읽기', CO: '첫걸음', CV: '회화', GR: '문법', base: '기초', N5: 'JLPT N5', N4: 'JLPT N4', N3: 'JLPT N3', HSK1: 'HSK 1급', HSK2: 'HSK 2급', HSK3: 'HSK 3급', A1: '생활 영어', A2: '생활 영어 2' };
+  var LVNAME = { PR: '발음', RD: '읽기', CO: '첫걸음', CV: '회화', GR: '문법', base: '기초', N5: 'JLPT N5', N4: 'JLPT N4', N3: 'JLPT N3', HSK1: 'HSK 1급', HSK2: 'HSK 2급', HSK3: 'HSK 3급', A1: '생활 영어', A2: '생활 영어 2', B1: '생활 영어 3', N2: 'JLPT N2', HSK4: 'HSK 4급' };
   function lvName(lang, lv) { var L = window.LANGS[lang] || {}; return (L.lvname && L.lvname[lv]) || (lv === 'CO' && lang === 'en' ? 'A2 회화' : LVNAME[lv]) || lv; }
   M.lvName = lvName;
   // 진도 줄: 본 과정(기초 → N5 → N4 …)은 차례대로, 문법·회화 같은 곁 과정은 따로 나아간다. 마스터가 진도를 맞출 때 쓴다
