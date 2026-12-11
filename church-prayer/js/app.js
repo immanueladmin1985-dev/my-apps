@@ -292,7 +292,8 @@
         ${saved ? `<div class="saved">${ic('ok')} <b>${hmText(saved)}</b> 저장됨 · 다시 저장하면 바뀌어요</div>` : ''}
         <button class="btn pri big" id="fSave">${saved ? '고쳐서 저장' : '저장하기'}</button>
         <button class="weekline" id="fMine">이번 주 <b>${hmText(wsum)}</b> · 내 기록 보기 ›</button>
-      </div>`;
+        ${saved ? `<button class="btn fdel" id="fDel">${md(form.date)} 기록 지우기</button>` : ''}
+      </div>` + spHomeCard();
     bindBanners();
     const nc = $('#nCard'); if (nc) nc.onclick = () => showNotices(true);
     const rn = $('#fRename'); if (rn) rn.onclick = renameSelf;
@@ -304,8 +305,30 @@
     $('#fH').onchange = e => { form.h = +e.target.value; paintQuick(); };
     $('#fM').onchange = e => { form.m = +e.target.value; paintQuick(); };
     $$('[data-q]', m).forEach(b => b.onclick = () => { const v = +b.dataset.q; form.h = Math.floor(v / 60); form.m = v % 60; $('#fH').value = form.h; $('#fM').value = form.m; paintQuick(); });
-    $('#fSave').onclick = doSave;
+    $('#fSave').onclick = () => doSave();
+    const fd = $('#fDel'); if (fd) fd.onclick = () => doSave(true);
+    const sg = $('#spGo'); if (sg) sg.onclick = () => { const c = homeCamp(); if (c) { C.spCamp = c.id; C.spSub = picksOf(c, myName()).length < c.picks && today() <= c.end ? 'pick' : 'mine'; } go('special'); };
     $('#fMine').onclick = () => go('mine');
+  }
+  // 첫 화면 아래 특별기도 안내 (진행 중이거나 2주 안에 시작하는 것)
+  function homeCamp() {
+    const t = today(), cs = campsSorted();
+    return cs.find(c => c.start <= t && t <= c.end) || cs.slice().reverse().find(c => c.start > t && dayDiff(t, c.start) <= 14) || null;
+  }
+  function spHomeCard() {
+    const c = homeCamp(); if (!c) return '';
+    const t = today(), me = myName(), my = picksOf(c, me).length, done = !!logOf(c, me)[t], started = t >= c.start;
+    const status = started ? `${dayDiff(c.start, t) + 1}일째 · 끝까지 ${dayDiff(t, c.end)}일` : `${md(c.start)}부터 시작`;
+    return `<div class="card sphome">
+      <div class="sphh">${ic('candle')}<div><small>특별기도</small><b>${esc(c.title)}</b></div></div>
+      <p class="small muted"><span class="nb">${dotDate(c.start)} ~ ${dotDate(c.end)}</span><br>${status}</p>
+      <ol class="sphsteps">
+        <li><span class="nb">기도할 사람 <b>${c.picks}명</b>을</span> <span class="nb">사진을 보고 골라요.</span>${my ? ` <span class="nb sphok">${ic('ok')} ${my}명 골랐어요</span>` : ''}</li>
+        <li><span class="nb">매일 그분들을 위해</span> <span class="nb">기도해요.</span></li>
+        <li><span class="nb">기도한 날은</span> <span class="nb"><b>[오늘 기도했어요]</b>를 눌러요.</span>${done ? ` <span class="nb sphok">${ic('ok')} 오늘 했어요</span>` : ''}</li>
+      </ol>
+      <button class="btn pri big" id="spGo">${!started ? '특별기도 미리 보기' : my < c.picks ? '기도할 사람 고르러 가기' : done ? '특별기도 보러 가기' : '오늘 기도 표시하러 가기'} ›</button>
+    </div>`;
   }
   function paintQuick() { const cur = form.h * 60 + form.m; $$('[data-q]').forEach(b => b.classList.toggle('on', +b.dataset.q === cur)); }
   /* ----- 내 기록 (달력) ----- */
@@ -338,17 +361,18 @@
     $('#cNext').onclick = () => { calMonth = nextM >= t.slice(0, 7) ? null : nextM; render(); };
     $$('[data-day]', m).forEach(b => b.onclick = () => { setFormDate(b.dataset.day); go('input'); });
   }
-  async function doSave() {
-    const who = form.who || myName(), min = form.h * 60 + form.m, saved = savedFor(who, form.date);
+  async function doSave(del) {
+    const who = form.who || myName(), saved = savedFor(who, form.date), min = del ? 0 : form.h * 60 + form.m;
     if (!min && !saved) { toast('기도 시간을 골라 주세요'); return; }
-    if (!min && !(await confirmBox('기록 지우기', `${md(form.date)} 기록(${hmText(saved)})을 지울까요?`, '지우기', 'pri'))) return;
+    if (!min && !(await confirmBox('기록 지우기', `<b>${md(form.date)} (${wd(form.date)}) · ${hmText(saved)}</b>\n${who !== myName() ? `${esc(who)} 님의 ` : ''}이 기도 기록을 지울까요?\n지우면 되돌릴 수 없어요.`, '지우기', 'red'))) return;
+    if (del) { form.h = 0; form.m = 0; }
     const p = { date: form.date, min };
     if (who !== myName()) p.name = who;
     // 먼저 화면에 반영
     S.data = S.data || {}; S.data[who] = S.data[who] || {};
     if (min) S.data[who][form.date] = min; else delete S.data[who][form.date];
     const btn = $('#fSave'); if (btn) { btn.disabled = true; btn.textContent = '저장하는 중…'; }
-    try { await flush(); await api('save', p); toast(`저장했어요 · ${md(form.date)} ${min ? hmText(min) : '지움'}`); }
+    try { await flush(); await api('save', p); toast(min ? `저장했어요 · ${md(form.date)} ${hmText(min)}` : `${md(form.date)} 기록을 지웠어요`); }
     catch (e) {
       if (e.server) toast(e.message);
       else { C.pending.push(p); C.state = S; saveCfg(); toast('인터넷이 안 돼서 나중에 보낼게요'); }
@@ -584,6 +608,7 @@
   const gradeIdx = g => { const i = GRADES.indexOf(g); return i < 0 ? 99 : i; };
   const dayDiff = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
   const dotDate = s => s.slice(0, 4) + '.' + (+s.slice(5, 7)) + '.' + (+s.slice(8));
+  const nbs = arr => arr.filter(Boolean).map(x => `<span class="nb">${x}</span>`).join(' · ');
   let spState = { who: '', div: '', grade: '', tEnd: null, tView: 'grid', showHow: false };
   function campsSorted() { return SPS().camps.slice().sort((a, b) => b.start.localeCompare(a.start)); }
   // 고른 특별기도 → 진행 중 → 앞으로 할 것 → 가장 최근 것
@@ -689,11 +714,11 @@
     const pct = c.goalN ? Math.min(100, Math.round(lastN / c.goalN * 100)) : 0;
     return `<div class="card sphead">
       ${cs.length > 1 ? `<select id="spCamp" class="spsel" aria-label="특별기도 고르기">${cs.map(x => `<option value="${esc(x.id)}"${x.id === c.id ? ' selected' : ''}>${esc(x.title)} (${dotDate(x.start)}~)</option>`).join('')}</select>` : ''}
-      <div class="sptitle"><h2>${ic('candle')} ${esc(c.title)}</h2>${isMaster() ? '<button class="linkbtn" id="spEditCamp">고치기</button>' : ''}</div>
-      <p class="small muted spdate">${dotDate(c.start)} ~ ${dotDate(c.end)} · <b>${status}</b></p>
-      ${c.goalN ? `<div class="goal"><div class="goalt"><span>${ic('target')} ${esc(c.goal || '목표')}</span><b>${lastN} / ${c.goalN}명</b></div>
-        <div class="bar big"><i style="width:${pct}%"></i></div>
-        <span class="small muted">${days.length ? `최근 예배 ${md(days[days.length - 1])} 기준 · 교사 제외${maxN > lastN ? ` · 가장 많았던 날 ${maxN}명` : ''}` : '출석부에 출석을 넣으면 인원이 저절로 나와요'}</span></div>` : (c.goal ? `<p class="goalp">${ic('target')} ${esc(c.goal)}</p>` : '')}
+      <div class="sptitle"><h2 title="${esc(c.title)}">${ic('candle')} ${esc(c.title)}</h2></div>
+      <div class="spdate"><span class="small muted"><span class="nb">${dotDate(c.start)} ~ ${dotDate(c.end)}</span><br><b>${status}</b></span>${isMaster() ? '<button class="linkbtn" id="spEditCamp">고치기</button>' : ''}</div>
+      ${c.goalN ? `<div class="goal"><div class="goalt">${ic('target')}<span>${esc(c.goal || '목표')}</span></div>
+        <div class="goalbar"><div class="bar big"><i style="width:${pct}%"></i></div><b>${lastN} / ${c.goalN}명</b></div>
+        <span class="small muted">${days.length ? nbs([`최근 예배 ${md(days[days.length - 1])} 기준`, '교사 제외', maxN > lastN ? `가장 많았던 날 ${maxN}명` : '']) : '출석부에 출석을 넣으면 인원이 저절로 나와요'}</span></div>` : (c.goal ? `<p class="goalp">${ic('target')} ${esc(c.goal)}</p>` : '')}
       ${c.how ? `<button class="howbtn" id="spHow">${spState.showHow ? '기도 방법 접기 ▲' : '기도 방법 보기 ▼'}</button>${spState.showHow ? `<div class="notice how">${esc(c.how)}</div>` : ''}` : ''}
     </div>`;
   }
@@ -767,8 +792,8 @@
     else if (srt === 'name') list = list.slice().sort((a, b) => ko(a.name, b.name));
     const none = all.filter(x => !pickersOf(c, x.id).length).length;
     el.innerHTML = whoSelect(who) +
-      `<p class="pickinfo">${ended ? '끝난 특별기도예요.' : `<b>${mine.length} / ${c.picks}명</b> 골랐어요 · 사진을 누르면 고르거나 빼요`}${none ? `<br><span class="small">아직 기도해 주는 분이 없는 사람 <b>${none}명</b></span>` : ''}</p>
-      ${isRosterUser() ? '<button class="btn addt" id="tRoster">기도 대상은 출석부 [편집]에서 골라 별표로 넣어요 →</button>' : ''}
+      `<p class="pickinfo">${ended ? '끝난 특별기도예요.' : `<b>${mine.length} / ${c.picks}명</b> 골랐어요<br><span class="small muted">사진을 누르면 고르거나 빼요</span>`}${none ? `<br><span class="small">아직 기도해 주는 분이 없는 사람 <b>${none}명</b></span>` : ''}</p>
+      ${isRosterUser() ? '<button class="btn addt" id="tRoster"><span><span class="nb">기도 대상은 출석부 [편집]에서</span> <span class="nb">골라 별표로 넣어요 →</span></span></button>' : ''}
       ${all.length ? `${divs.length > 1 ? `<div class="seg divseg"><button data-dv="" class="${!spState.div ? 'on' : ''}">전체 ${all.length}</button>${divs.map(d => `<button data-dv="${d}" class="${spState.div === d ? 'on' : ''}">${d} ${all.filter(x => dv(x) === d).length}</button>`).join('')}</div>` : ''}
       ${grades.length > 1 ? `<div class="gchips"><button data-gr="" class="${!spState.grade ? 'on' : ''}">전체</button>${grades.map(g => `<button data-gr="${esc(g)}" class="${spState.grade === g ? 'on' : ''}">${esc(g.replace(/^청년(?=\d)/, ''))}<small>${inDiv.filter(x => (x.grade || '학년 없음') === g).length}</small></button>`).join('')}</div>` : ''}
       <div class="seg sortseg">${[['few', '기도자 적은 순'], ['grade', '학년순'], ['name', '이름순']].map(([v, l]) => `<button data-sso="${v}" class="${srt === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
@@ -1109,7 +1134,10 @@
     });
     const secs = {};
     normal.forEach(m => { const sc = sectionOf(m); (secs[sc.name] = secs[sc.name] || { k: sc.k, list: [] }).list.push(m); });
-    const order = (a, b) => { const sa = st[a.id], sb = st[b.id], ra = sa.last >= recentLimit, rb = sb.last >= recentLimit;
+    const prevDay = Object.keys(o).filter(d => o[d].size && d < attDate).sort().pop(), prevSet = prevDay ? o[prevDay] : new Set();
+    const order = (a, b) => { const pa = prevSet.has(a.id), pb = prevSet.has(b.id);
+      if (pa !== pb) return pa ? -1 : 1;
+      const sa = st[a.id], sb = st[b.id], ra = sa.last >= recentLimit, rb = sb.last >= recentLimit;
       if (ra !== rb) return ra ? -1 : 1; if (ra) return ko(a.name, b.name); return sb.rate - sa.rate || ko(a.name, b.name); };
     const byName = (a, b) => ko(a.name, b.name);
     const groups = Object.keys(secs).sort((a, b) => secs[a].k - secs[b].k || ko(a, b)).map(n => ({ key: n, title: n, list: secs[n].list.sort(order) }));
@@ -1182,6 +1210,8 @@
     $$('[data-at]').forEach(b => b.onclick = () => {
       if (editMode) { const id = b.dataset.at, on = !attSel.has(id); if (on) attSel.add(id); else attSel.delete(id); b.closest('.arow').classList.toggle('on', on); b.querySelector('.amark').innerHTML = on ? MK : ''; const c = $('#eCnt'); if (c) c.textContent = `${attSel.size}명 선택`; return; }
       const id = b.dataset.at, on = !(attOf(dept)[attDate] || new Set()).has(id);
+      const pm = personOf(id);
+      if (on && pm && pm.y == null && !pm.grade && !isTeacherIn(pm) && !SPECIAL.includes(pm.status) && gradeChoices(pm.dept).length) { askGrade(pm); return; }
       markAtt(id, attDate, on);
       const r = b.closest('.arow'); r.classList.toggle('on', on); b.querySelector('.amark').innerHTML = on ? MK : '';
       const cnt = (attOf(dept)[attDate] || new Set()).size; $$('.acnt').forEach(x => { x.textContent = cnt; }); const pg = $('.aprog i'); if (pg) pg.style.width = pct(cnt) + '%';
@@ -1192,6 +1222,20 @@
       paintAttSave();
     });
     $$('[data-pi]').forEach(b => b.onclick = () => personCard(b.dataset.pi));
+    async function askGrade(pm) {
+      const v = await modal(`<h3>${esc(pm.name)} 님은 어디에 넣을까요?</h3><p class="msg">학년을 고르면 그 칸으로 옮기고\n출석도 함께 표시해요.</p>
+        <div class="ugrade">${gradeChoices(pm.dept).map(l => `<button class="btn" data-ug="${esc(l)}">${esc(l)}</button>`).join('')}</div>`,
+        [{ label: '취소', val: false }, { label: '출석만 표시', val: 'keep' }],
+        (inn, close) => { $$('[data-ug]', inn).forEach(x => x.onclick = () => close(x.dataset.ug)); });
+      if (!v) return;
+      if (v !== 'keep') {
+        const p = { dept: pm.dept, id: pm.id, name: pm.name, birth: birthFromLabel(pm.dept, v), adj: 0, grade: pm.grade, school: pm.school, phone: pm.phone, phone2: pm.phone2, note: pm.note, memo: pm.memo, status: pm.status };
+        try { await api('person', p); toast(`${pm.name} 님을 ${v} 칸으로 옮겼어요`); } catch (er) { toast(er.message); return; }
+      }
+      markAtt(pm.id, attDate, true);
+      paintAttSave();
+      render();
+    }
     const al = $('#aLong'); if (al) al.onclick = () => { showLong = !showLong; render(); };
     $('#aAdd').onclick = () => personEdit(null, dept);
     $('#aBulk').onclick = () => peopleBulk(dept);
@@ -1216,8 +1260,9 @@
     const days = Object.keys(o).filter(d => o[d].size && d >= addDays(today(), -364)).sort().slice(-12);
     const ph = (num, who) => num ? `<div class="crow"><span>${who}</span><b>${esc(num)}</b><a class="btn sm pri" href="tel:${telOf(num)}">${ic('phone')} 전화</a><a class="btn sm" href="sms:${telOf(num)}">${ic('chat')} 문자</a></div>` : '';
     const v = await modal(`<div class="pcard">${photoHtml(m, 'lg')}<div><h3>${esc(m.name)} <span class="tag">${isTeacherIn(m) ? '교사' : esc(m.label || '학년 미정')}</span></h3>
-        <p class="small muted">${esc(m.dept)}${m.birth ? ` · ${m.birth}년생 (${m.y + 1}세)` : ''}${m.status ? ` · ${esc(m.status)}` : ''}</p>
-        <p class="small">출석률 <b>${st.den ? Math.round(st.rate * 100) + '%' : '-'}</b> (최근 1년 ${st.n || 0}/${st.den || 0}) · 마지막 출석 ${st.last ? md(st.last) : '없음'}</p></div></div>
+        <p class="small muted">${nbs([esc(m.dept), m.birth ? `${m.birth}년생 (${m.y + 1}세)` : '', m.status ? esc(m.status) : ''])}</p>
+        <p class="small"><span class="nb">출석률 <b>${st.den ? Math.round(st.rate * 100) + '%' : '-'}</b></span> <span class="nb muted">(최근 1년 ${st.n || 0}/${st.den || 0})</span></p>
+        <p class="small">마지막 출석 <b>${st.last ? md(st.last) : '없음'}</b></p></div></div>
       <div class="adots">${days.map(d => `<span class="${o[d].has(id) ? 'on' : ''}" title="${d}">${+d.slice(5, 7)}/${+d.slice(8)}</span>`).join('')}</div>
       ${ph(m.phone, '연락처')}${ph(m.phone2, '보호자')}
       ${m.school ? `<div class="crow"><span>학교</span><b>${esc(m.school)}</b></div>` : ''}
