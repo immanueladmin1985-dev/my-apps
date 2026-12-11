@@ -317,7 +317,7 @@
     const t = today(), cs = campsSorted();
     return cs.find(c => c.start <= t && t <= c.end) || cs.slice().reverse().find(c => c.start > t && dayDiff(t, c.start) <= 14) || null;
   }
-  function bindSpGo() { const sg = $('#spGo'); if (sg) sg.onclick = () => { const c = homeCamp(); if (c) { C.spCamp = c.id; C.spSub = picksOf(c, myName()).length < c.picks && today() <= c.end ? 'pick' : 'mine'; } mode = 'pray'; go('special'); }; }
+  function bindSpGo() { const sg = $('#spGo'); if (sg) sg.onclick = () => { const c = homeCamp(); if (c) { C.spCamp = c.id; C.spSub = picksOf(c, myName()).length < c.picks && today() <= c.end ? 'pick' : 'mine'; } mode = 'pray'; go('special'); }; const hc = homeCamp(); if (hc && $('.pickrow.mini')) loadPhotos(campTargets(hc).filter(x => picksOf(hc, myName()).includes(x.id))); }
   function spHomeCard() {
     const c = homeCamp(); if (!c) return '';
     const t = today(), me = myName(), my = picksOf(c, me).length, done = !!logOf(c, me)[t], started = t >= c.start;
@@ -330,6 +330,7 @@
         <li><span class="nb">매일 그분들을 위해</span> <span class="nb">기도해요.</span></li>
         <li><span class="nb">기도한 날은</span> <span class="nb"><b>[오늘 기도했어요]</b>를 눌러요.</span>${done ? ` <span class="nb sphok">${ic('ok')} 오늘 했어요</span>` : ''}</li>
       </ol>
+      ${my ? `<div class="pickrow mini" style="--n:${Math.min(Math.max(c.picks, 1), 3)}">${picksOf(c, me).map(id => campTargets(c).find(x => x.id === id)).filter(Boolean).map(x => `<div class="prc">${photoHtml(x)}<b>${esc(x.name)}</b><small>${x.grade ? esc(x.grade) : '&nbsp;'}</small></div>`).join('')}</div>` : ''}
       <button class="btn pri big" id="spGo">${!started ? '특별기도 미리 보기' : my < c.picks ? '기도할 사람 고르러 가기' : done ? '특별기도 보러 가기' : '오늘 기도 표시하러 가기'} ›</button>
     </div>`;
   }
@@ -810,11 +811,12 @@
     const none = all.filter(x => !pickersOf(c, x.id).length).length;
     el.innerHTML = whoSelect(who) +
       `<p class="pickinfo">${ended ? '끝난 특별기도예요.' : `<b>${mine.length} / ${c.picks}명</b> 골랐어요<br><span class="small muted">사진을 누르면 고르거나 빼요</span>`}${none ? `<br><span class="small">아직 기도해 주는 분이 없는 사람 <b>${none}명</b></span>` : ''}</p>
+      ${!ended || mine.length ? `<div class="pickrow" style="--n:${Math.min(Math.max(c.picks, 1), 3)}">${mine.map(id => all.find(x => x.id === id)).filter(Boolean).map(x => `<button class="prc" data-tpick="${esc(x.id)}"${ended ? ' disabled' : ''}>${photoHtml(x)}<b>${esc(x.name)}</b><small>${x.grade ? esc(x.grade) : '&nbsp;'}</small></button>`).join('')}${ended ? '' : Array.from({ length: Math.max(0, c.picks - mine.length) }, () => `<div class="prc empty"><span class="ph"><span>+</span></span><b>&nbsp;</b><small>아래에서 골라요</small></div>`).join('')}</div>` : ''}
       ${isRosterUser() ? '<button class="btn addt" id="tRoster"><span><span class="nb">기도 대상은 출석부 [편집]에서</span> <span class="nb">골라 별표로 넣어요 →</span></span></button>' : ''}
       ${all.length ? `${divs.length > 1 ? `<div class="seg divseg"><button data-dv="" class="${!spState.div ? 'on' : ''}">전체 ${all.length}</button>${divs.map(d => `<button data-dv="${d}" class="${spState.div === d ? 'on' : ''}">${d} ${all.filter(x => dv(x) === d).length}</button>`).join('')}</div>` : ''}
       ${grades.length > 1 ? `<div class="gchips"><button data-gr="" class="${!spState.grade ? 'on' : ''}">전체</button>${grades.map(g => `<button data-gr="${esc(g)}" class="${spState.grade === g ? 'on' : ''}">${esc(g.replace(/^청년(?=\d)/, ''))}<small>${inDiv.filter(x => (x.grade || '학년 없음') === g).length}</small></button>`).join('')}</div>` : ''}
       <div class="seg sortseg">${[['few', '기도자 적은 순'], ['grade', '학년순'], ['name', '이름순']].map(([v, l]) => `<button data-sso="${v}" class="${srt === v ? 'on' : ''}">${l}</button>`).join('')}</div>` : ''}
-      <div class="tgrid">${list.map(x => {
+      <div class="tgrid">${list.filter(x => !mine.includes(x.id)).map(x => {
         const ps = pickersOf(c, x.id), on = mine.includes(x.id);
         return `<div class="tc${on ? ' on' : ''}${ps.length ? '' : ' lonely'}">
           <button class="tcb" data-tpick="${esc(x.id)}"${ended ? ' disabled' : ''} aria-pressed="${on}">${photoHtml(x)}${on ? `<span class="tick">${ic('check')}</span>` : ''}

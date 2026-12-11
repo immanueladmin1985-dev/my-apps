@@ -614,3 +614,13 @@ h1, h2, h3, .msg { text-wrap: balance; }
 .sphok .ic { width: 1em; height: 1em; }
 .sphome .btn.big { width: 100%; }
 .launcher .sphome { margin-top: 18px; }
+.pickrow { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 8px; margin: 0 0 14px; }
+.prc { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 10px 6px 8px; border-radius: 14px; background: color-mix(in srgb, var(--acc) 6%, var(--card)); border: 2px solid var(--acc); color: var(--ink); font: inherit; box-shadow: var(--shadow); }
+.prc .ph { width: min(100%, 76px); margin-bottom: 4px; }
+.prc b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prc small { color: var(--muted); font-size: .76em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prc.empty { background: transparent; border: 2px dashed var(--line); box-shadow: none; }
+.prc.empty .ph { background: transparent; color: var(--muted); border: 2px dashed var(--line); font-size: 1.4em; }
+.pickrow.mini { margin: 4px 0 14px; }
+.pickrow.mini .prc { box-shadow: none; padding: 8px 4px 6px; }
+.pickrow.mini .ph { width: min(100%, 56px); }
