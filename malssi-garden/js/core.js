@@ -456,7 +456,7 @@
   }
   function genderOf(v) { var n = (v.name + ' ' + (v.voiceURI || '')).toLowerCase(); return /female|woman|女|kyoko|haruka|ayumi|nanami|samantha|zira|ting-ting|tingting|huihui|xiaoxiao|yuna|sora|-x-[a-z]*f|#female/.test(n) ? 'f' : /male|man|男|otoya|ichiro|keita|daniel|david|alex|yunyang|kangkang|-x-[a-z]*m|#male/.test(n) ? 'm' : ''; }
   // 주민 목소리: 몸집에 따라 높낮이를 다르게 (작은 동물은 높게, 큰 동물은 낮게)
-  var CUST_PITCH = { chick: 1.45, hamster: 1.4, squirrel: 1.35, duck: 1.3, cat: 1.2, owl: 0.9, sheep: 1.15, otter: 1.15, fox: 1.1, hedgehog: 1.25, penguin: 1.25, deer: 1.15, dog: 1.1, koala: 0.95, monkey: 1.2, panda: 0.85, camel: 0.85, bear: 0.75, lion: 0.7, elephant: 0.65 };
+  var CUST_PITCH = { chick: 1.45, hamster: 1.4, squirrel: 1.35, duck: 1.3, cat: 1.2, owl: 0.9, sheep: 1.15, otter: 1.15, fox: 1.1, hedgehog: 1.25, penguin: 1.25, deer: 1.15, dog: 1.1, koala: 0.95, monkey: 1.2, panda: 0.85, camel: 0.85, bear: 0.75, lion: 0.7, elephant: 0.65, tortoise: 0.8, polar: 0.72 };
   function hashS(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 9973; return h; }
   function voiceFor(code, who) {
     var vs = langVoices(code); if (!who || vs.length < 2) return vs[0];

@@ -109,7 +109,7 @@
   };
   M.NINJAS = ['njfire', 'njice', 'njleaf', 'njshadow'];
   M.isNinja = function (ch) { return M.NINJAS.indexOf(ch || M.look().ch) >= 0; };
-  M.LOOKS = ['rabbit', 'rabbit1', 'rabbit2', 'rabbit3', 'njfire', 'njice', 'njleaf', 'njshadow', 'dog', 'cat', 'bear', 'panda', 'fox', 'penguin', 'lion', 'monkey', 'elephant', 'koala', 'hamster', 'squirrel', 'chick', 'duck', 'owl', 'otter', 'deer', 'sheep', 'hedgehog', 'camel', 'mole'];
+  M.LOOKS = ['rabbit', 'rabbit1', 'rabbit2', 'rabbit3', 'njfire', 'njice', 'njleaf', 'njshadow', 'dog', 'cat', 'bear', 'panda', 'fox', 'penguin', 'lion', 'monkey', 'elephant', 'koala', 'hamster', 'squirrel', 'chick', 'duck', 'owl', 'otter', 'deer', 'sheep', 'hedgehog', 'camel', 'mole', 'tortoise', 'polar'];
   function needExp(lv) { return 15 + lv * 10; }
   // bare: 옷을 입지 않은 모습 (자랐을 때 보여 주는 그림 등)
   M.petImg = function (face, bare) {

@@ -9,7 +9,7 @@
   var IMG = {};
   var WI = 'img/w/', CH_H = 1.6;   // 캐릭터 키(칸): 곰 기준
   // 실제 덩치를 생각한 크기 (곰 = 1)
-  var SIZE = { bear: 1, panda: 1, lion: 1.05, elephant: 1.25, camel: 1.15, deer: 0.9, dog: 0.8, fox: 0.8, sheep: 0.85, koala: 0.75, monkey: 0.8, otter: 0.72, penguin: 0.75, owl: 0.62, cat: 0.68, squirrel: 0.58, hedgehog: 0.55, hamster: 0.5, duck: 0.6, chick: 0.5, rabbit: 0.72, raccoon: 0.8, rudolph: 0.9 };
+  var SIZE = { bear: 1, panda: 1, lion: 1.05, elephant: 1.25, camel: 1.15, deer: 0.9, dog: 0.8, fox: 0.8, sheep: 0.85, koala: 0.75, monkey: 0.8, otter: 0.72, penguin: 0.75, owl: 0.62, cat: 0.68, squirrel: 0.58, hedgehog: 0.55, hamster: 0.5, duck: 0.6, chick: 0.5, rabbit: 0.72, raccoon: 0.8, rudolph: 0.9, tortoise: 0.7, polar: 1.05 };
   function sizeOf(a) { return a.kind === 'npc' ? SIZE[a.id] || 0.8 : (a.kind === 'mate' && a.av === 'raccoon') || (a.kind === 'me' && M.visiting) ? SIZE.raccoon : a.riding ? rideSize(a) : SIZE.rabbit; }
   function rideOf(a) { return a.kind === 'mate' ? (a.rv || 'bike') : (M.rideNow ? M.rideNow() || 'bike' : 'bike'); }
   function rideSize(a) { var r = M.rideInfo ? M.rideInfo(rideOf(a)) : null; return r && r.size ? r.size : 0.85; }
@@ -34,7 +34,7 @@
   ];
   var LOTS = [[3, 26], [8, 26], [13, 26], [25, 26], [30, 26], [35, 26], [3, 33], [8, 33], [13, 33], [25, 33], [30, 33], [35, 33],
     [12, 5], [16, 5], [25, 5], [30, 5], [3, 40], [8, 40], [13, 40], [25, 40], [30, 40], [35, 40]];   // 13번째부터는 새 주민 자리
-  var HOUSE_COL = { bear: '#d9a066', squirrel: '#c98b5a', chick: '#ffe08a', hedgehog: '#e8b4a0', panda: '#e8e8e8', fox: '#f4a261', koala: '#b8c4d6', hamster: '#f6d6a8', penguin: '#cfe9f7', cat: '#f3d9b1', sheep: '#fbf7ef', owl: '#b5926a', dog: '#fff1dc', otter: '#e6c48a', deer: '#d9eccc', duck: '#ffe680', lion: '#f6a54b', camel: '#e8c99a', elephant: '#c9ccd6', monkey: '#c79a6a' };
+  var HOUSE_COL = { bear: '#d9a066', squirrel: '#c98b5a', chick: '#ffe08a', hedgehog: '#e8b4a0', panda: '#e8e8e8', fox: '#f4a261', koala: '#b8c4d6', hamster: '#f6d6a8', penguin: '#cfe9f7', cat: '#f3d9b1', sheep: '#fbf7ef', owl: '#b5926a', dog: '#fff1dc', otter: '#e6c48a', deer: '#d9eccc', duck: '#ffe680', lion: '#f6a54b', camel: '#e8c99a', elephant: '#c9ccd6', monkey: '#c79a6a', tortoise: '#9cc27a', polar: '#e6f0fa' };
   var BOARD = { x: 18, y: 15 }, PIER = { x: 30, y: 55 };
   var SEA_Y = 52, RIVER_Y = 47, SAND_Y = 49;
 

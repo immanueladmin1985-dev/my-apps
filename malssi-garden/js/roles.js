@@ -31,8 +31,8 @@
   };
 
   // ---------- 캐릭터 고르기 ----------
-  var LNAME = { rabbit: '자라는 토끼', rabbit1: '아기 토끼', rabbit2: '어린이 토끼', rabbit3: '큰 토끼', njfire: '불꽃 닌자', njice: '얼음 닌자', njleaf: '숲 닌자', njshadow: '그림자 닌자', dog: '강아지', cat: '고양이', bear: '곰', panda: '판다', fox: '여우', penguin: '펭귄', lion: '사자', monkey: '원숭이', elephant: '코끼리', koala: '코알라', hamster: '햄스터', squirrel: '다람쥐', chick: '병아리', duck: '오리', owl: '부엉이', otter: '수달', deer: '사슴', sheep: '양', hedgehog: '고슴도치', camel: '낙타', mole: '두더지' };
-  var LEM = { njfire: '🥷', njice: '🥷', njleaf: '🥷', njshadow: '🥷', dog: '🐶', cat: '🐱', bear: '🐻', panda: '🐼', fox: '🦊', penguin: '🐧', lion: '🦁', monkey: '🐵', elephant: '🐘', koala: '🐨', hamster: '🐹', squirrel: '🐿️', chick: '🐥', duck: '🦆', owl: '🦉', otter: '🦦', deer: '🦌', sheep: '🐑', hedgehog: '🦔', camel: '🐫', mole: '🐭' };
+  var LNAME = { rabbit: '자라는 토끼', rabbit1: '아기 토끼', rabbit2: '어린이 토끼', rabbit3: '큰 토끼', njfire: '불꽃 닌자', njice: '얼음 닌자', njleaf: '숲 닌자', njshadow: '그림자 닌자', dog: '강아지', cat: '고양이', bear: '곰', panda: '판다', fox: '여우', penguin: '펭귄', lion: '사자', monkey: '원숭이', elephant: '코끼리', koala: '코알라', hamster: '햄스터', squirrel: '다람쥐', chick: '병아리', duck: '오리', owl: '부엉이', otter: '수달', deer: '사슴', sheep: '양', hedgehog: '고슴도치', camel: '낙타', mole: '두더지', tortoise: '거북이', polar: '북극곰' };
+  var LEM = { njfire: '🥷', njice: '🥷', njleaf: '🥷', njshadow: '🥷', dog: '🐶', cat: '🐱', bear: '🐻', panda: '🐼', fox: '🦊', penguin: '🐧', lion: '🦁', monkey: '🐵', elephant: '🐘', koala: '🐨', hamster: '🐹', squirrel: '🐿️', chick: '🐥', duck: '🦆', owl: '🦉', otter: '🦦', deer: '🦌', sheep: '🐑', hedgehog: '🦔', camel: '🐫', mole: '🐭', tortoise: '🐢', polar: '🐻‍❄️' };
   M.lookEmoji = function (ch) { return LEM[ch] || '🐰'; };
   M.lookName = function (ch) { return LNAME[ch] || ch; };
   M.lookImg = function (ch) { var m = /^rabbit(\d)?$/.exec(ch); return m ? 'img/pet-' + (m[1] || 1) + '-happy.png' : 'img/w/ch-' + ch + '-front.png'; };

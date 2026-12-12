@@ -3002,3 +3002,28 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
   .gevstage { min-height: 56vh; } .gevcol { justify-content: center; } .gevnpc { height: min(34vh, 210px); }
   .gevopt { min-height: 140px; } .gevopt > img, .gevopt > span { max-height: 110px; }
 }
+/* 엉금이의 시계탑 (gtt…) */
+.gtt { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.gtttower { position: relative; flex: 1; min-height: 220px; border-radius: 22px; background: linear-gradient(#e6f3ff, #f4fbe9 70%, #cfe7b4); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 10px; gap: 6px; }
+.gtttower .gbub { position: absolute; top: 10px; left: 10px; right: 10px; border: 0; } .gtttower .gbub .wtag::before { display: none; }
+.gtttower .gbub em { display: block; font-style: normal; font-weight: 800; color: var(--mint-d); font-size: .9rem; margin-top: 2px; }
+.gttbig { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -38%); width: min(34vh, 170px); }
+.gttclock { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 3px rgba(0,0,0,.15)); }
+.gttclock.sm { width: min(22vw, 92px); }
+.gtttower .gnpcbtn { position: absolute; left: 8px; bottom: 6px; margin: 0; } .gtttower .gnpcbtn .gnpc.gttnpc { height: min(16vh, 96px); margin: 0; }
+.gsopts.gttclocks { grid-template-columns: repeat(3, 1fr); } .gsopts.gttclocks .gtile { padding: 6px; }
+/* 눈송이의 반대말 눈싸움 (gpb…) */
+.gpb { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.gpbfield { position: relative; flex: 1; min-height: 300px; border-radius: 22px; overflow: hidden; background: linear-gradient(#cfe3ff, #eef6ff 58%, #fff 58%, #f2f7ff); display: flex; flex-direction: column; align-items: stretch; padding: 10px; gap: 8px; }
+.gpbfield .gbub { border: 0; } .gpbfield .gbub .wtag::before { display: none; }
+.gpbfield .gbub em { display: block; font-style: normal; font-weight: 700; color: var(--sub); font-size: .85rem; } .gpbfield .gbub em.gpbq { color: var(--mint-d); font-weight: 800; }
+.gpbmen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: end; flex: 1; }
+.gpbman { position: relative; background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; transition: transform .35s, opacity .35s; transform-origin: 50% 100%; }
+.gpbman img { width: 100%; max-width: 110px; height: auto; object-fit: contain; }
+.gpbtag { margin-top: -6px; background: #fff; border: 3px solid #9fc3e6; border-radius: 12px; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; max-width: 100%; word-break: keep-all; box-shadow: 0 3px 0 #7aa6d1; }
+.gpbtag b { font-size: 1rem; } .gpbtag small { font-size: .68rem; color: var(--sub); font-weight: 700; }
+.gpbman.down { transform: rotate(-80deg) translateY(10px); opacity: .55; } .gpbman.down .gpbtag { border-color: #3fb886; box-shadow: 0 3px 0 #2e9a6c; }
+.gpbman.miss { opacity: .35; animation: gnope .4s; }
+.gpbman small.gpbk { color: var(--mint-d); }
+.gpbme { display: flex; justify-content: center; align-items: flex-end; gap: 4px; }
+.gpbnpc { height: min(15vh, 96px); } .gpbball { width: 34px; height: 34px; margin-bottom: 8px; }

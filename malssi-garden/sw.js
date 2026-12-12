@@ -3,8 +3,8 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v180';
-const IMG = 'malssi-img-v14';
+const CODE = 'malssi-code-v181';
+const IMG = 'malssi-img-v15';
 const KEEP = [CODE, IMG];
 const FRESH = ['./img/ui/ic-coin.png', './img/ui/ic-water.png', './img/w/dc-trophy-gold.png', './img/w/dc-trophy-silver.png', './img/w/dc-trophy-bronze.png', './img/w/dc-starlamp.png', './img/w/dc-starstatue.png', './img/w/dc-telescope.png', './img/w/bug-treefrog.png', './img/w/bug-slug.png', './img/w/fish-rainbowfish.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
 const CORE = [
@@ -53,6 +53,7 @@ const CORE = [
   './js/mg2.js',
   './js/mg3.js',
   './js/mg4.js',
+  './js/mg5.js',
   './js/weak.js',
   './js/diary.js',
   './js/xmas.js',
@@ -943,6 +944,14 @@ const IMGS = [
   './img/w/ch-monkey-front.png',
   './img/w/ch-monkey-happy.png',
   './img/w/ch-monkey-side.png',
+  './img/w/ch-tortoise-back.png',
+  './img/w/ch-tortoise-front.png',
+  './img/w/ch-tortoise-happy.png',
+  './img/w/ch-tortoise-side.png',
+  './img/w/ch-polar-back.png',
+  './img/w/ch-polar-front.png',
+  './img/w/ch-polar-happy.png',
+  './img/w/ch-polar-side.png',
   './img/w/ch-otter-back.png',
   './img/w/ch-otter-front.png',
   './img/w/ch-otter-happy.png',
@@ -1060,6 +1069,8 @@ const IMGS = [
   './img/w/h-elephant.png',
   './img/w/h-lion.png',
   './img/w/h-monkey.png',
+  './img/w/h-tortoise.png',
+  './img/w/h-polar.png',
   './img/w/h-otter.png',
   './img/w/pan-butter.png',
   './img/w/pan-curry.png',
@@ -1104,6 +1115,10 @@ const IMGS = [
   './img/cust-lion.png',
   './img/cust-monkey-happy.png',
   './img/cust-monkey.png',
+  './img/cust-tortoise.png',
+  './img/cust-tortoise-happy.png',
+  './img/cust-polar.png',
+  './img/cust-polar-happy.png',
   './img/cust-otter-happy.png',
   './img/cust-otter.png',
   './img/w/ch-rabbit3-bike-back1.png',

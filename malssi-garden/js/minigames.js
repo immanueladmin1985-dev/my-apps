@@ -103,7 +103,7 @@
     el.classList.remove('hidden'); document.body.classList.add('in-mini');
     cur = { m: m, score: 0, alive: true, timers: [], focus: opt && opt.focus }; M.voiceWho = 'c:' + m.cust;
     $('mQuit').onclick = function () { M.confirm('그만할까요?', '지금까지 한 것은 보상이 없어요.', '그만하기', function () { stop(); }); };
-    var ALT = M.P.lang === 'math' ? { song: 'memory', cloze: 'spicy', sleep: 'banana', bamboo: 'riddle', dict: 'fetch', echo: 'fish', cafe: 'shell' } : {};   // 수학은 문장·말하기·철자 대신 문제 풀이 놀이로
+    var ALT = M.P.lang === 'math' ? { song: 'memory', cloze: 'spicy', sleep: 'banana', bamboo: 'riddle', dict: 'fetch', echo: 'fish', cafe: 'shell', opposite: 'seeds' } : {};   // 수학은 문장·말하기·철자 대신 문제 풀이 놀이로
     (GAMES[ALT[m.id]] || GAMES[m.id])(cur);
   }
   function stop() {
