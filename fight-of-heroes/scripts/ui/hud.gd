@@ -64,6 +64,8 @@ var shop_panel: ShopPanel
 var inventory_bar: InventoryBar
 ## 소모품 빠른 사용 버튼 (Q 버튼 왼쪽 아래)
 var quick_item: QuickItemButton
+## 내 영웅의 지금 상태 (상태 칸·바뀜 알림·박자 막대)
+var state_display: StateDisplay
 ## 점수판
 var score_button: TouchButton
 var scoreboard: Scoreboard
@@ -98,6 +100,18 @@ func setup(h, c: PlayerController, bm: BattleManager) -> void:
 	attack_button.hero = hero
 	inventory_bar.hero = hero
 	quick_item.hero = hero
+	state_display = StateDisplay.new()
+	state_display.name = "StateDisplay"
+	_place(state_display, Vector2(0.5, 1), Vector2(-370, -244), Vector2(740, 84))
+	root.add_child(state_display)
+	var meter := Control.new()
+	meter.name = "BeatMeter"
+	meter.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(meter, Vector2(1, 1), Vector2(-440, -440), Vector2(300, 62))
+	root.add_child(meter)
+	state_display.meter = meter
+	meter.draw.connect(func(): state_display.draw_meter(meter))
+	state_display.setup(hero)
 	for b in skill_buttons:
 		b.hero = hero
 		var s: SkillData = hero.skill_caster.get_skill(b.slot)

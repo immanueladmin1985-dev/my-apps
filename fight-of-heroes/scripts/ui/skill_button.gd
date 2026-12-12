@@ -129,6 +129,7 @@ func _draw() -> void:
 			draw_circle(c, r - 3.0, Color(0.15, 0.15, 0.15, 0.6))
 		if not Art.draw_ui(self, "frame_attack", c, r * 2.36, Color(1.25, 1.2, 1.1) if is_held() else Color.WHITE):
 			draw_arc(c, r - 1.5, 0, TAU, 48, Color(1, 1, 1, 0.9 if is_held() else 0.35), 3.0 if is_held() else 2.0)
+		_draw_beat_glow(c, r * 1.12)
 		return
 	var text := glyph
 	var fs := int(r * 0.62)
@@ -194,5 +195,42 @@ func _draw() -> void:
 		draw_string(FONT, c + Vector2(-kw * 0.5, r - 6.0), key_label, HORIZONTAL_ALIGNMENT_LEFT, -1, ks, Color(1, 1, 1, 0.7))
 	if not Art.draw_ui(self, "frame_skill", c, r * 2.3, Color(1.25, 1.2, 1.1) if is_held() else Color.WHITE):
 		draw_arc(c, r - 1.5, 0, TAU, 48, Color(1, 1, 1, 0.9 if is_held() else 0.35), 3.0 if is_held() else 2.0)
+	_draw_song_ring(c, r, s)
+	_draw_beat_glow(c, r * 1.12)
 	if dragged and is_held():
 		draw_circle(c + drag_vec * r * 0.6, r * 0.22, Color(1, 1, 1, 0.8))
+
+
+## 박자가 있는 영웅(음유시인): 박자가 다가올수록 버튼 둘레가 금빛으로 밝아지고, 완벽한 박자 구간에는 두껍게 빛난다.
+func _draw_beat_glow(c: Vector2, r: float) -> void:
+	if not (hero is Hero) or not Beat.has_beat(hero) or hero.is_dead:
+		return
+	var p := Beat.pulse(hero)
+	if p <= 0.01:
+		return
+	var on := Beat.on_beat(hero)
+	draw_arc(c, r + 4.0, 0, TAU, 56, Color(1, 0.85, 0.3, 0.35 + 0.6 * p), 7.0 if on else 3.0, true)
+	if on:
+		draw_arc(c, r + 11.0, 0, TAU, 56, Color(1, 0.95, 0.6, 0.45), 3.0, true)
+
+
+## 노래를 바꾸는 스킬(음유시인 W): 지금 부르는 노래의 색 고리와 이름을 버튼 아래에 보여 준다.
+func _draw_song_ring(c: Vector2, r: float, s: SkillData) -> void:
+	if s == null or not (hero is Hero):
+		return
+	var is_song := false
+	for e in s.effects:
+		if e is SongEffect:
+			is_song = true
+	if not is_song:
+		return
+	var song: StatusEffectData = SongEffect.current_status(hero)
+	if song == null:
+		return
+	draw_arc(c, r - 4.0, 0, TAU, 56, Color(song.color, 0.95), 6.0, true)
+	var t := "♪ " + song.display_name
+	var fs := 15
+	var tw := FONT.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var p := c + Vector2(-tw * 0.5 - r * 0.3, -r - 14.0)  # 버튼 위 (아래는 Q 버튼과 겹침)
+	draw_string_outline(FONT, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 5, Color(0, 0, 0, 0.9))
+	draw_string(FONT, p, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, song.color.lightened(0.35))
