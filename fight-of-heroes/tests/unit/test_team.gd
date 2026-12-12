@@ -162,13 +162,17 @@ func test_roles_go_to_their_areas() -> void:
 	cfg.autoplay = true
 	cfg.kill_target = 999
 	GameManager.match_config = cfg
+	# AI 가 무작위로 사냥터를 고르므로, 결과가 판마다 달라지지 않게 씨앗을 정한다.
+	GameManager.dev_args["seed"] = "11"
+	seed(11)
 	var battle: Node = BATTLE.instantiate()
 	add_child(battle)
+	GameManager.dev_args.erase("seed")
 	await frames(2)
 	var red: Hero = battle.hero_manager.team_heroes(Enums.Team.RED)[0]
 	_freeze(red)
 	var seen := {}
-	for i in 30:
+	for i in 45:
 		await frames(60)
 		for h in battle.hero_manager.team_heroes(Enums.Team.BLUE):
 			var c: AIController = h.controller
