@@ -80,6 +80,7 @@ function startMain(){
   });
   wake();
   if (S.tab === 'yt' && !V.yt.list) ytLoad();
+  sndTick(); if (S.tab === 'snd') sndLoad();
 }
 
 /* ---------- 명령 보내기 ---------- */
@@ -101,13 +102,14 @@ async function act(c, a, o = {}){
 }
 
 /* ---------- 화면 그리기 ---------- */
-const TABS = { show: '화면 넘기기', yt: '유튜브', setup: '예배 세팅', up: '영상', shorts: '쇼츠 만들기' };
+const TABS = { show: '화면 넘기기', yt: '유튜브', setup: '예배 세팅', snd: '소리', up: '영상', shorts: '쇼츠 만들기' };
 function paintPc(){
   const box = $('#pcSt'); box.classList.toggle('hidden', V.screen !== 'main');
   const on = !!(V.pc && V.pc.on); $('#pcDot').className = 'dot ' + (on ? 'on' : 'off'); $('#pcTxt').textContent = on ? 'PC 켜짐' : 'PC 꺼짐';
 }
 function render(){
-  const ae = document.activeElement; if (ae && ae.dataset && ae.dataset.pw && V.screen === 'main' && S.tab === 'setup') return;   // 전원 시각을 고르는 중이면 화면을 다시 그리지 않음
+  const ae = document.activeElement; if (ae && ae.dataset && ae.dataset.pw && V.screen === 'main' && S.tab === 'setup') return;
+  if (S.tab === 'snd' && SND.drag && V.screen === 'main') return;   // 볼륨을 끄는 중이면 다시 그리지 않음   // 전원 시각을 고르는 중이면 화면을 다시 그리지 않음
   paintPc();
   const shortsOn = S.tab === 'shorts' && (V.screen === 'main' || V.shortsOnly);
   $('#tabs').classList.toggle('hidden', V.screen !== 'main' && !V.shortsOnly);
@@ -127,10 +129,51 @@ function render(){
   if (!st){ m.innerHTML = `<div class="pair"><p class="dim">${V.pc && V.pc.on ? 'PC 상태를 받는 중…' : 'PC 프로그램이 꺼져 있습니다.<br>PC에서 예배 준비 도우미를 켜면 여기에 바로 나타납니다.'}</p></div>`; return; }
   const off = !(V.pc && V.pc.on) ? `<div class="card" style="border-color:#7f1d1d"><b style="color:#fca5a5">PC 프로그램이 꺼져 있습니다</b><div class="dim">아래는 마지막으로 받은 상태입니다. PC에서 프로그램을 켜면 다시 조작할 수 있습니다.</div></div>` : '';
   const top = S.tab === 'show' ? (m.querySelector('.pl') || {}).scrollTop : null;
-  m.innerHTML = off + ({ show: showHtml, yt: ytHtml, setup: setupHtml, up: vmHtml }[S.tab] || showHtml)(st);
+  const sTop = S.tab === 'snd' ? window.scrollY : null;
+  m.innerHTML = off + ({ show: showHtml, yt: ytHtml, setup: setupHtml, snd: sndHtml, up: vmHtml }[S.tab] || showHtml)(st);
+  if (sTop != null) window.scrollTo(0, sTop);
   const pl = m.querySelector('.pl');
   if (pl){ if (top != null && V.plKeep) pl.scrollTop = top; else { const c = pl.querySelector('.cur'); if (c) pl.scrollTop = c.offsetTop - pl.clientHeight / 2; } V.plKeep = false; }
 }
+/* ---------- 소리 (X32 콘솔): 묶음별로 보기 · 켜기/음소거 · 볼륨 ---------- */
+const SND = { list: null, ok: true, why: '', cat: S.sndCat || '전체', loading: false, err: '', drag: false, at: 0, tm: 0 };
+const sndCatOf = c => c.cat || c.k || '기타';
+function sndHtml(){
+  const L = SND.list;
+  const head = `<div class="card"><h2>소리 (X32)<span style="flex:1"></span><button class="btn sm" data-x="sndLoad">${SND.loading ? '읽는 중…' : '새로 고침'}</button></h2>`;
+  if (!L) return head + `<div class="dim">${SND.err ? '<span style="color:#fca5a5">' + esc(SND.err) + '</span>' : '채널을 읽는 중…'}</div></div>`;
+  const cats = ['전체', ...[...new Set(L.map(sndCatOf))]];
+  if (!cats.includes(SND.cat)) SND.cat = '전체';
+  const rows = L.filter(c => SND.cat === '전체' || sndCatOf(c) === SND.cat).map(c => {
+    const min = c.pc ? 0 : -90, max = c.pc ? 100 : 10, v = c.v == null ? min : Math.max(min, Math.min(max, c.v));
+    const lab = c.v == null ? '-' : c.pc ? Math.round(c.v) + '%' : (c.v <= -89.5 ? '-∞' : (Math.round(c.v * 10) / 10) + ' dB');
+    return `<div class="snd"><div class="snd-h"><b>${esc(c.n)}</b><small>${esc(c.k)}</small><button class="snd-m ${c.on == null ? 'na' : c.on ? '' : 'off'}" data-sndm="${esc(c.n)}">${c.on == null ? '?' : c.on ? '켜짐' : '음소거'}</button></div>
+      <div class="snd-r"><input type="range" min="${min}" max="${max}" step="${c.pc ? 1 : 0.5}" value="${v}" data-sndv="${esc(c.n)}" data-pc="${c.pc ? 1 : ''}"><span data-sndl="${esc(c.n)}">${lab}</span></div></div>`;
+  }).join('');
+  return head + `${!SND.ok ? '<div class="dim" style="color:#fca5a5">' + esc(SND.why || 'X32 응답 없음') + '</div>' : ''}${SND.err ? '<div class="dim" style="color:#fca5a5">' + esc(SND.err) + '</div>' : ''}
+    <div class="snd-cats">${cats.map(k => `<button data-sndcat="${esc(k)}" class="${k === SND.cat ? 'on' : ''}">${esc(k)}</button>`).join('')}</div>
+    ${rows || '<div class="dim">채널이 없습니다. PC의 예배 세팅 → 소리 채널에서 넣어 주세요.</div>'}
+    <div class="dim" style="margin-top:10px">누르면 바로 X32로 보냅니다. 볼륨은 손을 뗄 때 보냅니다. 5초마다 새로 읽습니다.</div></div>`;
+}
+async function sndLoad(quiet){
+  if (SND.loading) return; SND.loading = true; if (!quiet && S.tab === 'snd') render();
+  try{ const r = await send('x32List', {}, 20000); SND.list = r.list || []; SND.ok = r.ok !== false; SND.why = r.why || ''; SND.err = ''; SND.at = Date.now(); }
+  catch(e){ SND.err = e.message; }
+  SND.loading = false; if (S.tab === 'snd') render();
+}
+function sndTick(){ clearInterval(SND.tm); SND.tm = setInterval(() => { if (S.tab === 'snd' && V.screen === 'main' && document.visibilityState === 'visible' && !SND.drag) sndLoad(true); }, 5000); }
+async function sndSet(ch, op, v){
+  try{ await send('x32Set', { ch, op, v }, 15000); const c = (SND.list || []).find(x => x.n === ch); if (c){ if (op === 'vol') c.v = v; else c.on = op === 'unmute'; } }
+  catch(e){ toast(e.message, 'err'); }
+  if (S.tab === 'snd') render(); setTimeout(() => sndLoad(true), 700);
+}
+document.addEventListener('click', e => {
+  const k = e.target.closest('[data-sndcat]'); if (k){ SND.cat = k.dataset.sndcat; S.sndCat = SND.cat; save(); render(); return; }
+  const m = e.target.closest('[data-sndm]'); if (m){ const c = (SND.list || []).find(x => x.n === m.dataset.sndm); if (!c) return; if (navigator.vibrate) try{ navigator.vibrate(12); }catch(x){} m.disabled = true; sndSet(c.n, c.on === false ? 'unmute' : 'mute'); }
+});
+document.addEventListener('input', e => { const r = e.target.closest && e.target.closest('[data-sndv]'); if (!r) return; SND.drag = true; const l = document.querySelector(`[data-sndl="${CSS.escape(r.dataset.sndv)}"]`); if (l) l.textContent = r.dataset.pc ? Math.round(+r.value) + '%' : (+r.value <= -89.5 ? '-∞' : (+r.value) + ' dB'); });
+document.addEventListener('change', e => { const r = e.target.closest && e.target.closest('[data-sndv]'); if (!r) return; SND.drag = false; sndSet(r.dataset.sndv, 'vol', +r.value); });
+['pointerup', 'touchend', 'touchcancel'].forEach(n => document.addEventListener(n, () => { if (SND.drag) setTimeout(() => { SND.drag = false; }, 400); }));
 function shortsLink(){ return '<div style="margin-top:28px"><button class="btn wide" data-x="shorts">PC 없이 쇼츠 만들기</button></div>'; }
 function showHtml(st){
   const s = st.show;
@@ -383,7 +426,7 @@ $('#main').addEventListener('click', async e => {
 });
 $('#main').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.pw; if (k) V.pw[k] = e.target.value; });
 $('#main').addEventListener('change', e => { if (e.target.id === 'suRun' || e.target.id === 'suSel'){ V.suSel = e.target.value; render(); } });
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = async () => { if (S.tab === 'shorts' && b.dataset.tab !== 'shorts' && Shorts.busy){ if (!(await modal('<p class="msg">쇼츠를 만드는 중입니다. 그만둘까요?</p>', [{ label: '계속 만들기', val: false }, { label: '그만두기', val: true, cls: 'pri' }]))) return; Shorts.stop(); } if (b.dataset.tab !== 'shorts' && V.shortsOnly && V.screen !== 'main'){ V.shortsOnly = false; S.tab = 'show'; save(); render(); return; } S.tab = b.dataset.tab; save(); render(); window.scrollTo(0, 0); if (S.tab === 'yt' && !V.yt.list && !V.yt.loading) ytLoad(); });
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = async () => { if (S.tab === 'shorts' && b.dataset.tab !== 'shorts' && Shorts.busy){ if (!(await modal('<p class="msg">쇼츠를 만드는 중입니다. 그만둘까요?</p>', [{ label: '계속 만들기', val: false }, { label: '그만두기', val: true, cls: 'pri' }]))) return; Shorts.stop(); } if (b.dataset.tab !== 'shorts' && V.shortsOnly && V.screen !== 'main'){ V.shortsOnly = false; S.tab = 'show'; save(); render(); return; } S.tab = b.dataset.tab; save(); render(); window.scrollTo(0, 0); if (S.tab === 'yt' && !V.yt.list && !V.yt.loading) ytLoad(); if (S.tab === 'snd') sndLoad(); });
 // 볼륨 단추·키보드(블루투스 리모컨)로도 넘김
 document.addEventListener('keydown', e => {
   if (V.screen !== 'main' || S.tab !== 'show' || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
