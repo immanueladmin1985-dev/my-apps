@@ -249,7 +249,7 @@ td.hc{font-weight:700}
 .wrec .wm{font-size:14px;color:var(--mute);margin-top:2px}
 .wrec .wwork{display:inline-flex;align-items:center;gap:8px;margin-top:6px;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:4px 10px 4px 4px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
 .wrec .wwork img{width:40px;height:40px;object-fit:cover;border-radius:6px;cursor:pointer}
-.wrec .chips{margin-top:6px}.wrec .pill{min-height:28px;font-size:13px;padding:0 10px}
+.wrec .chips{margin-top:6px}.wrec .wted{font-size:13px;color:var(--mute);align-self:center;white-space:nowrap}.wedit{display:grid;gap:10px;margin-top:8px;padding:10px;border-radius:10px;background:var(--panel)}.wedit .chips{margin-top:0}.wedit .pill{cursor:pointer}.wedit textarea{width:100%}.wrec .pill{min-height:28px;font-size:13px;padding:0 10px}
 .wfix{margin-top:8px;font-size:14px;background:var(--soft);border-radius:8px;padding:8px 10px;line-height:1.55}
 .wfix b{color:var(--acc2)}
 .wstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
@@ -266,7 +266,7 @@ td.hc{font-weight:700}
 .wana ul{margin:0;padding-left:20px;line-height:1.6}.wana .lab{margin:0}
 .wana pre{white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.6;margin:8px 0 0;background:var(--panel);padding:10px;border-radius:8px}
 .wpat{background:var(--panel);border-radius:10px;padding:10px 12px;line-height:1.55;font-size:15px}
-@media (max-width:860px){.wtop,.wgrid{grid-template-columns:minmax(0,1fr)}.wrec{grid-template-columns:60px minmax(0,1fr)}.wrec>.wact{grid-column:2;justify-self:start;grid-auto-flow:column}}
+@media (max-width:860px){.wtop,.wgrid{grid-template-columns:minmax(0,1fr)}.wrec{grid-template-columns:60px minmax(0,1fr)}.wrec>.wact{grid-column:2;justify-self:start;display:flex;flex-wrap:wrap;gap:6px}}
 
 .wsumbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin:-4px 0 18px}
 .wsums{display:flex;flex-wrap:wrap;gap:10px}
@@ -1125,7 +1125,7 @@ async function autoSplit(e,ask){if(autoRun)return;if(!e||!e.source||e.source.typ
 const CAUSES=['개념 부족','조건 놓침','계산 실수','선지 잘못 읽음','지문 이해 부족','풀이 방향 잘못','시간 부족','찍음','기타'];
 function wData(){let w=S.meta.wrong;if(!w||!Array.isArray(w.recs)){w={students:[],cur:'',sess:{},recs:[],ana:[]};S.meta.wrong=w}if(!Array.isArray(w.asg))w.asg=[];return w}
 function wSave(){return putMeta('wrong',wData())}
-const wf={exam:'',item:'',causes:[],tab:'rec',range:'cycle',view:null,onlyOpen:false,editing:false};
+const wf={ed:null,exam:'',item:'',causes:[],tab:'rec',range:'cycle',view:null,onlyOpen:false,editing:false};
 function wStu(){const w=wData();return w.students.find(s=>s.id===w.cur)||w.students[0]||null}
 function wSessNo(s){const w=wData();return s?(w.sess[s.id]||1):1}
 function wRecs(s,a,b){const w=wData();return s?w.recs.filter(r=>r.sid===s.id&&(a==null||(r.sess>=a&&r.sess<=b))):[]}
@@ -1164,9 +1164,12 @@ function wRecHtml(r){const it=recItem(r);const ai=r.ai;
  return`<div class="wrec${r.fixed?' fixed':''}">${it?`<img src="${urlFor(it.img)}" alt="" data-act="wOpen" data-id="${esc(r.id)}">`:'<span></span>'}<div><div class="wt">${r.fixed?'<span class="okb">해결</span>':''}${esc(recTitle(r))}</div>
  <div class="wm">학생 답 ${esc(r.mine||'-')} · 정답 ${esc(recAns(r)||'-')}${r.memo?' · '+esc(r.memo):''}</div>
  ${r.work?`<button class="wwork" data-act="wWork" data-id="${esc(r.id)}"><img src="${r.work}" alt="">학생 풀이 보기</button>`:''}
- <div class="chips">${r.causes.map(c=>`<span class="pill">${esc(c)}</span>`).join('')}</div>
+ ${wf.ed&&wf.ed.id===r.id?`<div class="wedit"><span class="lab">틀린 원인 고치기</span><div class="chips">${CAUSES.map(c=>{const on=wf.ed.causes.includes(c);return`<button class="pill${on?' on':''}" data-act="wEdC" data-v="${esc(c)}" aria-pressed="${on}">${esc(c)}</button>`}).join('')}</div>
+ <label class="f">메모<textarea id="wEdMemo" rows="2" maxlength="300" placeholder="선생님 메모">${esc(wf.ed.memo)}</textarea></label>
+ <div class="row nw"><button class="btn pri" data-act="wEdSave">저장</button><button class="btn" data-act="wEdNo">취소</button></div></div>`
+ :`<div class="chips">${r.causes.map(c=>`<span class="pill">${esc(c)}</span>`).join('')}${r.ted?'<span class="wted">선생님이 고침</span>':''}</div>`}
  ${ai?`<div class="wfix"><b>${esc(ai.cause||'AI 분석')}</b> ${esc(ai.detail||'')}${ai.fix?`<br><b>해결 방안</b> ${esc(ai.fix)}`:''}</div>`:''}</div>
- <div class="wact"><button class="btn${r.fixed?'':' ok'}" data-act="wFix" data-id="${esc(r.id)}" aria-pressed="${!!r.fixed}">${r.fixed?'해결 취소':'다시 풀어 맞힘'}</button><button class="btn ghost" data-act="wDel" data-id="${esc(r.id)}">지우기</button></div></div>`}
+ <div class="wact"><button class="btn${r.fixed?'':' ok'}" data-act="wFix" data-id="${esc(r.id)}" aria-pressed="${!!r.fixed}">${r.fixed?'해결 취소':'다시 풀어 맞힘'}</button>${wf.ed&&wf.ed.id===r.id?'':`<button class="btn" data-act="wEd" data-id="${esc(r.id)}">원인 고치기</button>`}<button class="btn ghost" data-act="wDel" data-id="${esc(r.id)}">지우기</button></div></div>`}
 function countBy(list,fn){const m={};for(const x of list)for(const k of [].concat(fn(x)||[]))if(k)m[k]=(m[k]||0)+1;return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 function barsHtml(rows,empty,lim){if(!rows.length)return`<p class="muted" style="margin:0">${empty}</p>`;const mx=Math.max(...rows.map(r=>r[1]));return`<div class="bars">${rows.slice(0,lim||8).map(([k,v])=>`<div class="br"><span class="nm" title="${esc(k)}">${esc(k)}</span><span class="tr"><span style="width:${v/mx*100}%"></span></span><span class="v">${v}</span></div>`).join('')}</div>`}
 function recUnit(r){const it=recItem(r);return(it&&it.unit)||(r.ai&&r.ai.unit)||''}
@@ -1286,6 +1289,11 @@ async function wAct(act,a){if(await qrAct(act,a))return;const w=wData(),s=wStu()
   case 'wPick':wf.item=a.dataset.id;{const o=s&&w.recs.find(r=>r.sid===s.id&&r.sess===wSessNo(s)&&r.itemId===wf.item);if(o){wf.causes=o.causes.slice();$('wMine').value=o.mine||'';$('wMemo').value=o.memo||''}}wRenderRec();break;
   case 'wCause':{const v=a.dataset.v,k=wf.causes.indexOf(v);if(k<0)wf.causes.push(v);else wf.causes.splice(k,1);wRenderRec();break}
   case 'wSave':wRecSave();break;
+  case 'wEd':{const r=w.recs.find(x=>x.id===a.dataset.id);if(!r)break;wf.ed={id:r.id,causes:[...(r.causes||[])],memo:r.memo||''};renderWrong();const t=$('wEdMemo'),row=t&&t.closest&&t.closest('.wrec');if(row&&row.scrollIntoView)try{row.scrollIntoView({block:'nearest'})}catch(e){}break}
+  case 'wEdC':{if(!wf.ed)break;const t=$('wEdMemo');if(t)wf.ed.memo=t.value;const v=a.dataset.v,k=wf.ed.causes.indexOf(v);if(k<0)wf.ed.causes.push(v);else wf.ed.causes.splice(k,1);renderWrong();break}
+  case 'wEdNo':wf.ed=null;renderWrong();break;
+  case 'wEdSave':{if(!wf.ed)break;const r=w.recs.find(x=>x.id===wf.ed.id);const t=$('wEdMemo');const memo=(t?t.value:wf.ed.memo).trim().slice(0,300);
+   if(!r){wf.ed=null;renderWrong();break}r.causes=CAUSES.filter(c=>wf.ed.causes.includes(c));r.memo=memo;r.ted=1;wf.ed=null;await wSave();renderWrong();toast('틀린 원인을 고쳤습니다');break}
   case 'wDel':{const r=w.recs.find(x=>x.id===a.dataset.id);if(!r)break;w.recs=w.recs.filter(x=>x!==r);await wSave();renderWrong();toast('기록을 지웠습니다',{label:'되돌리기',fn:async()=>{wData().recs.push(r);await wSave();renderWrong()}});break}
   case 'wWork':{const r=w.recs.find(x=>x.id===a.dataset.id);if(r&&r.work)zoomImg(r.work);break}
   case 'wOpen':{const r=w.recs.find(x=>x.id===a.dataset.id);const it=r&&recItem(r);if(it)openCard(it.id);else toast('이 문항은 아직 잘라 두지 않아 카드가 없습니다');break}
@@ -1540,10 +1548,11 @@ async function wPull(){const w=wData();const list=w.asg.filter(a=>a.fb);if(!list
    if(e)for(const no of a.nos){const mine=String(ans['q'+no]??'').trim();if(mine!==''&&key[no]!=null&&hnorm(mine)===hnorm(key[no]))right++;else wrong.push(no)}
    else{wrong=(Array.isArray(sub.wrong)?sub.wrong:[]).map(Number).filter(n=>a.nos.includes(n));right=a.nos.length-wrong.length}
    a.subAt=sub.at;a.right=right;a.total=a.nos.length;a.wrong=wrong;a.done=done||!wrong.length;
+   const keep={};for(const r of w.recs)if(r.tok===a.token&&r.ted)keep[r.no]=r;
    w.recs=w.recs.filter(r=>r.tok!==a.token);
    for(const no of wrong){const it=qs.find(i=>i.no===no);const m=String((sub.memo||{})['q'+no]||'').trim().slice(0,300);
     w.recs.push({id:'r'+uid(),sid:a.sid,sess:a.sess,itemId:it?it.id:null,examId:a.examId,no,label:e?`${examShort(e)} ${subjName(e)} ${no}번`:`${no}번`,
-     mine:String(ans['q'+no]??'').slice(0,10),causes:((sub.causes||{})['q'+no]||[]).filter(c=>CAUSES.includes(c)),memo:m?'학생: '+m:'',date:ymd(sub.at),tok:a.token,...wkOf(sub,no)})}
+     mine:String(ans['q'+no]??'').slice(0,10),causes:((sub.causes||{})['q'+no]||[]).filter(c=>CAUSES.includes(c)),memo:m?'학생: '+m:'',date:ymd(sub.at),tok:a.token,...wkOf(sub,no)});const kp=keep[no];if(kp){const o=w.recs[w.recs.length-1];o.causes=kp.causes;o.memo=kp.memo;o.ted=1}}
    nNew++;nWrong+=wrong.length});
   await wSave();renderWrong();toast(nNew?`학생 답 ${nNew}건을 받아 오답 ${nWrong}개를 기록했습니다`:errs.length?fbErr(errs[0].e):'새로 받은 답이 없습니다')})}
 async function wQrDel(id){const w=wData(),a=w.asg.find(x=>x.id===id);if(!a)return;
