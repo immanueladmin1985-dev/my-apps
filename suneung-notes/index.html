@@ -346,6 +346,13 @@ td.hc{font-weight:700}
 .werr{color:#b3261e;font-weight:600;margin:0}
 .werr[hidden]{display:none}
 #appSet{margin-top:14px}
+.fbtns{justify-content:center}
+.drvbx{max-width:480px}
+.drvbx h3{font-size:20px}
+.drvpath{margin:0;font-size:14px!important;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.drvmsg{margin:0;font-size:14px!important;color:var(--acc2);font-weight:600}
+.drvmsg:empty{display:none}
+#drvList{max-height:46vh}
 </style>
 </head>
 <body>
@@ -544,6 +551,7 @@ td.hc{font-weight:700}
      <li><b>Authentication</b>을 열어 <b>시작하기</b>를 누르고, 로그인 방법에서 <b>Google</b>을 사용 설정한 뒤 저장합니다.</li>
      <li>Authentication의 <b>설정 → 승인된 도메인 → 도메인 추가</b>에 <b>immanueladmin1985-dev.github.io</b>를 넣습니다.</li>
      <li>왼쪽 위 톱니바퀴 <b>프로젝트 설정</b>의 <b>내 앱</b>에서 웹 아이콘(&lt;/&gt;)을 눌러 앱을 등록합니다. 나오는 <b>firebaseConfig</b> 코드를 통째로 복사해 아래 칸에 붙여 넣고 <b>설정 넣고 로그인</b>을 누릅니다.</li>
+     <li>(기출을 구글 드라이브에서 불러오려면) <b>console.cloud.google.com</b>에서 위쪽 프로젝트 선택을 이 Firebase 프로젝트로 바꾸고, 검색창에 <b>Google Drive API</b>를 찾아 <b>사용</b>을 누릅니다.</li>
     </ol>
     <div class="row"><button class="btn" data-act="fbRules">규칙 복사</button></div>
     <label class="f">Firebase 설정<textarea id="fbCfgIn" rows="5" placeholder="const firebaseConfig = { apiKey: … };" spellcheck="false" autocomplete="off"></textarea></label>
@@ -624,6 +632,14 @@ td.hc{font-weight:700}
  <p>설치하면 아이콘으로 바로 열리고, 주소창 없이 화면을 넓게 쓸 수 있습니다.</p>
  <div id="instHow"></div>
  <div class="row"><button class="btn pri" id="instOk">알겠습니다</button></div>
+</div></div>
+<div class="dlg" id="drvDlg" hidden><div class="bx drvbx" role="dialog" aria-modal="true" aria-labelledby="drvH">
+ <h3 id="drvH">드라이브에서 기출 폴더 고르기</h3>
+ <p class="drvpath" id="drvPath"></p>
+ <div class="plist" id="drvList"></div>
+ <p class="drvmsg" id="drvMsg" aria-live="polite"></p>
+ <small>연도 폴더(예: 2027학년도)를 담은 가장 바깥 폴더로 들어가 <b>이 폴더 쓰기</b>를 누르세요. 처음 연결할 때 구글이 "확인되지 않은 앱"이라고 하면 <b>고급</b>을 눌러 계속 진행하면 됩니다. 내 Firebase 프로젝트의 로그인 창이고, 앱은 드라이브를 읽기만 합니다.</small>
+ <div class="row"><button class="btn ghost" id="drvBack">위로</button><button class="btn" id="drvNo">닫기</button><button class="btn pri" id="drvUse">이 폴더 쓰기</button></div>
 </div></div>
 <div class="lb" id="lb" hidden><img id="lbImg" alt="크게 보기"></div>
 
@@ -812,22 +828,23 @@ function choose(title,labels,skip){return new Promise(res=>{const d=$('pick');$(
  $('pickList').onclick=ev=>{const b=ev.target.closest('[data-i]');if(b)done(+b.dataset.i)};$('pickNo').onclick=()=>done(null);$('pickSkip').onclick=()=>done(-1)})}
 S.cat=null;
 function renderFolder(){const b=$('foldBody');const c=S.cat;
- if(!c){b.innerHTML=`<div class="fempty"><h3>기출 폴더를 연결하세요</h3><p>연도별로 정리한 기출 폴더를 고르면 학년도, 시험, 과목별로 바로 열 수 있습니다. 수능과 6·9월 모의평가, 교육청 학력평가를 알아봅니다. 파일은 이 기기 밖으로 나가지 않습니다.</p><label class="btn pri big" for="foldIn">기출 폴더 연결</label><small>컴퓨터 브라우저에서 됩니다. 브라우저가 파일을 "업로드"할지 물어도, 실제로는 이 기기 안에서만 읽습니다. 앱을 새로 열면 폴더를 다시 골라 주세요.</small></div>`;return}
+ if(!c){b.innerHTML=`<div class="fempty"><h3>기출 폴더를 연결하세요</h3><p>연도별로 정리한 기출 폴더를 고르면 학년도, 시험, 과목별로 바로 열 수 있습니다. 수능과 6·9월 모의평가, 교육청 학력평가를 알아봅니다.</p><div class="row fbtns"><label class="btn pri big" for="foldIn">이 기기 폴더</label><button class="btn big" data-act="drvOpen">구글 드라이브</button></div><small>이 기기 폴더는 컴퓨터 브라우저에서 되고, 앱을 새로 열면 다시 골라야 합니다. 휴대폰에서는 기출 폴더를 내 구글 드라이브에 올려 두고 드라이브에서 고르세요. 드라이브 폴더는 한 번 고르면 기억합니다. 어느 쪽이든 파일은 이 기기로만 가져오고 다른 곳으로 보내지 않습니다.</small></div>`;return}
  const years=[...new Set(c.entries.map(e=>e.year))];if(!years.includes(c.year))c.year=years[0];
  const kinds=[...new Set(c.entries.filter(e=>e.year===c.year).map(e=>e.ekind))];if(!kinds.includes(c.kind))c.kind=kinds[0];
  const rows=c.entries.filter(e=>e.year===c.year&&e.ekind===c.kind);
- b.innerHTML=`<div class="fhead"><div><h2>기출 폴더</h2><small>${esc(c.root||'기출 폴더')} · 시험 ${c.entries.length}개</small></div><label class="btn" for="foldIn">다른 폴더 고르기</label></div>
+ b.innerHTML=`<div class="fhead"><div><h2>기출 폴더</h2><small>${c.src==='drive'?'구글 드라이브 · ':''}${esc(c.root||'기출 폴더')} · 시험 ${c.entries.length}개</small></div>${c.src==='drive'?`<div class="row"><button class="btn" data-act="drvRescan" id="drvRe">다시 읽기</button><button class="btn" data-act="drvOpen">다른 폴더</button><button class="btn ghost" data-act="drvForget">연결 풀기</button></div>`:`<div class="row"><label class="btn" for="foldIn">다른 폴더 고르기</label><button class="btn" data-act="drvOpen">구글 드라이브</button></div>`}</div>
   <div class="years" role="group" aria-label="학년도">${years.map(y=>`<button class="pill${y===c.year?' on':''}" data-act="foldYear" data-y="${y}" aria-pressed="${y===c.year}">${y}</button>`).join('')}</div>
   ${kinds.length>1?`<div class="years kinds" role="group" aria-label="시험 종류">${kinds.map(k=>`<button class="pill${k===c.kind?' on':''}" data-act="foldKind" data-k="${esc(k)}" aria-pressed="${k===c.kind}">${esc(KSHORT[k]||k)}</button>`).join('')}</div>`:''}
   <div class="fyh"><h3>${c.year}학년도 ${esc(c.kind)}</h3><small>${rows.length}개 과목</small></div>
   <div class="fgrid">${rows.map(e=>{const got=S.exams.filter(x=>x.sourceKey&&x.sourceKey.startsWith(e.key));const nq=got.reduce((n,x)=>n+examQs(x.id).length,0);const has=[e.problems.length?'문제지':'',e.keys.length?'정답표':'',e.audios.length?'음원':''].filter(Boolean);
    return `<div class="fcard${got.length?' got':''}"><div class="ft"><b>${esc(e.subject)}</b>${e.variant?`<span class="badge">${esc(e.variant)}</span>`:''}</div><span class="fs">${e.problems.length?esc(has.join(' · ')):'문제지를 찾지 못했습니다'}</span>${got.length?`<span class="fs ok">작업 중 · 문항 ${nq}개</span>`:''}<button class="btn${got.length?'':' pri'}" data-act="foldImport" data-k="${esc(e.key)}"${e.problems.length?'':' disabled'}>${got.length?'이어서 열기':'열기'}</button></div>`}).join('')}</div>`}
 async function foldImport(k,btn){const ent=S.cat&&S.cat.entries.find(e=>e.key===k);if(!ent)return;
+ if(S.cat.src==='drive'){if(!drvReady())return;if(!drvTokOk()){try{if(!(await drvAuth()))return}catch(x){toast(drvErr(x));return}}}
  let pf=ent.problems[0];
  if(ent.problems.length>1){const odd=ent.problems.filter(p=>p.form==='홀수형');if(odd.length===1)pf=odd[0];else{const i=await choose('어느 문제지를 열까요?',ent.problems.map(p=>p.name));if(i==null||i<0)return;pf=ent.problems[i]}}
- const btxt=btn.textContent;btn.disabled=true;btn.textContent='여는 중…';
- try{let blob=pf.file,detail='',srcName=pf.name;
-  if(/\.zip$/i.test(pf.name)){const ps=await zipPdfs(pf.file);if(!ps.length)throw new Error('nopdf');let pe=ps[0];
+ const btxt=btn.textContent;btn.disabled=true;btn.textContent=S.cat.src==='drive'?'받는 중…':'여는 중…';
+ try{const pfile=await catFile(pf.file);let blob=pfile,detail='',srcName=pf.name;
+  if(/\.zip$/i.test(pf.name)){const ps=await zipPdfs(pfile);if(!ps.length)throw new Error('nopdf');let pe=ps[0];
    if(ps.length>1){const i=await choose('압축 파일 안의 어느 시험지를 가져올까요?',ps.map(p=>prettyDetail(p.name)||baseName(p.name)));if(i==null||i<0)return;pe=ps[i];detail=prettyDetail(pe.name)}
    srcName=pe.name;blob=new Blob([await pe.async('blob')],{type:'application/pdf'})}
   const skey=ent.key+(detail?'|'+detail:'');const old=S.exams.find(x=>x.sourceKey===skey);
@@ -836,20 +853,105 @@ async function foldImport(k,btn){const ent=S.cat&&S.cat.entries.find(e=>e.key===
   try{const d=await pdfDoc(e);e.pages=d.numPages}catch(x){docs.delete(e.id);throw new Error('pdf')}
   e.form=formOf(srcName)||await paperForm(e);
   let msg='';
-  if(ent.keys.length){try{let kf=ent.keys.find(x=>e.form&&x.form===e.form)||ent.keys[0],kb=kf.file;
-    if(/\.zip$/i.test(kf.name)){const ks=await zipPdfs(kf.file);let ke=null;
+  if(ent.keys.length){try{let kf=ent.keys.find(x=>e.form&&x.form===e.form)||ent.keys[0],kb=await catFile(kf.file);
+    if(/\.zip$/i.test(kf.name)){const ks=await zipPdfs(kb);let ke=null;
      if(ks.length===1)ke=ks[0];else if(ks.length>1){const t=normName(srcName);ke=ks.find(x=>{const n=normName(x.name);return n&&t&&(n===t||n.includes(t)||t.includes(n))})||null;
       if(!ke){const i=await choose('어느 정답표를 쓸까요?',ks.map(x=>prettyDetail(x.name).replace(/정답표?/g,'').trim()||baseName(x.name)),'정답 없이 가져오기');if(i!=null&&i>=0)ke=ks[i]}}
      kb=ke?new Blob([await ke.async('blob')],{type:'application/pdf'}):null}
     if(kb){const sets=await readKeyPdf(kb);if(sets.length){applyKey(e,sets,keyDefault(e,sets));msg+=` 정답 ${Object.keys(e.answers).length}개를 채웠습니다.`}else msg+=' 정답표에서 정답을 읽지 못해 정답은 직접 적어 주세요.'}}
-   catch(x){msg+=' 정답표를 읽지 못했습니다.'}}
-  if(ent.audios.length){try{e.audio=await readAudio(ent.audios.map(a=>a.file));if(e.audio.length)msg+=` 음원 ${e.audio.length}개를 붙였습니다.`}catch(x){msg+=' 음원을 읽지 못했습니다.'}}
+   catch(x){if(/^drv/.test(x&&x.message))throw x;msg+=' 정답표를 읽지 못했습니다.'}}
+  if(ent.audios.length){try{const af=[];for(const a of ent.audios)af.push(await catFile(a.file));e.audio=await readAudio(af);if(e.audio.length)msg+=` 음원 ${e.audio.length}개를 붙였습니다.`}catch(x){if(/^drv/.test(x&&x.message))throw x;msg+=' 음원을 읽지 못했습니다.'}}
   S.exams.push(e);await saveExam(e);askPersist();S.crop.examId=e.id;S.crop.page=0;resetForm();toast(`${examLabel(e)}을 열었습니다.`+msg);go('crop');autoSplit(e,false)}
- catch(x){toast(x.message==='pdf'?'PDF를 열지 못했습니다. 인터넷 연결을 확인해 주세요.':x.message==='nopdf'?'압축 파일 안에서 PDF를 찾지 못했습니다.':'시험을 가져오지 못했습니다.')}
+ catch(x){toast(/^(drv|notoken|net$)/.test(x&&x.message||'')?drvErr(x):x.message==='pdf'?'PDF를 열지 못했습니다. 인터넷 연결을 확인해 주세요.':x.message==='nopdf'?'압축 파일 안에서 PDF를 찾지 못했습니다.':'시험을 가져오지 못했습니다.')}
  finally{if(btn.isConnected){btn.disabled=false;btn.textContent=btxt}renderFolder()}}
 $('foldIn').onchange=()=>{const fs=[...$('foldIn').files];$('foldIn').value='';if(!fs.length)return;const c=buildCatalog(fs);
  if(!c.entries.length){toast('연도 폴더(예: 2027학년도, 2026년 6월 모의평가)에서 시험 파일을 찾지 못했습니다');return}
  S.cat={...c,year:c.entries[0].year};S.exTab='fold';renderExams();toast(`${c.entries.length}개 시험을 찾았습니다`)};
+
+/* ---------- 구글 드라이브 기출 폴더 ---------- */
+const DRV_SCOPE='https://www.googleapis.com/auth/drive.readonly',DRV_API='https://www.googleapis.com/drive/v3/',DRK='suneung-notes-drive',FOLDER_MT='application/vnd.google-apps.folder';
+const DRV={tok:'',exp:0,stack:[],busy:false};
+function drvTokOk(){return !!DRV.tok&&Date.now()<DRV.exp}
+function drvSetTok(t){DRV.tok=t||'';DRV.exp=t?Date.now()+50*60e3:0;try{if(t)sessionStorage.setItem('sn-drv-tok',JSON.stringify({t,e:DRV.exp}));else sessionStorage.removeItem('sn-drv-tok')}catch(e){}}
+try{const o=JSON.parse(sessionStorage.getItem('sn-drv-tok')||'null');if(o&&o.e>Date.now()){DRV.tok=o.t;DRV.exp=o.e}}catch(e){}
+function drvReady(){if(!fbUsable()){toast('구글 드라이브는 앱 주소(github.io)에서 열었을 때 쓸 수 있습니다.');return false}
+ if(!fbCfg()){toast('먼저 오답 분석의 QR 답안 탭에서 Firebase 설정을 넣어 주세요. 드라이브 연결에 같은 설정을 씁니다.');location.hash='#wrong';return false}return true}
+/* 클릭 직후 바로 불러야 팝업이 막히지 않습니다 */
+async function drvAuth(){const{auth}=await fbApp();let res;
+ if(window.__FBMOCK)res=await auth.driveSignIn();
+ else{const pr=new firebase.auth.GoogleAuthProvider();pr.addScope(DRV_SCOPE);const u=auth.currentUser;
+  pr.setCustomParameters(u&&u.email?{login_hint:u.email}:{prompt:'select_account'});
+  try{res=u?await u.reauthenticateWithPopup(pr):await auth.signInWithPopup(pr)}
+  catch(e){if(/popup-blocked|operation-not-supported/.test(e&&e.code||'')){try{sessionStorage.setItem('sn-drv-pending','1')}catch(x){}if(u)await u.reauthenticateWithRedirect(pr);else await auth.signInWithRedirect(pr);return false}throw e}}
+ const t=res&&res.credential&&res.credential.accessToken;if(!t)throw new Error('notoken');drvSetTok(t);fbState.user=auth.currentUser;return true}
+async function drvFetch(url,blob){if(!drvTokOk())throw new Error('drvauth');let r;
+ try{r=await fetch(url,{headers:{Authorization:'Bearer '+DRV.tok},cache:'no-store'})}catch(x){throw new Error('net')}
+ if(r.status===401){drvSetTok('');throw new Error('drvauth')}
+ if(!r.ok){let j=null;try{j=await r.json()}catch(x){}const why=JSON.stringify(j||{});
+  if(/accessNotConfigured|SERVICE_DISABLED|has not been used|is disabled/i.test(why))throw new Error('drvapi');
+  if(/insufficient|ACCESS_TOKEN_SCOPE/i.test(why)){drvSetTok('');throw new Error('drvauth')}
+  if(r.status===404)throw new Error('drv404');if(r.status===403)throw new Error('drv403');throw new Error('http'+r.status)}
+ return blob?r.blob():r.json()}
+async function drvList(q,fields){const out=[];let pt='';
+ do{const p=new URLSearchParams({q,fields:'nextPageToken,files('+fields+')',pageSize:'1000',orderBy:'name',supportsAllDrives:'true',includeItemsFromAllDrives:'true'});if(pt)p.set('pageToken',pt);
+  const j=await drvFetch(DRV_API+'files?'+p);out.push(...(j.files||[]));pt=j.nextPageToken||''}while(pt);return out}
+const drvQ=s=>String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+function drvErr(x){const m=String(x&&x.message||'');const c=fbCfg();
+ if(m==='drvapi')return'구글 드라이브 API가 꺼져 있습니다. Google Cloud 콘솔에서 이 Firebase 프로젝트'+(c&&c.projectId?'('+c.projectId+')':'')+'를 고르고 Google Drive API를 "사용"으로 바꾼 뒤 몇 분 뒤에 다시 해 주세요.';
+ if(m==='drvauth')return'드라이브 연결 시간이 지났습니다. 한 번 더 눌러 주세요.';
+ if(m==='notoken')return'드라이브 권한을 받지 못했습니다. 다시 눌러 드라이브 보기 권한을 허용해 주세요.';
+ if(m==='drv404')return'드라이브에서 파일을 찾지 못했습니다. 지워졌거나 옮겨졌다면 폴더를 다시 읽어 주세요.';
+ if(m==='drv403')return'드라이브가 이 파일을 내주지 않았습니다. 다운로드가 막힌 공유 파일인지 확인해 주세요.';
+ if(String(x&&x.code||'')==='auth/user-mismatch')return'오답 분석에 로그인한 구글 계정과 같은 계정을 골라 주세요. 다른 계정의 드라이브를 쓰려면 QR 답안 탭에서 로그아웃한 뒤 다시 해 주세요.';
+ return fbErr(x)}
+/* 폴더 고르기 창 */
+async function drvOpen(){if(DRV.busy||!drvReady())return;
+ try{if(!drvTokOk()&&!(await drvAuth()))return}catch(x){toast(drvErr(x));return}
+ DRV.stack=[{id:'root',name:'내 드라이브'}];$('drvDlg').hidden=false;drvShow()}
+async function drvShow(){const cur=DRV.stack[DRV.stack.length-1],L=$('drvList');
+ $('drvPath').textContent=(DRV.stack.length>3?'… › ':'')+DRV.stack.slice(-3).map(s=>s.name).join(' › ');$('drvBack').hidden=DRV.stack.length<2;$('drvUse').disabled=cur.id==='root'||cur.id==='shared';$('drvMsg').textContent='';
+ L.innerHTML='<p class="muted">폴더를 읽는 중…</p>';
+ try{const q=cur.id==='shared'?`sharedWithMe and mimeType='${FOLDER_MT}' and trashed=false`:`'${drvQ(cur.id)}' in parents and mimeType='${FOLDER_MT}' and trashed=false`;
+  const fs=await drvList(q,'id,name');if(DRV.stack[DRV.stack.length-1]!==cur)return;
+  const rows=(cur.id==='root'?[{id:'shared',name:'공유 문서함',sp:1}]:[]).concat(fs);
+  L.innerHTML=rows.length?rows.map((f,i)=>`<button class="btn" data-i="${i}">${f.sp?'👥':'📁'} ${esc(f.name)}</button>`).join(''):'<p class="muted">안에 폴더가 없습니다. 이 폴더를 쓰려면 아래 단추를 누르세요.</p>';
+  L.onclick=ev=>{const b=ev.target.closest('[data-i]');if(!b)return;const f=rows[+b.dataset.i];DRV.stack.push({id:f.id,name:f.name});drvShow()}}
+ catch(x){if(DRV.stack[DRV.stack.length-1]===cur){L.innerHTML='';$('drvMsg').textContent=drvErr(x)}}}
+function drvClose(){$('drvDlg').hidden=true;$('drvList').onclick=null}
+/* 고른 폴더 안을 층마다 한꺼번에 훑습니다 */
+async function drvScan(rootId,rootName,say){const files=[];let level=[{id:rootId,path:rootName}],nf=0;
+ for(let depth=0;level.length&&depth<8;depth++){const next=[];
+  for(let i=0;i<level.length;i+=30){const part=level.slice(i,i+30),by=new Map(part.map(p=>[p.id,p.path]));
+   const q='('+part.map(p=>`'${drvQ(p.id)}' in parents`).join(' or ')+') and trashed=false';
+   for(const f of await drvList(q,'id,name,mimeType,parents,size')){const pp=(f.parents||[]).map(x=>by.get(x)).find(Boolean);if(!pp)continue;
+    if(f.mimeType===FOLDER_MT){next.push({id:f.id,path:pp+'/'+f.name});nf++}
+    else if(/\.(pdf|zip|mp3)$/i.test(f.name))files.push({id:f.id,name:f.name,path:pp+'/'+f.name,size:+f.size||0})}
+   say(`폴더 ${nf}개, 파일 ${files.length}개를 찾았습니다…`)}
+  level=next}
+ return files}
+function drvStubs(files){return files.map(f=>({name:f.name,webkitRelativePath:f.path,driveId:f.id,size:f.size}))}
+function drvCatalog(saved){const c=buildCatalog(drvStubs(saved.files));return{...c,root:saved.root||c.root,src:'drive',rootId:saved.rootId,at:saved.at}}
+async function drvUse(){const cur=DRV.stack[DRV.stack.length-1];if(!cur||cur.id==='root'||cur.id==='shared')return;await drvLoad(cur.id,cur.name)}
+async function drvLoad(id,name){if(DRV.busy)return;DRV.busy=true;const btns=['drvUse','drvBack','drvNo'].map($);btns.forEach(b=>b.disabled=true);
+ const say=t=>{$('drvMsg').textContent=t;const r=$('drvRe');if(r){r.textContent='읽는 중…';r.disabled=true}};
+ try{say('폴더 안을 읽는 중…');const files=await drvScan(id,name,say);
+  const saved={root:name,rootId:id,files,at:Date.now()};const c=drvCatalog(saved);
+  if(!c.entries.length){say('');toast('이 폴더에서 연도 폴더(예: 2027학년도)와 시험 파일을 찾지 못했습니다. 기출을 담은 가장 바깥 폴더를 골라 주세요.');return}
+  try{localStorage.setItem(DRK,JSON.stringify(saved))}catch(e){}
+  S.cat={...c,year:c.entries[0].year};drvClose();S.exTab='fold';renderExams();toast(`드라이브에서 ${c.entries.length}개 시험을 찾았습니다`)}
+ catch(x){if($('drvDlg').hidden)toast(drvErr(x));else say(drvErr(x))}
+ finally{DRV.busy=false;btns.forEach(b=>b.disabled=false);if($('drvDlg').hidden)renderFolder()}}
+async function drvRescan(){if(DRV.busy||!S.cat||S.cat.src!=='drive'||!drvReady())return;
+ try{if(!drvTokOk()&&!(await drvAuth()))return}catch(x){toast(drvErr(x));return}
+ await drvLoad(S.cat.rootId,S.cat.root)}
+function drvForget(){try{localStorage.removeItem(DRK)}catch(e){}if(S.cat&&S.cat.src==='drive')S.cat=null;renderFolder();toast('드라이브 폴더 연결을 풀었습니다. 드라이브의 파일은 그대로 있습니다.')}
+function drvRestore(){if(S.cat)return;let s=null;try{s=JSON.parse(localStorage.getItem(DRK)||'null')}catch(e){}if(!s||!Array.isArray(s.files))return;
+ const c=drvCatalog(s);if(c.entries.length)S.cat={...c,year:c.entries[0].year}}
+const MIME={pdf:'application/pdf',zip:'application/zip',mp3:'audio/mpeg'};
+/* 기출 폴더의 파일: 이 기기 파일이면 그대로, 드라이브 파일이면 받아서 돌려줍니다 */
+async function catFile(f){if(!f||!f.driveId)return f;const b=await drvFetch(DRV_API+'files/'+encodeURIComponent(f.driveId)+'?alt=media&supportsAllDrives=true',true);
+ const ext=(f.name.split('.').pop()||'').toLowerCase();return new File([b],f.name,{type:MIME[ext]||b.type||''})}
+$('drvBack').onclick=()=>{if(DRV.stack.length>1&&!DRV.busy){DRV.stack.pop();drvShow()}};$('drvNo').onclick=()=>{if(!DRV.busy)drvClose()};$('drvUse').onclick=drvUse;
 
 /* ---------- 문항 자동 나누기 ---------- */
 function textLines(items){const its=items.filter(i=>i.s&&i.s.trim()).sort((a,b)=>a.y-b.y||a.x-b.x);const out=[];
@@ -1226,7 +1328,8 @@ function fbApp(){if(fbP)return fbP;const c=fbCfg();if(!c)return Promise.reject(n
  fbP=(async()=>{if(window.__FBMOCK)return window.__FBMOCK(c);
   if(!window.firebase)await loadScript(FBV+'firebase-app-compat.js');if(!firebase.auth)await loadScript(FBV+'firebase-auth-compat.js');
   const app=firebase.apps.find(a=>a.name==='sn')||firebase.initializeApp(c,'sn');const auth=app.auth();
-  try{await auth.getRedirectResult()}catch(e){fbState.err=fbErr(e)}
+  try{const rr=await auth.getRedirectResult();const t=rr&&rr.credential&&rr.credential.accessToken;let pend=false;try{pend=!!sessionStorage.getItem('sn-drv-pending');sessionStorage.removeItem('sn-drv-pending')}catch(x){}
+   if(t&&pend){drvSetTok(t);setTimeout(()=>{DRV.stack=[{id:'root',name:'내 드라이브'}];$('drvDlg').hidden=false;drvShow()},0)}}catch(e){fbState.err=fbErr(e)}
   await new Promise(r=>{const u=auth.onAuthStateChanged(()=>{u();r()})});
   auth.onAuthStateChanged(u=>{fbState.user=u||null;fbState.ready=true;if(S.view==='wrong')renderWrong()});
   fbState.user=auth.currentUser;fbState.ready=true;return{app,auth}})();
@@ -1661,6 +1764,9 @@ document.addEventListener('click',async ev=>{const g=ev.target.closest('[data-go
  case 'ansSave':{const e=examById(eid);e.answers=parseAnsText($('ans-'+eid).value);await saveExam(e);toast(`정답 ${Object.keys(e.answers).length}개를 저장했습니다`);renderExams();break}
  case 'export':exportBackup();break;
  case 'foldImport':foldImport(a.dataset.k,a);break;
+ case 'drvOpen':drvOpen();break;
+ case 'drvRescan':drvRescan();break;
+ case 'drvForget':drvForget();break;
  case 'exTab':S.exTab=a.dataset.v;renderExams();break;
  case 'foldYear':S.cat.year=+a.dataset.y;S.cat.kind='';renderFolder();break;
  case 'foldKind':S.cat.kind=a.dataset.k;renderFolder();break;
@@ -1741,7 +1847,7 @@ async function boot(){let ok=true;try{db=await idbOpen()}catch(e){db=null;ok=fal
  for(const i of S.items){if(!i.kind)i.kind='q';if(!i.parts&&i.rect)i.parts=[{page:i.page||0,rect:i.rect}]}
  $('warn').hidden=ok;
  if(!S.meta.seeded){try{await seed()}catch(e){}putMeta('seeded',true)}
- fbFromHash();route();window.addEventListener('hashchange',route);initDownloads()}
+ fbFromHash();drvRestore();try{if(sessionStorage.getItem('sn-drv-pending')&&fbCfg())fbApp().catch(()=>{})}catch(e){}route();window.addEventListener('hashchange',route);initDownloads()}
 /* ---------- 홈 화면 설치와 전체화면 ---------- */
 document.querySelectorAll('body meta, body link[rel]').forEach(n=>document.head.appendChild(n));
 const BOOT_SA=matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
