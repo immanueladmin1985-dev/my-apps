@@ -3,7 +3,7 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v186';
+const CODE = 'malssi-code-v187';
 const IMG = 'malssi-img-v16';
 const KEEP = [CODE, IMG];
 const FRESH = ['./img/ui/ic-coin.png', './img/ui/ic-water.png', './img/w/dc-trophy-gold.png', './img/w/dc-trophy-silver.png', './img/w/dc-trophy-bronze.png', './img/w/dc-starlamp.png', './img/w/dc-starstatue.png', './img/w/dc-telescope.png', './img/w/bug-treefrog.png', './img/w/bug-slug.png', './img/w/fish-rainbowfish.png', './img/cust-tortoise.png', './img/cust-tortoise-happy.png', './img/w/ch-tortoise-front.png', './img/w/ch-tortoise-side.png', './img/w/ch-tortoise-back.png', './img/w/ch-tortoise-happy.png', './img/w/h-tortoise.png', './img/cust-polar.png', './img/cust-polar-happy.png', './img/w/ch-polar-front.png', './img/w/ch-polar-side.png', './img/w/ch-polar-back.png', './img/w/ch-polar-happy.png', './img/w/h-polar.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
@@ -1805,7 +1805,8 @@ const IMGS = [
 ];
 self.addEventListener('install', e => {
   e.waitUntil(Promise.all([
-    caches.open(CODE).then(c => c.addAll(CORE)),
+    // 브라우저 캐시에 남은 예전 파일을 담지 않도록 서버에서 새로 받는다
+    caches.open(CODE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))),
     // 그림은 이미 받은 것은 건너뛰고(예전 그림 저장소에 있으면 옮겨 담는다), 없는 것만 받는다. 하나가 실패해도 설치는 계속한다
     caches.open(IMG).then(c => Promise.all(IMGS.map(u => c.match(u).then(hit => (hit && FRESH.indexOf(u) < 0 ? hit : (FRESH.indexOf(u) >= 0 ? c.add(u) : caches.match(u).then(old => old ? c.put(u, old) : c.add(u)))).catch(() => {})))))
   ]).then(() => self.skipWaiting()));
@@ -1824,7 +1825,9 @@ self.addEventListener('fetch', e => {
     return;
   }
   // 코드: 인터넷이 되면 새 파일을, 안 되면 저장해 둔 파일을 쓴다
-  e.respondWith(fetch(req).then(r => {
+  // 브라우저 캐시(최대 10분)에 남은 예전 css·js가 새 js와 섞이지 않게, 늘 서버에 바뀌었는지 물어본다
+  let fresh; try { fresh = fetch(req, { cache: 'no-cache' }).catch(() => fetch(req)); } catch (err) { fresh = fetch(req); }
+  e.respondWith(fresh.then(r => {
     if (r && r.ok) { const cp = r.clone(); caches.open(CODE).then(c => c.put(req.mode === 'navigate' ? './index.html' : req, cp)); }
     return r;
   }).catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req).then(r => r || caches.match('./'))));
