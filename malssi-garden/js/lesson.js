@@ -345,8 +345,13 @@
       h += '<div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt tgt lang-' + o.lang + '" data-i="' + i + '"><span class="ot">' + esc(jaKanji(o) ? o.r : o.t) + '</span>' + (jaKanji(o) ? '<small>' + esc(o.t) + '</small>' : '') + '</button>'; }).join('') + '</div>';
     } else if (q.type === 'match') {
       var left = M.shuffle(q.items), right = M.shuffle(q.items);
-      h += '<div class="match"><div class="mcol">' + left.map(function (x) { return '<button class="mt lang-' + x.lang + '" data-side="l" data-k="' + esc(x.t) + '" data-say="' + esc(x.say) + '">' + (jaKanji(x) ? rubyW(x) : esc(x.t)) + '</button>'; }).join('') + '</div>' +
-        '<div class="mcol">' + right.map(function (x) { return '<button class="mt" data-side="r" data-k="' + esc(x.t) + '">' + (x.e ? x.e + ' ' : '') + esc(x.k) + '</button>'; }).join('') + '</div></div>';
+      // 긴 문장이 섞여도 두 줄이 화면 안에 나란히 들어오도록: 칸마다 길이를 보고 글씨를 줄이고, 같은 줄은 높이를 맞춘다
+      var mlong = function (s, cjk) { return String(s || '').length > (cjk ? 7 : 12); };
+      h += '<div class="match" style="grid-template-rows:repeat(' + q.items.length + ',auto)"><div class="mcol">' + left.map(function (x) {
+        var cjk = x.lang === 'ja' || x.lang === 'zh', lg = mlong(x.t, cjk);
+        var body = jaKanji(x) ? (lg ? esc(x.t) + '<small class="fr2">' + esc(String(x.r).split(' · ')[0]) + '</small>' : rubyW(x)) : esc(x.t);
+        return '<button class="mt lang-' + x.lang + (lg ? ' long' : '') + '" data-side="l" data-k="' + esc(x.t) + '" data-say="' + esc(x.say) + '">' + body + '</button>'; }).join('') + '</div>' +
+        '<div class="mcol">' + right.map(function (x) { return '<button class="mt' + (mlong(x.k, false) ? ' long' : '') + '" data-side="r" data-k="' + esc(x.t) + '">' + (x.e ? x.e + ' ' : '') + esc(x.k) + '</button>'; }).join('') + '</div></div>';
       q.left = q.items.length; q.sel = null;
     } else if (q.type === 'pic') {
       h += '<div class="qcard ko pic"><div class="bigE picE">' + it.e + '</div></div>';
