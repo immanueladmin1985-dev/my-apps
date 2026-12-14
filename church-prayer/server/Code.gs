@@ -108,7 +108,7 @@ function accessDepts(me) {
   return GROUPS.filter(function (g) { return ds.indexOf(g) >= 0; });
 }
 // 실제 권한: 시트의 권한, 없으면 교사명단에 이름이 있을 때 '교사'
-function effRole(me) { if (ROLES.indexOf(me.role) >= 0) return me.role; if (!me.name) return ''; var s = staffRows().filter(function (x) { return x.name === me.name; })[0]; return s ? s.role : ''; }
+function effRole(me) { if (ROLES.indexOf(me.role) >= 0) return me.role; if (!me.name) return ''; var s = staffRows().filter(function (x) { return x.name === me.name; }); if (!s.length) return ''; return s.some(function (x) { return x.role === '교사'; }) ? '교사' : '임원'; }
 function isTeacher(me) { var r = effRole(me); return r === '마스터' || r === '교사'; }
 
 function ss() { return SpreadsheetApp.getActiveSpreadsheet(); }
@@ -1067,11 +1067,14 @@ function locked(p) {
       return state(me, devs);
     }
     case 'teachers': {   // 교사명단: [{ name, depts }] — 이 이름으로 들어온 기기는 자동으로 그 부서 교사
+      // 한 사람이 교사 줄과 임원 줄을 따로 가질 수 있음 (예: 주일학교 교사이면서 청년부 임원)
       var seen = {}, tl = [];
       (p.list || (p.names || []).map(function (n) { return { name: n, depts: [] }; })).forEach(function (x) {
-        var n = cleanName(x && x.name); if (n.length < 2 || seen[n]) return; seen[n] = 1;
+        var n = cleanName(x && x.name); if (n.length < 2) return;
+        var role = x.role === '임원' ? '임원' : '교사', k = n + '|' + role;
         var ds = (x.depts || []).filter(function (d) { return GROUPS.indexOf(d) >= 0; });
-        tl.push([n, String(now), ds.join(' '), x.role === '임원' ? '임원' : '교사']);
+        if (seen[k]) { var old = seen[k][2] ? String(seen[k][2]).split(' ') : []; ds.forEach(function (d) { if (old.indexOf(d) < 0) old.push(d); }); seen[k][2] = old.join(' '); return; }
+        seen[k] = [n, String(now), ds.join(' '), role]; tl.push(seen[k]);
       });
       if (tl.length > 300) return { ok: false, error: '이름이 너무 많아요' };
       writeAll('teacher', tl); syncTeachers(); bump();

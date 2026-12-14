@@ -624,3 +624,11 @@ h1, h2, h3, .msg { text-wrap: balance; }
 .pickrow.mini { margin: 4px 0 14px; }
 .pickrow.mini .prc { box-shadow: none; padding: 8px 4px 6px; }
 .pickrow.mini .ph { width: min(100%, 56px); }
+.stfd { border-top: 1px solid var(--line); }
+.stfd:first-of-type { border-top: 0; }
+.stfd .sect { margin: 12px 0 6px; color: var(--ink); font-size: .95em; }
+.stfr { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 8px; align-items: start; margin-bottom: 8px; }
+.stfr > label { padding-top: 10px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.stfr input { width: 100%; }
+.stchips { margin-top: 4px; line-height: 1.6; }
+.stchips .stin { color: var(--ok); font-weight: 700; }

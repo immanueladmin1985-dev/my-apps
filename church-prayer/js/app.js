@@ -1743,23 +1743,33 @@
     try { await api('setRole', { target: act.target, role: act.role }); toast('권한을 바꿨어요'); } catch (e) { toast(e.message); }
     roleMenu();
   }
-  // 교사 명단: 이 이름으로 들어온 기기는 자동으로 교사 권한
+  // 교사·임원 명단: 이 이름으로 들어온 기기는 자동으로 그 부서 출석부 권한
+  // 유치부·주일학교·학생부: 교사 · 청년부: 교사, 임원 · 남·여선교회: 임원
+  const STAFF_SLOTS = DEPTS.map(d => ({ d, roles: ['유치부', '주일학교', '학생부'].includes(d) ? ['교사'] : d === '청년부' ? ['교사', '임원'] : ['임원'] }));
   async function teacherMenu() {
-    const tl = (S.teachers || []).map(x => typeof x === 'string' ? { name: x, depts: [] } : x).sort((a, b) => ko(a.name, b.name)), list = tl.map(x => x.name), names = S.names || [];
-    let text = tl.map(x => [x.name].concat(x.depts || [], x.role === '임원' ? ['임원'] : []).join(' ')).join('\n');
-    const v = await modal(`<h3>교사·임원 명단 (출석부 권한)</h3>
-      <p class="msg small">한 줄에 한 분씩 <b>성함 부서</b>로 적어 주세요. (예: 김하나 학생부)\n두 부서를 맡으면 이어서 적어요. (예: 이두리 청년부 학생부)\n교사가 아니지만 출석을 맡는 분(청년부 임원 등)은 끝에 <b>임원</b>을 붙여요. (예: 박하늘 청년부 임원)\n이 이름으로 앱에 들어오시면 <b>자동으로 그 부서 출석부</b>(연락처·심방 포함)를 보고 쓸 수 있어요. 교사는 출석부의 ‘교사’ 칸으로 가고 특별기도 대상에서 빠져요. 임원은 그대로 학년 칸에 있어요.\n부서: ${DEPTS.join(', ')}</p>
-      <textarea id="tl" placeholder="예:\n김하나 학생부\n이두리 청년부\n박하늘 청년부 임원" style="min-height:160px">${esc(text)}</textarea>
-      ${list.length ? `<p class="sect">지금 명단 (${list.length}명)</p><p class="small">${tl.map(x => (names.includes(x.name) ? `<b>${esc(x.name)}</b> ✓` : `<span class="muted">${esc(x.name)} (아직 안 들어옴)</span>`) + ` <small>${x.depts && x.depts.length ? esc(x.depts.join('·')) : '<span class="err">부서 없음</span>'}${x.role === '임원' ? ' · 임원' : ''}</small>`).join('<br>')}</p>` : ''}`,
-      [{ label: '취소', val: false }, { label: '저장', val: true, cls: 'pri' }], inn => { $('#tl', inn).oninput = e => text = e.target.value; });
+    const tl = (S.teachers || []).map(x => typeof x === 'string' ? { name: x, depts: [], role: '교사' } : x), names = S.names || [];
+    const slot = {}, extra = [];
+    tl.forEach(x => (x.depts || []).forEach(d => {
+      const s0 = STAFF_SLOTS.find(z => z.d === d);
+      if (s0 && s0.roles.includes(x.role)) (slot[d + '|' + x.role] = slot[d + '|' + x.role] || []).push(x.name);
+      else extra.push({ name: x.name, d, role: x.role });
+    }));
+    const split = v => [...new Set(String(v || '').split(/[\s,·/、]+/).map(n => n.replace(/(선생님|님)$/, '')).filter(n => n.length >= 2))];
+    const chipsOf = arr => arr.map(n => names.includes(n) ? `<span class="nb stin">${esc(n)} ✓</span>` : `<span class="nb muted">${esc(n)}</span>`).join(' ');
+    const vals = {};
+    const v = await modal(`<h3>교사·임원 명단</h3>
+      <p class="msg small">이름을 쉼표로 나눠 적어 주세요. 적힌 분은 그 부서 출석부를 쓸 수 있어요.\n교사는 맡은 부서의 교사 칸에, 임원은 원래 학년 칸에 나와요. ✓는 앱에 들어온 분이에요.</p>
+      ${STAFF_SLOTS.map(z => `<div class="stfd"><p class="sect">${z.d}</p>${z.roles.map(r => `<div class="stfr"><label for="st_${z.d}_${r}">${r}</label><div><input type="text" id="st_${z.d}_${r}" data-sd="${z.d}" data-sr="${r}" value="${esc((slot[z.d + '|' + r] || []).join(', '))}" placeholder="예: 김하나, 이두리"><div class="small stchips" data-scx="${z.d}|${r}">${chipsOf(slot[z.d + '|' + r] || [])}</div></div></div>`).join('')}</div>`).join('')}
+      ${extra.length ? `<p class="small muted">그 밖에 이전에 넣은 명단: ${extra.map(x => `${esc(x.name)} (${esc(x.d)} ${esc(x.role)})`).join(', ')}. 그대로 둘게요.</p>` : ''}`,
+      [{ label: '취소', val: false }, { label: '저장', val: true, cls: 'pri' }],
+      inn => { $$('[data-sd]', inn).forEach(i => { vals[i.dataset.sd + '|' + i.dataset.sr] = i.value; i.oninput = () => { vals[i.dataset.sd + '|' + i.dataset.sr] = i.value; const c = $(`[data-scx="${i.dataset.sd}|${i.dataset.sr}"]`, inn); if (c) c.innerHTML = chipsOf(split(i.value)); }; }); });
     if (!v) { masterMenu(); return; }
-    const arr = text.split(/\n+/).map(line => {
-      const parts = line.trim().split(/[\s,·/]+/).filter(Boolean); if (!parts.length) return null;
-      const role = parts.some(p => /^(임원|관리)$/.test(p)) ? '임원' : '교사', rest = parts.filter(p => !DEPTS.includes(p) && !/^(임원|관리|교사)$/.test(p));
-      const depts = parts.filter(p => DEPTS.includes(p)), raw = rest.join(''), nm0 = raw.replace(/(선생님|님)$/, ''), nm = nm0.length >= 2 ? nm0 : raw;
-      return nm.length >= 2 ? { name: nm, depts, role } : null;
-    }).filter(Boolean);
-    try { await api('teachers', { list: arr }); toast(`명단을 저장했어요 (${arr.length}명)`); } catch (e) { toast(e.message); }
+    const by = {};
+    const add = (name, d, role) => { const k = name + '|' + role; const e = by[k] = by[k] || { name, depts: [], role }; if (!e.depts.includes(d)) e.depts.push(d); };
+    Object.keys(vals).forEach(k => { const [d, role] = k.split('|'); split(vals[k]).forEach(n => add(n, d, role)); });
+    extra.forEach(x => add(x.name, x.d, x.role));
+    const arr = Object.values(by);
+    try { await api('teachers', { list: arr }); toast(`명단을 저장했어요 (${new Set(arr.map(x => x.name)).size}명)`); } catch (e) { toast(e.message); }
     render(); masterMenu();
   }
   async function masterMenu() {
