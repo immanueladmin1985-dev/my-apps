@@ -329,9 +329,10 @@ function shared() {
   out.mem = mem;                        // 개인 정보 — state() 에서 권한대로 걸러서 보냄
   out.attBy = attendByDept(mem);        // { 부서: { 날짜: [ID…] } }
   out.vis = liveVisits();
-  out.cnt = {};                         // 공개: { 부서: { 날짜: 출석 인원 } } — 특별기도 목표 인원용이라 교사는 세지 않음
-  var tnm = teacherNames(), isTch = {};
-  mem.forEach(function (m) { if (m.status === '교사' || tnm[m.name]) isTch[m.id] = 1; });
+  out.cnt = {};                         // 공개: { 부서: { 날짜: 출석 인원 } } — 특별기도 목표 인원용이라 맡은 부서의 교사는 세지 않음 (본인 소속 부서 출석은 셈)
+  var tdp = {}, isTch = {};
+  staffRows().forEach(function (x) { if (x.role === '교사') tdp[x.name] = (tdp[x.name] || []).concat(x.depts); });
+  mem.forEach(function (m) { if (m.status === '교사' || (tdp[m.name] && tdp[m.name].indexOf(m.dept) >= 0)) isTch[m.id] = 1; });
   Object.keys(out.attBy).forEach(function (d) { var o = out.cnt[d] = {}; Object.keys(out.attBy[d]).forEach(function (k) { o[k] = out.attBy[d][k].filter(function (id) { return !isTch[id]; }).length; }); });
   out.sp = specialShared(mem);
   cachePut(JSON.stringify(out));
@@ -567,7 +568,7 @@ function attachRoster(o, me) {
   delete o.mem; delete o.attBy; delete o.vis;
   o.me.depts = acc;
   if (!acc.length) return;
-  // 교사: { 이름: [맡은 부서…] } — 맡은 부서 출석부의 '교사' 칸에만 나오고, 다른 부서 명단에서는 숨김
+  // 교사: { 이름: [맡은 부서…] } — 맡은 부서 출석부에서는 '교사' 칸에 나오고, 본인 소속 부서 명단에도 따로 나옴
   o.tdepts = {}; staffRows().forEach(function (x) { if (x.role === '교사') o.tdepts[x.name] = (o.tdepts[x.name] || []).concat(x.depts); });
   var ok = {}; acc.forEach(function (d) { ok[d] = 1; });
   var mine = mem.filter(function (m) { return ok[m.dept]; }), ids = {};

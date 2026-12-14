@@ -1032,11 +1032,10 @@
     else if ((m = l.match(/^(\d+)세$/))) y = +m[1] - 1;
     return y == null ? '' : Y - y;
   }
-  // 교사: 맡은 부서에서만 '교사' 칸, 다른 부서 명단에서는 숨김
+  // 교사: 맡은 부서에서는 '교사' 칸에 나오고, 본인이 속한 부서 명단에도 그대로 나옴 (출석도 부서마다 따로)
   const tdOf = n => ((S && S.tdepts) || {})[n];
   const isTeacherIn = m => m.status === '교사' || !!(tdOf(m.name) && tdOf(m.name).includes(m.dept));
-  const hiddenHere = m => !!tdOf(m.name) && !tdOf(m.name).includes(m.dept);
-  const rosterOf = d => (S.roster || []).filter(m => m.dept === d && !hiddenHere(m));
+  const rosterOf = d => (S.roster || []).filter(m => m.dept === d);
   const personOf = id => (S.roster || []).find(m => m.id === id);
   const visitsOf = id => (S.visits || []).filter(v => v.pid === id).sort((a, b) => b.date.localeCompare(a.date) || b.at - a.at);
   const telOf = p => String(p || '').replace(/[^\d+]/g, '');
