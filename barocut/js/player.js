@@ -7,6 +7,8 @@ const Player = (() => {
   const pool = [];
   const mpool = {};
   let holder = null, lastSrc = null, lastCid = '';
+  /* 멈춰 있을 때 보여 줄 그림: 휴대폰은 쉬고 있는 <video>를 검게 그릴 때가 있어서, 파일에서 그 장면을 직접 꺼내 둡니다. */
+  let still = { key: '', img: null }, stillWant = '', stillTimer = 0, stillJob = 0, mediaMod = null;
   const listeners = { time: [], state: [], draw: [] };
   const emit = (k, v) => listeners[k].forEach(f => { try { f(v); } catch (e) { console.warn(e); } });
 
@@ -19,7 +21,7 @@ const Player = (() => {
   }
   function on(k, f) { listeners[k].push(f); }
   function setProject(p, m) {
-    pause(); P = p; M = m; t = 0; lastSrc = null; lastCid = '';
+    pause(); P = p; M = m; t = 0; lastSrc = null; lastCid = ''; still = { key: '', img: null }; stillWant = '';
     pool.forEach(e => { e.cid = ''; });
     Object.keys(mpool).forEach(k => { mpool[k].a.pause(); });
     kick();
@@ -77,7 +79,7 @@ const Player = (() => {
     }
     if (!e) e = pool.find(x => x.cid !== keep[0]) || pool[0];
     try { e.v.pause(); } catch (err) {}
-    if (e.mid !== c.mid) { e.v.src = m.url; e.mid = c.mid; }
+    if (e.mid !== c.mid || e.v.error || !e.v.getAttribute('src')) { e.v.src = m.url; e.mid = c.mid; }
     e.cid = c.id; e.want = -1;
     return e;
   }
@@ -125,10 +127,35 @@ const Player = (() => {
   }
 
   function cur() { return P ? Render.clipAt(P, t) : null; }
+  const stillKey = at => at.c.mid + '@' + at.local.toFixed(2);
+  function wantStill(at) {
+    if (playing || !at) return;
+    const m = M[at.c.mid]; if (!m || m.kind !== 'video' || m.missing || !m.blob) return;
+    const key = stillKey(at);
+    if (still.key === key || stillWant === key) return;
+    stillWant = key; clearTimeout(stillTimer);
+    const local = at.local;
+    stillTimer = setTimeout(async () => {
+      const job = ++stillJob;
+      try {
+        mediaMod = mediaMod || await import('./media.mjs');
+        const side = Math.max(cv.width, cv.height) || 1280;
+        for await (const f of mediaMod.frames(m, [local], side)) {
+          if (job !== stillJob || !f) break;
+          const w = f.videoWidth || f.width, h = f.videoHeight || f.height; if (!w || !h) break;
+          const c = document.createElement('canvas'); c.width = w; c.height = h;
+          c.getContext('2d').drawImage(f, 0, 0, w, h);
+          still = { key, img: c }; kick();
+        }
+      } catch (e) { console.warn('still', e); }
+      if (stillWant === key) stillWant = '';
+    }, 80);
+  }
   function srcFor(at) {
     if (!at) return null;
     const m = M[at.c.mid]; if (!m) return null;
     if (m.kind === 'image') return m.img || null;
+    if (!playing && still.img && still.key === stillKey(at)) return still.img;
     const e = pool.find(x => x.cid === at.c.id);
     if (e && e.v.readyState >= 2) return e.v;
     return at.c.id === lastCid ? lastSrc : null;
@@ -185,6 +212,7 @@ const Player = (() => {
     if (!g || !P) return;
     dirty = false;
     const at = cur();
+    if (!playing) wantStill(at);
     const src = srcFor(at);
     if (src && at) { lastSrc = src; lastCid = at.c.id; }
     Render.draw(g, P, t, src, { at, still: !playing });

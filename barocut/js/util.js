@@ -28,10 +28,16 @@ const S = Object.assign({
 function saveS() { try { localStorage.setItem(SK, JSON.stringify(S)); } catch (e) {} }
 
 /* 짧은 알림 */
-function toast(msg, kind) {
+/* 짧은 알림. act = { label, fn } 를 주면 오른쪽에 버튼(예: 되돌리기)이 붙습니다. */
+function toast(msg, kind, act) {
   const w = $('#toasts'); if (!w) return;
-  const d = document.createElement('div'); d.className = 'toast' + (kind === 'err' ? ' err' : ''); d.textContent = msg;
-  w.appendChild(d); setTimeout(() => d.remove(), kind === 'err' ? 5000 : 3000);
+  const d = document.createElement('div'); d.className = 'toast' + (kind === 'err' ? ' err' : '') + (act ? ' has-act' : '');
+  const sp = document.createElement('span'); sp.textContent = msg; d.appendChild(sp);
+  if (act) {
+    const b = document.createElement('button'); b.className = 't-act'; b.type = 'button'; b.textContent = act.label;
+    b.onclick = () => { d.remove(); act.fn(); }; d.appendChild(b);
+  }
+  w.appendChild(d); setTimeout(() => d.remove(), act ? 5000 : kind === 'err' ? 5000 : 3000);
 }
 
 /* 가운데 창: 버튼 [{label, val, cls}] 중 누른 val을 돌려줌 */

@@ -139,14 +139,72 @@ Panels.captions = () => {
         if (!segs) return;
         App.P.texts = App.P.texts.filter(x => x.kind !== 'cap').concat(segs.map(s => ({ id: uid(), t0: s.t0, t1: s.t1, text: s.text, kind: 'cap' })));
         commit(); repaint();
-        toast(segs.length ? `자막 ${segs.length}개를 만들었습니다. 틀린 글자는 목록에서 고치세요.` : '알아들은 말이 없습니다.');
+        if (segs.fellBack) { S.model = 'base'; saveS(); note(); b.querySelectorAll('[data-seg="model"] [data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === 'base')); }
+        toast(segs.length ? `자막 ${segs.length}개를 만들었습니다.${segs.fellBack ? " 이 휴대폰에는 '정확하게'가 무거워서 '빠르게'로 했습니다." : ''} 틀린 글자는 목록에서 고치세요.` : '알아들은 말이 없습니다. 말소리가 작으면 [소리]에서 키운 뒤 다시 해 보세요.');
       } catch (e) {
         console.warn(e);
-        toast(String(e && e.message || e).includes('fetch') ? '음성 인식 파일을 받지 못했습니다. 인터넷 연결을 확인해 주세요.' : '음성 인식에 실패했습니다. 다시 해 보세요.', 'err');
+        asrFail(e);
       } finally { end(); }
     };
     if (asrRun) show(0, '작업 중');
   });
+};
+
+/* 음성 인식이 안 될 때: 어느 단계에서 왜 안 됐는지 보여 주고 복사할 수 있게 */
+function asrFail(e) {
+  const msg = String((e && e.message) || e || '알 수 없는 오류');
+  const net = /fetch|network|인터넷|load failed/i.test(msg);
+  const mem = /memory|메모리|allocation|out of/i.test(msg);
+  const hint = net ? '인터넷 연결을 확인한 뒤 다시 해 보세요. 와이파이에서 하면 더 잘 됩니다.'
+    : mem ? "휴대폰 메모리가 모자랍니다. 다른 앱을 닫고 '빠르게'로 다시 해 보세요."
+    : e && e.stage === 'sound' ? '영상의 소리를 읽지 못했습니다. 영상에 소리가 있는지 확인해 주세요.'
+    : '한 번 더 해 보고, 그래도 안 되면 아래 내용을 복사해 Claude에게 보내 주세요.';
+  const detail = `바로컷 음성 인식 오류\n단계: ${(e && e.stageLabel) || '알 수 없음'}\n모델: ${S.model}\n내용: ${msg}\n브라우저: ${navigator.userAgent}`;
+  ask(`<h2 class="one">음성 인식이 되지 않았습니다</h2><p>${esc(hint)}</p><pre class="err-detail">${esc(detail)}</pre>`,
+    [{ label: '내용 복사', val: 'copy', cls: 'quiet' }, { label: '닫기', val: 0, cls: 'pri' }]).then(async v => { if (v === 'copy') toast((await copyText(detail)) ? '복사했습니다. Claude에게 붙여 넣어 보내 주세요.' : '복사하지 못했습니다.'); });
+}
+
+/* ---------- 꾹 눌렀을 때 메뉴 ---------- */
+Panels.quick = s => {
+  const o = findSel(); if (!o || !s) return;
+  const P = App.P, t = Player.t;
+  const name = { clip: '영상', text: o.kind === 'cap' ? '자막' : '글자', blur: '가리기', music: '음악' }[s.type];
+  let on;
+  if (s.type === 'clip') { const at = Render.clipAt(P, t); on = !!(at && at.c.id === o.id && at.local - o.in > 0.1 && o.out - at.local > 0.1); }
+  else if (s.type === 'music') on = t > o.t0 + 0.1 && t < o.t0 + (o.out - o.in) - 0.1;
+  else on = t > o.t0 + 0.1 && t < o.t1 - 0.1;
+  const L = [];
+  if (s.type === 'text') L.push(['tedit', 'type', '글자 고치기']);
+  if (s.type === 'blur') L.push(['bedit', 'sliders-horizontal', '흐린 정도']);
+  if (s.type === 'clip') L.push(['cvol', 'volume-2', '소리 크기']);
+  if (s.type === 'music') L.push(['medit', 'volume-2', '소리 크기']);
+  if (on) L.push(['split', 'scissors', '가운데 선에서 자르기']);
+  if (s.type !== 'music') L.push(['dup', 'copy', '복제하기']);
+  if (s.type === 'clip' && P.clips.length > 1) {
+    const i = P.clips.indexOf(o);
+    if (i > 0) L.push(['first', 'arrow-left-to-line', '맨 앞으로']);
+    if (i < P.clips.length - 1) L.push(['last', 'arrow-right-to-line', '맨 뒤로']);
+  }
+  L.push(['del', 'trash-2', '지우기']);
+  const tip = s.type === 'clip' ? '꾹 누른 채로 끌면 순서를 바꿉니다.' : '꾹 누른 채로 끌면 나오는 때를 옮깁니다.';
+  Sheet.open(name, `<div class="quick">${L.map(([k, i, l]) => `<button class="btn wide${k === 'del' ? ' danger' : ''}" data-q="${k}">${ic(i)}<span class="one">${l}</span></button>`).join('')}</div><p class="dim">${tip}</p>`, b => {
+    b.querySelector('.quick').onclick = e => {
+      const k = (e.target.closest('[data-q]') || {}).dataset; if (!k) return;
+      const q = k.q;
+      Sheet.close();
+      if (q === 'first' || q === 'last') {
+        const i = P.clips.indexOf(o); if (i < 0) return;
+        P.clips.splice(i, 1); if (q === 'first') P.clips.unshift(o); else P.clips.push(o);
+        commit(); const at = Render.layout(P).L.find(x => x.c.id === o.id);
+        if (at) { Player.seek(at.start + 0.01); Timeline.setTime(Player.t, true); }
+        toast(q === 'first' ? '맨 앞으로 옮겼습니다' : '맨 뒤로 옮겼습니다', '', { label: '되돌리기', fn: () => undoRedo(-1) });
+        return;
+      }
+      if (Ops[q]) return Ops[q]();
+      const fn = { tedit: Panels.text, bedit: Panels.blur, cvol: Panels.clipSound, medit: Panels.musicSound }[q];
+      if (fn) setTimeout(() => fn(), 0);
+    };
+  }, { light: true });
 };
 
 /* ---------- 가리기 ---------- */

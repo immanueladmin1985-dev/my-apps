@@ -48,7 +48,9 @@ export async function decodeRange(m, a, b) {
     }
     return out ? { sr, ch: out } : null;
   } catch (e) {
-    const buf = await decodeWhole(m);
+    console.warn('소리 풀기: 브라우저 기본 기능으로', e);
+    let buf = null;
+    try { buf = await decodeWhole(m); } catch (e2) { throw new Error('소리를 풀지 못했습니다 (' + ((e2 && e2.message) || e2) + ')'); }
     if (!buf) return null;
     const sr = buf.sampleRate, s = Math.max(0, Math.floor(a * sr)), n = Math.max(0, Math.min(buf.length, Math.ceil(b * sr)) - s);
     if (!n) return null;

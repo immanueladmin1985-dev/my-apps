@@ -147,3 +147,22 @@ body.editing { overflow: hidden; touch-action: manipulation; }
   .tl { height: 110px; }
   .ed-top { height: 48px; }
 }
+
+/* 오류 내용 상자 (복사해서 보낼 수 있게) */
+.err-detail { margin: 0; padding: 12px; max-height: 30vh; overflow: auto; background: var(--s2); border-radius: var(--r1); font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--tx2); white-space: pre-wrap; word-break: break-all; }
+
+/* 꾹 눌러 들기 */
+.it { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.it.lift { z-index: 6; opacity: .92; box-shadow: 0 8px 20px rgba(0,0,0,.55); outline: 2px solid var(--ac); outline-offset: -2px; transition: box-shadow .12s; }
+.drop-mark { position: absolute; top: 18px; height: 68px; width: 4px; border-radius: 2px; background: var(--ac); z-index: 7; pointer-events: none; }
+.drop-mark[hidden] { display: none; }
+
+/* 꾹 눌렀을 때 나오는 메뉴 */
+.quick { display: grid; gap: 4px; }
+.quick .btn { justify-content: flex-start; min-height: 52px; font-size: 16px; border: 0; background: var(--s2); }
+.quick .btn.danger { color: var(--err); }
+.quick .btn .ic { width: 20px; height: 20px; }
+
+/* 알림 안의 버튼 (되돌리기) */
+.toast.has-act { display: flex; align-items: center; }
+.toast .t-act { margin: -6px -8px -6px 12px; padding: 0 8px; min-height: 36px; border: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: 3px; font: inherit; font-weight: 700; cursor: pointer; pointer-events: auto; white-space: nowrap; }

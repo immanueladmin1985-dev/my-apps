@@ -203,10 +203,10 @@ function layoutStage() {
 /* ---------- 도구 막대 ---------- */
 const TOOLS = {
   none: [['add', 'plus', '영상'], ['text', 'type', '글자'], ['cap', 'captions', '자막'], ['blur', 'eye-off', '가리기'], ['music', 'music', '음악'], ['frame', 'layout-template', '화면'], ['sound', 'sliders-horizontal', '소리']],
-  clip: [['split', 'scissors', '자르기'], ['cvol', 'volume-2', '소리'], ['cfit', 'maximize', '맞추기'], ['dup', 'copy', '복제'], ['order', 'arrow-left-right', '순서'], ['replace', 'folder-open', '바꾸기'], ['del', 'trash-2', '지우기']],
-  text: [['tedit', 'type', '고치기'], ['split', 'scissors', '자르기'], ['tall', 'arrow-left-right', '끝까지'], ['dup', 'copy', '복제'], ['del', 'trash-2', '지우기']],
-  blur: [['bedit', 'sliders-horizontal', '세기'], ['split', 'scissors', '자르기'], ['tall', 'arrow-left-right', '끝까지'], ['dup', 'copy', '복제'], ['del', 'trash-2', '지우기']],
-  music: [['medit', 'volume-2', '소리'], ['split', 'scissors', '자르기'], ['del', 'trash-2', '지우기']]
+  clip: [['split', 'scissors', '자르기'], ['del', 'trash-2', '지우기'], ['cvol', 'volume-2', '소리'], ['cfit', 'maximize', '맞추기'], ['dup', 'copy', '복제'], ['order', 'arrow-left-right', '순서'], ['replace', 'folder-open', '바꾸기']],
+  text: [['tedit', 'type', '고치기'], ['del', 'trash-2', '지우기'], ['split', 'scissors', '자르기'], ['tall', 'arrow-left-right', '끝까지'], ['dup', 'copy', '복제']],
+  blur: [['bedit', 'sliders-horizontal', '세기'], ['del', 'trash-2', '지우기'], ['split', 'scissors', '자르기'], ['tall', 'arrow-left-right', '끝까지'], ['dup', 'copy', '복제']],
+  music: [['medit', 'volume-2', '소리'], ['del', 'trash-2', '지우기'], ['split', 'scissors', '자르기']]
 };
 function paintTools() {
   const s = App.sel, kind = s ? s.type : 'none';
@@ -221,6 +221,12 @@ function paintTools() {
 }
 
 /* ---------- 편집 동작 ---------- */
+/* 처음 한 번만: 꾹 누르기 안내 */
+function hintOnce() {
+  if (localStorage.getItem('barocut.hintLP')) return;
+  localStorage.setItem('barocut.hintLP', '1');
+  setTimeout(() => toast('영상을 꾹 누르면 옮기거나 지울 수 있습니다.'), 1200);
+}
 const Ops = {
   split() {
     const P = App.P, s = App.sel, t = Player.t, o = findSel(); if (!o) return;
@@ -246,7 +252,8 @@ const Ops = {
   del() {
     const P = App.P, s = App.sel; if (!s) return;
     const key = { clip: 'clips', text: 'texts', blur: 'blurs', music: 'music' }[s.type];
-    P[key] = P[key].filter(x => x.id !== s.id); App.sel = null; commit(); toast('지웠습니다. 되돌리기로 살릴 수 있습니다.');
+    P[key] = P[key].filter(x => x.id !== s.id); App.sel = null; commit();
+    toast('지웠습니다', '', { label: '되돌리기', fn: () => undoRedo(-1) });
   },
   dup() {
     const P = App.P, s = App.sel, o = findSel(); if (!o) return;
@@ -357,7 +364,17 @@ function boot() {
     getP: () => App.P, getM: () => App.M, getSel: () => App.sel, time: () => Player.t,
     onScrub: t => { if (Player.playing) Player.pause(); Player.seek(t); },
     onSelect: s => select(s),
-    onChange: fin => { if (fin) commit(); else live(); }
+    onChange: fin => { if (fin) commit(); else live(); },
+    onMenu: s => Panels.quick(s),
+    onReorder: (id, to) => {
+      const P = App.P, i = P.clips.findIndex(c => c.id === id); if (i < 0) return;
+      if (to === i) { Timeline.render(); return; }
+      const [c] = P.clips.splice(i, 1); P.clips.splice(clamp(to, 0, P.clips.length), 0, c);
+      App.sel = { type: 'clip', id }; commit();
+      const at = Render.layout(P).L.find(x => x.c.id === id);
+      if (at) { Player.seek(at.start + 0.01); Timeline.setTime(Player.t, true); }
+      toast('순서를 바꿨습니다', '', { label: '되돌리기', fn: () => undoRedo(-1) });
+    }
   });
   initStageDrag();
   window.addEventListener('resize', debounce(() => { layoutStage(); paintOverlay(); }, 100));
@@ -372,6 +389,7 @@ function boot() {
     if (!P.clips.length) { showHome(); return; }
     Timeline.fit(); commit(); Player.seek(0);
     Render.fonts().then(() => Player.kick());
+    if (P.clips.length > 1) hintOnce();
   };
   $('#projList').addEventListener('click', async e => {
     const o = e.target.closest('[data-open]'), m = e.target.closest('[data-more]');
@@ -399,7 +417,7 @@ function boot() {
   });
   document.addEventListener('change', async e => {
     const inp = e.target; if (!inp || inp.type !== 'file') return;
-    if (inp.hasAttribute('data-add')) { Player.pause(); await addFiles(inp.files, { afterCurrent: true }); inp.value = ''; Timeline.fit(); commit(); }
+    if (inp.hasAttribute('data-add')) { Player.pause(); await addFiles(inp.files, { afterCurrent: true }); inp.value = ''; Timeline.fit(); commit(); hintOnce(); }
     else if (inp.hasAttribute('data-replace')) {
       const o = findSel(); const f = inp.files && inp.files[0]; inp.value = ''; if (!o || !f) return;
       const ms = await addFiles([f], { audio: false, noClip: true }).catch(() => []);
