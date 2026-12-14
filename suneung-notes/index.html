@@ -2,6 +2,19 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<script>/* 카카오톡 안에서 열리면 기본 브라우저로 바로 넘깁니다(사용자 요청 2026-12-14, CLAUDE.md 참고). */
+(function(){try{var ua=navigator.userAgent||'';if(!/KAKAOTALK/i.test(ua)||!/^https?:$/.test(location.protocol)||window.top!==window)return;
+var go=function(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
+var n=0;try{n=+(sessionStorage.getItem('kt-out')||0);sessionStorage.setItem('kt-out',String(n+1))}catch(e){}
+if(n<3)go();
+var bs='min-height:48px;padding:0 20px;border-radius:12px;font:700 16px system-ui,sans-serif;white-space:nowrap;cursor:pointer;';
+var show=function(){if(document.getElementById('ktOut'))return;var d=document.createElement('div');d.id='ktOut';
+d.innerHTML='<style>#ktOut{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#fff;color:#16131a;font:16px/1.6 system-ui,-apple-system,sans-serif;text-align:center}#ktOut .kb{border:1.5px solid #ccc;background:#fff;color:#16131a}#ktOut .kp{border:0;background:#fee500;color:#191600}@media (prefers-color-scheme:dark){#ktOut{background:#141116;color:#f3eff2}#ktOut .kb{background:#1f1b21;color:#f3eff2;border-color:#3a343c}}</style>'
++'<div style="max-width:340px;display:grid;gap:14px"><b style="font-size:20px;white-space:nowrap">기본 브라우저에서 열었어요</b>'
++'<span style="word-break:keep-all">열린 브라우저에서 이어서 쓰세요. 카카오톡 창은 닫아도 됩니다.</span>'
++'<button type="button" class="kp" id="ktAgain" style="'+bs+'">브라우저로 다시 열기</button><button type="button" class="kb" id="ktStay" style="'+bs+'">여기서 계속 쓰기</button></div>';
+document.body.appendChild(d);document.getElementById('ktAgain').onclick=go;document.getElementById('ktStay').onclick=function(){d.parentNode&&d.parentNode.removeChild(d)}};
+if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#d6195a">
 <link rel="manifest" href="manifest.webmanifest">

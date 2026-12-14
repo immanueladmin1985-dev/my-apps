@@ -35,6 +35,7 @@
 - 헤더에 전체화면 버튼(켜기/끄기 아이콘 전환, `fullscreenchange`·`webkitfullscreenchange` 처리)을 둔다. 게임처럼 화면을 최대한 넓게 써야 하는 화면에서는 헤더를 숨기고 전체화면 켜기·끄기를 설정 메뉴(화면)에 둔다(사용자 요청).
 - 설정에 "자동 전체화면"(기본 켬)을 두고, 켜져 있으면 화면을 처음 누를 때 전체화면으로 바꾼다. 사용자가 버튼으로 직접 끈 뒤에는 자동으로 다시 켜지 않는다.
 - PC(마우스·트랙패드가 주 입력인 기기)에서는 전체화면을 쓰지 않는다(사용자 요청 2026-12-14). 전체화면 버튼, 설치 배너의 전체화면 버튼, "자동 전체화면" 설정을 숨기고 자동으로 켜지도 않는다. 판단은 `function isPC(){try{return !matchMedia('(pointer: coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))}catch(e){return false}}`로 하고, `FS.supported()`에 `!isPC() &&`를 넣는다. 예외: 확장 모니터(TV)용 게임 화면 창처럼 PC에서 전체화면이 꼭 필요한 화면은 그대로 둔다.
+- 카카오톡 안에서 열리면 기본 브라우저로 바로 넘긴다(사용자 요청 2026-12-14). 모든 앱 HTML의 `<meta charset>` 바로 아래에 같은 인라인 스크립트를 둔다: UA에 `KAKAOTALK`이 있고 https일 때 `kakaotalk://web/openExternal?url=`+`encodeURIComponent(location.href)`로 이동하고(해시까지 넘김), 카카오톡 창에는 "기본 브라우저에서 열었어요" 덮개(브라우저로 다시 열기 / 여기서 계속 쓰기)를 띄운다. `sessionStorage`의 `kt-out`으로 세 번 넘게 되풀이하지 않는다. 새 앱을 만들 때도 넣는다.
 - 전체화면이 막힌 환경(iframe, 아이폰 등)에서는 버튼을 눌렀을 때 홈 화면 설치 방법을 안내한다.
 - 게임처럼 오래 켜 두는 앱은 Wake Lock으로 화면이 꺼지지 않게 한다(실패해도 조용히 넘어간다).
 - 전체화면이 단추가 아닌 방법(옆에서 밀어 뒤로 가기 등)으로 풀리면, 그 뒤로는 자동으로 다시 켜지 않는다(`fullscreenchange`에서 `FS.userExit = true`). 누를 때마다 다시 전체화면이 되면 화면 크기가 바뀌어 터치가 씹힌다.
