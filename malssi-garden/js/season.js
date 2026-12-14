@@ -18,10 +18,16 @@
   M.weatherFishMult = function () { var w = M.weather(); return w === 'rain' ? 1.4 : w === 'rainbow' ? 1.6 : 1; };
 
   // ---------- 화면 효과 (마을 캔버스 위) ----------
-  var drops = [];
+  var drops = [], dropW = 0, dropH = 0, dropT = 0;
   M.weatherDraw = function (ctx, vw, vh, dt) {
     var w = M.weather();
     if (w === 'rain' || w === 'snow') {
+      // 화면 크기가 아직 잡히지 않았으면(마을로 막 돌아온 순간) 그리지 않는다. 그때 움직이면 눈송이가 모두 왼쪽 위 한 점에 모였다가 물결처럼 줄지어 내린다
+      if (vw < 50 || vh < 50) return;
+      var now = Date.now();
+      // 마을을 떠났다 오거나 화면 크기가 바뀌면 눈송이·빗방울을 화면 전체에 다시 흩뿌린다
+      if (now - dropT > 1000 || Math.abs(vw - dropW) > 20 || Math.abs(vh - dropH) > 20) drops.forEach(function (p) { p.x = Math.random() * vw; p.y = Math.random() * vh; });
+      dropT = now; dropW = vw; dropH = vh;
       var want = w === 'rain' ? 110 : 60;
       while (drops.length < want) drops.push({ x: Math.random() * vw, y: Math.random() * vh, s: 0.6 + Math.random() * 0.8 });
       ctx.save();

@@ -138,7 +138,7 @@
     }
     // 계절 장식
     if (M.seasonObjs) M.seasonObjs(function (x2, y2) { return G[y2 * W + x2] === 0 && !SOLID[y2 * W + x2] && !DOORS[x2 + ',' + y2]; }).forEach(function (o) { solid(o.x, o.y); OBJ.push({ kind: 'img', src: o.src, x: o.x + 0.5, y: o.y + 1, h: o.h, season: true, tx: o.x, ty: o.y }); });
-    for (x = 0; x < W; x++) if (r() < 0.2 && G[(SAND_Y + 1) * W + x] === 3 && x !== 21 && x !== 22) OBJ.push({ kind: 'shell', x: x, y: SAND_Y + 1 });
+    // (모래사장의 조개 무늬 장식은 뺐다: 누를 수 없는데 주울 수 있는 조개처럼 보여서 헷갈렸다. 진짜 조개는 gather.js가 모래사장에 놓는다)
     rudyBuild();
   }
   // ---------- 루돌프의 집 (12월 1일 ~ 1월 15일, rudolph.js): 광장에서 가까운 빈 풀밭 3×2칸에 짓는다 ----------
