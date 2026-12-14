@@ -1166,7 +1166,7 @@
     const app = $('#app'), dept = curDept(), t = today();
     if (!attDate || attDate > t) attDate = lastSunday();
     const ds = myDepts(), people = rosterOf(dept), st = attStats(dept), o = attOf(dept), present = o[attDate] || new Set();
-    const q = attQuery.replace(/\s+/g, '');
+    let q = attQuery.replace(/\s+/g, '');
     const y0 = window.scrollY;
     // 칸 나누기: 학년(구분)별 · 교사 · 따로 보기 · 장기결석
     const isT = isTeacherIn, normal = [], teachers = [], special = [], long = [], recentLimit = addDays(t, -30), longLimit = addDays(t, -365);
@@ -1192,7 +1192,7 @@
     C.attSec = C.attSec || {};
     let sel = C.attSec[dept];
     if (sel !== '전체' && !groups.some(g => g.key === sel)) sel = groups.length ? groups[0].key : '전체';
-    const showAll = sel === '전체' || !!q;
+    let showAll = sel === '전체' || !!q;
     const recent = Object.keys(o).filter(d => o[d].size && d < attDate).sort().slice(-8), stars = starIds(), starOn = liveCamps().length > 0;
     const row = m => {
       const s = st[m.id], on = editMode ? attSel.has(m.id) : present.has(m.id), hide = q && !m.name.includes(q);
@@ -1204,6 +1204,7 @@
       const folded = g.long && showAll && !showLong && !q;
       return `<div class="asec${g.long ? ' long' : ''}" data-sec="${esc(g.key)}">${g.long && showAll ? `<button class="ash" id="aLong">` : '<div class="ash">'}<b>${esc(g.title)}${g.sub ? ` <small>(${g.sub})</small>` : ''}</b><span>${pc(g.list)} / ${g.list.length}${g.long && showAll ? (folded ? ' ▼' : ' ▲') : ''}</span>${g.long && showAll ? '</button>' : '</div>'}${folded ? '' : g.list.map(row).join('')}</div>`;
     };
+    const listHtml = () => groups.filter(g => showAll || g.key === sel).map(secHtml).join('');
     const total = people.filter(m => present.has(m.id)).length, pct = n => people.length ? Math.round(n / people.length * 100) : 0;
     const isSun = attDate === lastSunday();
     app.innerHTML = `<header><div class="top">
@@ -1233,7 +1234,7 @@
         ${people.length ? `<div class="gchips sectabs"><button data-sc="전체" class="${sel === '전체' ? 'on' : ''}">전체<small>${total}/${people.length}</small></button>${groups.map(g => `<button data-sc="${esc(g.key)}" class="${sel === g.key ? 'on' : ''}${g.long ? ' dim' : ''}">${esc(g.title)}<small>${pc(g.list)}/${g.list.length}</small></button>`).join('')}</div>`
           : `<div class="card"><p>아직 ${esc(dept)} 명단이 없어요.</p><p class="small muted">${isMaster() ? '위의 [시트]로 지금까지의 출석부를 한 번에 넣거나, ' : ''}[한 명] · [여러 명]으로 넣어 주세요.</p></div>`}
         ${editMode ? '<p class="small ahelp editnote">편집: 사람을 눌러 여러 명 고른 뒤 아래에서 별표(특별기도 기도 대상)·구분(교사 등)·부서를 바꾸거나 지워요</p>' : '<p class="small muted ahelp">이름을 누르면 출석 표시 · 작은 칸은 지난 8번 출석 · 오른쪽 %를 누르면 연락처·심방</p>'}
-        ${groups.filter(g => showAll || g.key === sel).map(secHtml).join('')}
+        <div id="aList">${listHtml()}</div>
       </main>
       ${editMode ? `<div class="editbar"><span id="eCnt">${attSel.size}명 선택</span><button class="btn sm" id="eAll">모두</button><button class="btn sm pri" id="eStar" aria-label="별표">${ic('star')}</button><button class="btn sm pri" id="eSet">구분</button><button class="btn sm pri" id="eMove">부서</button><button class="btn sm danger" id="eDel">지우기</button></div>`
         : people.length ? `<div class="attfoot" aria-live="polite"><span>${md(attDate)}</span><b class="acnt">${total}</b><span>/ ${people.length}명</span></div>` : ''}`;
@@ -1248,10 +1249,12 @@
     $('#aDate').onclick = e => { try { e.target.showPicker(); } catch (er) {} };
     $('#aPrev').onclick = () => { attDate = addDays(attDate, -7); render(); };
     $('#aNext').onclick = () => { const n = addDays(attDate, 7); attDate = n > t ? t : n; render(); };
-    const aq = $('#aQ'); aq.oninput = () => { const had = !!attQuery.trim(); attQuery = aq.value; const v = attQuery.replace(/\s+/g, '');
-      if (had !== !!v || (v && !showAll)) { const pos = aq.selectionStart; render(); const n = $('#aQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} } return; }
-      $$('.arow').forEach(r => { const n = r.querySelector('.an b').textContent.replace('⭐', ''); r.classList.toggle('hidden', !!v && !n.includes(v)); }); };
+    // 검색: 입력칸은 그대로 두고 아래 명단만 바꿈 (입력칸을 다시 그리면 한글이 ㅇㅑㅇ 처럼 낱자로 끊김)
+    const aq = $('#aQ'); aq.oninput = () => { const had = !!q; attQuery = aq.value; q = attQuery.replace(/\s+/g, ''); showAll = sel === '전체' || !!q;
+      if (had !== !!q) { $('#aList').innerHTML = listHtml(); bindRows(); return; }
+      $$('#aList .arow').forEach(r => { const n = r.querySelector('.an b').textContent; r.classList.toggle('hidden', !!q && !n.includes(q)); }); };
     $$('[data-sc]').forEach(b => b.onclick = () => { C.attSec = C.attSec || {}; C.attSec[dept] = b.dataset.sc; saveCfg(); attQuery = ''; render(); const tb = $('.sectabs'); if (tb) window.scrollTo(0, tb.getBoundingClientRect().top + window.scrollY - 8); });
+    const bindRows = () => {
     $$('[data-at]').forEach(b => b.onclick = () => {
       if (editMode) { const id = b.dataset.at, on = !attSel.has(id); if (on) attSel.add(id); else attSel.delete(id); b.closest('.arow').classList.toggle('on', on); b.querySelector('.amark').innerHTML = on ? MK : ''; const c = $('#eCnt'); if (c) c.textContent = `${attSel.size}명 선택`; return; }
       const id = b.dataset.at, on = !(attOf(dept)[attDate] || new Set()).has(id);
@@ -1268,6 +1271,9 @@
     });
     $$('[data-pi]').forEach(b => b.onclick = () => personCard(b.dataset.pi));
     $$('[data-star]').forEach(b => b.onclick = () => toggleStar(b));
+    const al = $('#aLong'); if (al) al.onclick = () => { showLong = !showLong; render(); };
+    };
+    bindRows();
     async function askGrade(pm) {
       const v = await modal(`<h3>${esc(pm.name)} 님은 어디에 넣을까요?</h3><p class="msg">학년을 고르면 그 칸으로 옮기고\n출석도 함께 표시해요.</p>
         <div class="ugrade">${gradeChoices(pm.dept).map(l => `<button class="btn" data-ug="${esc(l)}">${esc(l)}</button>`).join('')}</div>`,
@@ -1282,7 +1288,6 @@
       paintAttSave();
       render();
     }
-    const al = $('#aLong'); if (al) al.onclick = () => { showLong = !showLong; render(); };
     $('#aAdd').onclick = () => personEdit(null, dept);
     $('#aBulk').onclick = () => peopleBulk(dept);
     const ai = $('#aImp'); if (ai) ai.onclick = () => importSheetDlg(dept);
