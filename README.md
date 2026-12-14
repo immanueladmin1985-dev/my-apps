@@ -19,8 +19,17 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - 임마누엘교회 기도: https://immanueladmin1985-dev.github.io/my-apps/church-prayer/
 - 말씨정원: https://immanueladmin1985-dev.github.io/my-apps/malssi-garden/
 - 수능 문항 정리: https://immanueladmin1985-dev.github.io/my-apps/suneung-notes/
+- 바로컷: https://immanueladmin1985-dev.github.io/my-apps/barocut/
 
 각 앱은 따로 홈 화면에 설치해서 따로 실행할 수 있습니다. `main` 브랜치에 올린 내용이 몇 분 안에 사이트에 반영됩니다.
+
+## 바로컷 (`barocut/`)
+휴대폰과 PC 브라우저에서 쓰는 무료 쇼츠 편집기입니다. 서버 없이 모두 브라우저 안에서 돌아갑니다.
+- 할 수 있는 것: 영상·사진 넣기, 자르기·나누기·순서 바꾸기, 제목 글자, 음성 인식 자막, 가리기(흐리게), 클립 소리 크기·서서히, 말소리 또렷하게, 배경음악, 화면 비율(9:16, 1:1, 4:5, 16:9), 교회 쇼츠 틀(예배 리모컨 쇼츠와 같은 모양), MP4 내보내기.
+- 저장: 작업과 원본 파일은 그 기기의 IndexedDB(`barocut`)에 남습니다. 설정은 localStorage `barocut.settings`.
+- 예배 준비 도우미와 잇기: PC 크롬·엣지에서 저장 폴더를 고르면 "제목 날짜 덧붙일말.mp4"와 같은 이름의 .json(`{app, title, kind, made}`)을 그 폴더에 씁니다. 예배도우미가 이 폴더를 지켜보다 업로드하도록, 앱 설정의 "PC 클로드에 붙여 넣을 글 복사"를 교회 PC의 클로드에 한 번 붙여 넣습니다. 휴대폰에서는 공유 기능으로 YouTube 앱에 바로 보냅니다.
+- 오픈소스: Mediabunny 1.66.7 (MPL-2.0, MP4 읽기·쓰기)와 @mediabunny/aac-encoder (AAC 인코더가 없는 브라우저용)는 `barocut/vendor/`에 라이선스와 함께 둡니다. Lucide 아이콘 (ISC)은 `js/icons.js`에 옮겨 넣었습니다. Transformers.js 4.3.2 (Apache-2.0)는 저장소에 넣으면 GitHub 비밀 검사가 그 안의 모델 이름을 API 열쇠로 잘못 알고 올리기를 막아서, jsDelivr에서 판을 고정해 불러옵니다. Whisper base·small (MIT) 모델은 처음 쓸 때 Hugging Face에서 받습니다. 글꼴은 jsDelivr의 Pretendard, 여기어때 잘난체, 마루부리.
+- 그림은 Lucide 아이콘만 씁니다. 직접 그린 그림을 넣지 않습니다.
 
 ## 수능 문항 정리 (`suneung-notes/`)
 

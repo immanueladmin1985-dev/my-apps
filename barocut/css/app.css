@@ -1,0 +1,149 @@
+/* 바로컷 화면. 공통 규칙은 ../ui/base.css, 여기에는 이 앱만의 모양만 둡니다. */
+[data-theme="dark"] { --ac: #ffd23f; --on-ac: #1a1600; }
+html, body { height: 100%; }
+body { overscroll-behavior: none; }
+body.editing { overflow: hidden; touch-action: manipulation; }
+.grow { flex: 1; min-width: 0; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- 처음 화면 ---------- */
+.home { max-width: 640px; margin: 0 auto; padding: calc(8px + var(--sat)) calc(16px + var(--sar)) calc(24px + var(--sab)) calc(16px + var(--sal)); display: grid; gap: 20px; }
+.home-top { display: flex; align-items: center; gap: 4px; min-height: 56px; }
+.brand { flex: 1; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.banner { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: var(--r2); background: var(--s1); border: 1px solid var(--line); flex-wrap: wrap; }
+.banner .grow { display: grid; min-width: 160px; }
+.banner .dim { font-size: 13px; white-space: nowrap; }
+.home-new { display: grid; gap: 8px; }
+.home-new .btn { min-height: 60px; font-size: 17px; }
+.sec-h { font-size: 16px; color: var(--tx2); font-weight: 600; margin-bottom: 8px; }
+.proj-list { display: grid; gap: 8px; }
+.proj { display: flex; align-items: center; gap: 4px; padding: 8px; border-radius: var(--r2); background: var(--s1); }
+.proj-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.proj-th { width: 48px; height: 64px; flex: none; border-radius: var(--r1); background: var(--s3); display: grid; place-items: center; overflow: hidden; color: var(--tx3); }
+.proj-th.fmt-16-9 { width: 64px; height: 36px; }
+.proj-th.fmt-1-1 { width: 56px; height: 56px; }
+.proj-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.proj-t { display: grid; min-width: 0; gap: 2px; }
+.proj-t b { font-size: 16px; }
+.proj-t .dim { font-size: 13px; }
+.empty { padding: 24px 0; text-align: center; }
+.home-foot { display: flex; justify-content: center; }
+
+/* ---------- 편집 화면 ---------- */
+.ed { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--bg); padding: var(--sat) var(--sar) 0 var(--sal); }
+.ed-top { display: flex; align-items: center; gap: 2px; height: 56px; flex: none; padding: 0 8px; }
+.ed-name { flex: 1; min-width: 0; height: 44px; border: 0; background: none; text-align: left; font-weight: 700; font-size: 16px; padding: 0 8px; border-radius: var(--r1); cursor: pointer; }
+.ed-name:active { background: var(--s2); }
+.ed-top .btn.pri { margin-left: 6px; }
+.ed-main { flex: 1; min-height: 0; display: flex; }
+.stage { flex: 1; min-width: 0; position: relative; display: grid; place-items: center; background: #0a0a0a; overflow: hidden; }
+.stage-in { position: relative; box-shadow: 0 0 0 1px #222; }
+.stage-in canvas { display: block; width: 100%; height: 100%; background: #000; }
+.ovl { position: absolute; inset: 0; touch-action: none; }
+.selbox { position: absolute; border: 2px solid var(--ac); border-radius: 4px; pointer-events: none; }
+.selbox.blur { border-style: dashed; }
+.selbox .rz { position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; border-radius: 50%; background: var(--ac); border: 3px solid #000; pointer-events: auto; touch-action: none; }
+.ovl-hint { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 8px 12px; border-radius: var(--r1); background: rgba(0,0,0,.72); color: #fff; font-size: 13px; text-align: center; pointer-events: none; }
+.stage-msg { position: absolute; inset: 0; display: grid; place-items: center; }
+.side { display: none; }
+
+.transport { display: flex; align-items: center; gap: 2px; height: 48px; flex: none; padding: 0 8px; border-top: 1px solid var(--line); background: var(--s1); }
+.tc { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.tc-sep { color: var(--tx3); margin: 0 4px; font-size: 14px; }
+.transport .play { width: 48px; height: 48px; }
+.transport .play .ic { width: 28px; height: 28px; }
+
+/* 시간 줄 */
+.tl { position: relative; flex: none; height: clamp(132px, 24vh, 200px); background: var(--s1); }
+.tl-scroll { position: absolute; inset: 0; overflow-x: auto; overflow-y: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.tl-scroll::-webkit-scrollbar { display: none; }
+.tl-in { position: relative; min-height: 100%; }
+.tl-head { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; z-index: 5; box-shadow: 0 0 0 1px rgba(0,0,0,.5); }
+.tl-head::before { content: ""; position: absolute; top: 0; left: -5px; border: 6px solid transparent; border-top-color: #fff; }
+.ruler { position: absolute; top: 0; left: 0; height: 20px; }
+.tick { position: absolute; top: 2px; font-size: 11px; color: var(--tx3); white-space: nowrap; transform: translateX(-50%); font-variant-numeric: tabular-nums; }
+.row { position: absolute; left: 0; right: 0; }
+.row-n { position: sticky; left: 6px; display: inline-block; font-size: 11px; color: var(--tx3); line-height: 1; transform: translateY(-12px); white-space: nowrap; }
+.it { position: absolute; top: 0; height: 100%; border-radius: 6px; overflow: hidden; cursor: pointer; touch-action: pan-x; }
+.it.clip { background: var(--s3); border: 1px solid #000; }
+.it.clip .th { position: absolute; left: 0; top: 0; height: 100%; }
+.it.clip.miss { background: repeating-linear-gradient(45deg, #3a1f1f 0 8px, #2a1717 8px 16px); }
+.it .badge { position: absolute; right: 4px; top: 4px; width: 22px; height: 22px; border-radius: 6px; background: rgba(0,0,0,.6); display: grid; place-items: center; color: #fff; }
+.it .badge.l { right: auto; left: 4px; }
+.it .badge .ic { width: 14px; height: 14px; }
+.it.text, .it.blur, .it.music { display: flex; align-items: center; padding: 0 8px; font-size: 12px; font-weight: 600; }
+.it.text { background: #3f3a1c; color: #ffe58a; }
+.it.text.cap { background: #2a2f3c; color: #c8d3ee; }
+.it.blur { background: #2b2b2b; color: #cfcfcf; background-image: repeating-linear-gradient(90deg, transparent 0 6px, rgba(255,255,255,.06) 6px 7px); }
+.it.music { background: #1d3328; color: #a9e3c4; }
+.it.on { outline: 2px solid var(--ac); outline-offset: -2px; z-index: 2; overflow: visible; }
+.hd { position: absolute; top: -2px; bottom: -2px; width: 18px; background: var(--ac); touch-action: none; z-index: 3; cursor: ew-resize; }
+.hd::after { content: ""; position: absolute; top: 50%; left: 50%; width: 3px; height: 14px; margin: -7px 0 0 -1.5px; border-radius: 2px; background: var(--on-ac); }
+.hd.l { left: -16px; border-radius: 6px 0 0 6px; }
+.hd.r { right: -16px; border-radius: 0 6px 6px 0; }
+.row-empty { position: absolute; top: 18px; font-size: 13px; color: var(--tx3); white-space: nowrap; }
+
+/* 아래 도구 막대 */
+.tools { flex: none; display: flex; overflow-x: auto; scrollbar-width: none; gap: 0; padding: 4px 4px calc(4px + var(--sab)); background: var(--s1); border-top: 1px solid var(--line); }
+.tools::-webkit-scrollbar { display: none; }
+.tool { flex: 1 0 50px; max-width: 88px; min-height: 60px; display: grid; justify-items: center; align-content: center; gap: 4px; border: 0; background: none; border-radius: var(--r1); cursor: pointer; padding: 4px 2px; color: var(--tx); }
+.tool span { font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--tx2); }
+.tool .ic { width: 24px; height: 24px; }
+.tool:active { background: var(--s3); }
+.tool.danger .ic, .tool.danger span { color: var(--err); }
+.tool.back { flex: 0 0 56px; }
+.tools.sel { background: var(--s2); }
+
+/* 설정 창 안 */
+.rng-h { display: flex; align-items: center; gap: 8px; }
+.rng-h .one { flex: 1; }
+.rng-h output { font-size: 14px; color: var(--tx); font-weight: 600; }
+.row-set .grow { display: grid; }
+.row-set .sub { font-size: 13px; }
+.ta { min-height: 64px; resize: vertical; line-height: 1.45; padding-top: 10px; }
+.seg { overflow-x: auto; scrollbar-width: none; }
+.seg > button { white-space: nowrap; flex: 1 0 auto; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.prog { display: grid; gap: 8px; }
+.prog.big { padding: 8px 0; }
+.bar { height: 8px; border-radius: 4px; background: var(--s3); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ac); transition: width .2s; }
+.asr { display: grid; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.cap-h { display: flex; align-items: center; gap: 8px; }
+.cap-h b { flex: 1; }
+.cap-list { display: grid; gap: 6px; }
+.cap-row { display: flex; align-items: center; gap: 6px; }
+.cap-row .input { flex: 1; min-width: 0; min-height: 44px; }
+.cap-t { flex: none; width: 52px; height: 44px; border: 0; border-radius: var(--r1); background: var(--s2); font-size: 13px; color: var(--tx2); cursor: pointer; }
+.done-h { display: flex; align-items: center; gap: 8px; }
+.done-h b { flex: 1; }
+.done-h .ic { color: var(--ok); }
+.stack { display: grid; gap: 16px; }
+.done-v { width: 100%; max-height: 30vh; border-radius: var(--r1); background: #000; }
+.set-sec { display: grid; gap: 10px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.set-sec:last-child { border-bottom: 0; }
+.set-sec h3 { font-size: 14px; color: var(--tx2); }
+.scrim.light { background: rgba(0,0,0,.15); }
+.btn.danger-bg { background: var(--err); color: #fff; border-color: transparent; }
+.how ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.busy { position: fixed; inset: 0; z-index: 85; display: grid; place-items: center; background: rgba(0,0,0,.45); }
+.busy > div { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-radius: var(--r2); background: var(--s1); font-weight: 600; white-space: nowrap; }
+
+/* 휴대폰: 시트가 편집 화면 아래쪽을 덮을 때 미리 보기는 보이게 높이 제한 */
+@media (max-width: 899px) {
+  .sheet { max-height: 58vh; }
+  .ed .sheet { max-height: 52vh; }
+}
+/* 넓은 화면: 오른쪽에 설정 칸 */
+@media (min-width: 900px) {
+  .side.on { display: block; width: 380px; flex: none; overflow: auto; background: var(--s1); border-left: 1px solid var(--line); }
+  .panel { padding: 8px 16px 24px; }
+  .tl { height: clamp(150px, 26vh, 240px); }
+  .tools { justify-content: center; }
+}
+/* 가로로 눕힌 휴대폰 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .tl { height: 110px; }
+  .ed-top { height: 48px; }
+}

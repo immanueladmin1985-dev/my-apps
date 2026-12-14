@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<script>/* 카카오톡 안에서 열리면 기본 브라우저로 바로 넘깁니다(사용자 요청 2026-12-14, CLAUDE.md 참고). */
+(function(){try{var ua=navigator.userAgent||'';if(!/KAKAOTALK/i.test(ua)||!/^https?:$/.test(location.protocol)||window.top!==window)return;
+var go=function(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
+var n=0;try{n=+(sessionStorage.getItem('kt-out')||0);sessionStorage.setItem('kt-out',String(n+1))}catch(e){}
+if(n<3)go();
+var bs='min-height:48px;padding:0 20px;border-radius:12px;font:700 16px system-ui,sans-serif;white-space:nowrap;cursor:pointer;';
+var show=function(){if(document.getElementById('ktOut'))return;var d=document.createElement('div');d.id='ktOut';
+d.innerHTML='<style>#ktOut{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#fff;color:#16131a;font:16px/1.6 system-ui,-apple-system,sans-serif;text-align:center}#ktOut .kb{border:1.5px solid #ccc;background:#fff;color:#16131a}#ktOut .kp{border:0;background:#fee500;color:#191600}@media (prefers-color-scheme:dark){#ktOut{background:#141116;color:#f3eff2}#ktOut .kb{background:#1f1b21;color:#f3eff2;border-color:#3a343c}}</style>'
++'<div style="max-width:340px;display:grid;gap:14px"><b style="font-size:20px;white-space:nowrap">기본 브라우저에서 열었어요</b>'
++'<span style="word-break:keep-all">열린 브라우저에서 이어서 쓰세요. 카카오톡 창은 닫아도 됩니다.</span>'
++'<button type="button" class="kp" id="ktAgain" style="'+bs+'">브라우저로 다시 열기</button><button type="button" class="kb" id="ktStay" style="'+bs+'">여기서 계속 쓰기</button></div>';
+document.body.appendChild(d);document.getElementById('ktAgain').onclick=go;document.getElementById('ktStay').onclick=function(){d.parentNode&&d.parentNode.removeChild(d)}};
+if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="바로컷">
+<title>바로컷</title>
+<meta name="claude:search" content="휴대폰과 PC 브라우저에서 쓰는 무료 쇼츠 영상 편집기입니다. 영상과 사진을 넣고 자르고 붙이고, 제목과 자막을 달고, 음성 인식으로 자막을 자동으로 만들고, 얼굴이나 이름을 흐리게 가리고, 소리 크기와 배경음악을 고쳐 세로 쇼츠 MP4로 저장합니다. 교회 쇼츠 틀과 예배 준비 도우미 폴더 저장을 지원합니다. 어두운 바탕에 노란 강조색을 쓴 영상 편집 앱입니다.">
+<link rel="stylesheet" href="../ui/base.css">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">{ "imports": { "mediabunny": "./vendor/mediabunny/mediabunny.min.mjs" } }</script>
+</head>
+<body>
+<!-- 첫 화면 -->
+<section id="home" class="home">
+  <header class="home-top">
+    <h1 class="brand one">바로컷</h1>
+    <button class="ibtn" id="hFS" hidden aria-label="전체화면"></button>
+    <button class="ibtn" id="hSet" aria-label="설정"></button>
+  </header>
+  <div id="banner" class="banner" hidden>
+    <div class="grow"><b class="one">홈 화면에 설치</b><span class="dim">앱처럼 바로 열립니다</span></div>
+    <button class="btn sm pri" id="bInst">설치하기</button>
+    <button class="btn sm" id="bFs">전체화면</button>
+    <button class="btn sm quiet" id="bLater">다음에</button>
+  </div>
+  <div class="home-new">
+    <label class="btn pri lg wide" id="newBtn"><input type="file" id="newFile" accept="video/*,image/*" multiple hidden><span class="ico-plus"></span><span>새 영상 만들기</span></label>
+    <p class="dim">휴대폰에 있는 영상이나 사진을 고르면 바로 편집 화면이 열립니다.</p>
+  </div>
+  <div class="home-list">
+    <h2 class="sec-h one">최근 작업</h2>
+    <div id="projList" class="proj-list"></div>
+  </div>
+  <div class="home-foot"><button class="btn quiet sm" id="hInst2">홈 화면에 설치하기</button></div>
+</section>
+
+<!-- 편집 화면 -->
+<section id="ed" class="ed" hidden>
+  <header class="ed-top">
+    <button class="ibtn" id="eBack" aria-label="처음으로"></button>
+    <button class="ed-name one" id="eName" aria-label="작업 이름 바꾸기"></button>
+    <button class="ibtn" id="eUndo" aria-label="되돌리기"></button>
+    <button class="ibtn" id="eRedo" aria-label="다시 하기"></button>
+    <button class="btn pri sm" id="eExport">내보내기</button>
+  </header>
+  <div class="ed-main">
+    <div class="stage" id="stage">
+      <div class="stage-in" id="stageIn">
+        <canvas id="cv"></canvas>
+        <div class="ovl" id="ovl"></div>
+      </div>
+      <div class="stage-msg" id="stageMsg" hidden></div>
+    </div>
+    <aside class="side" id="side"></aside>
+  </div>
+  <div class="transport">
+    <span class="tc num" id="tcNow">0:00.0</span>
+    <span class="tc-sep">/</span>
+    <span class="tc num dim" id="tcDur">0:00.0</span>
+    <span class="grow"></span>
+    <button class="ibtn" id="tBack" aria-label="처음으로 감기"></button>
+    <button class="ibtn play" id="tPlay" aria-label="재생"></button>
+    <span class="grow"></span>
+    <button class="ibtn" id="tZout" aria-label="시간 줄 좁게"></button>
+    <button class="ibtn" id="tZin" aria-label="시간 줄 넓게"></button>
+  </div>
+  <div class="tl" id="tl">
+    <div class="tl-scroll" id="tlScroll"><div class="tl-in" id="tlIn"></div></div>
+    <div class="tl-head" id="tlHead"></div>
+  </div>
+  <nav class="tools" id="tools"></nav>
+</section>
+
+<div class="toast-wrap" id="toasts"></div>
+<div id="layer"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/util.js"></script>
+<script src="js/store.js"></script>
+<script src="js/render.js"></script>
+<script src="js/player.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
