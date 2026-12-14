@@ -28,6 +28,18 @@ function swH(name, label, on, sub) {
 function onSw(box, name, fn) { const s = box.querySelector(`[data-sw="${name}"]`); if (s) s.addEventListener('change', () => fn(s.checked)); }
 const pct = v => Math.round(v * 100) + '%';
 const sec = v => (Math.round(v * 10) / 10).toFixed(1) + '초';
+/* 음성 인식 모델: '가장 정확하게'는 그래픽카드가 있는 PC에서만 보여 줌 */
+const ASR_NAME = { base: '빠르게', small: '정확하게', large: '가장 정확하게' };
+const ASR_NOTE = {
+  base: '처음 한 번 약 80MB를 받습니다. 휴대폰에 알맞지만 틀리는 글자가 많습니다.',
+  small: '처음 한 번 약 250MB를 받습니다. 휴대폰에서도 되지만 느립니다. 와이파이에서 쓰세요.',
+  large: '처음 한 번 약 750MB를 받습니다. PC 그래픽카드로 돌려서 한국어를 가장 잘 알아듣습니다.'
+};
+function asrModels() {
+  const L = [['base', ASR_NAME.base], ['small', ASR_NAME.small]];
+  if (isPC() && 'gpu' in navigator) L.push(['large', ASR_NAME.large]);
+  return L;
+}
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch (e) {}
   try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } catch (e) { return false; }
@@ -87,7 +99,7 @@ Panels.captions = () => {
     return L.map(c => `<div class="cap-row" data-id="${c.id}"><button class="cap-t num" data-seek="${c.t0}">${tc(c.t0, 0)}</button><input class="input" data-cap="${c.id}" value="${esc(c.text)}"><button class="ibtn" data-cdel="${c.id}" aria-label="지우기">${ic('x')}</button></div>`).join('');
   };
   const html = `<div class="asr">
-      <div class="field"><span>음성 인식</span>${segH('model', [['base', '빠르게'], ['small', '정확하게']], S.model)}</div>
+      <div class="field"><span>음성 인식</span>${segH('model', asrModels(), S.model)}</div>
       <p class="dim" data-mnote></p>
       <button class="btn pri wide" data-run>${ic('mic')}<span>말소리로 자막 만들기</span></button>
       <div class="prog" data-prog hidden><div class="bar"><i></i></div><span class="dim one" data-plabel></span><button class="btn sm quiet" data-stop>멈추기</button></div>
@@ -99,7 +111,7 @@ Panels.captions = () => {
     <div class="cap-h"><b class="one">자막 목록</b><button class="btn sm" data-addcap>${ic('plus')}<span>여기에 넣기</span></button></div>
     <div class="cap-list" data-list>${listH()}</div>`;
   Sheet.open('자막', html, b => {
-    const note = () => { b.querySelector('[data-mnote]').textContent = S.model === 'small' ? '처음 한 번 약 250MB를 받습니다. 와이파이에서 쓰세요. PC에 알맞습니다.' : '처음 한 번 약 80MB를 받습니다. 휴대폰에 알맞습니다.'; };
+    const note = () => { b.querySelector('[data-mnote]').textContent = ASR_NOTE[S.model] || ASR_NOTE.base; };
     note();
     onSeg(b, 'model', v => { S.model = v; saveS(); note(); });
     onSeg(b, 'style', v => { App.P.cap.style = v; commit(); });
@@ -139,8 +151,10 @@ Panels.captions = () => {
         if (!segs) return;
         App.P.texts = App.P.texts.filter(x => x.kind !== 'cap').concat(segs.map(s => ({ id: uid(), t0: s.t0, t1: s.t1, text: s.text, kind: 'cap' })));
         commit(); repaint();
-        if (segs.fellBack) { S.model = 'base'; saveS(); note(); b.querySelectorAll('[data-seg="model"] [data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === 'base')); }
-        toast(segs.length ? `자막 ${segs.length}개를 만들었습니다.${segs.fellBack ? " 이 휴대폰에는 '정확하게'가 무거워서 '빠르게'로 했습니다." : ''} 틀린 글자는 목록에서 고치세요.` : '알아들은 말이 없습니다. 말소리가 작으면 [소리]에서 키운 뒤 다시 해 보세요.');
+        const asked = S.model;
+        if (segs.fellBack) { S.model = segs.used; saveS(); note(); b.querySelectorAll('[data-seg="model"] [data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === segs.used)); }
+        const fb = segs.fellBack ? ` 이 기기에서는 '${ASR_NAME[asked]}'가 안 돼서 '${ASR_NAME[segs.used]}'로 했습니다.` : '';
+        toast(segs.length ? `자막 ${segs.length}개를 만들었습니다.${fb} 틀린 글자는 목록에서 고치세요.` : '알아들은 말이 없습니다.' + fb);
       } catch (e) {
         console.warn(e);
         asrFail(e);
@@ -462,7 +476,7 @@ Panels.settings = async () => {
       : '<p class="dim">폴더 저장은 PC의 크롬·엣지에서 됩니다. 휴대폰에서는 내보낸 뒤 [유튜브 등으로 보내기]를 쓰세요.</p>'}
       <p class="dim">처음 한 번, 아래 글을 교회 PC의 클로드에 붙여 넣으면 예배도우미가 이 폴더의 영상을 알아서 올립니다.</p>
       <button class="btn wide" data-copy>${ic('copy')}<span>PC 클로드에 붙여 넣을 글 복사</span></button></section>
-    <section class="set-sec"><h3>자막</h3><div class="field"><span>음성 인식</span>${segH('model', [['base', '빠르게 (휴대폰)'], ['small', '정확하게 (PC)']], S.model)}</div></section>
+    <section class="set-sec"><h3>자막</h3><div class="field"><span>음성 인식</span>${segH('model', asrModels(), S.model)}</div><p class="dim" data-mnote2>${esc(ASR_NOTE[S.model] || ASR_NOTE.base)}</p></section>
     <section class="set-sec"><h3>교회 쇼츠 틀 기본값</h3>
       <label class="field"><span>교회 이름</span><textarea class="input ta" rows="2" data-s="church">${esc(S.church)}</textarea></label>
       <label class="field"><span>아래 글</span><textarea class="input ta" rows="2" data-s="foot">${esc(S.foot)}</textarea></label></section>
@@ -475,7 +489,7 @@ Panels.settings = async () => {
     const pk = b.querySelector('[data-pick]');
     if (pk) pk.onclick = async () => { const h = await pickOutDir(); if (h) { b.querySelector('[data-dname]').textContent = h.name; pk.textContent = '바꾸기'; toast(`'${h.name}' 폴더로 정했습니다`); } };
     b.querySelector('[data-copy]').onclick = async () => { const d = canDir ? await getOutDir() : null; toast((await copyText(pcPrompt(d && d.name))) ? '복사했습니다. 교회 PC의 클로드에 붙여 넣으세요.' : '복사하지 못했습니다.', 'ok'); };
-    onSeg(b, 'model', v => { S.model = v; saveS(); });
+    onSeg(b, 'model', v => { S.model = v; saveS(); b.querySelector('[data-mnote2]').textContent = ASR_NOTE[v] || ASR_NOTE.base; });
     b.querySelectorAll('[data-s]').forEach(x => x.addEventListener('change', () => { S[x.dataset.s] = x.value; saveS(); toast('저장했습니다'); }));
     onSw(b, 'autoFS', v => { S.autoFS = v; saveS(); });
     b.querySelector('[data-inst]').onclick = () => { Sheet.close(); installSheet(); };

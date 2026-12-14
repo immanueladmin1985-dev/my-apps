@@ -3,8 +3,21 @@
 import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2/dist/transformers.min.js';
 
 env.allowLocalModels = false;
-const ID = { base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small' };
-let pipe = null, cur = '';
+const ID = { base: 'onnx-community/whisper-base', small: 'onnx-community/whisper-small', large: 'onnx-community/whisper-large-v3-turbo' };
+const Q8 = { encoder_model: 'q8', decoder_model_merged: 'q8' };
+/* '가장 정확하게'는 그래픽카드(WebGPU)로 돌립니다. 그래픽카드를 못 쓰면 한 단계 가벼운 모델로 넘깁니다. */
+async function how(model) {
+  if (model === 'large') {
+    let ad = null;
+    try { ad = self.navigator && navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch (e) { ad = null; }
+    /* 4비트로 줄인 모델(약 750MB). 계산은 32비트로 해서 그래픽카드 종류를 덜 탐 */
+    if (ad) return { device: 'webgpu', dtype: { encoder_model: 'q4', decoder_model_merged: 'q4' } };
+    /* 그래픽카드 없이 큰 모델은 1GB 넘게 받고 아주 느려서, 한 단계 가벼운 모델로 넘김 */
+    throw new Error('이 기기에서는 그래픽카드(WebGPU)를 쓸 수 없습니다');
+  }
+  return { device: 'wasm', dtype: Q8 };
+}
+let pipe = null, cur = '', dev = '';
 
 self.onmessage = async e => {
   const d = e.data;
@@ -12,9 +25,12 @@ self.onmessage = async e => {
     if (d.type === 'load') {
       if (!pipe || cur !== d.model) {
         const files = {};
+        const h = await how(d.model);
+        if (pipe && pipe.dispose) { try { await pipe.dispose(); } catch (e) {} }
+        pipe = null;
         pipe = await pipeline('automatic-speech-recognition', ID[d.model] || ID.base, {
-          device: 'wasm',
-          dtype: { encoder_model: 'q8', decoder_model_merged: 'q8' },
+          device: h.device,
+          dtype: h.dtype,
           progress_callback: p => {
             if (p.status !== 'progress' || !p.total) return;
             files[p.file] = [p.loaded || 0, p.total];
@@ -23,9 +39,9 @@ self.onmessage = async e => {
             self.postMessage({ type: 'dl', loaded: l, total: t });
           }
         });
-        cur = d.model;
+        cur = d.model; dev = h.device;
       }
-      self.postMessage({ type: 'ready' });
+      self.postMessage({ type: 'ready', device: dev });
     } else if (d.type === 'run') {
       const r = await pipe(d.audio, { language: 'korean', task: 'transcribe', return_timestamps: true });
       const len = d.audio.length / 16000;

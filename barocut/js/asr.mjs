@@ -39,6 +39,43 @@ async function mixAudio(P, M, onP) {
   if (tried && !got) throw stageErr('sound', new Error(why || '영상에 소리가 없거나 이 브라우저가 소리를 풀지 못합니다'));
   return out;
 }
+/* 알아듣기 전에 소리 다듬기: 낮은 웅웅거림을 거르고, 작은 말소리는 키우고 큰 소리는 눌러 크기를 고르게 함.
+   소리 없는 곳(잡음 바닥)은 키우지 않음. */
+function cleanAudio(a) {
+  const n = a.length; if (!n) return a;
+  /* 1) 80Hz 아래 거르기 (2차 하이패스) */
+  const f = 80, q = 0.707, w = 2 * Math.PI * f / SR, al = Math.sin(w) / (2 * q), cw = Math.cos(w);
+  const b0 = (1 + cw) / 2, b1 = -(1 + cw), b2 = (1 + cw) / 2, a0 = 1 + al, a1 = -2 * cw, a2 = 1 - al;
+  const B0 = b0 / a0, B1 = b1 / a0, B2 = b2 / a0, A1 = a1 / a0, A2 = a2 / a0;
+  const y = new Float32Array(n);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < n; i++) { const x = a[i], v = B0 * x + B1 * x1 + B2 * x2 - A1 * y1 - A2 * y2; x2 = x1; x1 = x; y2 = y1; y1 = v; y[i] = v; }
+  /* 2) 50ms 단위 크기 재기 */
+  const fr = Math.round(SR * 0.05), nf = Math.ceil(n / fr), lv = new Float32Array(nf);
+  for (let k = 0; k < nf; k++) lv[k] = rms(y, k * fr, (k + 1) * fr);
+  const sorted = Array.from(lv).filter(v => v > 1e-6).sort((p, q2) => p - q2);
+  if (!sorted.length) return y;
+  const floor = Math.max(1e-4, sorted[Math.floor(sorted.length * 0.1)] * 2);
+  /* 3) 칸마다 목표 크기로 맞출 배율 (최대 20배), 잡음 바닥 근처는 키우지 않음 */
+  const TARGET = 0.08, gk = new Float32Array(nf);
+  for (let k = 0; k < nf; k++) {
+    const v = lv[k];
+    if (v <= floor) { gk[k] = Math.min(1, TARGET / Math.max(v, 1e-6)); continue; }
+    const g = Math.min(20, TARGET / v);
+    const t = Math.min(1, (v - floor) / floor); /* 잡음 바닥에서 멀수록 다 적용 */
+    gk[k] = 1 + (g - 1) * t;
+  }
+  /* 4) 배율을 0.3초쯤 부드럽게 이어서 소리가 울컥거리지 않게 */
+  const sm = new Float32Array(nf), R = 3;
+  for (let k = 0; k < nf; k++) { let s2 = 0, c = 0; for (let j = Math.max(0, k - R); j <= Math.min(nf - 1, k + R); j++) { s2 += gk[j]; c++; } sm[k] = s2 / c; }
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const p = i / fr - 0.5, k = Math.max(0, Math.min(nf - 1, Math.floor(p))), k2 = Math.min(nf - 1, k + 1), t = Math.max(0, Math.min(1, p - k));
+    const v = y[i] * (sm[k] * (1 - t) + sm[k2] * t);
+    out[i] = v > 0.95 ? 0.95 : v < -0.95 ? -0.95 : v;
+  }
+  return out;
+}
 function rms(a, s, e) { let v = 0; e = Math.min(a.length, e); for (let i = s; i < e; i++) v += a[i] * a[i]; return Math.sqrt(v / Math.max(1, e - s)); }
 /* 28초 안팎에서 가장 조용한 곳을 골라 자름 */
 function pieces(a) {
@@ -92,17 +129,22 @@ export function transcribe(P, M, opts) {
     let audio;
     try { audio = await mixAudio(P, M, f => onP(0.05 * f, '영상 소리를 모으는 중')); }
     catch (e) { throw e.stage ? e : stageErr('sound', e); }
+    onP(0.055, '소리를 다듬는 중');
+    await new Promise(r => setTimeout(r, 0));
+    audio = cleanAudio(audio);
     if (stopped) return null;
     onP(0.06, '음성 인식 파일 받는 중');
     let model = opts.model || 'base';
-    try { await loadModel(model, onP); }
-    catch (e) {
-      if (stopped) return null;
-      if (model !== 'small' || /fetch|network|인터넷/i.test(String(e && e.message))) throw stageErr('load', e);
-      /* '정확하게'가 휴대폰 메모리에 버거우면 '빠르게'로 다시 */
-      console.warn('정확하게 실패, 빠르게로 다시', e);
-      resetWorker(); model = 'base'; fell = true;
-      try { await loadModel(model, onP); } catch (e2) { throw stageErr('load', e2); }
+    /* 무거운 모델이 이 기기에서 안 되면 한 단계 가벼운 모델로 다시 */
+    const lighter = { large: 'small', small: 'base' };
+    for (;;) {
+      try { await loadModel(model, onP); break; }
+      catch (e) {
+        if (stopped) return null;
+        if (!lighter[model] || /fetch|network|인터넷/i.test(String(e && e.message))) throw stageErr('load', e);
+        console.warn(model + ' 실패, 가벼운 모델로 다시', e);
+        resetWorker(); model = lighter[model]; fell = true;
+      }
     }
     if (stopped) return null;
     const L = pieces(audio), out = [];
@@ -118,9 +160,10 @@ export function transcribe(P, M, opts) {
       catch (e) {
         if (stopped) return null;
         resetWorker();
-        if (model !== 'small') throw stageErr('run', e);
-        console.warn('정확하게 실패, 빠르게로 다시', e);
-        model = 'base'; fell = true;
+        const lt = { large: 'small', small: 'base' }[model];
+        if (!lt) throw stageErr('run', e);
+        console.warn(model + ' 실패, 가벼운 모델로 다시', e);
+        model = lt; fell = true;
         try { await loadModel(model, onP); r = await runPiece(seg.slice()); } catch (e2) { resetWorker(); throw stageErr('run', e2); }
       }
       for (const c of r.chunks) {
@@ -141,7 +184,7 @@ export function transcribe(P, M, opts) {
       if (res[i].t1 - res[i].t0 < 0.4) res[i].t1 = res[i].t0 + 0.4;
     }
     const fin = res.filter(r => r.text);
-    fin.fellBack = fell;
+    fin.fellBack = fell; fin.used = model;
     return fin;
   })();
   return {
