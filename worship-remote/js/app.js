@@ -452,7 +452,7 @@ function modal(html, btns){
 function settings(){
   const sa = isStandalone();
   modal(`<h3>설정</h3>
-    <div class="sw"><span class="t">자동 전체화면<br><small class="dim">화면을 처음 누르면 전체화면으로</small></span><button class="tg ${S.autoFS ? 'on' : ''}" id="sAutoFS"></button></div>
+    <div class="sw${isPC() ? ' hidden' : ''}"><span class="t">자동 전체화면<br><small class="dim">화면을 처음 누르면 전체화면으로</small></span><button class="tg ${S.autoFS ? 'on' : ''}" id="sAutoFS"></button></div>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
       <button class="btn sm ${FS.supported() ? '' : 'hidden'}" id="sFS">${FS.on() ? '전체화면 끝내기' : '전체화면 켜기'}</button>
       <button class="btn sm ${sa ? 'hidden' : ''}" id="sInst">홈 화면에 설치하기</button>
@@ -486,9 +486,11 @@ function isStandalone(){
 let inFrame = false; try{ inFrame = window.self !== window.top; }catch(e){ inFrame = true; }
 const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
 const ICON = { fsOn: SVG('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'), fsOff: SVG('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'), inst: SVG('M12 4v11M7 10l5 5 5-5M5 20h14') };
+// PC(마우스가 주 입력인 기기)에서는 전체화면 버튼과 자동 전체화면을 쓰지 않습니다(사용자 요청 2026-12-14).
+function isPC(){try{return !matchMedia('(pointer: coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))}catch(e){return false}}
 const FS = {
   userExit: false,
-  supported: () => { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen) && !isStandalone() && !inFrame; },
+  supported: () => { const d = document.documentElement; return !isPC() && !!(d.requestFullscreen || d.webkitRequestFullscreen) && !isStandalone() && !inFrame; },
   on: () => !!(document.fullscreenElement || document.webkitFullscreenElement),
   enter(){ const d = document.documentElement; try{ const r = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : (d.webkitRequestFullscreen && d.webkitRequestFullscreen()); if (r && r.catch) r.catch(() => {}); }catch(e){} },
   exit(){ try{ const r = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen && document.webkitExitFullscreen()); if (r && r.catch) r.catch(() => {}); }catch(e){} },
@@ -502,7 +504,7 @@ function paintInstall(){
   $('#banner').classList.toggle('hidden', sa || inFrame || S.installDismissed);
   $('#bFs').classList.toggle('hidden', !FS.supported());
   $('#hInst').classList.toggle('hidden', sa); $('#hInst').innerHTML = ICON.inst;
-  const h = $('#hFS'); h.classList.toggle('hidden', sa); h.innerHTML = FS.on() ? ICON.fsOff : ICON.fsOn;
+  const h = $('#hFS'); h.classList.toggle('hidden', sa || isPC()); h.innerHTML = FS.on() ? ICON.fsOff : ICON.fsOn;
   h.setAttribute('aria-label', FS.on() ? '전체화면 끝내기' : '전체화면'); h.title = h.getAttribute('aria-label');
 }
 function installSheet(){

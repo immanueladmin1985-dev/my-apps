@@ -629,9 +629,11 @@
   window.addEventListener('pagehide', function () { if (st) persist(); saveP(); });
 
   // ---------- 전체화면·홈 화면 설치 ----------
+  // PC(마우스가 주 입력인 기기)에서는 전체화면 버튼과 자동 전체화면을 쓰지 않습니다(사용자 요청 2026-12-14).
+  function isPC(){try{return !matchMedia('(pointer: coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))}catch(e){return false}}
   var FS = {
     userExit: false,
-    supported: function () { var d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen) && !isStandalone() && !inFrame; },
+    supported: function () { var d = document.documentElement; return !isPC() && !!(d.requestFullscreen || d.webkitRequestFullscreen) && !isStandalone() && !inFrame; },
     on: function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
     enter: function () {
       var d = document.documentElement;

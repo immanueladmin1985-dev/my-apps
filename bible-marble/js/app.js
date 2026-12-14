@@ -56,6 +56,8 @@ const STANDALONE=()=>{try{if(navigator.standalone===true||matchMedia('(display-m
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
 addEventListener('appinstalled',()=>{installEvt=null;PREF.installHide=true;savePref();UI.toast('📲 홈 화면에 설치했어요!');if(!document.body.classList.contains('ingame'))Home.show()});
+// PC(마우스가 주 입력인 기기)에서는 전체화면 버튼과 자동 전체화면을 쓰지 않습니다(사용자 요청 2026-12-14). TV 게임 화면 창의 전체화면은 그대로 둡니다.
+function isPC(){try{return !matchMedia('(pointer: coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))}catch(e){return false}}
 const FS={userExit:false,
   can(){const d=document.documentElement;return !!(d.requestFullscreen||d.webkitRequestFullscreen)&&document.fullscreenEnabled!==false&&document.webkitFullscreenEnabled!==false},
   is(){return !!(document.fullscreenElement||document.webkitFullscreenElement)},
@@ -70,7 +72,7 @@ document.addEventListener('fullscreenchange',onFSChange);document.addEventListen
 /* 자동 전체화면: 화면을 누를 때 전체화면이 아니면 켭니다. 버튼으로 직접 끈 뒤에는 켜지 않습니다 */
 // 전체화면이 단추가 아닌 방법(옆에서 밀어 뒤로 가기 등)으로 풀리면, 이번에는 다시 자동으로 켜지 않는다 (누를 때마다 화면 크기가 바뀌어 터치가 씹히던 문제)
 ;['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { if (!(document.fullscreenElement || document.webkitFullscreenElement)) FS.userExit = true; }); });
-document.addEventListener('click',e=>{if(!PREF.autoFS||FS.userExit||FS.is()||STANDALONE()||!FS.can())return;if(e.target.closest&&e.target.closest('#bFS,input,textarea,select'))return;FS.enter(true)},true);
+document.addEventListener('click',e=>{if(!PREF.autoFS||FS.userExit||FS.is()||STANDALONE()||isPC()||!FS.can())return;if(e.target.closest&&e.target.closest('#bFS,input,textarea,select'))return;FS.enter(true)},true);
 function installSteps(){
   if(IOS)return `<ol class="steps"><li><b>Safari</b>로 이 페이지를 열어 주세요.</li><li>공유 버튼 <span class="kbd">⬆︎</span>을 누르세요. 아이패드는 주소창 오른쪽, 아이폰은 화면 아래에 있어요.</li><li><span class="kbd">홈 화면에 추가</span>를 누르고 <span class="kbd">추가</span>를 누르면 끝이에요.</li></ol>`;
   if(SAMSUNG)return `<ol class="steps"><li>화면 아래의 메뉴 <span class="kbd">≡</span>를 누르세요.</li><li><span class="kbd">현재 페이지 추가</span> → <span class="kbd">홈 화면</span>을 누르세요.</li><li>홈 화면에 생긴 아이콘으로 열면 주소창 없이 열려요.</li></ol>`;
@@ -84,7 +86,7 @@ async function openInstall(why){
     ${installSteps()}${EMB?'<p class="ref">지금은 다른 페이지 안에 들어 있는 화면이라 설치가 잘 안 될 수 있어요. 링크를 브라우저에서 직접 연 뒤 위 순서대로 해 주세요.</p>':''}`,'var(--mint)',true)}
 function installBanner(){if(STANDALONE()||PREF.installHide)return '';
   return `<div class="inst" id="instBan"><img src="icon-192.png" alt=""><div class="tx"><b>홈 화면에 설치하고 전체화면으로 즐겨요</b><small>설치하면 아이콘으로 바로 열리고 주소창 없이 넓게 보여요.</small></div>
-    <div class="bt"><button class="btn mint" data-inst>📲 설치하기</button>${FS.can()?'<button class="btn" data-fs>📺 전체화면</button>':''}<button class="btn" data-later>다음에</button></div></div>`}
+    <div class="bt"><button class="btn mint" data-inst>📲 설치하기</button>${FS.can()&&!isPC()?'<button class="btn" data-fs>📺 전체화면</button>':''}<button class="btn" data-later>다음에</button></div></div>`}
 function bindInstall(root){$$('[data-inst]',root).forEach(b=>b.onclick=()=>openInstall());
   const f=$('[data-fs]',root);if(f)f.onclick=()=>{FS.userExit=false;FS.enter(false)};
   const l=$('[data-later]',root);if(l)l.onclick=()=>{PREF.installHide=true;savePref();$('#instBan')?.remove();UI.toast('설치는 화면·소리 메뉴에서 언제든 할 수 있어요')}}
@@ -95,7 +97,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 
 /* ---------- 시작 ---------- */
-drawSoundBtn();document.body.classList.toggle('standalone',STANDALONE());if(STANDALONE())$('#bFS').hidden=true;
+drawSoundBtn();document.body.classList.toggle('standalone',STANDALONE());if(STANDALONE()||isPC())$('#bFS').hidden=true;
 UI.fit();
 (function boot(){
   /* 게임 화면(TV) 창: ?display=방코드 로 열리면 공개 화면 전용으로 들어갑니다 */

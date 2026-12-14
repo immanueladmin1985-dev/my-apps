@@ -1695,7 +1695,7 @@
       <div class="field"><label>화면 밝기</label><div class="chips">${[['light', '밝게'], ['dark', '어둡게'], ['auto', '휴대폰 설정대로']].map(([v, l]) => `<button data-th="${v}" class="${(C.theme || 'light') === v ? 'on' : ''}">${l}</button>`).join('')}</div></div>
       <div class="field"><label>화면</label><div class="row">
         <button class="btn sm${FS.supported() ? '' : ' hidden'}" id="sFS">${FS.on() ? '전체화면 끄기' : '전체화면'}</button>
-        <label class="row small" style="gap:6px"><input type="checkbox" id="sAuto"${C.autoFS ? ' checked' : ''}> 자동 전체화면</label>
+        <label class="row small${isPC() ? ' hidden' : ''}" style="gap:6px"><input type="checkbox" id="sAuto"${C.autoFS ? ' checked' : ''}> 자동 전체화면</label>
         <button class="btn sm${sa ? ' hidden' : ''}" id="sInst">홈 화면에 설치하기</button></div></div>
       <div class="field"><label>공지·공유</label><div class="row">
         <button class="btn sm pri" id="sTour">사용법 다시 보기</button><button class="btn sm" id="sReload">새로 고침</button><button class="btn sm" id="sNotice">공지 보기</button><button class="btn sm" id="sShare">앱 주소 보내기</button></div></div>
@@ -1894,9 +1894,11 @@
     if (document.fullscreenElement || document.webkitFullscreenElement) return firstStandalone;
     return mq('(display-mode: standalone)') || mq('(display-mode: fullscreen)');
   }
+  // PC(마우스가 주 입력인 기기)에서는 전체화면 버튼과 자동 전체화면을 쓰지 않습니다(사용자 요청 2026-12-14).
+  function isPC(){try{return !matchMedia('(pointer: coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))}catch(e){return false}}
   const FS = {
     userExit: false,
-    supported() { const d = document.documentElement; return !inFrame && !!(d.requestFullscreen || d.webkitRequestFullscreen) && !IS_IOS; },
+    supported() { const d = document.documentElement; return !isPC() && !inFrame && !!(d.requestFullscreen || d.webkitRequestFullscreen) && !IS_IOS; },
     on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
     enter() { const d = document.documentElement; try { const r = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : (d.webkitRequestFullscreen && d.webkitRequestFullscreen()); if (r && r.catch) r.catch(() => {}); } catch (e) {} },
     exit() { try { const r = document.exitFullscreen ? document.exitFullscreen() : (document.webkitExitFullscreen && document.webkitExitFullscreen()); if (r && r.catch) r.catch(() => {}); } catch (e) {} },

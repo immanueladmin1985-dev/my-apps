@@ -1027,12 +1027,14 @@ function bindChips(root, name, fn) {
 }
 
 /* ================= 전체화면·화면 켜짐 ================= */
+// PC(마우스가 주 입력인 기기)에서는 전체화면 버튼과 자동 전체화면을 쓰지 않습니다(사용자 요청 2026-12-14).
+function isPC(){try{return !matchMedia('(pointer: coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))}catch(e){return false}}
 const FS = {
   userExit: false,
   // 브라우저의 전체화면(Fullscreen API)도 크롬은 display-mode: fullscreen 으로 알려 주므로, 처음 열렸을 때의 상태로 판단
   boot: (() => { try { return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true; } catch (e) { return false; } })(),
   standalone() { if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) return true; if (document.fullscreenElement || document.webkitFullscreenElement) return this.boot; return this.boot || matchMedia('(display-mode: fullscreen)').matches; },
-  supported() { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen) && !this.standalone(); },
+  supported() { const d = document.documentElement; return !isPC() && !!(d.requestFullscreen || d.webkitRequestFullscreen) && !this.standalone(); },
   on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
   async enter() { const d = document.documentElement; try { if (d.requestFullscreen) await d.requestFullscreen({ navigationUI: 'hide' }); else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen(); } catch (e) { } },
   async exit() { try { if (document.exitFullscreen) await document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) { } },
@@ -2936,7 +2938,7 @@ defScreen('settings', {
       </div>
       <div class="sec-title">화면</div>
       <div class="card stack">
-        <div class="row"><span class="grow"><b>자동 전체화면</b><div class="tiny muted">화면을 누르면 주소창 없이 전체화면으로 바뀌어요</div></span><label class="switch"><input type="checkbox" id="stFs" ${s.autoFS ? 'checked' : ''}><span></span></label></div>
+        <div class="row${isPC() ? ' hidden' : ''}"><span class="grow"><b>자동 전체화면</b><div class="tiny muted">화면을 누르면 주소창 없이 전체화면으로 바뀌어요</div></span><label class="switch"><input type="checkbox" id="stFs" ${s.autoFS ? 'checked' : ''}><span></span></label></div>
         <div class="row"><span class="grow"><b>연습 중 화면 켜 두기</b></span><label class="switch"><input type="checkbox" id="stWl" ${s.wakeLock ? 'checked' : ''}><span></span></label></div>
         <div id="stInst"></div>
         <button class="btn wide" id="stHow">${ICONS.install}홈 화면에 설치하는 방법</button>

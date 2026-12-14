@@ -2361,9 +2361,11 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
   // ===== 홈 화면 설치 · 전체화면 =====
   var SVG = function(d){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="' + d + '"/></svg>'; };
   var ICON = { fsOn: SVG('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'), fsOff: SVG('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5') };
+  // PC(마우스가 주 입력인 기기)에서는 전체화면 버튼과 자동 전체화면을 쓰지 않습니다(사용자 요청 2026-12-14).
+  function isPC(){try{return !matchMedia('(pointer: coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))}catch(e){return false}}
   var FS = {
     userExit: false,
-    supported: function(){ var d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen) && !isStandalone() && !inFrame; },
+    supported: function(){ var d = document.documentElement; return !isPC() && !!(d.requestFullscreen || d.webkitRequestFullscreen) && !isStandalone() && !inFrame; },
     on: function(){ return !!(document.fullscreenElement || document.webkitFullscreenElement); },
     enter: function(){
       var d = document.documentElement;
@@ -2386,7 +2388,7 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
     if(bn) bn.classList.toggle('hidden', sa || inFrame || ui.installDismissed);
     var bf = $('bFs'); if(bf) bf.classList.toggle('hidden', !FS.supported());
     var h = $('hFS');
-    h.classList.toggle('hidden', sa);
+    h.classList.toggle('hidden', sa || isPC());
     h.innerHTML = FS.on() ? ICON.fsOff : ICON.fsOn;
     h.setAttribute('aria-label', FS.on() ? '전체화면 끝내기' : '전체화면');
   }

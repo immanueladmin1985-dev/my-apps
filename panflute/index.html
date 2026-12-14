@@ -1528,6 +1528,8 @@ function confirmSheet(msg, okText = '확인', danger = false) {
 }
 
 /* ================= 전체화면·화면 켜짐 ================= */
+// PC(마우스가 주 입력인 기기)에서는 전체화면 버튼과 자동 전체화면을 쓰지 않습니다(사용자 요청 2026-12-14).
+function isPC(){try{return !matchMedia('(pointer: coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))}catch(e){return false}}
 const FS = {
   userExit: false,
   // 홈 화면 앱으로 열렸는지: 브라우저에서 전체화면 버튼(Fullscreen API)으로 전체화면이 되어도
@@ -1538,11 +1540,11 @@ const FS = {
     if (this.on()) return this.boot; // 전체화면 API를 쓰는 중이면 처음 열렸을 때의 상태로 판단
     return this.boot || matchMedia('(display-mode: fullscreen)').matches;
   },
-  supported() { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen) && !this.standalone(); },
+  supported() { const d = document.documentElement; return !isPC() && !!(d.requestFullscreen || d.webkitRequestFullscreen) && !this.standalone(); },
   on() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
   async enter() { const d = document.documentElement; try { if (d.requestFullscreen) await d.requestFullscreen({ navigationUI: 'hide' }); else if (d.webkitRequestFullscreen) d.webkitRequestFullscreen(); } catch (e) { } },
   async exit() { try { if (document.exitFullscreen) await document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } catch (e) { } },
-  paint() { const b = $('#hFS'); if (!b) return; b.classList.toggle('hidden', this.standalone()); b.innerHTML = this.on() ? ICONS.fsOff : ICONS.fsOn; b.setAttribute('aria-label', this.on() ? '전체화면 끝내기' : '전체화면'); }
+  paint() { const b = $('#hFS'); if (!b) return; b.classList.toggle('hidden', this.standalone() || isPC()); b.innerHTML = this.on() ? ICONS.fsOff : ICONS.fsOn; b.setAttribute('aria-label', this.on() ? '전체화면 끝내기' : '전체화면'); }
 };
 const inFrame = () => { try { return window.self !== window.top; } catch (e) { return true; } };
 const isIOS = () => /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -5860,7 +5862,7 @@ defScreen('settings', {
       </div>
       </div><div class="blk"><div class="sec-title">화면</div>
       <div class="card stack">
-        <div class="row"><span class="grow"><b>자동 전체화면</b><div class="tiny muted">화면을 누르면 주소창 없이 전체화면으로 바뀌어요 (브라우저로 열었을 때)</div></span><label class="switch"><input type="checkbox" id="stFs" ${s.autoFS ? 'checked' : ''}><span></span></label></div>
+        <div class="row${isPC() ? ' hidden' : ''}"><span class="grow"><b>자동 전체화면</b><div class="tiny muted">화면을 누르면 주소창 없이 전체화면으로 바뀌어요 (브라우저로 열었을 때)</div></span><label class="switch"><input type="checkbox" id="stFs" ${s.autoFS ? 'checked' : ''}><span></span></label></div>
         <div class="row"><span class="grow"><b>연습 중 화면 켜 두기</b><div class="tiny muted">연습 화면에서 폰 화면이 꺼지지 않아요</div></span><label class="switch"><input type="checkbox" id="stWl" ${s.wakeLock ? 'checked' : ''}><span></span></label></div>
         <div id="stInst"></div>
       </div>

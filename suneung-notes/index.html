@@ -1905,8 +1905,10 @@ function isStandalone(){if(navigator.standalone===true||matchMedia('(display-mod
 const UIK='suneung-notes-ui';let ui={autoFS:true,installDismissed:false};try{Object.assign(ui,JSON.parse(localStorage.getItem(UIK)||'{}'))}catch(e){}
 function saveUI(){try{localStorage.setItem(UIK,JSON.stringify(ui))}catch(e){}}
 const FSI={on:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',off:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>'};
+// PC(마우스가 주 입력인 기기)에서는 전체화면 버튼과 자동 전체화면을 쓰지 않습니다(사용자 요청 2026-12-14).
+function isPC(){try{return !matchMedia('(pointer: coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))}catch(e){return false}}
 const FS={userExit:false,
- supported(){const d=document.documentElement;return!!(d.requestFullscreen||d.webkitRequestFullscreen)&&!isStandalone()&&!inFrame},
+ supported(){const d=document.documentElement;return !isPC() && !!(d.requestFullscreen||d.webkitRequestFullscreen)&&!isStandalone()&&!inFrame},
  on(){return!!(document.fullscreenElement||document.webkitFullscreenElement)},
  enter(){const d=document.documentElement;try{const r=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):(d.webkitRequestFullscreen&&d.webkitRequestFullscreen());if(r&&r.catch)r.catch(()=>{})}catch(e){}},
  exit(){try{const r=document.exitFullscreen?document.exitFullscreen():(document.webkitExitFullscreen&&document.webkitExitFullscreen());if(r&&r.catch)r.catch(()=>{})}catch(e){}},
@@ -1916,7 +1918,7 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=
 window.addEventListener('appinstalled',()=>{installEvt=null;ui.installDismissed=true;saveUI();paintInstall();toast('홈 화면에 설치했습니다')});
 function paintInstall(){const sa=isStandalone();
  $('banner').hidden=sa||inFrame||ui.installDismissed||location.protocol==='file:';$('bFs').hidden=!FS.supported();
- const h=$('hFS');h.hidden=sa;h.innerHTML=FS.on()?FSI.off:FSI.on;h.setAttribute('aria-label',FS.on()?'전체화면 끝내기':'전체화면');h.title=FS.on()?'전체화면 끝내기':'전체화면';
+ const h=$('hFS');h.hidden=sa||isPC();h.innerHTML=FS.on()?FSI.off:FSI.on;h.setAttribute('aria-label',FS.on()?'전체화면 끝내기':'전체화면');h.title=FS.on()?'전체화면 끝내기':'전체화면';
  $('autoFsRow').hidden=!FS.supported();$('autoFs').checked=!!ui.autoFS;$('sFs').hidden=!FS.supported();$('sFs').textContent=FS.on()?'전체화면 끝내기':'전체화면 켜기';$('sInst').hidden=sa}
 function installSheet(){if(isStandalone()){toast('이미 홈 화면 앱으로 실행 중입니다');return}
  if(installEvt){const ev=installEvt;installEvt=null;try{ev.prompt();ev.userChoice.then(r=>{if(r&&r.outcome==='accepted'){ui.installDismissed=true;saveUI()}paintInstall()}).catch(()=>{})}catch(e){}return}

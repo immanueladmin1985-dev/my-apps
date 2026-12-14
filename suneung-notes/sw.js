@@ -1,4 +1,4 @@
-const CACHE = 'suneung-notes-v4';
+const CACHE = 'suneung-notes-v5';
 const CORE = ['./', './index.html', './s.html', './js/student.js', './js/firebase-config.js', './vendor/qrcode/qrcode.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

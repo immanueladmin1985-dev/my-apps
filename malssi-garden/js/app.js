@@ -380,8 +380,8 @@
       '<button class="btn wide" data-a="who">👨‍👦 가족 호칭과 캐릭터 <small>(' + esc(M.who('L')) + ' · ' + esc(M.who('A')) + ' · ' + esc(M.lookName(M.look().ch)) + ')</small></button>' +
       '<h4>글꼴</h4>' + fontSel('ui', 'fontUI', '화면 글꼴', '안녕하세요! 말씨정원 123') + fontSel('ja', 'fontJa', '일본어 글꼴', 'こんにちは 日本語 カタカナ', 'ja') + fontSel('zh', 'fontZh', '중국어 글꼴', '你好 学习 nǐ hǎo', 'zh') +
       '<label class="sel"><span>글자 크기</span><select data-fs>' + M.FONT_SIZES.map(function (x) { return '<option value="' + x[0] + '"' + (P.set.fontSize === x[0] ? ' selected' : '') + '>' + x[2] + '</option>'; }).join('') + '</select></label>' +
-      '<h4>화면</h4>' + tg('autoFS', '자동 전체화면', '화면을 처음 누르면 전체화면으로 바꿔요') + tg('wake', '레슨 중 화면 켜 두기') +
-      (isStandalone() ? '' : '<button class="btn wide" data-a="fs">' + (FS.on() ? '전체화면 끄기' : '전체화면 켜기') + '</button><button class="btn wide" data-a="inst">📲 홈 화면에 설치하기</button>') +
+      '<h4>화면</h4>' + (isPC() ? '' : tg('autoFS', '자동 전체화면', '화면을 처음 누르면 전체화면으로 바꿔요')) + tg('wake', '레슨 중 화면 켜 두기') +
+      (isStandalone() ? '' : (isPC() ? '' : '<button class="btn wide" data-a="fs">' + (FS.on() ? '전체화면 끄기' : '전체화면 켜기') + '</button>') + '<button class="btn wide" data-a="inst">📲 홈 화면에 설치하기</button>') +
       '<h4>기록</h4><button class="btn wide" data-a="move">📱 다른 기기에서 이어하기 (핀)</button><button class="btn wide" data-a="export">💾 백업 파일 저장하기</button><button class="btn wide" data-a="import">📂 백업 파일 불러오기 (관리자)</button>' +
       '<p class="hint">기록은 이 폰에만 저장돼요. 폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 저장해 두세요.</p>' +
       '<button class="btn wide" data-a="admin">🔒 관리자 메뉴</button>' +
@@ -471,9 +471,11 @@
   window.addEventListener('pagehide', function () { M.save(); });
 
   // ---------- 전체화면·홈 화면 설치 ----------
+  // PC(마우스가 주 입력인 기기)에서는 전체화면 버튼과 자동 전체화면을 쓰지 않습니다(사용자 요청 2026-12-14).
+  function isPC(){try{return !matchMedia('(pointer: coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))}catch(e){return false}}
   var FS = {
     userExit: false,
-    supported: function () { var d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen) && !isStandalone() && !inFrame; },
+    supported: function () { var d = document.documentElement; return !isPC() && !!(d.requestFullscreen || d.webkitRequestFullscreen) && !isStandalone() && !inFrame; },
     on: function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
     enter: function () {
       var d = document.documentElement;
@@ -497,7 +499,7 @@
     var hi = $('hInst'); if (hi) hi.classList.toggle('hidden', sa);
     var top = $('bFsTop');
     if (top) {
-      top.classList.toggle('hidden', sa);
+      top.classList.toggle('hidden', sa || isPC());
       top.innerHTML = M.ic(FS.on() ? 'ic-fs-off' : 'ic-fs-on');
       top.setAttribute('aria-label', FS.on() ? '전체화면 끄기' : '전체화면 켜기');
     }
