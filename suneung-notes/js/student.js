@@ -3,7 +3,7 @@
    QR 주소: s.html#t=<답안지 열쇠>&d=<Firebase 데이터베이스 이름>
    asg/<열쇠>   선생님이 올린 답안지(문항 번호, 답 종류, 정답 지문(해시), 원인 목록, 그림 이름)
    img/<열쇠>/<이름>  문항·지문 그림 (data URL 글자)
-   sub/<열쇠>   학생이 보낸 답과 원인 (선생님만 읽을 수 있음)
+   sub/<열쇠>   학생이 보낸 답과 원인, 풀이 그림(wk/q<번호>) (선생님만 읽을 수 있음)
    Firebase Realtime Database의 REST 주소를 바로 써서 로그인이나 SDK 없이 동작합니다. */
 (function () {
   const SN = {};
@@ -26,6 +26,47 @@
     }
     return { right, total: qs.length, wrong };
   };
+  /* 그림을 data URL 글자로 줄입니다. 한 장이 450000자를 넘지 않게 크기를 줄여 가며 다시 만듭니다. */
+  SN.MAX = 440000;
+  SN.toData = (src, side) => {
+    const w0 = src.naturalWidth || src.width, h0 = src.naturalHeight || src.height;
+    if (!w0 || !h0) throw new Error('noimg');
+    side = side || 1400;
+    for (let i = 0; i < 6; i++) {
+      const k = Math.min(1, side / Math.max(w0, h0)), c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w0 * k)); c.height = Math.max(1, Math.round(h0 * k));
+      const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height);
+      let u = c.toDataURL('image/webp', 0.62);
+      if (!/^data:image\/webp/.test(u)) u = c.toDataURL('image/jpeg', 0.72);
+      if (u.length < SN.MAX) return u;
+      side = Math.round(side * 0.75);
+    }
+    throw new Error('big');
+  };
+  /* 그린 선(화면 좌표 묶음)을 흰 바탕 그림으로 만듭니다. 그린 곳만 잘라 냅니다. */
+  SN.padOut = (strokes, lw) => {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    strokes.forEach(s => s.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }));
+    if (!isFinite(x0)) return '';
+    const m = 24, sc = 2, c = document.createElement('canvas');
+    c.width = Math.ceil((x1 - x0 + m * 2) * sc); c.height = Math.ceil((y1 - y0 + m * 2) * sc);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.setTransform(sc, 0, 0, sc, (m - x0) * sc, (m - y0) * sc);
+    SN.ink(g, strokes, lw);
+    return SN.toData(c, 1600);
+  };
+  SN.ink = (g, strokes, lw) => {
+    g.strokeStyle = '#16131a'; g.lineWidth = lw || 3; g.lineCap = 'round'; g.lineJoin = 'round';
+    strokes.forEach(s => {
+      if (!s.length) return;
+      g.beginPath(); g.moveTo(s[0][0], s[0][1]);
+      if (s.length === 1) g.lineTo(s[0][0] + 0.1, s[0][1]);
+      for (let i = 1; i < s.length; i++) g.lineTo(s[i][0], s[i][1]);
+      g.stroke();
+    });
+  };
   window.SN = SN;
   if (window.__SN_TEST) return;
 
@@ -38,6 +79,15 @@
   let st = { ans: {}, cause: {}, memo: {}, hide: false };
   try { const v = JSON.parse(localStorage.getItem(LS) || 'null'); if (v && typeof v === 'object') st = Object.assign(st, v); } catch (e) {}
   const keep = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) {} };
+  /* 풀이 그림은 답과 따로 이 기기에 둡니다(한 장이 커서 답 저장을 막지 않도록). */
+  const WK = {}, WK_MAX = 15;
+  const wkKey = k => LS + '-wk-' + k;
+  function wkLoad() { D.qs.forEach(q => { try { const v = localStorage.getItem(wkKey('q' + q.no)); if (v && /^data:image\//.test(v)) WK['q' + q.no] = v; } catch (e) {} }); }
+  function wkSet(k, v) {
+    if (v) WK[k] = v; else delete WK[k];
+    try { if (v) localStorage.setItem(wkKey(k), v); else localStorage.removeItem(wkKey(k)); }
+    catch (e) { if (v) alertBox('이 기기에 풀이를 저장하지 못했습니다. 이 창을 닫지 말고 그대로 보내 주세요.'); }
+  }
   const base = () => 'https://' + HOST + '/';
 
   function msg(t, sub) {
@@ -58,6 +108,7 @@
     D.qs = D.qs.filter(q => q && q.no);
     D.causes = Array.isArray(D.causes) ? D.causes : [];
     D.ps = D.ps || {};
+    wkLoad();
     $('who').textContent = (D.student || '') + ' 학생';
     $('what').textContent = (D.exam || '') + ' · ' + D.qs.length + '문항';
     document.title = (D.student || '') + ' 답안 입력';
@@ -93,12 +144,19 @@
       const v = String(st.ans['q' + q.no] || '');
       h += '<div class="arow"><b>' + q.no + '번</b>' + (q.t === 'n'
         ? '<input inputmode="numeric" data-no="' + q.no + '" value="' + esc(v) + '" placeholder="숫자 답" aria-label="' + q.no + '번 답">'
-        : '<div class="ch">' + [1, 2, 3, 4, 5].map(x => '<button data-no="' + q.no + '" data-v="' + x + '" class="' + (v === String(x) ? 'on' : '') + '" aria-label="' + q.no + '번 ' + x + '번 보기">' + x + '</button>').join('') + '</div>') + '</div></section>';
+        : '<div class="ch">' + [1, 2, 3, 4, 5].map(x => '<button data-no="' + q.no + '" data-v="' + x + '" class="' + (v === String(x) ? 'on' : '') + '" aria-label="' + q.no + '번 ' + x + '번 보기">' + x + '</button>').join('') + '</div>') + '</div>' + (q.t === 'n' ? wkHtml(q.no) : '') + '</section>';
     }
     $('m').innerHTML = h;
     drawBar();
     loadImgs();
   }
+  function wkHtml(no) {
+    const u = WK['q' + no];
+    return '<div class="wk" data-wk="' + no + '">' + (u
+      ? '<img alt="' + no + '번 내 풀이" src="' + u + '" data-wkz="' + no + '"><div class="wkb"><span>' + no + '번 풀이를 넣었어요</span><button data-wkz="' + no + '">크게</button><button data-draw="' + no + '">다시 그리기</button><button data-wkdel="' + no + '">빼기</button></div>'
+      : '<button data-draw="' + no + '">✎ 풀이 그리기</button><button data-photo="' + no + '">📷 풀이 사진</button>') + '</div>';
+  }
+  function wkRedraw(no) { document.querySelectorAll('.wk[data-wk="' + no + '"]').forEach(n => { n.outerHTML = wkHtml(no); }); }
   function fig(k, alt) { return '<figure class="fig" data-alt="' + esc(alt) + '" data-k="' + esc(k) + '"><span class="ld">그림 불러오는 중…</span></figure>'; }
 
   const IMG = {};
@@ -133,6 +191,72 @@
   const zw = d => { const w = Math.max(100, Math.min(400, (parseFloat($('zImg').style.width) || 100) + d)); $('zImg').style.width = w + '%'; };
   $('zIn').onclick = () => zw(50); $('zOut').onclick = () => zw(-50); $('zX').onclick = () => { $('zoom').hidden = true; };
 
+  function zoomSrc(u) { if (!u) return; $('zImg').src = u; $('zImg').style.width = '100%'; $('zoom').hidden = false; $('zs').scrollTo(0, 0); }
+
+  /* 풀이 넣기: 손가락이나 펜으로 그리기, 또는 사진 고르기 */
+  let photoFor = 0, padNo = 0, strokes = [], cur = null, pctx = null;
+  function roomFor(no) {
+    if (WK['q' + no] || Object.keys(WK).length < WK_MAX) return true;
+    alertBox('풀이는 ' + WK_MAX + '장까지 넣을 수 있습니다. 다른 풀이를 빼고 넣어 주세요.'); return false;
+  }
+  function padSize() {
+    const c = $('padC'), r = c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    c.width = Math.max(1, Math.round(r.width * dpr)); c.height = Math.max(1, Math.round(r.height * dpr));
+    try { pctx = c.getContext('2d'); } catch (e) { pctx = null; }
+    if (pctx) pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    padPaint();
+  }
+  function padPaint() {
+    if (!pctx) return;
+    const c = $('padC');
+    pctx.save(); pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.fillStyle = '#fff'; pctx.fillRect(0, 0, c.width, c.height); pctx.restore();
+    SN.ink(pctx, strokes, 3);
+  }
+  function padOpen(no) {
+    if (!roomFor(no)) return;
+    padNo = no; strokes = []; cur = null;
+    $('padT').textContent = no + '번 풀이';
+    $('pad').hidden = false; document.body.classList.add('padon');
+    padSize();
+  }
+  function padClose() { $('pad').hidden = true; document.body.classList.remove('padon'); strokes = []; cur = null; }
+  const ptOf = e => { const r = $('padC').getBoundingClientRect(); return [Math.round((e.clientX - r.left) * 10) / 10, Math.round((e.clientY - r.top) * 10) / 10]; };
+  $('padC').addEventListener('pointerdown', e => {
+    e.preventDefault(); try { $('padC').setPointerCapture(e.pointerId); } catch (x) {}
+    cur = [ptOf(e)]; strokes.push(cur); padPaint();
+  });
+  $('padC').addEventListener('pointermove', e => {
+    if (!cur) return; e.preventDefault();
+    let evs = [e];
+    try { if (e.getCoalescedEvents) { const c = e.getCoalescedEvents(); if (c.length) evs = c; } } catch (x) {}
+    evs.forEach(v => cur.push(ptOf(v)));
+    if (pctx) SN.ink(pctx, [cur.slice(-evs.length - 1)], 3);
+  });
+  const endStroke = () => { cur = null; };
+  $('padC').addEventListener('pointerup', endStroke); $('padC').addEventListener('pointercancel', endStroke);
+  $('padUndo').onclick = () => { strokes.pop(); cur = null; padPaint(); };
+  $('padClr').onclick = () => { strokes = []; cur = null; padPaint(); };
+  $('padNo').onclick = () => { if (strokes.length && !confirm('그린 풀이를 버릴까요?')) return; padClose(); };
+  $('padOk').onclick = () => {
+    if (!strokes.length) { padClose(); return; }
+    let u = '';
+    try { u = SN.padOut(strokes, 3); } catch (e) { u = ''; }
+    if (!u) { alertBox('풀이를 저장하지 못했습니다. 다시 그려 주세요.'); return; }
+    const no = padNo; padClose(); clearBox(); wkSet('q' + no, u); wkRedraw(no);
+  };
+  window.addEventListener('resize', () => { if (!$('pad').hidden) padSize(); });
+  $('photoIn').onchange = async () => {
+    const f = $('photoIn').files && $('photoIn').files[0], no = photoFor;
+    if (!f || !no) return;
+    if (f.type && !/^image\//.test(f.type)) { alertBox('사진 파일을 골라 주세요.'); return; }
+    const url = URL.createObjectURL(f);
+    try {
+      const im = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = url; });
+      clearBox(); wkSet('q' + no, SN.toData(im, 1400)); wkRedraw(no);
+    } catch (e) { alertBox('사진을 넣지 못했습니다. 다른 사진으로 해 주세요.'); }
+    finally { URL.revokeObjectURL(url); }
+  };
+
   function drawBar() {
     $('bar').hidden = step === 'done';
     if (step === 'ans') { $('bar').innerHTML = '<span>' + filled() + ' / ' + D.qs.length + ' 고름</span><button class="btn" id="go">채점하고 보내기</button>'; $('go').onclick = sendAns; }
@@ -141,6 +265,10 @@
   }
 
   $('m').addEventListener('click', ev => {
+    const wz = ev.target.closest('[data-wkz]'); if (wz) { zoomSrc(WK['q' + wz.dataset.wkz]); return; }
+    const dr = ev.target.closest('[data-draw]'); if (dr) { padOpen(+dr.dataset.draw); return; }
+    const ph = ev.target.closest('[data-photo]'); if (ph) { photoFor = +ph.dataset.photo; if (!roomFor(photoFor)) return; $('photoIn').value = ''; $('photoIn').click(); return; }
+    const wd = ev.target.closest('[data-wkdel]'); if (wd) { wkSet('q' + wd.dataset.wkdel, ''); wkRedraw(wd.dataset.wkdel); return; }
     const z = ev.target.closest('[data-z]'); if (z) { zoom(z.dataset.z); return; }
     if (ev.target.closest('[data-retry]')) { const f = ev.target.closest('.fig'); if (f) f.innerHTML = '<span class="ld">그림 불러오는 중…</span>'; loadImgs(); return; }
     const im = ev.target.closest('.fig img'); if (im) { zoom(im.closest('.fig').dataset.k); return; }
@@ -179,7 +307,8 @@
       if (!cause[k].length) delete cause[k];
       const m = String(st.memo[k] || '').trim().slice(0, 300); if (m) memo[k] = m;
     });
-    return { at: { '.sv': 'timestamp' }, ans, right: res.right, total: res.total, wrong: res.wrong.length ? res.wrong : null, causes: cause, memo, done };
+    const wk = {}; ks.forEach(k => { if (WK[k]) wk[k] = WK[k]; });
+    return { at: { '.sv': 'timestamp' }, ans, right: res.right, total: res.total, wrong: res.wrong.length ? res.wrong : null, causes: cause, memo, wk, done };
   }
   function fail(e) {
     busy(false, step === 'ans' ? '채점하고 보내기' : '원인 보내기');
@@ -200,8 +329,8 @@
   }
   function drawCause() {
     step = 'cause';
-    $('m').innerHTML = '<div class="card"><p class="tip" style="margin:0">' + res.total + '문항 중</p><div class="big">' + res.right + '개 맞았어요</div><p style="margin:0;word-break:keep-all">틀린 문항마다 왜 틀렸는지 골라 주세요. 여러 개 골라도 됩니다.</p></div>' +
-      res.wrong.map(no => { const k = 'q' + no, on = st.cause[k] || []; return '<div class="card"><h2>' + no + '번</h2><div class="chips">' + D.causes.map(c => '<button data-w="' + no + '" data-c="' + esc(c) + '" class="' + (on.includes(c) ? 'on' : '') + '">' + esc(c) + '</button>').join('') + '</div><textarea rows="1" data-memo="' + no + '" placeholder="하고 싶은 말 (안 써도 됩니다)">' + esc(st.memo[k] || '') + '</textarea></div>'; }).join('');
+    $('m').innerHTML = '<div class="card"><p class="tip" style="margin:0">' + res.total + '문항 중</p><div class="big">' + res.right + '개 맞았어요</div><p style="margin:0;word-break:keep-all">틀린 문항마다 왜 틀렸는지 골라 주세요. 여러 개 골라도 됩니다. 내 풀이를 그리거나 사진으로 넣으면 선생님이 함께 봅니다.</p></div>' +
+      res.wrong.map(no => { const k = 'q' + no, on = st.cause[k] || []; return '<div class="card"><h2>' + no + '번</h2><div class="chips">' + D.causes.map(c => '<button data-w="' + no + '" data-c="' + esc(c) + '" class="' + (on.includes(c) ? 'on' : '') + '">' + esc(c) + '</button>').join('') + '</div><textarea rows="1" data-memo="' + no + '" placeholder="하고 싶은 말 (안 써도 됩니다)">' + esc(st.memo[k] || '') + '</textarea>' + wkHtml(no) + '</div>'; }).join('');
     drawBar(); window.scrollTo(0, 0);
   }
   async function sendCause() {

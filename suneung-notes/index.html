@@ -234,6 +234,8 @@ td.hc{font-weight:700}
 .wrec img{width:72px;height:90px;object-fit:cover;object-position:top;border-radius:6px;background:#fff;cursor:pointer}
 .wrec .wt{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wrec .wm{font-size:14px;color:var(--mute);margin-top:2px}
+.wrec .wwork{display:inline-flex;align-items:center;gap:8px;margin-top:6px;border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:4px 10px 4px 4px;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.wrec .wwork img{width:40px;height:40px;object-fit:cover;border-radius:6px;cursor:pointer}
 .wrec .chips{margin-top:6px}.wrec .pill{min-height:28px;font-size:13px;padding:0 10px}
 .wfix{margin-top:8px;font-size:14px;background:var(--soft);border-radius:8px;padding:8px 10px;line-height:1.55}
 .wfix b{color:var(--acc2)}
@@ -1132,6 +1134,7 @@ function wRenderRec(){const s=wStu();const exs=sortedExams().filter(x=>examQs(x.
 function wRecHtml(r){const it=recItem(r);const ai=r.ai;
  return`<div class="wrec${r.fixed?' fixed':''}">${it?`<img src="${urlFor(it.img)}" alt="" data-act="wOpen" data-id="${esc(r.id)}">`:'<span></span>'}<div><div class="wt">${r.fixed?'<span class="okb">해결</span>':''}${esc(recTitle(r))}</div>
  <div class="wm">학생 답 ${esc(r.mine||'-')} · 정답 ${esc(recAns(r)||'-')}${r.memo?' · '+esc(r.memo):''}</div>
+ ${r.work?`<button class="wwork" data-act="wWork" data-id="${esc(r.id)}"><img src="${r.work}" alt="">학생 풀이 보기</button>`:''}
  <div class="chips">${r.causes.map(c=>`<span class="pill">${esc(c)}</span>`).join('')}</div>
  ${ai?`<div class="wfix"><b>${esc(ai.cause||'AI 분석')}</b> ${esc(ai.detail||'')}${ai.fix?`<br><b>해결 방안</b> ${esc(ai.fix)}`:''}</div>`:''}</div>
  <div class="wact"><button class="btn${r.fixed?'':' ok'}" data-act="wFix" data-id="${esc(r.id)}" aria-pressed="${!!r.fixed}">${r.fixed?'해결 취소':'다시 풀어 맞힘'}</button><button class="btn ghost" data-act="wDel" data-id="${esc(r.id)}">지우기</button></div></div>`}
@@ -1156,7 +1159,7 @@ function wRenderSum(){const s=wStu(),n=wSessNo(s),[a,b]=cycleOf(n);
 /* 요청서 만들기 */
 function clip(t,n){t=String(t||'').replace(/\n{3,}/g,'\n\n').trim();return t.length>n?t.slice(0,n)+' …(줄임)':t}
 function recBlock(r,k,full){const it=recItem(r),e=it&&examById(it.examId);const psg=it?S.items.filter(p=>p.examId===it.examId&&!isQ(p)&&p.range[0]<=it.no&&it.no<=p.range[1]):[];
- const L=[`### 기록 ${k} (id: ${r.id})`,`- 회차: ${r.sess}회 (${r.date||''})`,`- 문항: ${recTitle(r)}${it&&it.points?`, 배점 ${it.points}점`:''}`,`- 정답: ${recAns(r)||'모름'} / 학생 답: ${r.mine||'적지 않음'}`,`- 선생님이 고른 원인: ${r.causes.join(', ')||'없음'}`,`- 다시 풀어 맞힘: ${r.fixed?'예 ('+ymd(r.fixed)+')':'아직'}`,`- 메모: ${r.memo||'없음'}`,`- 지금 단원·유형: ${(it&&it.unit)||'없음'} / ${(it&&it.type)||'없음'}`];
+ const L=[`### 기록 ${k} (id: ${r.id})`,`- 회차: ${r.sess}회 (${r.date||''})`,`- 문항: ${recTitle(r)}${it&&it.points?`, 배점 ${it.points}점`:''}`,`- 정답: ${recAns(r)||'모름'} / 학생 답: ${r.mine||'적지 않음'}`,`- 선생님이 고른 원인: ${r.causes.join(', ')||'없음'}`,`- 다시 풀어 맞힘: ${r.fixed?'예 ('+ymd(r.fixed)+')':'아직'}`,`- 메모: ${r.memo||'없음'}`,`- 학생 풀이 그림: ${r.work?'있음 (앱에서 볼 수 있음)':'없음'}`,`- 지금 단원·유형: ${(it&&it.unit)||'없음'} / ${(it&&it.type)||'없음'}`];
  if(r.ai&&!full)L.push(`- 지난 AI 분석: ${r.ai.cause||''} ${r.ai.detail||''} / 해결 방안: ${r.ai.fix||''}`);
  if(it&&it.text)L.push('- 문항 글:','"""',clip(it.text,full?2500:400),'"""');else L.push('- 문항 글: 없음 (그림으로만 잘린 문항)');
  if(full)for(const p of psg)if(p.text)L.push(`- 함께 보는 지문 [${p.range[0]}~${p.range[1]}] 앞부분:`,'"""',clip(p.text,1500),'"""');
@@ -1255,6 +1258,7 @@ async function wAct(act,a){if(await qrAct(act,a))return;const w=wData(),s=wStu()
   case 'wCause':{const v=a.dataset.v,k=wf.causes.indexOf(v);if(k<0)wf.causes.push(v);else wf.causes.splice(k,1);wRenderRec();break}
   case 'wSave':wRecSave();break;
   case 'wDel':{const r=w.recs.find(x=>x.id===a.dataset.id);if(!r)break;w.recs=w.recs.filter(x=>x!==r);await wSave();renderWrong();toast('기록을 지웠습니다',{label:'되돌리기',fn:async()=>{wData().recs.push(r);await wSave();renderWrong()}});break}
+  case 'wWork':{const r=w.recs.find(x=>x.id===a.dataset.id);if(r&&r.work)zoomImg(r.work);break}
   case 'wOpen':{const r=w.recs.find(x=>x.id===a.dataset.id);const it=r&&recItem(r);if(it)openCard(it.id);else toast('이 문항은 아직 잘라 두지 않아 카드가 없습니다');break}
   case 'wRange':wf.range=a.dataset.v;wRenderSum();break;
   case 'wCopy':wCopy(a.dataset.k);break;
@@ -1495,6 +1499,7 @@ function showQr(a){const s=wData().students.find(x=>x.id===a.sid),e=examById(a.e
 async function copyText(t,okMsg){let ok=false;try{await navigator.clipboard.writeText(t);ok=true}catch(x){}
  if(!ok){const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(x){}ta.remove()}
  toast(ok?okMsg:'복사하지 못했습니다. 글을 직접 선택해 복사해 주세요.');return ok}
+function wkOf(sub,no){const v=(sub&&sub.wk||{})['q'+no];return typeof v==='string'&&v.length<450000&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(v)?{work:v}:{}}
 async function wPull(){const w=wData();const list=w.asg.filter(a=>a.fb);if(!list.length){toast('아직 만든 답안지가 없습니다');return}
  await busyBtn('wPullBtn','받아오는 중…',async()=>{
   const got=await pool(list,6,a=>fbReq('GET','sub/'+a.token));
@@ -1509,7 +1514,7 @@ async function wPull(){const w=wData();const list=w.asg.filter(a=>a.fb);if(!list
    w.recs=w.recs.filter(r=>r.tok!==a.token);
    for(const no of wrong){const it=qs.find(i=>i.no===no);const m=String((sub.memo||{})['q'+no]||'').trim().slice(0,300);
     w.recs.push({id:'r'+uid(),sid:a.sid,sess:a.sess,itemId:it?it.id:null,examId:a.examId,no,label:e?`${examShort(e)} ${subjName(e)} ${no}번`:`${no}번`,
-     mine:String(ans['q'+no]??'').slice(0,10),causes:((sub.causes||{})['q'+no]||[]).filter(c=>CAUSES.includes(c)),memo:m?'학생: '+m:'',date:ymd(sub.at),tok:a.token})}
+     mine:String(ans['q'+no]??'').slice(0,10),causes:((sub.causes||{})['q'+no]||[]).filter(c=>CAUSES.includes(c)),memo:m?'학생: '+m:'',date:ymd(sub.at),tok:a.token,...wkOf(sub,no)})}
    nNew++;nWrong+=wrong.length});
   await wSave();renderWrong();toast(nNew?`학생 답 ${nNew}건을 받아 오답 ${nWrong}개를 기록했습니다`:errs.length?fbErr(errs[0].e):'새로 받은 답이 없습니다')})}
 async function wQrDel(id){const w=wData(),a=w.asg.find(x=>x.id===id);if(!a)return;

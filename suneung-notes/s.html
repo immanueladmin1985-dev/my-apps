@@ -49,6 +49,20 @@ details.psg summary{font-weight:700;color:var(--acc2);padding:4px 2px;list-style
 .big{font-size:38px;font-weight:800;margin:6px 0;line-height:1.2}
 .warn{position:fixed;left:0;right:0;bottom:calc(77px + env(safe-area-inset-bottom));margin:0;padding:8px 12px;background:#fdecea;color:var(--bad);font-weight:600;text-align:center;z-index:5}
 .msg{background:var(--card);border-radius:14px;padding:28px 18px;text-align:center;margin-top:20px;word-break:keep-all}
+.wk{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.wk>button,.wkb button{border:1.5px solid #cfc6cb;background:#fff;border-radius:999px;padding:7px 14px;font-size:15px;font-weight:600;white-space:nowrap}
+.wk img{display:block;max-width:100%;max-height:220px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:zoom-in}
+.wkb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;width:100%}
+.wkb span{flex:1 1 100%;font-size:14px;color:var(--ok);font-weight:600;white-space:nowrap}
+.pad{position:fixed;inset:0;background:#fff;z-index:15;display:flex;flex-direction:column}
+.pad[hidden]{display:none}
+.pad .pb{display:flex;gap:8px;align-items:center;padding:10px 10px 8px;padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--line);background:var(--soft)}
+.pad .pb b{flex:1;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pad .pb button{flex:none;background:#fff;border:1.5px solid #cfc6cb;border-radius:999px;padding:7px 12px;font-size:15px;font-weight:600;white-space:nowrap}
+.pad canvas{flex:1;width:100%;min-height:0;display:block;touch-action:none;background:#fff;cursor:crosshair}
+.pad .pf{display:flex;gap:10px;justify-content:flex-end;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.pad .pf .hint{flex:1;align-self:center;color:var(--mute);font-size:14px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.padon{overflow:hidden}
 .zoom{position:fixed;inset:0;background:#000;z-index:20;display:flex;flex-direction:column}
 .zoom[hidden]{display:none}
 .zoom .zb{display:flex;gap:8px;justify-content:flex-end;padding:10px;padding-top:calc(10px + env(safe-area-inset-top))}
@@ -62,6 +76,8 @@ details.psg summary{font-weight:700;color:var(--acc2);padding:4px 2px;list-style
 <main id="m"></main>
 <div class="bar" id="bar" hidden></div>
 <div class="zoom" id="zoom" hidden><div class="zb"><button id="zIn">크게</button><button id="zOut">작게</button><button id="zX">닫기</button></div><div class="zs" id="zs"><img id="zImg" alt="크게 보기"></div></div>
+<div class="pad" id="pad" hidden><div class="pb"><b id="padT">풀이</b><button id="padUndo">되돌리기</button><button id="padClr">모두 지우기</button></div><canvas id="padC" aria-label="풀이를 그리는 곳"></canvas><div class="pf"><span class="hint">손가락이나 펜으로 쓰세요</span><button class="btn ghost" id="padNo">취소</button><button class="btn" id="padOk">넣기</button></div></div>
+<input type="file" id="photoIn" accept="image/*" hidden>
 <script src="js/student.js"></script>
 </body>
 </html>
