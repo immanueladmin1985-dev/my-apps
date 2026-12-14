@@ -67,7 +67,7 @@
       (img ? '<img class="rpshot" src="' + img + '" alt="찍은 화면">' : '<p class="hint">화면을 찍지 못했어요. 글로만 보내도 괜찮아요.</p>') +
       '<p class="hint">화면: <b>' + esc(w) + '</b></p>' +
       '<textarea class="rptext" maxlength="800" placeholder="무엇이 이상했는지 적어 주세요. 예) 글자가 버튼을 가려요 / 눌러도 반응이 없어요"></textarea>' +
-      '<p class="hint">' + (left ? '보내면 고마움의 표시로 <b>' + REWARD + '코인</b>을 바로 드려요 (오늘 ' + left + '번 더). ' : '오늘 받을 수 있는 신고 코인은 다 받았어요. 그래도 보내 주시면 고칠게요! ') + '고쳐지면 <b>' + THANKS + '코인</b> 선물을 더 받아요.</p>' +
+      '<p class="hint">' + (left ? '보내면 고마움의 표시로 <b>' + REWARD + '코인</b>을 바로 드려요 (오늘 ' + left + '번 더). ' : '오늘 받을 수 있는 신고 코인은 다 받았어요. 그래도 보내 주시면 고칠게요! ') + '고쳐지면 <b>고마움 선물</b>을 더 받아요.</p>' +
       '<div class="row2"><button class="btn ghost" data-close>그만두기</button><button class="btn primary" data-rpsend>📮 보내기</button></div>');
     var ta = d.querySelector('.rptext'); setTimeout(function () { try { ta.focus(); } catch (e) {} }, 400);
     d.querySelector('[data-rpsend]').onclick = function () {
@@ -98,6 +98,81 @@
       return f.push('reports', rec);
     });
   }
+  // ---------- 고마움 선물: 마스터가 "고쳤어요"를 누를 때 고른 코인·꽃포인트·물·물건 ----------
+  // reports/<id>/gift = { coins, fp, water, items: [{ k, id, n }] }. 예전 신고처럼 gift 가 없으면 100코인을 준다.
+  function cleanGift(g) {
+    if (!g || typeof g !== 'object') return null;
+    var n = function (v, max) { v = parseInt(v, 10) || 0; return Math.max(0, Math.min(max, v)); };
+    var raw = Array.isArray(g.items) ? g.items : g.items && typeof g.items === 'object' ? Object.keys(g.items).map(function (k) { return g.items[k]; }) : [];
+    var out = { coins: n(g.coins, 1000000), fp: n(g.fp, 100000), water: n(g.water, 1000000), items: raw.slice(0, 30).filter(function (x) { return x && M.GIFT_KINDS && M.GIFT_KINDS[x.k] && x.k !== 'cur' && M.giftInfo && M.giftInfo(x.k, String(x.id)); }).map(function (x) { return { k: x.k, id: String(x.id), n: Math.max(1, Math.min(999, parseInt(x.n, 10) || 1)) }; }) };
+    return out.coins || out.fp || out.water || out.items.length ? out : null;
+  }
+  function giveGift(g) {
+    var o = {}; if (g.coins) o.coins = g.coins; if (g.fp) o.fp = g.fp; if (g.water) o.water = g.water;
+    if (o.coins || o.fp || o.water) M.give(o);
+    (g.items || []).forEach(function (x) { if (M.giftGive) M.giftGive(x.k, x.id, x.n); });
+  }
+  function giftHtml(g) {
+    return M.rewardHtml({ coins: g.coins, fp: g.fp, water: g.water }) + (g.items || []).map(function (x) {
+      var fi = M.giftInfo(x.k, x.id) || { name: x.id };
+      return '<span class="rw">' + (fi.img ? '<img src="' + fi.img + '" alt="">' : (fi.em || '🎁') + ' ') + esc(fi.name) + ' ×' + M.fmt(x.n) + '</span>';
+    }).join('');
+  }
+  function giftText(g) {
+    var a = [];
+    if (g.coins) a.push('코인 ' + M.fmt(g.coins)); if (g.fp) a.push('꽃포인트 ' + M.fmt(g.fp)); if (g.water) a.push('물 ' + M.fmt(g.water));
+    (g.items || []).forEach(function (x) { var fi = M.giftInfo(x.k, x.id) || { name: x.id }; a.push(fi.name + ' ×' + M.fmt(x.n)); });
+    return a.join(' · ');
+  }
+  // 마스터가 선물을 고르는 창. 바로 전에 고른 선물을 다음 신고에 미리 채워 둔다
+  var lastGift = null;
+  function pickGift(rep, done) {
+    var g0 = lastGift || { coins: THANKS, fp: 0, water: 0, items: [] }, pick = {}, cat = 'item', q = '';
+    (g0.items || []).forEach(function (x) { pick[x.k + ':' + x.id] = { k: x.k, id: x.id, n: x.n }; });
+    var cats = Object.keys(M.GIFT_KINDS || {}).filter(function (c) { return c !== 'cur'; });
+    var num = function (k, img, label) { return '<label><img src="' + img + '" alt=""><span>' + label + '</span><input type="number" inputmode="numeric" min="0" data-rgc="' + k + '" value="' + (g0[k] || '') + '" placeholder="0"></label>'; };
+    var d = M.modal('<div class="rpgift"><h3>🎁 고마움 선물 고르기</h3><p class="hint">' + esc((rep && rep.name) || '신고한 사람') + '님이 다음에 앱을 열 때 받아요.</p>' +
+      '<div class="rpcur">' + num('coins', 'img/coin.png', '코인') + num('fp', 'img/flower-point.png', '꽃포인트') + num('water', 'img/water.png', '물') + '</div>' +
+      '<b class="rpsub">물건도 함께 주기</b><div class="fcats">' + cats.map(function (c) { return '<button data-rgcat="' + c + '" class="' + (c === cat ? 'on' : '') + '">' + M.GIFT_KINDS[c] + '</button>'; }).join('') + '</div>' +
+      '<div class="hmtools"><input class="rgq" type="search" placeholder="🔍 이름 찾기" autocomplete="off"></div><div class="hmlist msajlist rglist"></div><div class="msajpick rgpick"></div>' +
+      '<div class="row2"><button class="btn" data-close>취소</button><button class="btn primary" data-rgok>🎁 선물 보내기</button></div></div>', { cls: 'rpgiftdim', sticky: true });
+    function cur() { var o = {}; Array.prototype.forEach.call(d.querySelectorAll('[data-rgc]'), function (i) { o[i.dataset.rgc] = Math.max(0, parseInt(i.value, 10) || 0); }); return o; }
+    function paintPick() {
+      var ks = Object.keys(pick), box = d.querySelector('.rgpick');
+      box.innerHTML = ks.length ? '<b>고른 물건 ' + ks.length + '가지</b>' + ks.map(function (k) { var p = pick[k], fi = M.giftInfo(p.k, p.id) || { name: p.id }; return '<button data-rgdel="' + esc(k) + '">' + esc(fi.name) + ' ×' + M.fmt(p.n) + ' ✕</button>'; }).join('') : '<small class="hint">고른 물건이 없어요</small>';
+    }
+    function paintList() {
+      var rows = M.giftCatalog(cat); if (q) rows = rows.filter(function (r) { return r.name.indexOf(q) >= 0; });
+      d.querySelector('.rglist').innerHTML = rows.length ? rows.slice(0, 200).map(function (r) {
+        var key = r.k + ':' + r.id, pk = pick[key];
+        return '<div class="msajrow' + (pk ? ' on' : '') + '" data-key="' + esc(key) + '">' + (r.img ? '<img src="' + r.img + '" alt="">' : '<span class="hme">' + r.em + '</span>') + '<span>' + esc(r.name) + '</span>' +
+          (r.k === 'furn' ? '<button class="btn' + (pk ? ' primary' : ' ghost') + '" data-rgfurn>' + (pk ? '✔ 넣음' : '넣기') + '</button>' : '<input type="number" inputmode="numeric" min="0" class="msajn" value="' + (pk ? pk.n : '') + '" placeholder="0" aria-label="개수">') + '</div>';
+      }).join('') : '<p class="hint center">해당하는 물건이 없어요</p>';
+      paintPick();
+    }
+    paintList();
+    d.addEventListener('input', function (e) {
+      var t = e.target;
+      if (t.classList.contains('rgq')) { q = t.value.trim(); paintList(); return; }
+      if (t.classList.contains('msajn')) {
+        var row = t.closest('[data-key]'), key = row.dataset.key, kk = key.split(':'), n = Math.max(0, Math.min(999, parseInt(t.value, 10) || 0));
+        if (n) pick[key] = { k: kk[0], id: kk.slice(1).join(':'), n: n }; else delete pick[key];
+        row.classList.toggle('on', !!n); paintPick();
+      }
+    });
+    d.addEventListener('click', function (e) {
+      var t = e.target, c = t.closest('[data-rgcat]');
+      if (c) { cat = c.dataset.rgcat; Array.prototype.forEach.call(d.querySelectorAll('[data-rgcat]'), function (b) { b.classList.toggle('on', b === c); }); paintList(); return; }
+      var fu = t.closest('[data-rgfurn]'); if (fu) { var key = fu.closest('[data-key]').dataset.key, kk = key.split(':'); if (pick[key]) delete pick[key]; else pick[key] = { k: kk[0], id: kk.slice(1).join(':'), n: 1 }; paintList(); return; }
+      var dl = t.closest('[data-rgdel]'); if (dl) { delete pick[dl.dataset.rgdel]; paintList(); return; }
+      if (t.closest('[data-rgok]')) {
+        var o = cur(), g = { coins: Math.min(1000000, o.coins), fp: Math.min(100000, o.fp), water: Math.min(1000000, o.water), items: Object.keys(pick).map(function (k) { return pick[k]; }) };
+        if (!g.coins && !g.fp && !g.water && !g.items.length) { M.toast('줄 선물을 하나 이상 골라 주세요'); return; }
+        lastGift = g; d.close(); done(g);
+      }
+    });
+  }
+
   // 고쳐진 신고 확인: 접속할 때 한 번 내 신고들을 읽고, 마스터가 "고쳤어요" 한 것에 고마움 선물을 준다
   var checked = false;
   M.Report.check = function () {
@@ -107,8 +182,12 @@
       r.mine.filter(function (m) { return !m.got; }).forEach(function (m) {
         f.get('reports/' + m.id + '/st').then(function (st) {
           if (st === 'fixed' && !m.got) {
-            m.got = 1; M.give({ coins: THANKS }); M.save(); M.sfx && M.sfx('win');
-            M.modal('<div class="center"><div class="tbig">🛠️</div><h3>신고해 주신 곳을 고쳤어요!</h3><p>덕분에 말씨정원이 더 좋아졌어요. 고마움 선물이에요.</p>' + M.rewardHtml({ coins: THANKS }) + '<button class="btn primary wide" data-close>고마워요</button></div>');
+            return f.get('reports/' + m.id + '/gift').then(function (g) {
+              if (m.got) return;
+              var gift = cleanGift(g) || { coins: THANKS, items: [] };
+              m.got = 1; giveGift(gift); M.save(); M.sfx && M.sfx('win');
+              M.modal('<div class="center"><div class="tbig">🛠️</div><h3>신고해 주신 곳을 고쳤어요!</h3><p>덕분에 말씨정원이 더 좋아졌어요. 고마움 선물이에요.</p><div class="rpgot">' + giftHtml(gift) + '</div><button class="btn primary wide" data-close>고마워요</button></div>');
+            });
           } else if (st === null && Date.now() - m.at > 7 * 86400000) { m.got = -1; M.save(); }
         }).catch(function () {});
       });
@@ -133,8 +212,8 @@
       (ids.length ? ids.map(function (id) {
         var x = reps[id];
         return '<div class="rpcard' + (x.st === 'fixed' ? ' fixed' : '') + '">' + (x.img ? '<img class="rpthumb" data-rpimg="' + id + '" src="' + x.img + '" alt="">' : '<div class="rpthumb none">그림 없음</div>') +
-          '<div class="rpin"><b>' + esc(x.name || '?') + ' <small>' + ago(x.at || 0) + ' · ' + esc(id.slice(-6)) + '</small></b><small>📍 ' + esc(x.where || '') + ' · ' + esc(x.size || '') + '</small><p>' + esc(x.text || '') + '</p>' +
-          '<div class="rpbtns"><button class="btn" data-rpcopy="' + id + '">📋 복사</button>' + (x.st === 'fixed' ? '<button class="btn" data-rpst="' + id + ':new">↩ 다시 열기</button>' : '<button class="btn primary" data-rpst="' + id + ':fixed">✔ 고쳤어요 (+' + THANKS + '코인 선물)</button>') +
+          '<div class="rpin"><b>' + esc(x.name || '?') + ' <small>' + ago(x.at || 0) + ' · ' + esc(id.slice(-6)) + '</small></b><small>📍 ' + esc(x.where || '') + ' · ' + esc(x.size || '') + '</small><p>' + esc(x.text || '') + '</p>' + (x.st === 'fixed' ? '<small class="rpgiftline">🎁 ' + esc(giftText(cleanGift(x.gift) || { coins: THANKS, items: [] })) + '</small>' : '') +
+          '<div class="rpbtns"><button class="btn" data-rpcopy="' + id + '">📋 복사</button>' + (x.st === 'fixed' ? '<button class="btn" data-rpst="' + id + ':new">↩ 다시 열기</button>' : '<button class="btn primary" data-rpfix="' + id + '">✔ 고쳤어요 · 선물 고르기</button>') +
           '<button class="btn ghost" data-rpdel="' + id + '">🗑</button></div></div></div>';
       }).join('') : '<p class="hint center">' + (rflt === 'new' ? '새 신고가 없어요 🎉' : '신고가 없어요') + '</p>');
   }
@@ -164,7 +243,8 @@
         M.toast('💾 ' + all.length + '건을 파일로 받았어요'); return;
       }
       var im = t.closest('[data-rpimg]'); if (im) { M.modal('<img class="rpbig" src="' + reps[im.dataset.rpimg].img + '" alt=""><button class="btn wide" data-close>닫기</button>', { page: true }); return; }
-      var s = t.closest('[data-rpst]'); if (s) { var p = s.dataset.rpst.split(':'); fx().update('reports/' + p[0], { st: p[1], fixedAt: Date.now() }).catch(function (er) { M.toast(M.Family.explain(er).replace(/<[^>]+>/g, '')); }); return; }
+      var fz = t.closest('[data-rpfix]'); if (fz) { var fid = fz.dataset.rpfix; pickGift(reps[fid], function (g) { fx().update('reports/' + fid, { st: 'fixed', fixedAt: Date.now(), gift: g }).then(function () { M.toast('🎁 선물을 정했어요. 다음에 앱을 열면 받아요'); }, function (er) { M.toast(M.Family.explain(er).replace(/<[^>]+>/g, '')); }); }); return; }
+      var s = t.closest('[data-rpst]'); if (s) { var p = s.dataset.rpst.split(':'); fx().update('reports/' + p[0], { st: p[1], fixedAt: Date.now(), gift: null }).catch(function (er) { M.toast(M.Family.explain(er).replace(/<[^>]+>/g, '')); }); return; }
       var dl = t.closest('[data-rpdel]'); if (dl) { var id = dl.dataset.rpdel; M.confirm('이 신고를 지울까요?', reps[id] && reps[id].st !== 'fixed' ? '아직 "고쳤어요"를 누르지 않았어요. 지우면 신고한 사람이 고마움 선물을 받지 못해요.' : '지운 신고는 되돌릴 수 없어요.', '지우기', function () { fx().remove('reports/' + id).catch(function () {}); }, true); }
     };
   };

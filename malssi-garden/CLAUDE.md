@@ -47,7 +47,7 @@
 
 ## 신고하기 (`js/report.js`)
 - 설정의 "🐞 이상한 곳 신고하기"와 미니게임·땅굴·같이 놀기 머리줄, 낚시·곤충 배틀 화면의 🐞 단추(`data-report`)가 화면을 찍어(`vendor/html2canvas`, 그림은 jpeg 55만 자 이하) 글과 함께 `reports/<push id>`에 올린다. 신고한 사람만 자기 신고를 읽고, 마스터는 전부 읽고 바꾼다.
-- 보상: 보내면 30코인(하루 3번까지), 마스터가 "고쳤어요"(`st: 'fixed'`)를 누르면 다음 접속 때 `M.Report.check()`가 100코인을 준다(`P.reports.mine`).
+- 보상: 보내면 30코인(하루 3번까지). 마스터가 "고쳤어요 · 선물 고르기"를 누르면 코인·꽃포인트·물과 물건(`M.giftCatalog`)을 골라 `reports/<id>`에 `st: 'fixed'`, `gift: { coins, fp, water, items:[{k,id,n}] }`로 적고, 다음 접속 때 `M.Report.check()`가 그 선물을 준다(`P.reports.mine`). `gift`가 없는 예전 신고는 100코인.
 - 마스터 창 "🐞 신고" 탭에서 모아 보고, "모두 복사"(글)나 "파일로 받기"(그림 포함 JSON)로 Claude 에게 넘긴다. 작업 환경에서는 Firebase 에 직접 접속할 수 없으니 사용자가 붙여 넣은 글이나 파일로 정리한다.
 
 ## 마을 꾸미기·칭호·주간 목표·별자리 (`js/village2.js`)
