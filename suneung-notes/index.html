@@ -294,6 +294,19 @@ td.hc{font-weight:700}
 #qrLink{width:100%;font-size:13px}
 .qrbx .row{justify-content:center;flex-wrap:wrap}
 .wcard{display:grid;gap:8px}.wcard .wfix{margin-top:0}
+/* 사용법 둘러보기 */
+#tutHole{position:fixed;z-index:90;border-radius:14px;box-shadow:0 0 0 4px var(--acc),0 0 0 9999px rgba(0,0,0,.55);pointer-events:none;transition:left .2s,top .2s,width .2s,height .2s;display:none}
+#tutDim{position:fixed;inset:0;z-index:89;background:rgba(0,0,0,.55);display:none}
+#tutPanel{position:fixed;z-index:95;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(480px,calc(100vw - 24px));background:var(--bg);color:var(--ink);border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;box-shadow:0 10px 40px rgba(0,0,0,.35);display:grid;gap:10px}
+#tutPanel[hidden]{display:none}
+#tutPanel.top{bottom:auto;top:calc(16px + env(safe-area-inset-top,0px))}
+#tutPanel .tp-n{font-size:13px;font-weight:800;color:var(--acc);white-space:nowrap}
+#tutPanel .tp-h{font-size:18px;font-weight:800;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tutPanel .tp-t{font-size:16px;line-height:1.55;margin:0;word-break:keep-all}
+#tutPanel .tp-b{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#tutPanel .tp-b .row{gap:8px;flex-wrap:nowrap}
+#tutPanel .btn{white-space:nowrap;min-height:40px;padding:0 14px}
+@media (max-width:380px){#tutPanel{padding:14px}#tutPanel .tp-t{font-size:15px}#tutPanel .btn{padding:0 11px}}
 /* overlays */
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:12px;display:flex;align-items:center;gap:12px;z-index:30;max-width:calc(100vw - 32px);font-size:15px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
 .toast button{border:0;background:var(--acc);color:var(--onacc);border-radius:8px;min-height:36px;padding:0 12px;font-weight:700;cursor:pointer;white-space:nowrap}
@@ -563,6 +576,7 @@ td.hc{font-weight:700}
    <h3>앱 설치와 화면</h3>
    <div id="autoFsRow"><label class="chk"><input type="checkbox" id="autoFs">자동 전체화면</label><small>화면을 처음 누르면 주소창 없이 넓게 봅니다.</small></div>
    <div class="row"><button class="btn" id="sFs">전체화면 켜기</button><button class="btn" id="sInst">홈 화면에 설치하기</button></div>
+   <div class="row"><button class="btn" id="sTour">▶ 사용법 둘러보기</button></div>
   </div>
  </div>
 </section>
@@ -648,6 +662,8 @@ td.hc{font-weight:700}
 </main>
 
 <div class="toast" id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastBtn" hidden></button></div>
+<div id="tutDim"></div><div id="tutHole" aria-hidden="true"></div>
+<div id="tutPanel" role="dialog" aria-live="polite" aria-label="사용법 둘러보기" hidden><div class="tp-n" id="tutN"></div><h3 class="tp-h" id="tutH"></h3><p class="tp-t" id="tutT"></p><div class="tp-b"><button class="btn ghost" id="tutStop">그만하기</button><div class="row"><button class="btn" id="tutPrev">이전</button><button class="btn pri" id="tutNext">다음</button></div></div></div>
 <div class="dlg" id="dlg" hidden><div class="bx" role="dialog" aria-modal="true"><p id="dlgMsg"></p><div class="row"><button class="btn" id="dlgNo">취소</button><button class="btn pri" id="dlgYes">확인</button></div></div></div>
 <div class="dlg" id="pick" hidden><div class="bx" role="dialog" aria-modal="true"><p id="pickTitle" style="font-weight:700"></p><div class="plist" id="pickList"></div><div class="row"><button class="btn ghost" id="pickSkip" hidden></button><button class="btn" id="pickNo">취소</button></div></div></div>
 <div class="dlg" id="qrDlg" hidden><div class="bx qrbx" role="dialog" aria-modal="true" aria-labelledby="qrName">
@@ -1939,8 +1955,61 @@ $('autoFs').onchange=()=>{ui.autoFS=$('autoFs').checked;saveUI()};
 ['fullscreenchange','webkitfullscreenchange'].forEach(n=>document.addEventListener(n,()=>{if(!FS.on())FS.userExit=true;paintInstall()}));
 document.addEventListener('click',e=>{if(!ui.autoFS||FS.userExit||FS.on()||!FS.supported())return;if(e.target.closest&&e.target.closest('#hFS,#banner,#instDlg,#appSet,input[type=file],label[for]'))return;FS.enter()},true);
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!inFrame)window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+/* ---------- 사용법 둘러보기 ---------- */
+// 화면을 차례로 보여 주기만 하고 아무것도 저장하거나 바꾸지 않습니다. 둘러보는 동안 다른 곳은 눌리지 않습니다.
+const TUT={on:false,offer:false,i:0,saved:null,timer:0};
+const TSTEPS=[
+ {h:'설정에서 로그인',go:'set',sel:['#fbLoginBtn','#fbInfo'],t:'오른쪽 위 톱니바퀴가 설정이에요. 처음 한 번 여기서 구글로 로그인하면 학생 QR 답안을 주고받을 수 있어요.'},
+ {h:'기출 폴더 불러오기',go:'exams',ex:'fold',sel:['#foldBody .fbtns','#foldBody .fhead','#exp-fold'],t:'평가원에서 받은 기출을 연도별 폴더로 모아 두고 여기서 골라요. 컴퓨터는 이 기기 폴더, 휴대폰은 구글 드라이브에 올린 폴더를 고르면 돼요.'},
+ {h:'내 시험',go:'exams',ex:'mine',sel:['#v-exams .vtabs'],t:'불러온 시험은 내 시험에 모여요. 폴더에 없는 시험지나 사진은 파일로 올리기에서 하나씩 넣을 수 있어요.'},
+ {h:'문항 자르기',go:'crop',sel:['#cWrap','#cropEmpty'],t:'시험지 위를 손가락이나 마우스로 감싸듯 끌어서 문항을 잘라요. PDF 시험지는 자동으로 나누기로 한 번에 자를 수도 있어요.'},
+ {h:'문항 카드와 태그',go:'card',sel:['nav [data-go=card]'],t:'잘라 둔 문항은 문항 카드에서 풀이 메모와 태그를 달아요. 태그와 모아 보기 화면에서 유형별로 다시 모아 볼 수 있어요.'},
+ {h:'학생 추가',go:'wrong',wt:'rec',sel:['#v-wrong .wstu'],t:'오답 분석에서는 먼저 학생 추가로 학생을 만들고 골라요. 회차는 수업마다 다음 회차로 넘기면 돼요.'},
+ {h:'오답 직접 적기',go:'wrong',wt:'rec',sel:['#wp-rec .wform'],t:'학생이 틀린 문항을 직접 적을 때는 기록하기를 써요. 학생이 고른 답과 틀린 원인을 함께 남겨요.'},
+ {h:'QR 답안 만들기',go:'wrong',wt:'qr',sel:['#wQrMakeBtn','#wQrNote','#wp-qr'],t:'시험과 번호 범위를 골라 QR을 만들어 학생에게 보여 주거나 링크를 보내요. 학생은 휴대폰으로 문제를 보며 답을 고르고, 풀이를 그리거나 사진으로 넣을 수 있어요.'},
+ {h:'학생 답 받아오기',go:'wrong',wt:'qr',sel:['#wPullBtn','#wQrNote','#wp-qr'],t:'학생이 다 풀면 학생 답 받아오기를 누르세요. 채점 결과와 틀린 원인, 학생 풀이가 오답 기록에 들어와요.'},
+ {h:'한눈에 보기',go:'wrong',wt:'sum',sel:['#wp-sum'],t:'회차가 쌓이면 어떤 원인으로 자주 틀리는지 여기서 한눈에 볼 수 있어요. 복습지와 보고서도 위에서 인쇄할 수 있어요.'},
+ {h:'다 둘러봤어요',sel:[],t:'이제 설정에서 로그인하고 기출 폴더를 고르면 바로 쓸 수 있어요. 이 안내는 설정 화면의 사용법 둘러보기로 언제든 다시 볼 수 있어요.'}];
+function tutTarget(st){for(const q of st.sel||[]){const el=document.querySelector(q);if(el&&!el.closest('[hidden]')&&(el.getBoundingClientRect().width>0||el.getClientRects().length))return el}
+ for(const q of st.sel||[]){const el=document.querySelector(q);if(el&&!el.closest('[hidden]'))return el}return null}
+function tutShow(){const P=$('tutPanel');P.hidden=false;
+ if(TUT.offer){$('tutN').textContent='처음 오셨네요';$('tutH').textContent='사용법 둘러보기';
+  $('tutT').textContent='로그인부터 기출 폴더, 학생 QR 답안까지 화면을 차례로 짚어 드려요. 보기만 하니 아무것도 바뀌지 않아요.';
+  $('tutStop').textContent='다음에';$('tutPrev').hidden=true;$('tutNext').textContent='둘러보기 시작';P.classList.remove('top');$('tutHole').style.display='none';$('tutDim').style.display='none';return}
+ const st=TSTEPS[TUT.i];
+ if(st.go){if(st.ex)S.exTab=st.ex;if(st.wt)wf.tab=st.wt;if(S.view!==st.go)go(st.go);else R[st.go]()}
+ $('tutN').textContent=`${TUT.i+1} / ${TSTEPS.length}`;$('tutH').textContent=st.h;$('tutT').textContent=st.t;
+ $('tutStop').textContent='그만하기';$('tutPrev').hidden=TUT.i===0;$('tutNext').textContent=TUT.i===TSTEPS.length-1?'마치기':'다음';
+ const el=tutTarget(st);if(el&&el.scrollIntoView){try{el.scrollIntoView({block:'center'})}catch(e){}}
+ tutPlace();try{$('tutNext').focus({preventScroll:true})}catch(e){}}
+function tutPlace(){if(!TUT.on||TUT.offer)return;const st=TSTEPS[TUT.i],el=tutTarget(st),H=$('tutHole'),D=$('tutDim'),P=$('tutPanel');
+ if(!el){H.style.display='none';D.style.display='block';P.classList.remove('top');return}
+ const r=el.getBoundingClientRect(),pad=6,vh=window.innerHeight||800;D.style.display='none';
+ H.style.display='block';H.style.left=(r.left-pad)+'px';H.style.top=(r.top-pad)+'px';H.style.width=(r.width+pad*2)+'px';H.style.height=(r.height+pad*2)+'px';
+ P.classList.toggle('top',r.top+r.height/2>vh*0.55||r.bottom>vh-(P.offsetHeight||200)-24&&r.top>vh*0.3)}
+function tutLoop(){clearTimeout(TUT.timer);if(!TUT.on)return;tutPlace();TUT.timer=setTimeout(tutLoop,150)}
+function tutOpen(asOffer){if(TUT.on)return;TUT.on=true;TUT.offer=!!asOffer;TUT.i=0;
+ TUT.saved={view:S.view||'exams',ex:S.exTab,wt:wf.tab};tutShow();if(!TUT.offer)tutLoop()}
+function tutBegin(){TUT.offer=false;ui.tutSeen=true;saveUI();TUT.i=0;TUT.saved={view:S.view||'exams',ex:S.exTab,wt:wf.tab};tutShow();tutLoop()}
+function tutEnd(){if(!TUT.on)return;const was=TUT.offer;TUT.on=false;TUT.offer=false;clearTimeout(TUT.timer);ui.tutSeen=true;saveUI();
+ $('tutPanel').hidden=true;$('tutHole').style.display='none';$('tutDim').style.display='none';
+ const sv=TUT.saved;TUT.saved=null;if(!was&&sv){S.exTab=sv.ex;wf.tab=sv.wt;go(sv.view)}}
+$('tutNext').onclick=()=>{if(TUT.offer){tutBegin();return}if(TUT.i>=TSTEPS.length-1){tutEnd();return}TUT.i++;tutShow()};
+$('tutPrev').onclick=()=>{if(TUT.i>0){TUT.i--;tutShow()}};
+$('tutStop').onclick=()=>{if(TUT.offer)toast('설정 화면의 사용법 둘러보기로 언제든 볼 수 있습니다');tutEnd()};
+$('sTour').onclick=()=>tutOpen(false);
+// 둘러보는 동안에는 안내 창 밖이 눌리지 않습니다(처음 권하는 창은 막지 않습니다).
+['click','pointerdown','mousedown','touchstart','submit','change','input','dblclick','contextmenu'].forEach(n=>window.addEventListener(n,ev=>{
+ if(!TUT.on||TUT.offer)return;if(ev.target&&ev.target.closest&&ev.target.closest('#tutPanel'))return;
+ ev.stopImmediatePropagation();if(ev.cancelable)ev.preventDefault()},{capture:true,passive:false}));
+window.addEventListener('keydown',ev=>{if(!TUT.on)return;if(ev.key==='Escape'){ev.preventDefault();$('tutStop').click();return}
+ if(TUT.offer)return;if(ev.target&&ev.target.closest&&ev.target.closest('#tutPanel'))return;
+ if(ev.key==='ArrowRight'){ev.preventDefault();$('tutNext').click();return}if(ev.key==='ArrowLeft'){ev.preventDefault();$('tutPrev').click();return}
+ ev.stopImmediatePropagation();ev.preventDefault()},true);
+window.addEventListener('resize',()=>{if(TUT.on)tutPlace()});window.addEventListener('scroll',()=>{if(TUT.on)tutPlace()},{passive:true});
+function tutOffer(){if(ui.tutSeen||TUT.on)return;if(!$('dlg').hidden||!$('instDlg').hidden)return;tutOpen(true)}
 paintInstall();
-boot();
+boot().then(()=>setTimeout(tutOffer,500)).catch(()=>{});
 }
 </script>
 <div id="printArea" hidden></div>
