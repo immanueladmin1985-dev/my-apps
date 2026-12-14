@@ -18,8 +18,25 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - 30인 운동본부 기도: https://immanueladmin1985-dev.github.io/my-apps/prayer/
 - 임마누엘교회 기도: https://immanueladmin1985-dev.github.io/my-apps/church-prayer/
 - 말씨정원: https://immanueladmin1985-dev.github.io/my-apps/malssi-garden/
+- 수능 문항 정리: https://immanueladmin1985-dev.github.io/my-apps/suneung-notes/
 
 각 앱은 따로 홈 화면에 설치해서 따로 실행할 수 있습니다. `main` 브랜치에 올린 내용이 몇 분 안에 사이트에 반영됩니다.
+
+## 수능 문항 정리 (`suneung-notes/`)
+
+과외 선생님이 수능·모의평가 기출 문항을 잘라 모으고, 학생 오답을 모아 원인과 패턴을 보는 도구입니다. AI가 문제를 풀어 주는 기능은 없습니다.
+
+- 기출 폴더 연결: 평가원·교육청 사이트에서 직접 받은 시험지 PDF 폴더를 연결하면 시험을 한 번에 열고, 문항과 지문을 자동으로 잘라 문항 카드로 만듭니다. 정답표 PDF와 영어 듣기 음원도 연결합니다. 기출 파일은 이 저장소에 들어 있지 않고, 그 기기 안(IndexedDB)에만 저장됩니다.
+- 문항 카드·태그·모아 보기: 풀이 메모, 단원·유형·난이도 태그, 걸러 보기.
+- 오답 분석: 학생별 회차 기록, 원인 집계, 10회 누적 패턴, AI 분석 요청서 만들기와 결과 불러오기, 복습지·보고서 인쇄.
+- QR 답안: 학생 휴대폰에서 문항 그림(자른 문항과 지문)을 보며 답을 고르면 바로 채점되고, 틀린 문항의 원인을 골라 보냅니다(`s.html`). 선생님은 "학생 답 받아오기"로 오답 기록에 넣습니다.
+  - 서버: Firebase Realtime Database(무료 요금제). 선생님은 구글 로그인, 학생은 로그인 없이 씁니다. 규칙은 `suneung-notes/firebase-rules.json`.
+  - 데이터: `asg/<열쇠>` 답안지(정답은 해시로만 들어감), `img/<열쇠>/<이름>` 압축한 문항 그림, `sub/<열쇠>` 학생 답(주인 선생님만 읽음). 답안지를 지우면 그림과 답도 같이 지웁니다.
+  - Firebase 설정은 앱 화면에서 붙여 넣으면 그 브라우저에 저장되고, "다른 선생님용 링크"로 다른 기기에 넣을 수 있습니다. `js/firebase-config.js`에 넣어 두면 모든 사람에게 기본값이 됩니다.
+  - 채점을 학생 휴대폰에서 하므로, 코드를 뜯어보는 학생은 정답을 알아낼 수 있습니다. 시험용 보안이 아니라 연습용입니다.
+
+### 사용한 라이브러리 (수능 문항 정리)
+- pdf.js 3.11.174 (Apache-2.0), JSZip 3.10.1 (MIT 또는 GPLv3), qrcode-generator 1.4.4 (MIT), Firebase JS SDK 10.12.2 compat app·auth (Apache-2.0). `suneung-notes/vendor/`에 라이선스와 함께 있습니다.
 
 ## 말씨정원 (`malssi-garden/`)
 

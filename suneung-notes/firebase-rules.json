@@ -1,0 +1,29 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "asg": {
+      "$t": {
+        ".read": true,
+        ".write": "auth != null && (data.exists() ? data.child('owner').val() === auth.uid : newData.child('owner').val() === auth.uid)",
+        ".validate": "$t.matches(/^[A-Za-z0-9]{16,40}$/) && newData.hasChildren(['owner', 'qs', 'at'])"
+      }
+    },
+    "img": {
+      "$t": {
+        ".read": true,
+        ".write": "auth != null && (root.child('asg').child($t).child('owner').val() === auth.uid || newData.parent().parent().child('asg').child($t).child('owner').val() === auth.uid)",
+        "$k": {
+          ".validate": "newData.isString() && newData.val().length < 450000"
+        }
+      }
+    },
+    "sub": {
+      "$t": {
+        ".read": "auth != null && root.child('asg').child($t).child('owner').val() === auth.uid",
+        ".write": "root.child('asg').child($t).exists()",
+        ".validate": "newData.hasChildren(['at', 'total'])"
+      }
+    }
+  }
+}

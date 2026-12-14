@@ -1,0 +1,15 @@
+{
+  "name": "수능 문항 정리",
+  "short_name": "수능 정리",
+  "description": "기출 문항을 잘라 모으고, 학생 오답을 QR로 받아 분석합니다",
+  "lang": "ko",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#ffffff",
+  "theme_color": "#d6195a",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
