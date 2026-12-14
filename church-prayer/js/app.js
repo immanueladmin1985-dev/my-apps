@@ -1107,7 +1107,32 @@
   // 편집: 고른 사람들의 구분·부서를 한꺼번에 바꾸거나 지움
   // 지금 진행 중인 특별기도 (별표 기도 대상 넣기용)
   const liveCamps = () => SPS().camps.filter(c => c.end >= today()).sort((a, b) => a.start.localeCompare(b.start));
-  const starIds = () => { const c = liveCamps()[0]; return new Set(c ? SPS().targets.filter(x => x.camp === c.id).map(x => x.id) : []); };
+  // 별표: 출석부에서 눌러 바로 넣고 빼기 (저장은 뒤에서, 끝나기 전까지는 starOv 로 화면 유지)
+  let starQ = Promise.resolve();
+  const starOv = {};
+  const starIds = () => {
+    const c = liveCamps()[0], s = new Set(c ? SPS().targets.filter(x => x.camp === c.id).map(x => x.id) : []);
+    Object.keys(starOv).forEach(id => { if (starOv[id].on) s.add(id); else s.delete(id); });
+    return s;
+  };
+  function toggleStar(btn) {
+    const c = liveCamps()[0]; if (!c) return;
+    const id = btn.dataset.star, on = !btn.classList.contains('on'), nm = (personOf(id) || {}).name || '', tk = {};
+    starOv[id] = { on, tk };
+    btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    toast(on ? `${nm} 님을 기도 대상에 넣었어요` : `${nm} 님을 기도 대상에서 뺐어요`);
+    const undo = msg => {
+      if (starOv[id] && starOv[id].tk === tk) {
+        delete starOv[id];
+        const b = $(`[data-star="${CSS.escape(id)}"]`); if (b) { b.classList.toggle('on', !on); b.setAttribute('aria-pressed', on ? 'false' : 'true'); }
+      }
+      toast(`${nm} 님 별표를 저장하지 못했어요. ${msg}`);
+    };
+    starQ = starQ.then(() => apiRaw('campTarget', { camp: c.id, ids: [id], on })).then(d => {
+      if (!d || !d.ok) { undo((d && d.error) || ''); return; }
+      if (starOv[id] && starOv[id].tk === tk) delete starOv[id];
+    }, e => undo(e.message));
+  }
   async function bulkEdit(dept, kind) {
     const ids = [...attSel]; if (!ids.length) { toast('먼저 사람을 눌러 골라 주세요'); return; }
     const names = ids.map(id => (personOf(id) || {}).name).filter(Boolean), head = `<p class="small muted">${names.slice(0, 12).map(esc).join(', ')}${names.length > 12 ? ` 외 ${names.length - 12}명` : ''}</p>`;
@@ -1168,10 +1193,10 @@
     let sel = C.attSec[dept];
     if (sel !== '전체' && !groups.some(g => g.key === sel)) sel = groups.length ? groups[0].key : '전체';
     const showAll = sel === '전체' || !!q;
-    const recent = Object.keys(o).filter(d => o[d].size && d < attDate).sort().slice(-8), stars = starIds();
+    const recent = Object.keys(o).filter(d => o[d].size && d < attDate).sort().slice(-8), stars = starIds(), starOn = liveCamps().length > 0;
     const row = m => {
       const s = st[m.id], on = editMode ? attSel.has(m.id) : present.has(m.id), hide = q && !m.name.includes(q);
-      return `<div class="arow${on ? ' on' : ''}${hide ? ' hidden' : ''}"><button class="atap" data-at="${esc(m.id)}">${photoHtml(m, 'xs')}<span class="an"><b>${stars.has(m.id) ? `<i class="star" title="특별기도 기도 대상">${ic('star')}</i>` : ''}${esc(m.name)}</b><small>${isT(m) ? '교사' : esc(m.label || '') + (m.y != null && m.dept !== '유치부' && !/세$/.test(m.label) ? ` · ${m.y + 1}세` : '')}</small></span><span class="adots8" title="최근 ${recent.length}번">${recent.map(d => `<i class="${o[d].has(m.id) ? 'on' : ''}"></i>`).join('')}</span><span class="amark${editMode ? ' box' : ''}">${on ? MK : ''}</span></button>
+      return `<div class="arow${on ? ' on' : ''}${hide ? ' hidden' : ''}">${starOn ? `<button class="astar${stars.has(m.id) ? ' on' : ''}" data-star="${esc(m.id)}" aria-pressed="${stars.has(m.id)}" aria-label="${esc(m.name)} 특별기도 기도 대상">${ic('star')}</button>` : ''}<button class="atap" data-at="${esc(m.id)}">${photoHtml(m, 'xs')}<span class="an"><b>${esc(m.name)}</b><small>${isT(m) ? '교사' : esc(m.label || '') + (m.y != null && m.dept !== '유치부' && !/세$/.test(m.label) ? ` · ${m.y + 1}세` : '')}</small></span><span class="adots8" title="최근 ${recent.length}번">${recent.map(d => `<i class="${o[d].has(m.id) ? 'on' : ''}"></i>`).join('')}</span><span class="amark${editMode ? ' box' : ''}">${on ? MK : ''}</span></button>
         <button class="ainfo" data-pi="${esc(m.id)}"><span class="rate r${s.den ? Math.min(4, Math.floor(s.rate * 5)) : 0}">${s.den ? Math.round(s.rate * 100) + '%' : '-'}</span>›</button></div>`;
     };
     const pc = list => list.filter(m => present.has(m.id)).length;
@@ -1242,6 +1267,7 @@
       paintAttSave();
     });
     $$('[data-pi]').forEach(b => b.onclick = () => personCard(b.dataset.pi));
+    $$('[data-star]').forEach(b => b.onclick = () => toggleStar(b));
     async function askGrade(pm) {
       const v = await modal(`<h3>${esc(pm.name)} 님은 어디에 넣을까요?</h3><p class="msg">학년을 고르면 그 칸으로 옮기고\n출석도 함께 표시해요.</p>
         <div class="ugrade">${gradeChoices(pm.dept).map(l => `<button class="btn" data-ug="${esc(l)}">${esc(l)}</button>`).join('')}</div>`,
