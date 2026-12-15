@@ -12,6 +12,7 @@
 
   // ---------- 가족·친구 연결은 쓰지 않는다 ----------
   var off = function () { M.toast('🧪 시험 모드에서는 가족·친구 연결을 쓰지 않아요'); };
+  if (M.Family && M.Family.authOnly) M.Family.authOnly();   // 신고하기는 시험 모드에서도 서버로 보낸다
   if (M.Family) { M.Family.start = function () {}; M.Family.backup = function () {}; M.Family.sheet = off; M.Family.transferSheet = off; M.Family.adminPanel = off; }
   if (M.Social) { M.Social.start = function () {}; M.Social.open = off; }
 

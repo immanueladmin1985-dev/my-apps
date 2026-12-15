@@ -2894,6 +2894,7 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .rpshot { display: block; max-width: 100%; max-height: 38vh; margin: 6px auto; border-radius: 12px; border: 2px solid var(--line); object-fit: contain; }
 .rptext { width: 100%; min-height: 90px; box-sizing: border-box; border: 2px solid var(--line); border-radius: 12px; padding: 10px; font: inherit; resize: vertical; }
 .rpcard { display: flex; gap: 10px; padding: 10px; margin: 8px 0; border: 2px solid var(--line); border-radius: 14px; background: #fffaf0; }
+.rptest { font-style: normal; font-size: .72rem; background: #eaf2ff; color: #3a6fb0; border-radius: 8px; padding: 1px 6px; margin-right: 4px; white-space: nowrap; }
 .rpcard.fixed { opacity: .6; background: #f3f8f1; }
 .rpthumb { flex: none; width: 96px; height: 128px; object-fit: cover; object-position: top; border-radius: 10px; border: 1px solid var(--line); background: #eee; cursor: zoom-in; }
 .rpthumb.none { display: grid; place-items: center; font-size: .72rem; color: #8a7560; cursor: default; }
@@ -3042,16 +3043,20 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .rpgiftline { display: block; margin: 2px 0 6px; color: var(--sub); }
 .rpgot { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 14px; }
 /* 새 주민 다섯의 놀이 (mg6.js): 메아리 파도·공 채우기·달리기 시합·낱말 찾기·틀린 잎 찾기 */
-.g6st { justify-content: flex-start; min-height: 150px; gap: 8px; padding-bottom: 10px; }
-.g6st .gbub { position: relative; top: auto; left: auto; right: auto; width: 100%; box-sizing: border-box; }
+.g6 { flex: none; }
+#mBody:has(.g6) { overflow-y: auto; justify-content: flex-start; }
+/* 무대는 내용만큼만 높이를 잡고, 주민은 말풍선 옆에 둔다. 고르는 칸이 문제 바로 아래에 붙는다 */
+.g6st { flex: none; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "npc bub" "mid mid"; align-items: end; gap: 8px; padding: 10px; }
+.g6st .gbub { grid-area: bub; position: relative; top: auto; left: auto; right: auto; width: 100%; box-sizing: border-box; }
 .g6st .gbub em.g6k { color: var(--sub); font-weight: 700; }
-.g6st .gnpcbtn .gnpc.gttnpc { height: min(13vh, 80px); }
-.g6st .g6echo, .g6st .g6word, .g6st .g6track { margin: auto 0 0 min(22vw, 88px); align-self: stretch; }
+.g6st .gnpcbtn { grid-area: npc; position: static; margin: 0; align-self: end; }
+.g6st .gnpcbtn .gnpc.gttnpc { height: min(11vh, 68px); }
+.g6st .g6echo, .g6st .g6word, .g6st .g6track { grid-area: mid; margin: 0; align-self: stretch; }
 .g6st.sea { background: linear-gradient(#bfe6ff, #e8f7ff 58%, #7cc6ec 58%, #5fb3e0); }
 .g6st.beach { background: linear-gradient(#cfeaff, #eef8ff 58%, #f3e2b3 58%, #e9d39a); }
 .g6st.track { background: linear-gradient(#d9f0ff, #eef8ff 38%, #b5e08f 38%, #9fd27a); }
-.g6st.sky { background: linear-gradient(#a9d8ff, #dff1ff 72%, #c8b49a 72%, #b49c7e); min-height: 130px; }
-.g6st.autumn { background: linear-gradient(#ffe9c7, #fff3df 70%, #e8a75f 70%, #d98c45); min-height: 130px; }
+.g6st.sky { background: linear-gradient(#a9d8ff, #dff1ff 78%, #c8b49a 78%, #b49c7e); }
+.g6st.autumn { background: linear-gradient(#ffe9c7, #fff3df 78%, #e8a75f 78%, #d98c45); }
 .g6mean { display: block; font-size: 1.1rem; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
 .g6pic { display: block; font-size: 2.6rem; line-height: 1.15; }
 .g6echo { display: flex; justify-content: center; align-items: center; min-height: 56px; }
@@ -3073,8 +3078,9 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .g6run { position: absolute; bottom: 0; height: 50px; width: auto; transition: left .45s ease; }
 .g6run.trip { animation: gnope .5s; }
 .g6goal { position: absolute; right: 4%; top: 0; bottom: 0; width: 10px; background: repeating-linear-gradient(#333 0 8px, #fff 8px 16px); border-radius: 3px; }
-.g6grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-width: 360px; margin: 0 auto; }
-.g6cell { aspect-ratio: 1; border-radius: 12px; background: linear-gradient(#fff, #f2ead8); border: 3px solid #c8a27a; font-weight: 800; font-size: 1.35rem; color: #4b3a2a; box-shadow: 0 3px 0 #a3825c; padding: 0; transition: transform .15s; }
+.g6grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: min(100%, 360px); margin: 0 auto; }
+.g6cell { width: 100%; min-width: 0; align-self: start; overflow: hidden; display: flex; align-items: center; justify-content: center; line-height: 1.1; aspect-ratio: 1; border-radius: 12px; background: linear-gradient(#fff, #f2ead8); border: 3px solid #c8a27a; font-weight: 800; font-size: 1.35rem; color: #4b3a2a; box-shadow: 0 3px 0 #a3825c; padding: 0; transition: transform .15s; }
+.g6cell ruby { ruby-position: over; } .g6cell rt { font-size: .48em; line-height: 1; white-space: nowrap; color: #8a6a4a; font-weight: 700; }
 .g6cell.sel { background: #fff3c4; border-color: #f0b429; transform: translateY(-2px); }
 .g6cell.hint { box-shadow: inset 0 0 0 3px #f0b429, 0 3px 0 #a3825c; }
 .g6cell.found { background: #d8f5e6; border-color: #3fb886; box-shadow: 0 3px 0 #2e9a6c; animation: ghop .45s; }

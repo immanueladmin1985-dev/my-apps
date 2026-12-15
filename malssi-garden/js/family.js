@@ -230,6 +230,8 @@
     });
   };
   M.Family.fx = function () { return FX0; };
+  // 시험 모드: 가족 방은 열지 않고 로그인(익명)만 이어 둔다. 신고하기가 이 로그인으로 보낸다
+  M.Family.authOnly = function () { if (FX) FX.onUser(function (u) { F.user = u; F.uid = u ? u.uid : ''; }); };
   M.Family.ensureUser = function () { return ensureUser(); };
   // ---------- 선물 주고받기 (채집물·물고기·요리) ----------
   M.Family.canGift = function () { return F.ready && !!F.mateUid; };

@@ -57,10 +57,23 @@
     ['바나나', '노란 과일'], ['자동차', '길을 달리는 탈것'], ['비행기', '하늘을 나는 탈것'], ['해바라기', '해를 닮은 노란 꽃'], ['무지개', '비 온 뒤 일곱 빛깔'], ['친구', '같이 노는 사람'],
     ['가방', '물건을 넣어 메는 것'], ['시계', '시간을 알려 주는 것'], ['우산', '비 올 때 쓰는 것'], ['도토리', '다람쥐가 좋아하는 열매'], ['수박', '여름에 먹는 큰 과일'], ['바지', '다리에 입는 옷']
   ].map(function (p) { return { t: p[0], k: p[1], r: '', lang: 'kor', say: p[0] }; });
+  // 한 글자씩 읽기: 일본어는 한자 한 글자마다 후리가나, 중국어는 글자마다 병음.
+  // 한자가 둘 이상 붙어 있는 일본어 낱말(勉強 등)은 글자마다 나눌 수 없어 낱말 찾기에 쓰지 않는다
+  function readsOf(it, lang) {
+    var t = String(it.t || '').trim(), r = String(it.r || '').split(' · ')[0];
+    if (lang === 'zh') { var py = r.trim().split(/\s+/); return py.length === t.length && py[0] ? py : null; }
+    if (lang !== 'ja') return null;
+    if (!/[一-鿿]/.test(t)) return t.split('').map(function () { return ''; });
+    if (/[一-鿿]{2}/.test(t)) return null;
+    r = r.split('・')[0].replace(/\s/g, '');
+    var re = '^' + t.split('').map(function (c) { return /[一-鿿]/.test(c) ? '(.+?)' : c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('') + '$', m = r.match(new RegExp(re));
+    if (!m) return null;
+    var k = 1; return t.split('').map(function (c) { return /[一-鿿]/.test(c) ? m[k++] : ''; });
+  }
   function unitsOf(it, lang, kind) {
     var t = String(it.t || '').trim();
-    if (lang === 'ja') { if (kind === 'search' ? /^[ぁ-ヿ一-鿿]{2,5}$/.test(t) : /^[ぁ-ゖァ-ヺー]{2,6}$/.test(t)) return t.split(''); return null; }
-    if (lang === 'zh') return /^[一-鿿]{2,4}$/.test(t) ? t.split('') : null;
+    if (lang === 'ja') { if (kind === 'search' ? /^[ぁ-ヿ一-鿿]{2,5}$/.test(t) && readsOf(it, lang) : /^[ぁ-ゖァ-ヺー]{2,6}$/.test(t)) return t.split(''); return null; }
+    if (lang === 'zh') return /^[一-鿿]{2,4}$/.test(t) && (kind !== 'search' || readsOf(it, lang)) ? t.split('') : null;
     if (lang === 'kor') return /^[가-힣]{2,4}$/.test(t) ? t.split('') : null;
     if (lang === 'en' || lang === 'ken') return (kind === 'search' ? /^[a-zA-Z]{3,5}$/ : /^[a-zA-Z]{3,7}$/).test(t) ? t.toLowerCase().split('') : null;
     return null;
@@ -303,7 +316,9 @@
       if (!X.need(pool, 3, '찾을 낱말이 아직 모자라요. 낱말을 조금 더 배우고 와 주세요!')) return;
       pool.forEach(function (it) { filler = filler.concat(unitsOf(it, lang, 'search')); });
     }
-    var order = M.shuffle(pool.slice());
+    var order = M.shuffle(pool.slice()), rmap = {}, ruby = lang === 'zh' || (lang === 'ja' && M.P.set.furi !== false);
+    pool.forEach(function (it) { var rd = readsOf(it, lang); if (rd) it.t.split('').forEach(function (c, i) { if (rd[i] && !rmap[c]) rmap[c] = rd[i]; }); });
+    function cellHtml(c, rd) { return ruby && rd ? '<ruby>' + esc(c) + '<rt>' + esc(rd) + '</rt></ruby>' : esc(c); }
     function round() {
       if (!alive(g)) return;
       if (n >= N) { X.finish(g, N * 18); return; }
@@ -316,13 +331,16 @@
       } else {
         it = order[(n - 1) % order.length]; units = unitsOf(it, lang, 'search');
         fill = sameKind(units[0], lang, filler).slice(0, 14).concat(filler);
+        // 한자는 읽기를 아는 글자만 채운다 (글자판의 한자마다 후리가나·병음을 달 수 있게)
+        if (lang === 'ja' || lang === 'zh') { fill = fill.filter(function (c) { return !/[一-鿿]/.test(c) || rmap[c]; }); if (lang === 'ja' && /[一-鿿]/.test(units[0])) fill = fill.concat(M.shuffle(HIRA.slice()).slice(0, 8)); }
         prompt = '<b class="g6mean">' + esc(it.k) + '</b><em>숨은 낱말의 첫 글자와 끝 글자를 눌러요</em>';
       }
       var b = buildGrid(units, fill) || buildGrid(units, (lang === 'en' || lang === 'ken') ? ABC : lang === 'kor' ? KOC : isMath ? '0123456789'.split('') : HIRA);
       if (!b) { later(g, round, 10); return; }
-      var first = b.cells[0], last = b.cells[b.cells.length - 1];
+      var first = b.cells[0], last = b.cells[b.cells.length - 1], tRd = isMath ? null : readsOf(it, lang), at = {};
+      b.cells.forEach(function (ci, k) { at[ci] = k; });
       $('mBody').innerHTML = stage('sky', 'eagle', prog(n, N, combo) + prompt, '', 'sr') +
-        '<div class="g6grid lang-' + (isMath ? 'math' : lang) + '">' + b.grid.map(function (c, i) { return '<button class="g6cell" data-i="' + i + '">' + esc(c) + '</button>'; }).join('') + '</div></div>';
+        '<div class="g6grid lang-' + (isMath ? 'math' : lang) + '">' + b.grid.map(function (c, i) { return '<button class="g6cell" data-i="' + i + '">' + cellHtml(c, tRd && at[i] != null ? tRd[at[i]] : rmap[c]) + '</button>'; }).join('') + '</div></div>';
       var npc = $('srN');
       $('srP').onclick = function () { if (!isMath && tries) sayIt(it); else react(npc, false); };
       each('.g6cell', function (btn) {
@@ -390,7 +408,7 @@
       var L = isMath ? 'math' : lang;
       $('mBody').innerHTML = stage('autumn', 'redpanda', prog(n, N, combo) + '<b class="g6mean">' + esc(mean) + '</b><em>' + ask + '</em>', '', 'lf') +
         '<div class="g6leaves' + (useSent ? ' sent' : ' pairs') + ' lang-' + L + '">' + leaves.map(function (l, i) {
-          return '<button class="g6leaf" data-i="' + i + '">' + (useSent || isMath ? esc(l) : X.wordHtml(l.it) + '<small>' + esc(l.k) + '</small>') + '</button>';
+          return '<button class="g6leaf" data-i="' + i + '">' + (useSent ? M.fz(l, L) : isMath ? esc(l) : X.wordHtml(l.it) + '<small>' + esc(l.k) + '</small>') + '</button>';
         }).join('') + '</div></div>';
       var npc = $('lfN');
       $('lfP').onclick = function () { if (sn && tries) M.say(sn.say, sn.lang); else react(npc, false); };
@@ -404,7 +422,7 @@
             setTimeout(function () {
               if (!alive(g)) return;
               b.classList.remove('fall'); b.classList.add('fixed');
-              if (useSent || isMath) b.textContent = fix; else { var s = b.querySelector('small'); if (s) s.textContent = fix; }
+              if (useSent) b.innerHTML = M.fz(fix, L); else if (isMath) b.textContent = fix; else { var s = b.querySelector('small'); if (s) s.textContent = fix; }
               if (sn) M.say(sn.say, sn.lang);
             }, 550);
             later(g, round, 2000);

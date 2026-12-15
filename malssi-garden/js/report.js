@@ -95,6 +95,7 @@
       try { ver = (document.querySelector('script[src*="app.js"]') || {}).src || ''; } catch (e) {}
       var rec = { uid: uid, at: Date.now(), text: o.text, where: o.where, name: String(M.myName ? M.myName() : '').slice(0, 20), lang: M.P.lang || '', size: window.innerWidth + 'x' + window.innerHeight, ua: navigator.userAgent.slice(0, 160), st: 'new', ver: String(M.CACHE_VER || ver).slice(-40) };
       if (o.img) rec.img = o.img;
+      if (M.testMode) rec.test = 1;   // 마스터 시험 모드에서 보낸 신고: 신고 탭의 '시험 신고'에 따로 모인다
       return f.push('reports', rec);
     });
   }
@@ -176,7 +177,7 @@
   // 고쳐진 신고 확인: 접속할 때 한 번 내 신고들을 읽고, 마스터가 "고쳤어요" 한 것에 고마움 선물을 준다
   var checked = false;
   M.Report.check = function () {
-    if (checked) return; var r = S(), f = fx(); if (!f || !r.mine.some(function (m) { return !m.got; })) return;
+    if (checked || M.testMode) return; var r = S(), f = fx(); if (!f || !r.mine.some(function (m) { return !m.got; })) return;
     checked = true;
     M.Family.ensureUser().then(function () {
       r.mine.filter(function (m) { return !m.got; }).forEach(function (m) {
@@ -197,25 +198,26 @@
 
   // ---------- 마스터 창 "🐞 신고" 탭 ----------
   var reps = {}, off = null, rflt = 'new';
+  function isNew(x) { return (x.st || 'new') === 'new'; }
   function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; }
   function line(id, x, i) {
     var dt = new Date(x.at || 0);
-    return (i != null ? (i + 1) + '. ' : '') + '[' + id.slice(-6) + '] ' + (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + dt.getHours() + ':' + String(dt.getMinutes()).padStart(2, '0') +
+    return (i != null ? (i + 1) + '. ' : '') + (x.test ? '[시험] ' : '') + '[' + id.slice(-6) + '] ' + (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + dt.getHours() + ':' + String(dt.getMinutes()).padStart(2, '0') +
       ' · ' + (x.name || '?') + ' · 화면: ' + (x.where || '') + ' · 기기: ' + (x.size || '') + (x.lang ? ' · ' + x.lang : '') + '\n   ' + String(x.text || '').replace(/\n/g, '\n   ');
   }
-  function list() { return Object.keys(reps).filter(function (id) { var st = reps[id].st || 'new'; return rflt === 'all' || st === rflt; }).sort(function (a, b) { return (reps[b].at || 0) - (reps[a].at || 0); }); }
+  function list() { return Object.keys(reps).filter(function (id) { var x = reps[id], st = x.st || 'new'; return rflt === 'all' || (rflt === 'test' ? x.test && st === 'new' : rflt === 'new' ? !x.test && st === 'new' : st === rflt); }).sort(function (a, b) { return (reps[b].at || 0) - (reps[a].at || 0); }); }
   function html() {
-    var ids = list(), nNew = Object.keys(reps).filter(function (id) { return (reps[id].st || 'new') === 'new'; }).length;
-    return '<p class="hint">사람들이 게임 안 설정 › "🐞 이상한 곳 신고하기"로 보낸 것이에요. <b>모두 복사</b>해서 Claude 에게 붙여 넣거나, <b>파일로 받기</b>로 그림까지 한 파일로 받아 채팅에 올리면 정리해서 고쳐요.</p>' +
-      '<div class="fcats">' + [['new', '새 신고 ' + nNew], ['fixed', '고친 것'], ['all', '전체']].map(function (c) { return '<button data-rpf="' + c[0] + '" class="' + (rflt === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+    var ids = list(), nNew = Object.keys(reps).filter(function (id) { return isNew(reps[id]) && !reps[id].test; }).length, nTest = Object.keys(reps).filter(function (id) { return isNew(reps[id]) && reps[id].test; }).length;
+    return '<p class="hint">사람들이 게임 안 설정 › "🐞 이상한 곳 신고하기"로 보낸 것이에요. <b>모두 복사</b>해서 Claude 에게 붙여 넣거나, <b>파일로 받기</b>로 그림까지 한 파일로 받아 채팅에 올리면 정리해서 고쳐요. 마스터 시험 모드에서 보낸 신고는 <b>🧪 시험 신고</b>에 따로 모여요.</p>' +
+      '<div class="fcats">' + [['new', '새 신고 ' + nNew], ['test', '🧪 시험 신고 ' + nTest], ['fixed', '고친 것'], ['all', '전체']].map(function (c) { return '<button data-rpf="' + c[0] + '" class="' + (rflt === c[0] ? 'on' : '') + '">' + c[1] + '</button>'; }).join('') + '</div>' +
       '<div class="row2"><button class="btn" data-rpcopy="all">📋 모두 복사</button><button class="btn" data-rpfile>💾 파일로 받기</button></div>' +
       (ids.length ? ids.map(function (id) {
         var x = reps[id];
         return '<div class="rpcard' + (x.st === 'fixed' ? ' fixed' : '') + '">' + (x.img ? '<img class="rpthumb" data-rpimg="' + id + '" src="' + x.img + '" alt="">' : '<div class="rpthumb none">그림 없음</div>') +
-          '<div class="rpin"><b>' + esc(x.name || '?') + ' <small>' + ago(x.at || 0) + ' · ' + esc(id.slice(-6)) + '</small></b><small>📍 ' + esc(x.where || '') + ' · ' + esc(x.size || '') + '</small><p>' + esc(x.text || '') + '</p>' + (x.st === 'fixed' ? '<small class="rpgiftline">🎁 ' + esc(giftText(cleanGift(x.gift) || { coins: THANKS, items: [] })) + '</small>' : '') +
-          '<div class="rpbtns"><button class="btn" data-rpcopy="' + id + '">📋 복사</button>' + (x.st === 'fixed' ? '<button class="btn" data-rpst="' + id + ':new">↩ 다시 열기</button>' : '<button class="btn primary" data-rpfix="' + id + '">✔ 고쳤어요 · 선물 고르기</button>') +
+          '<div class="rpin"><b>' + (x.test ? '<i class="rptest">🧪 시험</i>' : '') + esc(x.name || '?') + ' <small>' + ago(x.at || 0) + ' · ' + esc(id.slice(-6)) + '</small></b><small>📍 ' + esc(x.where || '') + ' · ' + esc(x.size || '') + '</small><p>' + esc(x.text || '') + '</p>' + (x.st === 'fixed' && !x.test ? '<small class="rpgiftline">🎁 ' + esc(giftText(cleanGift(x.gift) || { coins: THANKS, items: [] })) + '</small>' : '') +
+          '<div class="rpbtns"><button class="btn" data-rpcopy="' + id + '">📋 복사</button>' + (x.st === 'fixed' ? '<button class="btn" data-rpst="' + id + ':new">↩ 다시 열기</button>' : (x.test ? '<button class="btn primary" data-rpst="' + id + ':fixed">✔ 고쳤어요</button>' : '<button class="btn primary" data-rpfix="' + id + '">✔ 고쳤어요 · 선물 고르기</button>')) +
           '<button class="btn ghost" data-rpdel="' + id + '">🗑</button></div></div></div>';
-      }).join('') : '<p class="hint center">' + (rflt === 'new' ? '새 신고가 없어요 🎉' : '신고가 없어요') + '</p>');
+      }).join('') : '<p class="hint center">' + (rflt === 'new' ? '새 신고가 없어요 🎉' : rflt === 'test' ? '시험 모드에서 보낸 새 신고가 없어요' : '신고가 없어요') + '</p>');
   }
   function copy(txt) {
     var ok = function () { M.toast('📋 복사했어요. Claude 채팅에 붙여 넣어 주세요'); };
