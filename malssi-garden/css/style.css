@@ -3094,3 +3094,7 @@ body.mtest [data-a="family"], body.mtest [data-a="friends"], body.mtest [data-a=
 .mtpanel h4 { margin: 14px 0 6px; }
 .mtlangs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; overflow: visible; }
 .mtlangs button { padding: 7px 4px; white-space: nowrap; }
+.mttimes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; overflow: visible; margin-bottom: 6px; }
+.mttimes button { padding: 7px 2px; white-space: nowrap; }
+.mtclock { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+.mtclock input { min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }

@@ -5,6 +5,20 @@
   // 마스터 시험 모드: 마스터로 로그인한 기기에서 ?mtest 로 열면 모든 컨텐츠를 열어 둔 시험용 기록을 따로 쓴다 (원래 기록은 그대로)
   M.testMode = /[?&#]mtest\b/.test(location.search + location.hash) && (function () { try { return !!(JSON.parse(localStorage.getItem('malssi-master') || '{}') || {}).on; } catch (e) { return false; } })();
   var KEY = M.testMode ? 'malssi-garden-mtest' : 'malssi-garden-v1';
+  // 시험 모드의 시계: 시험 도구에서 고른 날짜·시간만큼 앱 안의 시계를 옮긴다 (시간대·요일·계절·행사가 모두 따라간다)
+  if (M.testMode) (function () {
+    var off = 0; try { off = parseInt(localStorage.getItem('malssi-mtest-clock') || '0', 10) || 0; } catch (e) {}
+    M.realDate = Date; M.clockOff = off;
+    if (!off) return;
+    var RD = Date;
+    var FD = function () {
+      if (!(this instanceof FD)) return new RD(RD.now() + off).toString();
+      if (!arguments.length) return new RD(RD.now() + off);
+      return new (Function.prototype.bind.apply(RD, [null].concat(Array.prototype.slice.call(arguments))))();
+    };
+    FD.prototype = RD.prototype; FD.now = function () { return RD.now() + off; }; FD.UTC = RD.UTC; FD.parse = RD.parse;
+    window.Date = FD;
+  })();
   M.$ = function (id) { return document.getElementById(id); };
   // 한자 위에 읽기(후리가나)를 단다. 읽기는 앱의 일본어 낱말 목록(한자 낱말|읽기)에서 찾는다.
   // 동사·형용사는 한자 부분과 바로 뒤 가나 한 글자가 같을 때만 단다 (食べる → 食べます의 食)
