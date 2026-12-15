@@ -86,7 +86,9 @@
   // ---------- 화면 ----------
   var cur = null, pendingExp = 0;   // 지금 하는 놀이, 나갈 때 줄 토끼 경험치
   function custFace(m, happy) { if (m.face) return '<img class="mface" src="' + m.face(happy) + '" alt="">'; var src = M.custImg(m.cust, happy), c = M.custOf(m.cust); return src ? '<img class="mface" src="' + src + '" alt="">' : '<span class="mface em">' + c.em + '</span>'; }
-  M.miniIntro = function (id) {
+  var backTo = '가게';   // 결과 창의 '…로 돌아가기': 마을에서 만난 주민의 놀이는 마을로 돌아간다
+  M.miniIntro = function (id, from) {
+    backTo = from === 'village' ? '마을' : '가게';
     var m = byId(id); if (!m || !isOpen(m)) return;
     var c = M.custOf(m.cust), st = state();
     var d = M.modal('<div class="mintro">' + custFace(m, false) + '<div class="msay"><b>' + esc(c.name) + '</b><p>' + esc(m.ask) + '</p></div></div>' +
@@ -170,7 +172,7 @@
       (stars === 3 ? '<img class="mrtrophy" src="img/w/mg2-stars.png" alt="">' : '') + '<div class="mstars">' + '<img class="mst" src="img/w/mg2-sparkle.png" alt="">'.repeat(stars) + '<img class="mst off" src="img/w/mg2-sparkle.png" alt="">'.repeat(3 - stars) + '</div><p class="center"><b>' + g.score + '점</b>' + (g.score > best ? ' · 최고 기록!' : '') + '</p>' +
       '<div class="center">' + M.rewardHtml({ coins: coins, water: water }) + '</div>' + extra +
       (first && stars && !m.solo ? '<p class="hint center">' + esc(c.name) + '의 친밀도가 올랐어요 ♥</p>' : first && !m.solo ? '<p class="hint center">별을 하나 이상 받으면 오늘 부탁을 들어준 거예요</p>' : '') +
-      '<button class="btn primary wide" id="mAgain">한 번 더</button><button class="btn ghost wide" id="mClose">가게로 돌아가기</button>';
+      '<button class="btn primary wide" id="mAgain">한 번 더</button><button class="btn ghost wide" id="mClose">' + backTo + '로 돌아가기</button>';
     $('mAgain').onclick = function () { start(m); };
     $('mClose').onclick = function () { stop(); if (first && stars && !m.solo) M.gardenFriendUp(m.cust); };
     if (first && stars && !m.solo) $('mAgain').onclick = function () { M.gardenFriendUp(m.cust); start(m); };

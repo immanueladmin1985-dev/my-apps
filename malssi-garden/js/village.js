@@ -121,7 +121,7 @@
       '<li>지금 주민 ' + res.length + '명이 살고 있어요.</li></ul>' +
       '<button class="btn wide" data-quests>⭐ 오늘의 퀘스트 보기</button><button class="btn primary wide" data-close>닫기</button>');
     d.addEventListener('click', function (e) {
-      var a = e.target.closest('[data-ask]'); if (a) { d.close(); M.miniIntro(a.dataset.ask); return; }
+      var a = e.target.closest('[data-ask]'); if (a) { d.close(); M.miniIntro(a.dataset.ask, 'village'); return; }
       var od = e.target.closest('[data-order]'); if (od && !od.disabled) { if (M.dishOrderDeliver(+od.dataset.order)) d.close(); return; }
       if (e.target.closest('[data-quests]')) { d.close(); M.openQuests(); }
     });
@@ -147,14 +147,14 @@
     if (M.friendVisit) {   // 친구 마을: 인사와 놀이(연습)만 한다. 이야기·선물·부탁은 그 마을 주인의 것이다
       var fd = M.modal('<div class="mintro"><img class="mface" src="' + M.custImg(id, true) + '" alt=""><div class="msay"><b>' + esc(c.name) + '</b><p>' + esc(M.friendVisit.name) + '의 친구구나! 반가워요.</p></div></div>' +
         (m ? '<button class="btn primary wide" data-play>' + m.icon + ' ' + esc(m.name) + ' · 연습하기</button>' : '') + '<p class="hint">놀러 온 마을에서는 부탁(의뢰)을 받을 수 없어요. 놀이는 레벨과 상관없이 할 수 있어요.</p><button class="btn ghost wide" data-close>닫기</button>');
-      fd.addEventListener('click', function (e) { if (e.target.closest('[data-play]')) { fd.close(); M.miniIntro(m.id); } });
+      fd.addEventListener('click', function (e) { if (e.target.closest('[data-play]')) { fd.close(); M.miniIntro(m.id, 'village'); } });
       return;
     }
     var d = M.modal('<div class="mintro"><img class="mface" src="' + M.custImg(id, true) + '" alt=""><div class="msay"><b>' + esc(c.name) + ' <span class="hearts">' + '♥'.repeat(h) + '♡'.repeat(5 - h) + '</span></b><p>' + esc(greet(c)) + '</p></div></div>' + (M.tasteLine ? M.tasteLine(id) : '') + (M.bdayLine ? M.bdayLine(id) : '') +
       (m ? '<button class="btn ' + (mq ? 'primary' : '') + ' wide" data-play>' + m.icon + ' ' + esc(m.name) + (m.open ? (mq ? ' · 오늘의 부탁!' : ' · 연습하기') : ' · ♥' + m.heart + '에 열려요') + '</button>' : '') +
       (M.dishGiftable && M.dishGiftable(id) ? '<button class="btn wide" data-dishg>🍲 요리 선물하기 <small>· 좋아하는 맛이면 ♥♥♥</small></button>' : '') + (M.potGiftable && M.potGiftable(id) ? '<button class="btn wide" data-gift>🎁 열매 선물하기 <small>· 친밀도 ♥</small></button>' : '') + (pickScene(id) ? '<button class="btn ' + (talkedToday(id) ? '' : 'primary') + ' wide" data-talk>💬 이야기하기' + (talkedToday(id) ? ' <small>(오늘 이미 이야기했어요)</small>' : ' <small>· 친밀도 ♥</small>') + '</button>' : '') + '<button class="btn ghost wide" data-close>나가기</button>');
     d.addEventListener('click', function (e) {
-      if (e.target.closest('[data-play]')) { if (!m.open) { M.toast(M.j(c.name, '과', '와') + ' 더 친해지면 부탁해요'); return; } d.close(); M.miniIntro(m.id); }
+      if (e.target.closest('[data-play]')) { if (!m.open) { M.toast(M.j(c.name, '과', '와') + ' 더 친해지면 부탁해요'); return; } d.close(); M.miniIntro(m.id, 'village'); }
       if (e.target.closest('[data-talk]')) { d.close(); talk(id); }
       if (e.target.closest('[data-gift]')) { d.close(); M.potGiftSheet(id); }
       if (e.target.closest('[data-dishg]')) { d.close(); M.dishGiftSheet(id); }

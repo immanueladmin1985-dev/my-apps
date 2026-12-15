@@ -840,7 +840,10 @@ img.bem { width: 48px; height: 48px; object-fit: contain; }
 .msay .sline { margin-top: 6px; background: #fff; border-radius: 10px; padding: 4px 8px; font-size: .85rem; text-align: left; }
 .mgame { position: fixed; inset: 0; z-index: 25; background: linear-gradient(#e9f8ef, #fff7e8); display: flex; flex-direction: column; }
 .mgame.hidden { display: none; }
-.mhead { display: flex; align-items: center; gap: 8px; padding: 10px 14px 6px; }
+.mhead { display: flex; align-items: center; gap: 8px; padding: max(10px, calc(env(safe-area-inset-top) + 4px)) 14px 6px; }
+/* 전체 화면에서는 위쪽 카메라 구멍에 제목이 가리지 않게 조금 내린다 */
+@media (display-mode: fullscreen) { .mhead { padding-top: max(34px, calc(env(safe-area-inset-top) + 6px)); } }
+:root:fullscreen .mhead { padding-top: max(34px, calc(env(safe-area-inset-top) + 6px)); }
 .mhead .mgt { flex: 1; font-weight: 800; }
 .mscore { font-weight: 900; color: var(--gold-d); }
 .mtime { height: 8px; margin: 0 14px; background: #e6e1ea; border-radius: 6px; overflow: hidden; }
@@ -3017,16 +3020,18 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .gtttower .gnpcbtn { position: absolute; left: 8px; bottom: 6px; margin: 0; } .gtttower .gnpcbtn .gnpc.gttnpc { height: min(16vh, 96px); margin: 0; }
 .gsopts.gttclocks { grid-template-columns: repeat(3, 1fr); } .gsopts.gttclocks .gtile { padding: 6px; }
 /* 눈송이의 반대말 눈싸움 (gpb…) */
-.gpb { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.gpbfield { position: relative; flex: 1; min-height: 300px; border-radius: 22px; overflow: hidden; background: linear-gradient(#cfe3ff, #eef6ff 58%, #fff 58%, #f2f7ff); display: flex; flex-direction: column; align-items: stretch; padding: 10px; gap: 8px; }
-.gpbfield .gbub { border: 0; } .gpbfield .gbub .wtag::before { display: none; }
+.gpb { flex: none; margin: auto 0; display: flex; flex-direction: column; }
+.gpbfield { position: relative; flex: none; border-radius: 22px; overflow: hidden; background: linear-gradient(#cfe3ff, #eef6ff 58%, #fff 58%, #f2f7ff); display: flex; flex-direction: column; align-items: stretch; padding: 10px; gap: 8px; }
+.gpbfield .gbub { border: 0; min-height: 120px; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; } .gpbfield .gbub .wtag::before { display: none; }
 .gpbfield .gbub em { display: block; font-style: normal; font-weight: 700; color: var(--sub); font-size: .85rem; } .gpbfield .gbub em.gpbq { color: var(--mint-d); font-weight: 800; }
-.gpbmen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: end; flex: 1; }
+.gpbmen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end; flex: none; min-height: 178px; }
 .gpbman { position: relative; background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; transition: transform .35s, opacity .35s; transform-origin: 50% 100%; }
 .gpbman img { width: 100%; max-width: 110px; height: auto; object-fit: contain; }
 .gpbtag { margin-top: -6px; background: #fff; border: 3px solid #9fc3e6; border-radius: 12px; padding: 4px 8px; display: flex; flex-direction: column; align-items: center; max-width: 100%; word-break: keep-all; box-shadow: 0 3px 0 #7aa6d1; }
 .gpbtag b { font-size: 1rem; } .gpbtag small { font-size: .68rem; color: var(--sub); font-weight: 700; }
-.gpbman.down { transform: rotate(-80deg) translateY(10px); opacity: .55; } .gpbman.down .gpbtag { border-color: #3fb886; box-shadow: 0 3px 0 #2e9a6c; }
+/* 쓰러질 때는 눈사람 그림만 넘어지고, 낱말 칸은 똑바로 남는다 */
+.gpbman img { transition: transform .35s, opacity .35s; transform-origin: 50% 100%; }
+.gpbman.down img { transform: rotate(-80deg) translateY(10px); opacity: .55; } .gpbman.down .gpbtag { border-color: #3fb886; box-shadow: 0 3px 0 #2e9a6c; }
 .gpbman.miss { opacity: .35; animation: gnope .4s; }
 .gpbman small.gpbk { color: var(--mint-d); }
 .gpbme { display: flex; justify-content: center; align-items: flex-end; gap: 4px; }
@@ -3043,8 +3048,12 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .rpgiftline { display: block; margin: 2px 0 6px; color: var(--sub); }
 .rpgot { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 14px; }
 /* 새 주민 다섯의 놀이 (mg6.js): 메아리 파도·공 채우기·달리기 시합·낱말 찾기·틀린 잎 찾기 */
-.g6 { flex: none; }
-#mBody:has(.g6) { overflow-y: auto; justify-content: flex-start; }
+/* 화면 가운데에 놓고(남는 자리가 없으면 위에서부터), 문제 글 길이가 달라도 칸 높이가 그대로이게 여유를 잡아 둔다 */
+.g6 { flex: none; margin: auto 0; }
+#mBody:has(.g6), #mBody:has(.gpb) { overflow-y: auto; justify-content: flex-start; }
+.g6st .gbub { min-height: 136px; display: flex; flex-direction: column; justify-content: center; }
+.g6st .g6echo { min-height: 70px; }
+.g6leaves { min-height: 160px; align-content: center; align-items: center; }
 /* 무대는 내용만큼만 높이를 잡고, 주민은 말풍선 옆에 둔다. 고르는 칸이 문제 바로 아래에 붙는다 */
 .g6st { flex: none; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "npc bub" "mid mid"; align-items: end; gap: 8px; padding: 10px; }
 .g6st .gbub { grid-area: bub; position: relative; top: auto; left: auto; right: auto; width: 100%; box-sizing: border-box; }
