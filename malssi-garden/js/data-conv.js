@@ -366,4 +366,247 @@ B|Okay. Say cheese!|네. 치즈!
 A|Thank you so much!|정말 고마워요!
 B|You're welcome.|천만에요.`)
   ] });
+  // 새로운 장면 8개 (2026-12): 형식은 위와 같다
+  window.LANGS.ja.units.push({ title: '회화 · 새로운 장면', level: 'CV', stages: [
+    C('편의점에서 계산하기', `
+A|いらっしゃいませ。|어서 오세요.
+A*|お弁当、温めますか。|도시락 데워 드릴까요?
+B|はい、お願いします。|네, 부탁해요.
+B+|いいえ、大丈夫です。|아니요, 괜찮아요.
+A*|袋はご利用ですか。|봉투 필요하세요?
+B|いいえ、いりません。|아니요, 필요 없어요.
+A*|七百八十円です。|780엔입니다.
+B|スマホで払えますか。|휴대폰으로 낼 수 있어요?
+A|はい、こちらにどうぞ。|네, 여기에 대 주세요.`),
+    C('빵집에서', `
+A|いらっしゃいませ。焼きたてのパンがありますよ。|어서 오세요. 갓 구운 빵이 있어요.
+B|このメロンパンをふたつください。|이 멜론빵 두 개 주세요.
+B+|このクロワッサンをひとつください。|이 크루아상 하나 주세요.
+A|はい。ほかにはよろしいですか。|네. 다른 건 괜찮으세요?
+B|この中で何がいちばん人気ですか。|이 중에서 뭐가 제일 인기 있어요?
+A|このカレーパンです。|이 카레빵이에요.
+B|じゃあ、それもひとつください。|그럼 그것도 하나 주세요.
+A|ありがとうございます。|감사합니다.`),
+    C('도서관에서 책 빌리기', `
+B|すみません、この本を借りたいです。|저기요, 이 책을 빌리고 싶어요.
+A|はい。カードを見せてください。|네. 카드를 보여 주세요.
+B|はい、これです。|네, 여기요.
+B*|何冊まで借りられますか。|몇 권까지 빌릴 수 있어요?
+A|五冊までです。|다섯 권까지예요.
+A*|返すのは二週間後です。|반납은 2주 뒤예요.
+B|わかりました。ありがとうございます。|알겠어요. 감사합니다.
+B+|二週間後ですね。わかりました。|2주 뒤군요. 알겠어요.`),
+    C('미용실에서', `
+A|今日はどうしますか。|오늘은 어떻게 해 드릴까요?
+B|少し短くしてください。|조금 짧게 해 주세요.
+B+|前髪だけ切ってください。|앞머리만 잘라 주세요.
+A|はい、わかりました。|네, 알겠습니다.
+A*|このぐらいでいいですか。|이 정도면 될까요?
+B|もう少し短くしてください。|조금 더 짧게 해 주세요.
+B+|はい、ちょうどいいです。|네, 딱 좋아요.
+A*|お疲れさまでした。どうですか。|수고하셨습니다. 어떠세요?
+B|とても気に入りました。|아주 마음에 들어요.`),
+    C('영화표 사기', `
+B|すみません、七時の映画のチケットを二枚ください。|저기요, 7시 영화표 두 장 주세요.
+A|お席はどこがいいですか。|자리는 어디가 좋으세요?
+B|真ん中のほうがいいです。|가운데 쪽이 좋아요.
+B+|後ろのほうがいいです。|뒤쪽이 좋아요.
+A|では、この二つの席はいかがですか。|그럼 이 두 자리는 어떠세요?
+B|はい、そこにします。|네, 거기로 할게요.
+A*|四千円です。|4,000엔입니다.
+B*|ポップコーンも買えますか。|팝콘도 살 수 있어요?
+A|はい、あちらの売店でどうぞ。|네, 저쪽 매점에서 사세요.`),
+    C('공항에서 체크인', `
+A|パスポートを見せてください。|여권을 보여 주세요.
+B|はい、どうぞ。|네, 여기요.
+A|お荷物はいくつですか。|짐은 몇 개예요?
+B|スーツケースがひとつです。|여행 가방 하나예요.
+B+|ありません。これだけです。|없어요. 이것뿐이에요.
+A*|窓側と通路側、どちらがいいですか。|창가랑 통로 쪽 중 어디가 좋으세요?
+B|窓側をお願いします。|창가로 부탁해요.
+A*|搭乗口は十二番です。|탑승구는 12번이에요.
+B|ありがとうございます。|감사합니다.`),
+    C('물건을 잃어버렸을 때', `
+B|すみません、財布をなくしてしまいました。|저기요, 지갑을 잃어버렸어요.
+A|どこでなくしましたか。|어디서 잃어버렸어요?
+B|たぶん電車の中だと思います。|아마 전철 안인 것 같아요.
+A|どんな財布ですか。|어떤 지갑이에요?
+B|黒くて小さい財布です。|까맣고 작은 지갑이에요.
+A*|ちょっと待ってください。これですか。|잠깐만 기다려 주세요. 이거예요?
+B|あ、それです！よかった。|아, 그거예요! 다행이다.
+A*|ここに名前を書いてください。|여기에 이름을 써 주세요.
+B|はい、わかりました。|네, 알겠어요.`),
+    C('친구 집에 놀러 갔을 때', `
+A|いらっしゃい！どうぞ、入って。|어서 와! 들어와.
+B|おじゃまします。|실례합니다.
+B*|これ、ケーキを買ってきたよ。|이거, 케이크 사 왔어.
+A|わあ、ありがとう！一緒に食べよう。|와, 고마워! 같이 먹자.
+A*|何か飲む？|뭐 마실래?
+B|うん、お茶をお願い。|응, 차 부탁해.
+B+|じゃあ、ジュースをお願い。|그럼 주스 부탁해.
+A*|ゆっくりしてね。|편하게 있어.
+B|ありがとう。すてきな部屋だね。|고마워. 방이 멋지다.`)
+  ] });
+
+  window.LANGS.zh.units.push({ title: '회화 · 새로운 장면', level: 'CV', stages: [
+    C('편의점에서 계산하기', `
+A|欢迎光临！|어서 오세요!|huānyíng guānglín!
+A*|这个要加热吗？|이거 데워 드릴까요?|zhège yào jiārè ma?
+B|好的，谢谢。|네, 고마워요.|hǎo de, xièxie.
+B+|不用了，谢谢。|괜찮아요, 고마워요.|bú yòng le, xièxie.
+A*|要袋子吗？|봉투 필요하세요?|yào dàizi ma?
+B|不要。|필요 없어요.|bú yào.
+A*|一共二十八块。|모두 28위안이에요.|yígòng èrshíbā kuài.
+B|可以用手机付吗？|휴대폰으로 내도 돼요?|kěyǐ yòng shǒujī fù ma?
+A|可以，请扫这里。|돼요, 여기를 스캔하세요.|kěyǐ, qǐng sǎo zhèlǐ.`),
+    C('빵집에서', `
+A|欢迎光临！面包刚烤好。|어서 오세요! 빵이 막 구워졌어요.|huānyíng guānglín! miànbāo gāng kǎo hǎo.
+B|我要两个菠萝包。|파인애플빵 두 개 주세요.|wǒ yào liǎng ge bōluóbāo.
+B+|我要一个牛角包。|크루아상 하나 주세요.|wǒ yào yí ge niújiǎobāo.
+A|好的。还要别的吗？|네. 다른 것도 필요하세요?|hǎo de. hái yào bié de ma?
+B|哪个最受欢迎？|어느 게 제일 인기 있어요?|nǎge zuì shòu huānyíng?
+A|这个红豆面包。|이 단팥빵이요.|zhège hóngdòu miànbāo.
+B|那也要一个。|그럼 그것도 하나 주세요.|nà yě yào yí ge.
+A|谢谢！|감사합니다!|xièxie!`),
+    C('도서관에서 책 빌리기', `
+B|你好，我想借这本书。|안녕하세요, 이 책을 빌리고 싶어요.|nǐ hǎo, wǒ xiǎng jiè zhè běn shū.
+A|请给我看一下借书证。|도서관 카드를 보여 주세요.|qǐng gěi wǒ kàn yíxià jièshūzhèng.
+B|给你。|여기요.|gěi nǐ.
+B*|最多能借几本？|최대 몇 권 빌릴 수 있어요?|zuì duō néng jiè jǐ běn?
+A|五本。|다섯 권이요.|wǔ běn.
+A*|请两个星期以后还。|2주 뒤에 반납해 주세요.|qǐng liǎng ge xīngqī yǐhòu huán.
+B|好的，谢谢。|네, 고마워요.|hǎo de, xièxie.
+B+|两个星期，我知道了。|2주요, 알겠어요.|liǎng ge xīngqī, wǒ zhīdào le.`),
+    C('미용실에서', `
+A|今天想怎么剪？|오늘은 어떻게 자를까요?|jīntiān xiǎng zěnme jiǎn?
+B|剪短一点儿。|조금 짧게 잘라 주세요.|jiǎn duǎn yìdiǎnr.
+B+|只剪刘海儿。|앞머리만 잘라 주세요.|zhǐ jiǎn liúhǎir.
+A|好的。|네.|hǎo de.
+A*|这样可以吗？|이렇게 하면 될까요?|zhèyàng kěyǐ ma?
+B|再短一点儿。|조금 더 짧게요.|zài duǎn yìdiǎnr.
+B+|可以，正好。|네, 딱 좋아요.|kěyǐ, zhènghǎo.
+A*|剪好了，您看怎么样？|다 됐어요, 어떠세요?|jiǎn hǎo le, nín kàn zěnmeyàng?
+B|我很喜欢。|아주 마음에 들어요.|wǒ hěn xǐhuan.`),
+    C('영화표 사기', `
+B|你好，我要两张七点的电影票。|안녕하세요, 7시 영화표 두 장 주세요.|nǐ hǎo, wǒ yào liǎng zhāng qī diǎn de diànyǐng piào.
+A|您想坐哪儿？|어디에 앉고 싶으세요?|nín xiǎng zuò nǎr?
+B|中间的位子。|가운데 자리요.|zhōngjiān de wèizi.
+B+|后面的位子。|뒤쪽 자리요.|hòumiàn de wèizi.
+A|这两个位子怎么样？|이 두 자리는 어떠세요?|zhè liǎng ge wèizi zěnmeyàng?
+B|好，就要这两个。|좋아요, 이 두 자리로 할게요.|hǎo, jiù yào zhè liǎng ge.
+A*|一共八十块。|모두 80위안이에요.|yígòng bāshí kuài.
+B*|这里能买爆米花吗？|여기서 팝콘 살 수 있어요?|zhèlǐ néng mǎi bàomǐhuā ma?
+A|能，在那边买。|네, 저쪽에서 사세요.|néng, zài nàbiān mǎi.`),
+    C('공항에서 체크인', `
+A|请出示您的护照。|여권을 보여 주세요.|qǐng chūshì nín de hùzhào.
+B|给您。|여기요.|gěi nín.
+A|有几件行李？|짐은 몇 개예요?|yǒu jǐ jiàn xíngli?
+B|一个行李箱。|여행 가방 하나예요.|yí ge xínglixiāng.
+B+|没有，只有这个包。|없어요, 이 가방뿐이에요.|méiyǒu, zhǐ yǒu zhège bāo.
+A*|您要靠窗还是靠过道？|창가로 하실래요, 통로 쪽으로 하실래요?|nín yào kào chuāng háishi kào guòdào?
+B|靠窗，谢谢。|창가요, 고마워요.|kào chuāng, xièxie.
+A*|登机口是十二号。|탑승구는 12번이에요.|dēngjīkǒu shì shí'èr hào.
+B|谢谢！|고마워요!|xièxie!`),
+    C('물건을 잃어버렸을 때', `
+B|你好，我的钱包丢了。|안녕하세요, 지갑을 잃어버렸어요.|nǐ hǎo, wǒ de qiánbāo diū le.
+A|在哪儿丢的？|어디서 잃어버렸어요?|zài nǎr diū de?
+B|可能在地铁上。|아마 지하철에서요.|kěnéng zài dìtiě shang.
+A|是什么样的钱包？|어떤 지갑이에요?|shì shénme yàng de qiánbāo?
+B|黑色的，很小。|까만색이고 작아요.|hēisè de, hěn xiǎo.
+A*|请等一下。是这个吗？|잠깐만 기다려 주세요. 이거예요?|qǐng děng yíxià. shì zhège ma?
+B|对，就是这个！太好了。|맞아요, 바로 이거예요! 다행이다.|duì, jiù shì zhège! tài hǎo le.
+A*|请在这儿写一下名字。|여기에 이름을 써 주세요.|qǐng zài zhèr xiě yíxià míngzi.
+B|好的。|네.|hǎo de.`),
+    C('친구 집에 놀러 갔을 때', `
+A|欢迎欢迎！快进来。|어서 와! 얼른 들어와.|huānyíng huānyíng! kuài jìnlai.
+B|打扰了。|실례할게.|dǎrǎo le.
+B*|这是我买的蛋糕。|이거 내가 사 온 케이크야.|zhè shì wǒ mǎi de dàngāo.
+A|哇，谢谢！一起吃吧。|와, 고마워! 같이 먹자.|wā, xièxie! yìqǐ chī ba.
+A*|你想喝点儿什么？|뭐 마실래?|nǐ xiǎng hē diǎnr shénme?
+B|我喝茶吧。|나 차 마실게.|wǒ hē chá ba.
+B+|来杯果汁吧。|주스 한 잔 줘.|lái bēi guǒzhī ba.
+A*|别客气，随便坐。|편하게 아무 데나 앉아.|bié kèqi, suíbiàn zuò.
+B|谢谢。你家真漂亮！|고마워. 너희 집 정말 예쁘다!|xièxie. nǐ jiā zhēn piàoliang!`)
+  ] });
+
+  window.LANGS.en.units.push({ title: '회화 · 새로운 장면', level: 'CV', stages: [
+    C('편의점에서 계산하기', `
+A|Hi there!|안녕하세요!
+A*|Would you like me to heat this up?|이거 데워 드릴까요?
+B|Yes, please.|네, 부탁해요.
+B+|No, thanks.|아니요, 괜찮아요.
+A*|Do you need a bag?|봉투 필요하세요?
+B|No, I have my own bag.|아니요, 가방 있어요.
+A*|That's eight fifty.|8달러 50센트예요.
+B|Can I pay with my phone?|휴대폰으로 내도 돼요?
+A|Sure, just tap it here.|그럼요, 여기에 대 주세요.`),
+    C('빵집에서', `
+A|Good morning! The bread is fresh out of the oven.|좋은 아침이에요! 빵이 막 나왔어요.
+B|Can I get two blueberry muffins?|블루베리 머핀 두 개 주시겠어요?
+B+|I'll have one croissant, please.|크루아상 하나 주세요.
+A|Sure. Anything else?|네. 다른 건요?
+B|Which one is the most popular?|어느 게 제일 인기 있어요?
+A|This cinnamon roll.|이 시나몬 롤이요.
+B|Then I'll take one of those, too.|그럼 그것도 하나 주세요.
+A|Thank you!|감사합니다!`),
+    C('도서관에서 책 빌리기', `
+B|Hi, I'd like to borrow this book.|안녕하세요, 이 책을 빌리고 싶어요.
+A|Can I see your library card?|도서관 카드 보여 주시겠어요?
+B|Here you go.|여기요.
+B*|How many books can I borrow?|몇 권까지 빌릴 수 있어요?
+A|Up to five.|다섯 권까지요.
+A*|Please bring it back in two weeks.|2주 안에 돌려주세요.
+B|Okay, thank you.|네, 고마워요.
+B+|Two weeks. Got it.|2주요. 알겠어요.`),
+    C('미용실에서', `
+A|What would you like today?|오늘은 어떻게 해 드릴까요?
+B|Could you cut it a bit shorter?|조금 짧게 잘라 주시겠어요?
+B+|Just my bangs, please.|앞머리만 잘라 주세요.
+A|Sure thing.|그럼요.
+A*|How does this look?|이렇게 하면 어때요?
+B|Could you take off a little more?|조금 더 잘라 주시겠어요?
+B+|That's perfect.|딱 좋아요.
+A*|All done. What do you think?|다 됐어요. 어떠세요?
+B|I love it!|정말 마음에 들어요!`),
+    C('영화표 사기', `
+B|Hi, two tickets for the seven o'clock movie, please.|안녕하세요, 7시 영화표 두 장 주세요.
+A|Where would you like to sit?|어디에 앉고 싶으세요?
+B|Somewhere in the middle.|가운데쯤이요.
+B+|Near the back, please.|뒤쪽으로 주세요.
+A|How about these two seats?|이 두 자리는 어떠세요?
+B|Great, we'll take them.|좋아요, 그걸로 할게요.
+A*|That'll be twenty-four dollars.|24달러예요.
+B*|Can I get popcorn here?|여기서 팝콘 살 수 있어요?
+A|Yes, at the counter over there.|네, 저쪽 카운터에서요.`),
+    C('공항에서 체크인', `
+A|May I see your passport, please?|여권 좀 보여 주시겠어요?
+B|Here it is.|여기 있어요.
+A|How many bags are you checking?|부칠 짐이 몇 개예요?
+B|Just one suitcase.|여행 가방 하나요.
+B+|None. Just this carry-on.|없어요. 이 기내 가방뿐이에요.
+A*|Would you like a window or an aisle seat?|창가 자리로 하실래요, 통로 자리로 하실래요?
+B|A window seat, please.|창가 자리로 주세요.
+A*|Your gate is number twelve.|탑승구는 12번이에요.
+B|Thank you!|고마워요!`),
+    C('물건을 잃어버렸을 때', `
+B|Excuse me, I lost my wallet.|저기요, 지갑을 잃어버렸어요.
+A|Where did you lose it?|어디서 잃어버렸어요?
+B|I think it was on the subway.|지하철에서인 것 같아요.
+A|What does it look like?|어떻게 생겼어요?
+B|It's small and black.|작고 까만색이에요.
+A*|Just a moment. Is this it?|잠깐만요. 이거예요?
+B|Yes, that's it! What a relief.|네, 그거예요! 다행이다.
+A*|Please write your name here.|여기에 이름을 써 주세요.
+B|Sure.|네.`),
+    C('친구 집에 놀러 갔을 때', `
+A|Hey, come on in!|어서 와, 들어와!
+B|Thanks for having me.|초대해 줘서 고마워.
+B*|I brought some cake.|케이크 좀 사 왔어.
+A|Oh, thank you! Let's have it together.|와, 고마워! 같이 먹자.
+A*|What would you like to drink?|뭐 마실래?
+B|Some tea, please.|차 줘.
+B+|Juice would be great.|주스면 좋겠어.
+A*|Make yourself at home.|편하게 있어.
+B|Thanks. Your place is so nice!|고마워. 집 정말 예쁘다!`)
+  ] });
 })();

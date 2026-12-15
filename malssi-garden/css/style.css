@@ -3041,3 +3041,48 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .rpgift .row2 { margin-top: 10px; }
 .rpgiftline { display: block; margin: 2px 0 6px; color: var(--sub); }
 .rpgot { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 14px; }
+/* 새 주민 다섯의 놀이 (mg6.js): 메아리 파도·공 채우기·달리기 시합·낱말 찾기·틀린 잎 찾기 */
+.g6st { justify-content: flex-start; min-height: 150px; gap: 8px; padding-bottom: 10px; }
+.g6st .gbub { position: relative; top: auto; left: auto; right: auto; width: 100%; box-sizing: border-box; }
+.g6st .gbub em.g6k { color: var(--sub); font-weight: 700; }
+.g6st .gnpcbtn .gnpc.gttnpc { height: min(13vh, 80px); }
+.g6st .g6echo, .g6st .g6word, .g6st .g6track { margin: auto 0 0 min(22vw, 88px); align-self: stretch; }
+.g6st.sea { background: linear-gradient(#bfe6ff, #e8f7ff 58%, #7cc6ec 58%, #5fb3e0); }
+.g6st.beach { background: linear-gradient(#cfeaff, #eef8ff 58%, #f3e2b3 58%, #e9d39a); }
+.g6st.track { background: linear-gradient(#d9f0ff, #eef8ff 38%, #b5e08f 38%, #9fd27a); }
+.g6st.sky { background: linear-gradient(#a9d8ff, #dff1ff 72%, #c8b49a 72%, #b49c7e); min-height: 130px; }
+.g6st.autumn { background: linear-gradient(#ffe9c7, #fff3df 70%, #e8a75f 70%, #d98c45); min-height: 130px; }
+.g6mean { display: block; font-size: 1.1rem; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+.g6pic { display: block; font-size: 2.6rem; line-height: 1.15; }
+.g6echo { display: flex; justify-content: center; align-items: center; min-height: 56px; }
+.g6bubble { background: rgba(255,255,255,.94); border: 3px solid #7cc6ec; border-radius: 20px; padding: 6px 14px; display: inline-flex; flex-direction: column; align-items: center; font-weight: 800; box-shadow: 0 3px 0 #5aa6d1; max-width: 100%; }
+.g6bubble.q { font-size: 1.3rem; color: #3a7fae; }
+.g6bubble.ok { border-color: #3fb886; box-shadow: 0 3px 0 #2e9a6c; } .g6bubble.bad { border-color: #e07a5f; box-shadow: 0 3px 0 #b85a42; }
+.g6bubble small { font-size: .72rem; color: var(--sub); }
+.gsopts.g6two { grid-template-columns: 1fr 1fr; }
+.g6word { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+.g6ch { min-width: 40px; height: 48px; padding: 0 4px; border-radius: 10px; background: #fff; border: 3px solid #b98a52; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.4rem; color: #4b3a2a; box-sizing: border-box; }
+.g6word.lang-math .g6ch { min-width: 30px; border-color: transparent; background: rgba(255,255,255,.75); }
+.g6ch.blank { border-style: dashed; border-color: #e07a5f; color: #e07a5f; background: #fff6f0; }
+.g6ch.ok { border-style: solid; border-color: #3fb886; color: #2e9a6c; background: #e6f8ef; animation: ghop .5s; }
+.g6balls { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 4px 0; }
+.g6ball { width: 64px; height: 64px; border-radius: 50%; border: 3px solid #4b3a2a; background: radial-gradient(circle at 32% 30%, #fff 0 12%, var(--bc) 13%); font-weight: 800; font-size: 1.45rem; color: #3a2a1a; box-shadow: 0 4px 0 rgba(0,0,0,.2); padding: 0; }
+.g6ball.miss { opacity: .35; animation: gnope .4s; } .g6ball.ok { transform: scale(1.12); }
+.g6track { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; }
+.g6lane { position: relative; height: 52px; border-bottom: 3px dashed rgba(255,255,255,.85); }
+.g6run { position: absolute; bottom: 0; height: 50px; width: auto; transition: left .45s ease; }
+.g6run.trip { animation: gnope .5s; }
+.g6goal { position: absolute; right: 4%; top: 0; bottom: 0; width: 10px; background: repeating-linear-gradient(#333 0 8px, #fff 8px 16px); border-radius: 3px; }
+.g6grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-width: 360px; margin: 0 auto; }
+.g6cell { aspect-ratio: 1; border-radius: 12px; background: linear-gradient(#fff, #f2ead8); border: 3px solid #c8a27a; font-weight: 800; font-size: 1.35rem; color: #4b3a2a; box-shadow: 0 3px 0 #a3825c; padding: 0; transition: transform .15s; }
+.g6cell.sel { background: #fff3c4; border-color: #f0b429; transform: translateY(-2px); }
+.g6cell.hint { box-shadow: inset 0 0 0 3px #f0b429, 0 3px 0 #a3825c; }
+.g6cell.found { background: #d8f5e6; border-color: #3fb886; box-shadow: 0 3px 0 #2e9a6c; animation: ghop .45s; }
+.g6cell.shake { animation: gnope .4s; }
+.g6leaves { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 4px 0; }
+.g6leaves.pairs { display: grid; grid-template-columns: 1fr 1fr; }
+.g6leaf { position: relative; padding: 10px 14px; min-width: 56px; border: 3px solid #b5532c; background: linear-gradient(#ffb36b, #f08a3c); color: #3a1f0e; font-weight: 800; font-size: 1.1rem; border-radius: 4px 22px 4px 22px; box-shadow: 0 3px 0 #8f3f1f; transition: transform .5s, opacity .5s; display: inline-flex; flex-direction: column; align-items: center; overflow-wrap: anywhere; }
+.g6leaf small { font-size: .75rem; font-weight: 700; color: #5a3418; }
+.g6leaf.miss { opacity: .4; animation: gnope .4s; }
+.g6leaf.fall { transform: translateY(40px) rotate(35deg); opacity: 0; }
+.g6leaf.fixed { background: linear-gradient(#c8f0d8, #8fd6ae); border-color: #2e9a6c; box-shadow: 0 3px 0 #23794f; }

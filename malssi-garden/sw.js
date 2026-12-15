@@ -3,8 +3,8 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v187';
-const IMG = 'malssi-img-v16';
+const CODE = 'malssi-code-v188';
+const IMG = 'malssi-img-v17';
 const KEEP = [CODE, IMG];
 const FRESH = ['./img/ui/ic-coin.png', './img/ui/ic-water.png', './img/w/dc-trophy-gold.png', './img/w/dc-trophy-silver.png', './img/w/dc-trophy-bronze.png', './img/w/dc-starlamp.png', './img/w/dc-starstatue.png', './img/w/dc-telescope.png', './img/w/bug-treefrog.png', './img/w/bug-slug.png', './img/w/fish-rainbowfish.png', './img/cust-tortoise.png', './img/cust-tortoise-happy.png', './img/w/ch-tortoise-front.png', './img/w/ch-tortoise-side.png', './img/w/ch-tortoise-back.png', './img/w/ch-tortoise-happy.png', './img/w/h-tortoise.png', './img/cust-polar.png', './img/cust-polar-happy.png', './img/w/ch-polar-front.png', './img/w/ch-polar-side.png', './img/w/ch-polar-back.png', './img/w/ch-polar-happy.png', './img/w/h-polar.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
 const CORE = [
@@ -37,6 +37,7 @@ const CORE = [
   './js/data-read.js',
   './js/data-read2.js',
   './js/data-read3.js',
+  './js/data-read4.js',
   './js/data-ear.js',
   './js/data-emoji.js',
   './js/data-story.js',
@@ -54,6 +55,7 @@ const CORE = [
   './js/mg3.js',
   './js/mg4.js',
   './js/mg5.js',
+  './js/mg6.js',
   './js/weak.js',
   './js/diary.js',
   './js/xmas.js',
@@ -952,6 +954,26 @@ const IMGS = [
   './img/w/ch-polar-front.png',
   './img/w/ch-polar-happy.png',
   './img/w/ch-polar-side.png',
+  './img/w/ch-dolphin-back.png',
+  './img/w/ch-dolphin-front.png',
+  './img/w/ch-dolphin-happy.png',
+  './img/w/ch-dolphin-side.png',
+  './img/w/ch-sealion-back.png',
+  './img/w/ch-sealion-front.png',
+  './img/w/ch-sealion-happy.png',
+  './img/w/ch-sealion-side.png',
+  './img/w/ch-cheetah-back.png',
+  './img/w/ch-cheetah-front.png',
+  './img/w/ch-cheetah-happy.png',
+  './img/w/ch-cheetah-side.png',
+  './img/w/ch-eagle-back.png',
+  './img/w/ch-eagle-front.png',
+  './img/w/ch-eagle-happy.png',
+  './img/w/ch-eagle-side.png',
+  './img/w/ch-redpanda-back.png',
+  './img/w/ch-redpanda-front.png',
+  './img/w/ch-redpanda-happy.png',
+  './img/w/ch-redpanda-side.png',
   './img/w/ch-otter-back.png',
   './img/w/ch-otter-front.png',
   './img/w/ch-otter-happy.png',
@@ -1071,6 +1093,11 @@ const IMGS = [
   './img/w/h-monkey.png',
   './img/w/h-tortoise.png',
   './img/w/h-polar.png',
+  './img/w/h-dolphin.png',
+  './img/w/h-sealion.png',
+  './img/w/h-cheetah.png',
+  './img/w/h-eagle.png',
+  './img/w/h-redpanda.png',
   './img/w/h-otter.png',
   './img/w/pan-butter.png',
   './img/w/pan-curry.png',
@@ -1119,6 +1146,16 @@ const IMGS = [
   './img/cust-tortoise-happy.png',
   './img/cust-polar.png',
   './img/cust-polar-happy.png',
+  './img/cust-dolphin.png',
+  './img/cust-dolphin-happy.png',
+  './img/cust-sealion.png',
+  './img/cust-sealion-happy.png',
+  './img/cust-cheetah.png',
+  './img/cust-cheetah-happy.png',
+  './img/cust-eagle.png',
+  './img/cust-eagle-happy.png',
+  './img/cust-redpanda.png',
+  './img/cust-redpanda-happy.png',
   './img/cust-otter-happy.png',
   './img/cust-otter.png',
   './img/w/ch-rabbit3-bike-back1.png',

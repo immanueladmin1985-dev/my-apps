@@ -463,7 +463,10 @@
     deer: { love: ['mush'], like: ['veg', 'tea'], hate: ['sea'] }, duck: { love: ['bread'], like: ['veg', 'sea'], hate: ['dairy'] },
     lion: { love: ['spicy'], like: ['fish', 'dairy'], hate: ['tea'] }, camel: { love: ['spicy'], like: ['rice', 'nut'], hate: ['bread'] },
     elephant: { love: ['nut'], like: ['sweet', 'veg'], hate: ['fish'] }, monkey: { love: ['sweet'], like: ['nut', 'spicy'], hate: ['rice'] },
-    tortoise: { love: ['veg'], like: ['tea', 'mush'], hate: ['spicy'] }, polar: { love: ['fish'], like: ['sea', 'dairy'], hate: ['tea'] }
+    tortoise: { love: ['veg'], like: ['tea', 'mush'], hate: ['spicy'] }, polar: { love: ['fish'], like: ['sea', 'dairy'], hate: ['tea'] },
+    dolphin: { love: ['sea'], like: ['fish', 'sweet'], hate: ['spicy'] }, sealion: { love: ['fish'], like: ['sea', 'bread'], hate: ['mush'] },
+    cheetah: { love: ['spicy'], like: ['rice', 'fish'], hate: ['sweet'] }, eagle: { love: ['fish'], like: ['nut', 'tea'], hate: ['veg'] },
+    redpanda: { love: ['sweet'], like: ['veg', 'tea'], hate: ['spicy'] }
   };
   M.TASTE = TASTE; M.TASTE_TAG = TAG;
   var SWEETI = /^(apple|orange|peach|pear|cherry|for-raspberry|for-wildgrape|for-honeycomb|pot_strawberry|pan_sugar|gd_h|gd_b)/;
