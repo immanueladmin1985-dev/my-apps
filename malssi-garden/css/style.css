@@ -827,7 +827,7 @@ img.bem { width: 48px; height: 48px; object-fit: contain; }
 .pairt .pw em { font-style: normal; font-size: .78rem; color: var(--mint-d); line-height: 1.3; }
 .lrtip { color: #c2410c; font-weight: 700; }
 .pairt .mbox { display: flex; flex-direction: column; align-items: center; margin-top: 4px; }
-.pairt .mouth { width: 100%; max-width: 150px; height: auto; }
+.pairt .mouth { width: 100%; max-width: 112px; height: auto; }
 .pairt .mcap { font-size: .7rem; color: var(--sub); line-height: 1.25; margin-top: 2px; }
 /* 손님 부탁 (미니게임) */
 .cust.hasq { cursor: pointer; z-index: 3; }
@@ -3011,7 +3011,7 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 }
 /* 엉금이의 시계탑 (gtt…) */
 .gtt { flex: 1; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
-.gtttower { position: relative; flex: 1; min-height: 220px; border-radius: 22px; background: linear-gradient(#e6f3ff, #f4fbe9 70%, #cfe7b4); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 10px; gap: 6px; }
+.gtttower { position: relative; flex: 1; min-height: 220px; border-radius: 22px; background: #b8e07a url(../img/mg-bg-clocktower.webp) center bottom / cover no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 10px; gap: 6px; }
 .gtttower .gbub { position: absolute; top: 10px; left: 10px; right: 10px; border: 0; } .gtttower .gbub .wtag::before { display: none; }
 .gtttower .gbub em { display: block; font-style: normal; font-weight: 800; color: var(--mint-d); font-size: .9rem; margin-top: 2px; }
 .gttbig { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -38%); width: min(34vh, 170px); }
@@ -3021,7 +3021,7 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .gsopts.gttclocks { grid-template-columns: repeat(3, 1fr); } .gsopts.gttclocks .gtile { padding: 6px; }
 /* 눈송이의 반대말 눈싸움 (gpb…) */
 .gpb { flex: none; margin: auto 0; display: flex; flex-direction: column; }
-.gpbfield { position: relative; flex: none; border-radius: 22px; overflow: hidden; background: linear-gradient(#cfe3ff, #eef6ff 58%, #fff 58%, #f2f7ff); display: flex; flex-direction: column; align-items: stretch; padding: 10px; gap: 8px; }
+.gpbfield { position: relative; flex: none; border-radius: 22px; overflow: hidden; background: #eef6ff url(../img/mg-bg-snowfield.webp) center bottom / cover no-repeat; display: flex; flex-direction: column; align-items: stretch; padding: 10px; gap: 8px; }
 .gpbfield .gbub { border: 0; min-height: 120px; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; } .gpbfield .gbub .wtag::before { display: none; }
 .gpbfield .gbub em { display: block; font-style: normal; font-weight: 700; color: var(--sub); font-size: .85rem; } .gpbfield .gbub em.gpbq { color: var(--mint-d); font-weight: 800; }
 .gpbmen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end; flex: none; min-height: 178px; }
@@ -3061,11 +3061,11 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .g6st .gnpcbtn { grid-area: npc; position: static; margin: 0; align-self: end; }
 .g6st .gnpcbtn .gnpc.gttnpc { height: min(11vh, 68px); }
 .g6st .g6echo, .g6st .g6word, .g6st .g6track { grid-area: mid; margin: 0; align-self: stretch; }
-.g6st.sea { background: linear-gradient(#bfe6ff, #e8f7ff 58%, #7cc6ec 58%, #5fb3e0); }
-.g6st.beach { background: linear-gradient(#cfeaff, #eef8ff 58%, #f3e2b3 58%, #e9d39a); }
-.g6st.track { background: linear-gradient(#d9f0ff, #eef8ff 38%, #b5e08f 38%, #9fd27a); }
-.g6st.sky { background: linear-gradient(#a9d8ff, #dff1ff 78%, #c8b49a 78%, #b49c7e); }
-.g6st.autumn { background: linear-gradient(#ffe9c7, #fff3df 78%, #e8a75f 78%, #d98c45); }
+.g6st.sea { background: #7cc6ec url(../img/mg-bg-sea.webp) center bottom / cover no-repeat; }
+.g6st.beach { background: #f3e2b3 url(../img/mg-bg-beach.webp) center bottom / cover no-repeat; }
+.g6st.track { background: #9fd27a url(../img/mg-bg-track.webp) center bottom / cover no-repeat; }
+.g6st.sky { background: #bfe6ff url(../img/mg-bg-sky.webp) center bottom / cover no-repeat; }
+.g6st.autumn { background: #f2a54a url(../img/mg-bg-autumn.webp) center bottom / cover no-repeat; }
 .g6mean { display: block; font-size: 1.1rem; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
 .g6pic { display: block; font-size: 2.6rem; line-height: 1.15; }
 .g6echo { display: flex; justify-content: center; align-items: center; min-height: 56px; }
@@ -3080,24 +3080,28 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .g6ch.blank { border-style: dashed; border-color: #e07a5f; color: #e07a5f; background: #fff6f0; }
 .g6ch.ok { border-style: solid; border-color: #3fb886; color: #2e9a6c; background: #e6f8ef; animation: ghop .5s; }
 .g6balls { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 4px 0; }
-.g6ball { width: 64px; height: 64px; border-radius: 50%; border: 3px solid #4b3a2a; background: radial-gradient(circle at 32% 30%, #fff 0 12%, var(--bc) 13%); font-weight: 800; font-size: 1.45rem; color: #3a2a1a; box-shadow: 0 4px 0 rgba(0,0,0,.2); padding: 0; }
+.g6ball { width: 72px; height: 72px; border-radius: 50%; border: 0; background: url(../img/mg-ball-red.png) center / 100% 100% no-repeat; font-weight: 800; font-size: 1.4rem; line-height: 1; color: #3a2a1a; filter: drop-shadow(0 3px 0 rgba(0,0,0,.18)); box-shadow: none; padding: 0; display: flex; align-items: center; justify-content: center; transition: transform .15s; }
+.g6ball.b1 { background-image: url(../img/mg-ball-yellow.png); } .g6ball.b2 { background-image: url(../img/mg-ball-green.png); } .g6ball.b3 { background-image: url(../img/mg-ball-blue.png); }
+.g6ball.sm { font-size: 1.05rem; letter-spacing: -.02em; }
 .g6ball.miss { opacity: .35; animation: gnope .4s; } .g6ball.ok { transform: scale(1.12); }
 .g6track { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 2px 0; }
 .g6lane { position: relative; height: 52px; border-bottom: 3px dashed rgba(255,255,255,.85); }
 .g6run { position: absolute; bottom: 0; height: 50px; width: auto; transition: left .45s ease; }
 .g6run.trip { animation: gnope .5s; }
-.g6goal { position: absolute; right: 4%; top: 0; bottom: 0; width: 10px; background: repeating-linear-gradient(#333 0 8px, #fff 8px 16px); border-radius: 3px; }
+.g6goal { position: absolute; right: 2%; top: -4px; bottom: 0; width: 34px; background: url(../img/mg-flag.png) left bottom / contain no-repeat; pointer-events: none; }
 .g6grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; width: min(100%, 360px); margin: 0 auto; }
-.g6cell { width: 100%; min-width: 0; align-self: start; overflow: hidden; display: flex; align-items: center; justify-content: center; line-height: 1.1; aspect-ratio: 1; border-radius: 12px; background: linear-gradient(#fff, #f2ead8); border: 3px solid #c8a27a; font-weight: 800; font-size: 1.35rem; color: #4b3a2a; box-shadow: 0 3px 0 #a3825c; padding: 0; transition: transform .15s; }
+.g6cell { width: 100%; min-width: 0; align-self: start; overflow: hidden; display: flex; align-items: center; justify-content: center; line-height: 1.1; aspect-ratio: 1; border-radius: 14px; background: url(../img/mg-tile.png) center / 100% 100% no-repeat; border: 0; font-weight: 800; font-size: 1.35rem; color: #4b3a2a; box-shadow: 0 3px 0 rgba(120,80,40,.35); padding: 0; transition: transform .15s; }
 .g6cell ruby { ruby-position: over; } .g6cell rt { font-size: .48em; line-height: 1; white-space: nowrap; color: #8a6a4a; font-weight: 700; }
-.g6cell.sel { background: #fff3c4; border-color: #f0b429; transform: translateY(-2px); }
-.g6cell.hint { box-shadow: inset 0 0 0 3px #f0b429, 0 3px 0 #a3825c; }
-.g6cell.found { background: #d8f5e6; border-color: #3fb886; box-shadow: 0 3px 0 #2e9a6c; animation: ghop .45s; }
+.g6cell.sel { box-shadow: inset 0 0 0 4px #f0b429, 0 3px 0 rgba(120,80,40,.35); filter: brightness(1.08); transform: translateY(-2px); }
+.g6cell.hint { box-shadow: inset 0 0 0 3px #f0b429, 0 3px 0 rgba(120,80,40,.35); }
+.g6cell.found { background-image: linear-gradient(rgba(63,184,134,.45), rgba(63,184,134,.45)), url(../img/mg-tile.png); box-shadow: inset 0 0 0 3px #3fb886, 0 3px 0 #2e9a6c; animation: ghop .45s; }
 .g6cell.shake { animation: gnope .4s; }
 .g6leaves { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 4px 0; }
 .g6leaves.pairs { display: grid; grid-template-columns: 1fr 1fr; }
 .g6leaf { position: relative; padding: 10px 14px; min-width: 56px; border: 3px solid #b5532c; background: linear-gradient(#ffb36b, #f08a3c); color: #3a1f0e; font-weight: 800; font-size: 1.1rem; border-radius: 4px 22px 4px 22px; box-shadow: 0 3px 0 #8f3f1f; transition: transform .5s, opacity .5s; display: inline-flex; flex-direction: column; align-items: center; overflow-wrap: anywhere; }
 .g6leaf small { font-size: .75rem; font-weight: 700; color: #5a3418; }
+.g6leaf::after { content: ''; position: absolute; top: -12px; right: -10px; width: 26px; height: 28px; background: url(../img/mg-leaf-orange.png) center / contain no-repeat; transform: rotate(18deg); pointer-events: none; }
+.g6leaf.fixed::after { background-image: url(../img/mg-leaf-green.png); }
 .g6leaf.miss { opacity: .4; animation: gnope .4s; }
 .g6leaf.fall { transform: translateY(40px) rotate(35deg); opacity: 0; }
 .g6leaf.fixed { background: linear-gradient(#c8f0d8, #8fd6ae); border-color: #2e9a6c; box-shadow: 0 3px 0 #23794f; }

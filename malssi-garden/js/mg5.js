@@ -46,14 +46,13 @@
     var et = m === 30 ? 'half past ' + EN_N[h - 1] : m === 15 ? 'quarter past ' + EN_N[h - 1] : m === 45 ? 'quarter to ' + EN_N[h % 12] : EN_N[h - 1] + ' o\'clock';
     return { t: et, r: '', k: k, lang: lang === 'ken' ? 'ken' : 'en', say: et };
   }
-  // 바늘 시계 (SVG). 시침은 분에 따라 조금씩 움직인다
+  // 바늘 시계: 시계판은 그림, 숫자와 바늘은 코드로 그린다. 시침은 분에 따라 조금씩 움직인다
   function clockSvg(h, m, cls) {
-    var ha = ((h % 12) + m / 60) * 30, ma = m * 6, ticks = '', nums = '';
-    for (var i = 0; i < 12; i++) { var a = i * 30 * Math.PI / 180, r1 = i % 3 ? 40 : 36; ticks += '<line x1="' + (50 + Math.sin(a) * r1).toFixed(1) + '" y1="' + (50 - Math.cos(a) * r1).toFixed(1) + '" x2="' + (50 + Math.sin(a) * 44).toFixed(1) + '" y2="' + (50 - Math.cos(a) * 44).toFixed(1) + '" stroke="#6b4a2a" stroke-width="' + (i % 3 ? 1.6 : 3) + '" stroke-linecap="round"/>'; }
-    [12, 3, 6, 9].forEach(function (n, i) { var a = i * 90 * Math.PI / 180; nums += '<text x="' + (50 + Math.sin(a) * 28).toFixed(1) + '" y="' + (50 - Math.cos(a) * 28 + 5).toFixed(1) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#4b3a2a">' + n + '</text>'; });
-    return '<svg class="gttclock ' + (cls || '') + '" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#fffaf0" stroke="#4b3a2a" stroke-width="4"/>' + ticks + nums +
-      '<line x1="50" y1="50" x2="50" y2="25" stroke="#3d6b2a" stroke-width="6" stroke-linecap="round" transform="rotate(' + ha + ' 50 50)"/>' +
-      '<line x1="50" y1="50" x2="50" y2="12" stroke="#c0513b" stroke-width="3.5" stroke-linecap="round" transform="rotate(' + ma + ' 50 50)"/>' +
+    var ha = ((h % 12) + m / 60) * 30, ma = m * 6, nums = '';
+    [12, 3, 6, 9].forEach(function (n, i) { var a = i * 90 * Math.PI / 180; nums += '<text x="' + (50 + Math.sin(a) * 19).toFixed(1) + '" y="' + (50 - Math.cos(a) * 19 + 4).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#4b3a2a">' + n + '</text>'; });
+    return '<svg class="gttclock ' + (cls || '') + '" viewBox="0 0 100 100" aria-hidden="true"><image href="img/mg-clockface.png" x="0" y="0" width="100" height="100"/>' + nums +
+      '<line x1="50" y1="50" x2="50" y2="33" stroke="#3d6b2a" stroke-width="6" stroke-linecap="round" transform="rotate(' + ha + ' 50 50)"/>' +
+      '<line x1="50" y1="50" x2="50" y2="21" stroke="#c0513b" stroke-width="3.5" stroke-linecap="round" transform="rotate(' + ma + ' 50 50)"/>' +
       '<circle cx="50" cy="50" r="4.5" fill="#4b3a2a"/></svg>';
   }
   function clockKey(h, m) { return h + ':' + m; }
@@ -164,7 +163,7 @@
     M.shuffle(easy).forEach(function (p) { if (out.length < n) out.push(p); });
     return { pairs: M.shuffle(out), all: list, lang: L };
   }
-  var SNOWBALL = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#fff" stroke="#9fc3e6" stroke-width="3"/><circle cx="14" cy="14" r="4" fill="#e8f3ff"/></svg>');
+  var SNOWBALL = 'img/mg-snowball.png';
   G.opposite = function (g) {
     var lang = M.P.lang, N = 10, src = oppPairs(lang, N), L = src.lang, n = 0, combo = 0;
     function round() {

@@ -162,7 +162,6 @@
   };
 
   // ========== 통통이 · 공 채우기 ==========
-  var BALL_COL = ['#ff8a8a', '#ffd166', '#7fd1ae', '#8ec5ff', '#c9a7ff'];
   G.ball = function (g) {
     var lang = M.P.lang, N = 8, n = 0, combo = 0, isMath = lang === 'math', pool = [], allU = [];
     if (!isMath) {
@@ -195,7 +194,7 @@
       var word = '<div class="g6word lang-' + (isMath ? 'math' : lang) + '" id="blW">' + cells.map(function (c, i) { return '<span class="g6ch' + (i === blank ? ' blank' : '') + '">' + (i === blank ? '?' : esc(String(c))) + '</span>'; }).join('') + '</div>';
       var bub = prog(n, N, combo) + '<b class="g6mean">' + esc(mean) + '</b>' + '<em>' + (isMath ? '알맞은 수 공을 던져요' : '빠진 한 글자를 골라요') + '</em>';
       $('mBody').innerHTML = stage('beach', 'sealion', bub, word, 'bl') +
-        '<div class="g6balls">' + opts.map(function (o, i) { return '<button class="g6ball lang-' + (isMath ? 'math' : lang) + '" data-i="' + i + '" style="--bc:' + BALL_COL[i % BALL_COL.length] + '">' + esc(String(o)) + '</button>'; }).join('') + '</div></div>';
+        '<div class="g6balls">' + opts.map(function (o, i) { return '<button class="g6ball b' + (i % 4) + (String(o).length > 2 ? ' sm' : '') + ' lang-' + (isMath ? 'math' : lang) + '" data-i="' + i + '">' + esc(String(o)) + '</button>'; }).join('') + '</div></div>';
       var npc = $('blN');
       $('blP').onclick = function () { if (isMath) { react(npc, false); return; } if (tries) sayIt(it); else react(npc, false); };
       each('.g6ball', function (b) {

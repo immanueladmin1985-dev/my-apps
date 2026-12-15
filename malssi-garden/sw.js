@@ -3,8 +3,8 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v194';
-const IMG = 'malssi-img-v17';
+const CODE = 'malssi-code-v195';
+const IMG = 'malssi-img-v18';
 const KEEP = [CODE, IMG];
 const FRESH = ['./img/ui/ic-coin.png', './img/ui/ic-water.png', './img/w/dc-trophy-gold.png', './img/w/dc-trophy-silver.png', './img/w/dc-trophy-bronze.png', './img/w/dc-starlamp.png', './img/w/dc-starstatue.png', './img/w/dc-telescope.png', './img/w/bug-treefrog.png', './img/w/bug-slug.png', './img/w/fish-rainbowfish.png', './img/cust-tortoise.png', './img/cust-tortoise-happy.png', './img/w/ch-tortoise-front.png', './img/w/ch-tortoise-side.png', './img/w/ch-tortoise-back.png', './img/w/ch-tortoise-happy.png', './img/w/h-tortoise.png', './img/cust-polar.png', './img/cust-polar-happy.png', './img/w/ch-polar-front.png', './img/w/ch-polar-side.png', './img/w/ch-polar-back.png', './img/w/ch-polar-happy.png', './img/w/h-polar.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
 const CORE = [
@@ -136,6 +136,25 @@ const CORE = [
   './sfx/soft/success.mp3'
 ];
 const IMGS = [
+  './img/mg-bg-sea.webp',
+  './img/mg-bg-beach.webp',
+  './img/mg-bg-track.webp',
+  './img/mg-bg-sky.webp',
+  './img/mg-bg-autumn.webp',
+  './img/mg-bg-clocktower.webp',
+  './img/mg-bg-snowfield.webp',
+  './img/mg-ball-red.png',
+  './img/mg-ball-yellow.png',
+  './img/mg-ball-green.png',
+  './img/mg-ball-blue.png',
+  './img/mg-leaf-orange.png',
+  './img/mg-leaf-green.png',
+  './img/mg-tile.png',
+  './img/mg-flag.png',
+  './img/mg-snowball.png',
+  './img/mg-clockface.png',
+  './img/mouth-l.png',
+  './img/mouth-r.png',
   './img/w/ev-rudolph-sled.png',
   './img/furn-xf-bed.png',
   './img/furn-xf-bench.png',
