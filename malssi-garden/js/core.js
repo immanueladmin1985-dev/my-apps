@@ -571,7 +571,9 @@
     opt = opt || {};
     // page: 화면 전체를 쓰는 창 (도감·가방·가게처럼 오래 보는 창). 오른쪽 위에 닫기 단추를 붙인다
     var page = opt.page || /\bbagsheet\b|\bmapsheet\b/.test(opt.cls || '');
-    var dim = document.createElement('div'); dim.className = 'dim' + (opt.cls ? ' ' + opt.cls : '') + (page ? ' page' : '');
+    // pop: 확인창·알림창처럼 짧은 창은 화면 가운데에 띄운다 (긴 목록 창은 아래에서 올라온다)
+    var pop = !page && (opt.pop || /^\s*<div class="(center|chest)\b/.test(html) || (/class="row2"/.test(html) && html.replace(/<[^>]*>/g, '').length < 240));
+    var dim = document.createElement('div'); dim.className = 'dim' + (opt.cls ? ' ' + opt.cls : '') + (page ? ' page' : '') + (pop ? ' pop' : '');
     dim.innerHTML = '<div class="sheet" role="dialog">' + (page ? '<button class="pgx" data-close aria-label="닫기">✕</button>' : '') + html + '</div>';
     document.body.appendChild(dim);
     var box = dim.firstChild, t0 = Date.now();
@@ -674,7 +676,7 @@
   // 열려 있는 창을 모두 닫는다 (놀이·배틀처럼 화면 전체를 쓰는 장면을 시작할 때: 창 아래에 깔리지 않게)
   M.closeSheets = function () { Array.prototype.forEach.call(document.querySelectorAll('.dim'), function (d) { if (d.firstChild && d.firstChild.close) d.firstChild.close(); else d.remove(); }); };
   M.confirm = function (title, body, okText, fn, danger) {
-    var d = M.modal('<h3>' + title + '</h3><p>' + body + '</p><div class="row2"><button class="btn ghost" data-close>취소</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" data-ok>' + okText + '</button></div>');
+    var d = M.modal('<h3>' + title + '</h3><p>' + body + '</p><div class="row2"><button class="btn ghost" data-close>취소</button><button class="btn ' + (danger ? 'danger' : 'primary') + '" data-ok>' + okText + '</button></div>', { pop: true });
     d.querySelector('[data-ok]').addEventListener('click', function () { d.close(); fn(); });
     return d;
   };

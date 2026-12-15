@@ -190,16 +190,51 @@
     ctx.lineWidth = 2; ctx.strokeStyle = ok ? 'rgba(40,160,90,.95)' : 'rgba(220,50,50,.95)'; ctx.strokeRect(g.x * T + 1, g.y * T + 1, g.w * T - 2, T - 2);
     ctx.save(); ctx.globalAlpha = ok ? pulse + 0.1 : 0.4; sprite(g.id, g.x + g.w / 2, g.y + 1, 0, false, g.h); ctx.restore();
   }
+  // 내가 놓은 장식이 늘 먼저다. 마을이 바뀌어(새 집터·길이 생기거나 나무 자리가 바뀌어) 장식 자리가 막히면
+  //  1) 그 칸의 저절로 난 나무·덤불·바위·계절 장식을 치우고 그 자리에 그대로 보여 주고,
+  //  2) 집터·길·건물처럼 치울 수 없는 것에 막히면 가장 가까운 빈칸에 옮겨 보여 준다 (저장된 자리는 건드리지 않는다)
+  var YIELD = [];
+  function sceneryAt(i) {
+    for (var j = 0; j < OBJ.length; j++) { var o = OBJ[j]; if (o.deco || typeof o.tx !== 'number' || o.ty * W + o.tx !== i) continue; if (o.kind === 'tree' || o.kind === 'rock' || o.season || (o.kind === 'img' && o.key && o.key.charAt(0) === 'r')) return j; }
+    return -1;
+  }
+  function decoCanTake(x, y) {
+    if (decoFree(x, y)) return true;
+    if (x < 2 || y < 3 || x > W - 3 || y >= RIVER_Y - 1) return false;
+    var i = y * W + x, g = G[i];
+    return (g === 0 || g === 5) && SOLID[i] === 1 && !DOORS[x + ',' + y] && sceneryAt(i) >= 0;
+  }
+  function decoClear(x, y) {
+    var i = y * W + x, j = sceneryAt(i);
+    while (j >= 0) { YIELD.push(OBJ[j]); OBJ.splice(j, 1); j = sceneryAt(i); }
+    if (SOLID[i] === 1) SOLID[i] = 0;
+  }
   function decoApply() {
     if (!built) return;
     DSOL.forEach(function (i) { if (SOLID[i] === 1) SOLID[i] = 0; }); DSOL = [];
     for (var i = OBJ.length - 1; i >= 0; i--) if (OBJ[i].deco) OBJ.splice(i, 1);
+    YIELD.forEach(function (o) { OBJ.push(o); SOLID[o.ty * W + o.tx] = 1; }); YIELD = [];
+    var moved = [];
+    function put(d, it, w, x, y) {
+      for (var k = 0; k < w; k++) { decoClear(x + k, y); SOLID[y * W + x + k] = 1; DSOL.push(y * W + x + k); }
+      OBJ.push({ kind: 'img', src: it.id, x: x + w / 2, y: y + 1, h: it.h, deco: d, tx: x, ty: y, dw: w });
+    }
+    function fits(x, y, w, soft) { for (var k = 0; k < w; k++) if (soft ? !decoCanTake(x + k, y) : !decoFree(x + k, y)) return false; return true; }
     (M.decoPlaced ? M.decoPlaced() : []).forEach(function (d) {
-      var it = M.decoInfo && M.decoInfo(d.id), w = it ? it.w || 1 : 1, k;
+      var it = M.decoInfo && M.decoInfo(d.id), w = it ? it.w || 1 : 1;
       if (!it || typeof d.x !== 'number' || typeof d.y !== 'number') return;
-      for (k = 0; k < w; k++) if (!decoFree(d.x + k, d.y)) return;
-      for (k = 0; k < w; k++) { SOLID[d.y * W + d.x + k] = 1; DSOL.push(d.y * W + d.x + k); }
-      OBJ.push({ kind: 'img', src: it.id, x: d.x + w / 2, y: d.y + 1, h: it.h, deco: d, tx: d.x, ty: d.y, dw: w });
+      if (fits(d.x, d.y, w, true)) put(d, it, w, d.x, d.y); else moved.push([d, it, w]);
+    });
+    // 치울 수 없는 것에 막힌 장식: 가까운 빈칸부터 찾는다 (먼저 빈 풀밭, 없으면 덤불 자리)
+    moved.forEach(function (m) {
+      var d = m[0], best = null;
+      for (var r = 1; r <= 12 && !best; r++) {
+        for (var soft = 0; soft < 2 && !best; soft++) for (var dy = -r; dy <= r && !best; dy++) for (var dx = -r; dx <= r; dx++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          if (fits(d.x + dx, d.y + dy, m[2], !!soft)) { best = [d.x + dx, d.y + dy]; break; }
+        }
+      }
+      if (best) put(d, m[1], m[2], best[0], best[1]);
     });
     cands = null;
   }
