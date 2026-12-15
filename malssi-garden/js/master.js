@@ -37,12 +37,8 @@
     if (u && fx()) fx().remove('masters/' + u).catch(function () {});
     M.toast('이 기기의 마스터 로그인을 풀었어요');
   };
-  // 게임 창에서: 마스터 창을 새 창으로 연다 (막히면 지금 창에서)
-  M.Master.openWindow = function () {
-    var url = location.pathname + '?master';
-    var w = null; try { w = window.open(url, 'malssi-master'); } catch (e) { w = null; }
-    if (!w) location.href = url;
-  };
+  // 게임 창에서: 새 창 없이 지금 창에서 마스터 화면으로 들어간다 (사용자 요청 2026-12-15)
+  M.Master.openWindow = function () { M.save(); location.href = location.pathname + '?master'; };
 
   // ---------- 데이터 ----------
   var people = {}, fams = {}, offPeople = null;

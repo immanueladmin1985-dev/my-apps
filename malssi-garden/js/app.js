@@ -392,7 +392,7 @@
       (M.Family && M.Family.isHusband() ? '<button class="btn wide" data-a="remote">💌 원격 관리 (' + esc(M.Family.mateName() || M.who('L')) + ' 폰)' + (M.Family.waiting ? ' 🔴' : '') + '</button>' +
         '<label class="tg"><span>앱을 열면 관리자 모드로 시작<small>게임은 위쪽 “🎮 게임으로” 단추로 들어가요</small></span><input type="checkbox" data-admstart' + (M.Family.pref('adminStart') ? ' checked' : '') + '><i></i></label>' +
         '<button class="btn wide" data-a="admtab">🗂️ 관리자 모드를 새 창(탭)으로 열기</button>' : '') +
-      '<button class="btn wide" data-a="master">👑 마스터 창' + (M.Master && M.Master.on() ? ' (새 창)' : '') + '</button>' +
+      '<button class="btn wide" data-a="master">👑 마스터 창</button>' +
       (M.testMode ? '<button class="btn wide" data-a="mtest">🧪 시험 도구</button>' : M.Master && M.Master.on() ? '<button class="btn wide" data-a="mtest">🧪 시험 모드 (모두 열림)</button>' : '') +
       (M.testMode ? '' : '<button class="btn danger wide" data-a="reset">모든 기록 지우기</button>') +
       '<button class="btn primary wide" data-close>닫기</button>';
