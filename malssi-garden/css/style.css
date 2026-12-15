@@ -3098,3 +3098,6 @@ body.mtest [data-a="family"], body.mtest [data-a="friends"], body.mtest [data-a=
 .mttimes button { padding: 7px 2px; white-space: nowrap; }
 .mtclock { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
 .mtclock input { min-width: 0; padding: 8px; border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+/* 시험 모드: 전체화면 단추 자리에 🧪 단추를 둔다 (위쪽 줄이 넘쳐 단추가 가려지지 않게) */
+body.mtest #bFsTop { display: none !important; }
+.top .ib { flex: none; }

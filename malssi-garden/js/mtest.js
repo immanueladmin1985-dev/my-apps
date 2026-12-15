@@ -6,12 +6,8 @@
   var M = window.M, esc = M.esc;
   var TEST_KEY = 'malssi-garden-mtest';
 
-  // 게임 창에서 시험 모드를 새 창으로 연다 (막히면 지금 창에서)
-  M.mtestOpen = function () {
-    var url = location.pathname + '?mtest', w = null;
-    try { w = window.open(url, 'malssi-mtest'); } catch (e) { w = null; }
-    if (!w) location.href = url;
-  };
+  // 게임 창에서 시험 모드로 들어간다 (새 창 없이 지금 창에서, 사용자 요청 2026-12-15)
+  M.mtestOpen = function () { M.save(); location.href = location.pathname + '?mtest'; };
   if (!M.testMode) return;
 
   // ---------- 가족·친구 연결은 쓰지 않는다 ----------

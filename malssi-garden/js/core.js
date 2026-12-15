@@ -248,7 +248,8 @@
   M.paintTop = function (bump) {
     var P = M.P;
     var set = function (id, v) { var el = M.$(id); if (!el) return; if (el.textContent !== String(v) && bump) { el.parentNode.classList.remove('bump'); void el.offsetWidth; el.parentNode.classList.add('bump'); } el.textContent = v; };
-    set('tStreak', P.streak); set('tWater', M.fmt(P.water)); set('tCoin', M.fmt(P.coins)); set('tFp', M.fmt(P.fp));
+    var tf = M.testMode ? function (n) { return n >= 10000 ? Math.floor(n / 1000) / 10 + '만' : M.fmt(n); } : M.fmt;   // 시험 모드는 재화가 많아 위쪽 줄이 넘치지 않게 줄여 쓴다
+    set('tStreak', P.streak); set('tWater', tf(P.water)); set('tCoin', tf(P.coins)); set('tFp', tf(P.fp));
     var s = M.$('tStreakBox'); if (s) s.classList.toggle('cold', P.lastDay !== M.today());
   };
 
