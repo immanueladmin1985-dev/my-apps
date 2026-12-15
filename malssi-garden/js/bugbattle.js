@@ -186,10 +186,10 @@
   function leagueHtml() {
     var b = B(), mine = myBugs();
     return '<div class="list">' + LEAGUE.map(function (o, i) {
-      var c = M.custOf(o.cust) || { name: o.cust }, lock = i > b.rank, it = item(o.bug), sp = SPECIAL[kindOf(o.bug)];
+      var c = M.custOf(o.cust) || { name: o.cust }, lock = i > b.rank && !M.testMode, it = item(o.bug), sp = SPECIAL[kindOf(o.bug)];
       return '<button class="litem bbopp' + (lock ? ' lock' : '') + '" data-opp="' + i + '"' + (lock ? ' disabled' : '') + '>' + (b.rank > i || (b.champ && i === LEAGUE.length - 1) ? '<img class="bbmedal" src="img/w/' + (i >= 6 ? 'bb-trophy' : i >= 3 ? 'bb-silver' : 'bb-bronze') + '.png" alt="">' : '') + '<span class="le dishe"><img src="' + (M.custImg(o.cust) || it.img) + '" alt=""></span><span class="ln">' + (i + 1) + '단계 · ' + esc(c.name) + '<small>' + (lock ? '앞 단계를 이기면 열려요' : '🪲 ' + esc(it.ko) + ' Lv.' + o.lv + ' · ' + sp.ic + ' ' + sp.name + (b.won[i] ? ' · 오늘 이겼어요 ✔' : '')) + '</small></span><img class="bbbug" src="' + it.img + '" alt=""></button>';
     }).join('') + (function () {
-      var bo = bossOpp(), c = M.custOf(bo.cust) || { name: bo.cust }, it = item(bo.bug), sp = SPECIAL[kindOf(bo.bug)], lock = !b.champ;
+      var bo = bossOpp(), c = M.custOf(bo.cust) || { name: bo.cust }, it = item(bo.bug), sp = SPECIAL[kindOf(bo.bug)], lock = !b.champ && !M.testMode;
       return '<button class="litem bbopp bbboss' + (lock ? ' lock' : '') + '" data-boss' + (lock ? ' disabled' : '') + '>' + (bo.won ? '<img class="bbmedal" src="img/w/bb-crown.png" alt="">' : '') + '<span class="le dishe"><img src="' + (M.custImg(bo.cust) || it.img) + '" alt=""></span><span class="ln">이번 주 보스 · ' + esc(c.name) + '<small>' + (lock ? '10단계 챔피언이 되면 열려요' : '🪲 ' + esc(it.ko) + ' Lv.' + bo.lv + ' · ' + sp.ic + ' ' + sp.name + (bo.won ? ' · 이번 주에 이겼어요 ✔' : ' · 이기면 코인 400') + ' · 월요일마다 바뀌어요') + '</small></span><img class="bbbug" src="' + it.img + '" alt=""></button>';
     })() + '</div>' + (mine.length ? '' : '<p class="hint center">가방에 곤충이 없어요. 마을에서 곤충을 잡아 와요!</p>');
   }

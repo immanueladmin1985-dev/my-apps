@@ -3086,3 +3086,11 @@ body.dcedit .dcbar { position: fixed; left: 0; right: 0; bottom: 0; border-radiu
 .g6leaf.miss { opacity: .4; animation: gnope .4s; }
 .g6leaf.fall { transform: translateY(40px) rotate(35deg); opacity: 0; }
 .g6leaf.fixed { background: linear-gradient(#c8f0d8, #8fd6ae); border-color: #2e9a6c; box-shadow: 0 3px 0 #23794f; }
+
+/* 마스터 시험 모드 */
+.node.open { background: #a9b8e8; box-shadow: 0 6px 0 #8798cf; }
+body.mtest .top { box-shadow: inset 0 -3px 0 #a9b8e8; }
+body.mtest [data-a="family"], body.mtest [data-a="friends"], body.mtest [data-a="move"], body.mtest [data-a="remote"], body.mtest [data-a="admtab"] { display: none; }
+.mtpanel h4 { margin: 14px 0 6px; }
+.mtlangs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; overflow: visible; }
+.mtlangs button { padding: 7px 4px; white-space: nowrap; }

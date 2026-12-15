@@ -48,7 +48,7 @@
   function state() { var g = gs(); g.mini = g.mini || { day: '', done: {}, best: {}, seen: {} }; if (g.mini.day !== M.today()) { g.mini.day = M.today(); g.mini.done = {}; } return g.mini; }
   function hearts(id) { return Math.floor((gs().friends[id] || 0) / 4); }
   // 친구 마을에 놀러 갔을 때는 레벨·친밀도와 상관없이 그 마을 주민의 놀이를 모두 할 수 있다 (연습으로만)
-  function isOpen(m) { var c = M.custOf(m.cust); if (M.friendVisit) return !!c; return c && gs().lv >= c.lv && hearts(m.cust) >= m.heart; }
+  function isOpen(m) { var c = M.custOf(m.cust); if (M.friendVisit || M.testMode) return !!c; return c && gs().lv >= c.lv && hearts(m.cust) >= m.heart; }
   function byId(id) { return MINIS.filter(function (m) { return m.id === id; })[0]; }
 
   // 가판대에 서 있는 손님이 오늘 할 부탁이 있으면 그 놀이 id 를 돌려준다

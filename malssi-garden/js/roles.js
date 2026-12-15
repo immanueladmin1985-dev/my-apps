@@ -16,7 +16,7 @@
   // ---------- 아이 모드 ----------
   // 켜면: 집 모양을 닌자 도장으로 바꾸고 글씨를 키운다
   M.KID_LANGS = ['math', 'kor', 'ken']; M.ADULT_LANGS = ['ja', 'en', 'zh'];
-  M.langList = function () { return M.P && M.P.kid ? M.KID_LANGS : M.ADULT_LANGS; };
+  M.langList = function () { if (M.testMode) return M.ADULT_LANGS.concat(M.KID_LANGS); return M.P && M.P.kid ? M.KID_LANGS : M.ADULT_LANGS; };   // 시험 모드는 여섯 과목을 모두 보여 준다
   M.setKid = function (on) {
     var P = M.P; P.kid = !!on;
     // 아이 모드는 수학·국어·영어, 끄면 원래 배우던 말로 돌아간다

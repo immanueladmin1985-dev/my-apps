@@ -363,6 +363,7 @@
     return id;
   }
   M.recipeKnown = function (id) { return !!R().recipes[id]; };
+  M.recipeAll = function () { var x = R(); Object.keys(DISH).forEach(function (id) { x.recipes[id] = 1; }); M.save(); };   // 마스터 시험 모드
   M.recipeCount = function () { return [Object.keys(R().recipes).filter(function (id) { return DISH[id]; }).length, Object.keys(DISH).length]; };
   // 새 재료를 처음 얻었는지 살펴서 레시피를 하나씩 알려 준다
   M.recipeCheck = function () {

@@ -2,7 +2,9 @@
 (function () {
   if (window.parseLangs) window.parseLangs();   // 학습 내용 읽기 (추가 단어장 포함)
   var M = window.M = {};
-  var KEY = 'malssi-garden-v1';
+  // 마스터 시험 모드: 마스터로 로그인한 기기에서 ?mtest 로 열면 모든 컨텐츠를 열어 둔 시험용 기록을 따로 쓴다 (원래 기록은 그대로)
+  M.testMode = /[?&#]mtest\b/.test(location.search + location.hash) && (function () { try { return !!(JSON.parse(localStorage.getItem('malssi-master') || '{}') || {}).on; } catch (e) { return false; } })();
+  var KEY = M.testMode ? 'malssi-garden-mtest' : 'malssi-garden-v1';
   M.$ = function (id) { return document.getElementById(id); };
   // 한자 위에 읽기(후리가나)를 단다. 읽기는 앱의 일본어 낱말 목록(한자 낱말|읽기)에서 찾는다.
   // 동사·형용사는 한자 부분과 바로 뒤 가나 한 글자가 같을 때만 단다 (食べる → 食べます의 食)

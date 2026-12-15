@@ -443,8 +443,8 @@
   M.Master.home = function () {
     var el = document.getElementById('masterHome'); if (!el) { el = document.createElement('div'); el.id = 'masterHome'; el.className = 'ahwrap-host'; document.body.appendChild(el); }
     el.innerHTML = '<div class="ahwrap"><img src="icon-192.png" alt=""><h2>👑 마스터</h2><p>모든 가족과 친구를 보고 관리해요. 이 창에서는 게임 기록을 바꾸지 않아요.</p>' +
-      '<button class="btn primary wide big" data-mh="open">' + (ST.on ? '마스터 창 열기' : '마스터 로그인') + '</button><button class="btn wide" data-mh="game">🎮 게임 열기</button></div>';
-    el.onclick = function (e) { var b = e.target.closest('[data-mh]'); if (!b) return; if (b.dataset.mh === 'open') M.Master.panel(); else location.href = location.pathname; };
+      '<button class="btn primary wide big" data-mh="open">' + (ST.on ? '마스터 창 열기' : '마스터 로그인') + '</button><button class="btn wide" data-mh="game">🎮 게임 열기</button>' + (ST.on ? '<button class="btn wide" data-mh="test">🧪 시험 모드 열기</button>' : '') + '</div>';
+    el.onclick = function (e) { var b = e.target.closest('[data-mh]'); if (!b) return; if (b.dataset.mh === 'open') M.Master.panel(); else if (b.dataset.mh === 'test') location.href = location.pathname + '?mtest'; else location.href = location.pathname; };
   };
   M.Master.startOnly = function () {
     M.save = function () {};   // 이 창은 게임 기록을 덮어쓰지 않는다

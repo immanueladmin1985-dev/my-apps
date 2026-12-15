@@ -13,6 +13,7 @@
   var inFrame = false; try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
 
   M.load();
+  if (M.testMode && M.mtestSetup) M.mtestSetup();
   var P = M.P, tab = 'learn';
 
   // ---------- 그리기 ----------
@@ -155,13 +156,13 @@
       if (!open) { n += us.length; return; }
       us.forEach(function (s) {
         var cT = (tab === 'GR' || tab === 'CV' || tab === 'CO' || tab === 'RD' || tab === 'PR' || /^K\d$/.test(tab)) ? L.stages.findIndex(function (x) { return !prog[x.id] && lvOf(x) === tab; }) : cur; if (cT < 0) cT = L.stages.length;
-        var st = prog[s.id] || 0, state = st ? 'done' : (s.idx === cT ? 'cur' : (s.idx < cT ? 'done' : 'lock'));
+        var st = prog[s.id] || 0, state = st ? 'done' : (s.idx === cT ? 'cur' : (s.idx < cT ? 'done' : M.testMode ? 'open' : 'lock'));
         var x = SHIFT[n % 4] * 62; n++;
         var DECO = { ja: ['🌸', '🗻', '🍡', '⛩️'], en: ['🎈', '🏰', '🌷', '☕'], zh: ['🎋', '🏮', '🐼', '🥟'], math: ['➕', '🔢', '✖️', '📐'], kor: ['📖', '✏️', 'ㄱ', '🌱'], ken: ['🔤', '🍎', '⭐', '🎈'] }[P.lang] || ['⭐', '🌸', '🎈', '🌱'];
         var deco = n % 3 === 1 ? '<span class="deco" style="' + (x > 0 ? 'left:-' : x < 0 ? 'right:-' : (n % 2 ? 'left:-' : 'right:-')) + '95px">' + DECO[(n >> 1) % 4] + '</span>' : '';
         h += '<div class="nodewrap" style="transform:translateX(' + x + 'px)">' + deco +
           (state === 'cur' ? '<img class="mpet" src="' + M.petImg('happy') + '" alt=""><span class="go">시작!</span>' : '') +
-          '<button class="node ' + state + (st === 3 ? ' perfect' : '') + '" data-sid="' + s.id + '">' + (state === 'lock' ? '🔒' : state === 'cur' ? '▶' : (s.kana ? s.items[0].t : '★')) + '</button>' +
+          '<button class="node ' + state + (st === 3 ? ' perfect' : '') + '" data-sid="' + s.id + '">' + (state === 'lock' ? '🔒' : state === 'cur' ? '▶' : state === 'open' ? '▷' : (s.kana ? s.items[0].t : '★')) + '</button>' +
           '<div class="nstars">' + (st ? [1, 2, 3].map(function (i) { return '<i class="' + (i <= st ? 'on' : '') + '">★</i>'; }).join('') : '') + '</div>' +
           '<div class="nname">' + esc(s.title) + '</div></div>';
       });
@@ -190,7 +191,7 @@
   function stageSheet(sid) {
     var L = window.LANGS[P.lang], s = L.stages.filter(function (x) { return x.id === sid; })[0];
     var prog = P.prog[P.lang], slv = L.units[s.unit].level || 'base', cur = gr(s) ? L.stages.findIndex(function (x) { return !prog[x.id] && (L.units[x.unit].level || 'base') === slv; }) : firstOpen(L, prog, false); if (cur < 0) cur = L.stages.length;
-    if (s.idx > cur) { M.toast('🔒 앞 단계를 먼저 끝내 주세요'); M.buzz(30); return; }
+    if (s.idx > cur && !M.testMode) { M.toast('🔒 앞 단계를 먼저 끝내 주세요'); M.buzz(30); return; }
     var st = prog[s.id] || 0;
     var d = M.modal('<div class="ssheet"><small>' + L.flag + ' ' + esc(L.units[s.unit].title) + '</small><h3>' + esc(s.title) + '</h3>' +
       (st ? '<div class="stars sm">' + [1, 2, 3].map(function (i) { return '<span class="st' + (i <= st ? ' on' : '') + '">★</span>'; }).join('') + '</div>' : '') +
@@ -392,7 +393,8 @@
         '<label class="tg"><span>앱을 열면 관리자 모드로 시작<small>게임은 위쪽 “🎮 게임으로” 단추로 들어가요</small></span><input type="checkbox" data-admstart' + (M.Family.pref('adminStart') ? ' checked' : '') + '><i></i></label>' +
         '<button class="btn wide" data-a="admtab">🗂️ 관리자 모드를 새 창(탭)으로 열기</button>' : '') +
       '<button class="btn wide" data-a="master">👑 마스터 창' + (M.Master && M.Master.on() ? ' (새 창)' : '') + '</button>' +
-      '<button class="btn danger wide" data-a="reset">모든 기록 지우기</button>' +
+      (M.testMode ? '<button class="btn wide" data-a="mtest">🧪 시험 도구</button>' : M.Master && M.Master.on() ? '<button class="btn wide" data-a="mtest">🧪 시험 모드 (모두 열림)</button>' : '') +
+      (M.testMode ? '' : '<button class="btn danger wide" data-a="reset">모든 기록 지우기</button>') +
       '<button class="btn primary wide" data-close>닫기</button>';
     var d = M.modal(h, { onClose: M.render });
     d.querySelector('[data-v="rate"]').value = String(P.set.rate);
@@ -420,6 +422,7 @@
       else if (a === 'admin') { d.close(); M.openAdmin(); }
       else if (a === 'remote') { d.close(); M.Family.adminPanel(); }
       else if (a === 'master') { d.close(); if (M.Master.on()) M.Master.openWindow(); else M.Master.login(M.Master.openWindow); }
+      else if (a === 'mtest') { d.close(); if (M.testMode) M.mtestPanel(); else M.mtestOpen(); }
       else if (a === 'admtab') { window.open(location.pathname + '?admin', '_blank'); }
       else if (a === 'family') { d.close(); M.Family.sheet(); }
       else if (a === 'friends') { d.close(); M.Social.open(); }
@@ -550,10 +553,11 @@
     var hp = t.closest('[data-help]'); if (hp) { M.help(hp.dataset.help); return; }
     var nb = t.closest('#nav [data-tab]'); if (nb) { M.sfx('tap'); M.go(nb.dataset.tab); return; }
     if (t.closest('#navQuest')) { M.sfx('tap'); quests(); return; }
+    if (t.closest('#bTest')) { M.mtestPanel(); return; }
     if (t.closest('#bSet')) { settings(); return; }
     if (t.closest('#tStreakBox')) { quests(); return; }
     if (!t.closest('#learnView')) return;
-    var lb = t.closest('[data-lang]'); if (lb) { P.lang = lb.dataset.lang; M.save(); mapScrolled = false; M.render(); return; }
+    var lb = t.closest('[data-lang]'); if (lb) { if (M.testMode) { var kl = M.KID_LANGS.indexOf(lb.dataset.lang) >= 0; if (!!P.kid !== kl) M.setKid(kl); } P.lang = lb.dataset.lang; M.save(); mapScrolled = false; M.render(); return; }
     var nd = t.closest('.node'); if (nd) { stageSheet(nd.dataset.sid); return; }
     var ub = t.closest('[data-unit]'); if (ub) { P.ui.open = P.ui.open || {}; P.ui.open[ub.dataset.unit] = !P.ui.open[ub.dataset.unit]; M.save(); M.render(); return; }
     if (t.closest('#dCont')) { var L0 = window.LANGS[P.lang], pr0 = P.prog[P.lang], c0 = firstOpen(L0, pr0, false); var tg = contTarget(L0, pr0, c0); if (tg) M.startLesson(P.lang, tg); return; }
@@ -629,6 +633,12 @@
     M.adminHome();
     if (M.Family && M.Family.start) M.Family.start();
     if (M.Family) M.Family.whenReady(function () { M.adminHome(); if (M.Family.isHusband() && M.Family.state().mateUid) M.Family.adminPanel(); });
+  } else if (M.testMode) {
+    // 시험 모드: 가족·친구 연결과 서버 백업은 켜지 않는다 (시험 기록이 서버의 진짜 기록을 덮지 않게)
+    document.body.classList.add('mtest');
+    $('bTest').classList.remove('hidden');
+    M.render();
+    dayCheck();
   } else {
     M.render();
     dayCheck();
