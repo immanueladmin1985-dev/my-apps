@@ -147,7 +147,7 @@ Panels.captions = () => {
       try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
       show(0, '준비하는 중');
       try {
-        const mod = await import('./asr.mjs');
+        const mod = await import('./asr.mjs?v=5');
         asrRun = mod.transcribe(App.P, App.M, { model: S.model, onProgress: show });
         const segs = await asrRun.done;
         if (!segs) return;
@@ -405,7 +405,7 @@ Panels.exportSheet = () => {
       show(0, '준비하는 중');
       try {
         Player.release();
-        const mod = await import('./export.mjs');
+        const mod = await import('./export.mjs?v=5');
         job = mod.exportVideo(P, App.M, { quality: o.q, onProgress: show });
         const blob = await job.done;
         job = null;

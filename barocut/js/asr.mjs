@@ -1,5 +1,7 @@
 /* 말소리로 자막 만들기: 영상 소리를 모아 30초 안쪽 조각으로 나눠 Whisper에 넣습니다 */
-import { decodeRange, toMono16k, forget } from './media.mjs';
+import * as media from './media.mjs?v=5';
+const { decodeRange, toMono16k } = media;
+const forget = m => { if (media.forget) media.forget(m); };
 
 const SR = 16000;
 /* Whisper가 소리 없는 곳에서 지어내는 흔한 말 */
@@ -8,7 +10,7 @@ const MAXC = 16;
 
 let worker = null;
 function getWorker() {
-  if (!worker) worker = new Worker(new URL('./asr-worker.mjs', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./asr-worker.mjs?v=5', import.meta.url), { type: 'module' });
   return worker;
 }
 function call(msg, onMsg, transfer) {
