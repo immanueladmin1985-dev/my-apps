@@ -273,13 +273,15 @@
     var d = M.modal('<h3>📷 사진을 찍었어요</h3><img class="photo" src="' + url + '" alt="' + esc(cap) + '">' +
       '<div class="row2"><button class="btn" data-pkeep>🗂️ 사진첩에 넣기</button><button class="btn" data-psave>💾 기기에 저장</button></div>' +
       (mate ? '<button class="btn primary wide" data-psend>💌 ' + esc(M.Family.mateName()) + '에게 보내기</button>' : '') +
+      (M.Report ? '<button class="btn wide" data-preport>🐞 이 사진으로 신고하기 <small>(마을이 이상할 때)</small></button>' : '') +
       '<button class="btn ghost wide" data-palbum>사진첩 보기</button><button class="btn ghost wide" data-close>닫기</button>', { cls: 'bagsheet' });
     var kept = false;
     d.addEventListener('click', function (e) {
       if (e.target.closest('[data-pkeep]')) { if (!kept) { addPhoto(url, cap); kept = true; } M.toast('🗂️ 사진첩에 넣었어요 (최근 ' + MAXP + '장까지)'); return; }
       if (e.target.closest('[data-psave]')) { shareOrSave(url); return; }
       if (e.target.closest('[data-psend]')) { if (M.Family.sendPhoto(url, cap)) { if (!kept) { addPhoto(url, cap); kept = true; } } return; }
-      if (e.target.closest('[data-palbum]')) { d.close(); M.photoAlbum(); }
+      if (e.target.closest('[data-palbum]')) { d.close(); M.photoAlbum(); return; }
+      if (e.target.closest('[data-preport]')) { d.close(); M.Report.start({ img: url, where: (cap.indexOf('마을') >= 0 ? '마을' : '집') + ' 사진' }); }
     });
   }
   M.photoAlbum = function () {
@@ -287,9 +289,10 @@
     var d = M.modal('<h3>🗂️ 사진첩</h3>' + (a.length ? '<div class="palbum">' + a.map(function (p, i) { return '<button data-pi="' + i + '"><img src="' + p.u + '" alt=""></button>'; }).join('') + '</div>' : '<p class="hint">아직 사진이 없어요. 마을이나 집에서 📷 단추를 눌러 찍어 보세요.</p>') + '<button class="btn ghost wide" data-close>닫기</button>', { cls: 'bagsheet' });
     d.addEventListener('click', function (e) {
       var b = e.target.closest('[data-pi]'); if (!b) return; var p = a[+b.dataset.pi];
-      var v = M.modal('<img class="photo" src="' + p.u + '" alt=""><p class="hint center">' + esc(p.c || '') + '</p><div class="row2"><button class="btn" data-psave>💾 기기에 저장</button><button class="btn" data-pdel>🗑️ 지우기</button></div><button class="btn ghost wide" data-close>닫기</button>', { cls: 'bagsheet' });
+      var v = M.modal('<img class="photo" src="' + p.u + '" alt=""><p class="hint center">' + esc(p.c || '') + '</p><div class="row2"><button class="btn" data-psave>💾 기기에 저장</button><button class="btn" data-pdel>🗑️ 지우기</button></div>' + (M.Report ? '<button class="btn wide" data-preport>🐞 이 사진으로 신고하기</button>' : '') + '<button class="btn ghost wide" data-close>닫기</button>', { cls: 'bagsheet' });
       v.addEventListener('click', function (e2) {
         if (e2.target.closest('[data-psave]')) shareOrSave(p.u);
+        if (e2.target.closest('[data-preport]')) { v.close(); d.close(); M.Report.start({ img: p.u, where: '사진첩 사진' }); return; }
         if (e2.target.closest('[data-pdel]')) { saveAlbum(album().filter(function (x) { return x.at !== p.at; })); v.close(); d.close(); M.photoAlbum(); }
       });
     });

@@ -76,6 +76,11 @@
     M.save(); location.reload();
   }
 
+  // 시험 모드에서 바로 신고 목록을 본다 (마스터 창의 🐞 신고 탭과 같은 것). 처음에는 시험 신고를 보여 준다
+  M.mtestReports = function () {
+    var d = M.modal('<h3>🐞 모아 둔 신고</h3><div class="mrepbox"></div>', { page: true, onClose: function () { M.Report.unmountMaster(); } });
+    M.Report.mountMaster(d.querySelector('.mrepbox'), 'test');
+  };
   M.mtestPanel = function () {
     var lang = ALL().indexOf(M.P.lang) >= 0 ? M.P.lang : 'ja';
     var d = M.modal('<div class="mtpanel"><h3>🧪 시험 도구</h3><p class="hint">시험용 기록이에요. 여기서 바꾼 것은 원래 기록과 서버에 남지 않아요.</p><div class="mtbody"></div></div>', { onClose: M.render });
@@ -84,7 +89,7 @@
       var cuts = (M.progCuts && M.progCuts()) || {};
       // progCuts 는 지금 보이는 과목만 센다. 시험 모드는 여섯 과목이 모두 보이므로 그대로 쓴다
       var cur = cuts[lang] || {};
-      body.innerHTML = '<h4>📚 과목별 진도</h4><div class="fcats mtlangs">' + ALL().map(function (c) { return '<button data-mtl="' + c + '" class="' + (c === lang ? 'on' : '') + '">' + esc(langName(c)) + '</button>'; }).join('') + '</div>' +
+      body.innerHTML = (M.Report ? '<h4>🐞 신고</h4><button class="btn wide" data-mtrep>🐞 모아 둔 신고 보기 <small>(시험 신고와 사람들 신고)</small></button>' : '') + '<h4>📚 과목별 진도</h4><div class="fcats mtlangs">' + ALL().map(function (c) { return '<button data-mtl="' + c + '" class="' + (c === lang ? 'on' : '') + '">' + esc(langName(c)) + '</button>'; }).join('') + '</div>' +
         '<p class="hint">과정마다 어디까지 끝낸 것으로 할지 골라요. 고른 단계 뒤의 기록은 지워져요.</p>' +
         M.progTracks(lang).map(function (tr) {
           var L = window.LANGS[lang], groups = {}, order = [];
@@ -111,6 +116,7 @@
     });
     d.addEventListener('click', function (e) {
       var l = e.target.closest('[data-mtl]'); if (l) { lang = l.dataset.mtl; paint(); return; }
+      if (e.target.closest('[data-mtrep]')) { M.mtestReports(); return; }
       if (e.target.closest('[data-mtgo]')) {
         var n = 0;
         Array.prototype.forEach.call(body.querySelectorAll('[data-mttr]'), function (row) {

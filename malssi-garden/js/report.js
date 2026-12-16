@@ -33,12 +33,12 @@
   // 화면 찍기: html2canvas 로 지금 화면을 그대로 그린다. 실패하면 마을 캔버스라도 담는다
   function capture(cb) {
     var done = false, fin = function (url) { if (!done) { done = true; cb(url || ''); } };
-    setTimeout(function () { fin(''); }, 9000);
+    setTimeout(function () { fin(canvasOnly()); }, 7000);
     loadH2C(function () {
       if (!window.html2canvas) { fin(canvasOnly()); return; }
       var sc = Math.min(1, 720 / Math.max(1, window.innerWidth));
       try {
-        window.html2canvas(document.body, { scale: sc, logging: false, useCORS: true, width: window.innerWidth, height: window.innerHeight, x: window.scrollX, y: window.scrollY, windowWidth: window.innerWidth, windowHeight: window.innerHeight, ignoreElements: function (el) { return el.classList && el.classList.contains('toast'); } })
+        window.html2canvas(document.body, { scale: sc, logging: false, useCORS: true, width: window.innerWidth, height: window.innerHeight, x: window.scrollX, y: window.scrollY, windowWidth: window.innerWidth, windowHeight: window.innerHeight, ignoreElements: function (el) { return el.classList && (el.classList.contains('toast') || el.classList.contains('rpdim')); } })
           .then(function (c) { fin(shrink(c)); }, function () { fin(canvasOnly()); });
       } catch (e) { fin(canvasOnly()); }
     });
@@ -53,26 +53,37 @@
   }
   function canvasOnly() { var c = document.getElementById('wCanvas'); return c ? shrink(c) : ''; }
 
-  // 신고 시작: 설정 창 같은 것을 닫고 바로 화면을 찍은 뒤 글 쓰는 창을 띄운다
+  // 신고 시작: 설정 창 같은 것을 닫고 글 쓰는 창을 바로 띄운다. 화면은 창을 뺀 채로 뒤에서 찍어 채운다.
+  // opt.img: 이미 찍은 사진(마을 사진 등)으로 신고할 때. opt.where: 화면 이름
   M.Report.start = function (opt) {
     opt = opt || {};
-    var w = where();
-    if (opt.closeSheet) { var sh = document.querySelectorAll('.dim'); if (sh.length) sh[sh.length - 1].remove(); w = where(); }
-    M.toast('📸 화면을 찍는 중이에요…');
-    setTimeout(function () { capture(function (img) { form(img, w); }); }, 250);
+    var w = opt.where || where();
+    if (opt.closeSheet) { var sh = document.querySelectorAll('.dim'); if (sh.length) sh[sh.length - 1].remove(); w = opt.where || where(); }
+    var f = form(w);
+    if (opt.img) { fitUrl(opt.img, f.setImg); return; }
+    setTimeout(function () { capture(f.setImg); }, 60);
   };
-  function form(img, w) {
-    var r = S(), left = Math.max(0, DAY_MAX - r.n);
+  // 사진 주소를 신고에 맞는 크기로 줄인다
+  function fitUrl(url, cb) {
+    var im = new Image(), t0 = setTimeout(function () { cb(url.length <= IMG_MAX ? url : ''); }, 4000), cb0 = cb;
+    cb = function (u) { clearTimeout(t0); cb0(u); cb = function () {}; };
+    im.onload = function () { try { var k = Math.min(1, 720 / Math.max(1, im.naturalWidth)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cb(shrink(c)); } catch (e) { cb(url.length <= IMG_MAX ? url : ''); } };
+    im.onerror = function () { cb(''); };
+    im.src = url;
+  }
+  function form(w) {
+    var r = S(), left = Math.max(0, DAY_MAX - r.n), img = null;
     var d = M.modal('<h3>🐞 이상한 곳 신고하기</h3>' +
-      (img ? '<img class="rpshot" src="' + img + '" alt="찍은 화면">' : '<p class="hint">화면을 찍지 못했어요. 글로만 보내도 괜찮아요.</p>') +
+      '<div class="rpshotbox"><p class="hint center rpwait">📸 화면을 찍는 중이에요…</p></div>' +
       '<p class="hint">화면: <b>' + esc(w) + '</b></p>' +
       '<textarea class="rptext" maxlength="800" placeholder="무엇이 이상했는지 적어 주세요. 예) 글자가 버튼을 가려요 / 눌러도 반응이 없어요"></textarea>' +
       '<p class="hint">' + (left ? '보내면 고마움의 표시로 <b>' + REWARD + '코인</b>을 바로 드려요 (오늘 ' + left + '번 더). ' : '오늘 받을 수 있는 신고 코인은 다 받았어요. 그래도 보내 주시면 고칠게요! ') + '고쳐지면 <b>고마움 선물</b>을 더 받아요.</p>' +
-      '<div class="row2"><button class="btn ghost" data-close>그만두기</button><button class="btn primary" data-rpsend>📮 보내기</button></div>');
-    var ta = d.querySelector('.rptext'); setTimeout(function () { try { ta.focus(); } catch (e) {} }, 400);
-    d.querySelector('[data-rpsend]').onclick = function () {
-      var text = ta.value.trim(); if (!text) { M.toast('무엇이 이상했는지 한 줄만 적어 주세요'); return; }
-      var b = this; b.disabled = true; b.textContent = '보내는 중…';
+      '<div class="row2"><button class="btn ghost" data-close>그만두기</button><button class="btn primary" data-rpsend>📮 보내기</button></div>', { cls: 'rpdim' });
+    var ta = d.querySelector('.rptext'), sb = d.querySelector('[data-rpsend]'), box = d.querySelector('.rpshotbox'), wantSend = false;
+    setTimeout(function () { try { ta.focus(); } catch (e) {} }, 400);
+    function go() {
+      var text = ta.value.trim();
+      sb.disabled = true; sb.textContent = '보내는 중…';
       send({ text: text.slice(0, 800), img: img, where: w }).then(function (id) {
         d.close();
         var rr = S(), got = rr.n < DAY_MAX;
@@ -81,9 +92,22 @@
         M.save(); M.sfx && M.sfx('win');
         M.modal('<div class="center"><div class="tbig">💌</div><h3>신고가 잘 들어갔어요!</h3><p>알려 주셔서 고마워요. 모아서 고칠게요.</p>' + (got ? M.rewardHtml({ coins: REWARD }) : '') + '<button class="btn primary wide" data-close>확인</button></div>');
       }, function (e) {
-        b.disabled = false; b.textContent = '📮 다시 보내기';
+        sb.disabled = false; sb.textContent = '📮 다시 보내기';
         M.toast('보내지 못했어요: ' + (M.Family && M.Family.explain ? M.Family.explain(e).replace(/<[^>]+>/g, '') : '인터넷을 확인해 주세요'));
       });
+    }
+    sb.onclick = function () {
+      if (!ta.value.trim()) { M.toast('무엇이 이상했는지 한 줄만 적어 주세요'); return; }
+      if (img === null) { wantSend = true; sb.disabled = true; sb.textContent = '화면 찍는 중…'; return; }   // 다 찍으면 바로 보낸다
+      go();
+    };
+    return {
+      setImg: function (url) {
+        if (img !== null || !d.isConnected) return;
+        img = url || '';
+        box.innerHTML = img ? '<img class="rpshot" src="' + img + '" alt="찍은 화면">' : '<p class="hint">화면을 찍지 못했어요. 글로만 보내도 괜찮아요.</p>';
+        if (wantSend) go();
+      }
     };
   }
   function send(o) {
@@ -94,9 +118,14 @@
       var ver = '';
       try { ver = (document.querySelector('script[src*="app.js"]') || {}).src || ''; } catch (e) {}
       var rec = { uid: uid, at: Date.now(), text: o.text, where: o.where, name: String(M.myName ? M.myName() : '').slice(0, 20), lang: M.P.lang || '', size: window.innerWidth + 'x' + window.innerHeight, ua: navigator.userAgent.slice(0, 160), st: 'new', ver: String(M.CACHE_VER || ver).slice(-40) };
-      if (o.img) rec.img = o.img;
       if (M.testMode) rec.test = 1;   // 마스터 시험 모드에서 보낸 신고: 신고 탭의 '시험 신고'에 따로 모인다
-      return f.push('reports', rec);
+      // 그림은 reports_img/<id> 에 따로 둔다 (신고 목록이 가볍게 열리게). 서버 규칙이 아직 없으면 예전처럼 신고 안에 넣는다
+      var id = f.key ? f.key('reports') : '-r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
+      var put = o.img ? f.set('reports_img/' + id, o.img).then(function () { return true; }, function () { return false; }) : Promise.resolve(false);
+      return put.then(function (sep) {
+        if (o.img) { if (sep) rec.pic = 1; else rec.img = o.img; }
+        return f.set('reports/' + id, rec).then(function () { return id; });
+      });
     });
   }
   // ---------- 고마움 선물: 마스터가 "고쳤어요"를 누를 때 고른 코인·꽃포인트·물·물건 ----------
@@ -197,7 +226,26 @@
   setTimeout(function () { try { M.Report.check(); } catch (e) {} }, 8000);
 
   // ---------- 마스터 창 "🐞 신고" 탭 ----------
-  var reps = {}, off = null, rflt = 'new';
+  var reps = {}, off = null, rflt = 'new', pics = {}, picLoad = {}, moved = {}, SHOW = 60;
+  function imgOf(id) { return (reps[id] && reps[id].img) || pics[id] || ''; }
+  // 따로 둔 그림을 화면에 보이는 신고 것만 불러온다
+  function loadPics(ids, done) {
+    var want = ids.filter(function (id) { return reps[id] && reps[id].pic && !pics[id] && !picLoad[id]; });
+    if (!want.length) { if (done) done(); return; }
+    var n = want.length;
+    want.forEach(function (id) {
+      picLoad[id] = 1;
+      fx().get('reports_img/' + id).then(function (v) { if (typeof v === 'string') pics[id] = v; }, function () {}).then(function () { if (--n === 0 && done) done(); });
+    });
+  }
+  // 예전 신고처럼 그림이 신고 안에 들어 있으면 따로 옮겨 둔다 (마스터만, 서버 규칙이 있을 때). 다음부터 목록이 가볍게 열린다
+  function moveOld() {
+    Object.keys(reps).forEach(function (id) {
+      var x = reps[id]; if (!x.img || moved[id]) return; moved[id] = 1;
+      var url = x.img;
+      fx().set('reports_img/' + id, url).then(function () { pics[id] = url; return fx().update('reports/' + id, { img: null, pic: 1 }); }).catch(function () {});
+    });
+  }
   function isNew(x) { return (x.st || 'new') === 'new'; }
   function ago(t) { var m = Math.round((Date.now() - t) / 60000); return m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; }
   function line(id, x, i) {
@@ -213,7 +261,7 @@
       '<div class="row2"><button class="btn" data-rpcopy="all">📋 모두 복사</button><button class="btn" data-rpfile>💾 파일로 받기</button></div>' +
       (ids.length ? ids.map(function (id) {
         var x = reps[id];
-        return '<div class="rpcard' + (x.st === 'fixed' ? ' fixed' : '') + '">' + (x.img ? '<img class="rpthumb" data-rpimg="' + id + '" src="' + x.img + '" alt="">' : '<div class="rpthumb none">그림 없음</div>') +
+        return '<div class="rpcard' + (x.st === 'fixed' ? ' fixed' : '') + '">' + (x.img || pics[id] ? '<img class="rpthumb" data-rpimg="' + id + '" src="' + (x.img || pics[id]) + '" alt="">' : x.pic ? '<div class="rpthumb none" data-rppic="' + id + '">그림 불러오는 중</div>' : '<div class="rpthumb none">그림 없음</div>') +
           '<div class="rpin"><b>' + (x.test ? '<i class="rptest">🧪 시험</i>' : '') + esc(x.name || '?') + ' <small>' + ago(x.at || 0) + ' · ' + esc(id.slice(-6)) + '</small></b><small>📍 ' + esc(x.where || '') + ' · ' + esc(x.size || '') + '</small><p>' + esc(x.text || '') + '</p>' + (x.st === 'fixed' && !x.test ? '<small class="rpgiftline">🎁 ' + esc(giftText(cleanGift(x.gift) || { coins: THANKS, items: [] })) + '</small>' : '') +
           '<div class="rpbtns"><button class="btn" data-rpcopy="' + id + '">📋 복사</button>' + (x.st === 'fixed' ? '<button class="btn" data-rpst="' + id + ':new">↩ 다시 열기</button>' : (x.test ? '<button class="btn primary" data-rpst="' + id + ':fixed">✔ 고쳤어요</button>' : '<button class="btn primary" data-rpfix="' + id + '">✔ 고쳤어요 · 선물 고르기</button>')) +
           '<button class="btn ghost" data-rpdel="' + id + '">🗑</button></div></div></div>';
@@ -225,13 +273,24 @@
     var fb = function () { ta.select(); try { document.execCommand('copy'); ok(); } catch (e) { M.toast('복사하지 못했어요'); } ta.remove(); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { ok(); ta.remove(); }, fb); else fb();
   }
-  M.Report.mountMaster = function (box) {
+  M.Report.mountMaster = function (box, flt) {
+    rflt = flt || 'new';
     var paint = function () { if (box.isConnected) box.innerHTML = html(); };
     box.innerHTML = '<p class="hint">불러오는 중…</p>';
-    if (off) off(); off = fx().on('reports', function (v) { reps = v || {}; paint(); });
+    var slow = setTimeout(function () { if (box.isConnected && !Object.keys(reps).length && /불러오는 중/.test(box.textContent)) box.innerHTML = '<p class="hint">아직 불러오는 중이에요. 인터넷이 느리거나, 예전 신고에 그림이 많이 들어 있으면 오래 걸려요.</p>'; }, 8000);
+    if (off) off();
+    var F = fx(), watch = F.watch ? function (p, n, cb, er) { return F.watch(p, n, cb, er); } : function (p, n, cb) { return F.on(p, cb); };
+    off = watch('reports', SHOW, function (v) {
+      clearTimeout(slow); reps = v || {}; paint();
+      loadPics(list().slice(0, 30), paint);
+      moveOld();
+    }, function (e) {
+      clearTimeout(slow);
+      if (box.isConnected) box.innerHTML = '<p class="hint">신고를 불러오지 못했어요. ' + esc(M.Family && M.Family.explain ? M.Family.explain(e).replace(/<[^>]+>/g, '') : '인터넷을 확인해 주세요') + '</p><p class="hint">마스터로 등록된 기기에서만 볼 수 있어요.</p>';
+    });
     box.onclick = function (e) {
       var t = e.target;
-      var f = t.closest('[data-rpf]'); if (f) { rflt = f.dataset.rpf; paint(); return; }
+      var f = t.closest('[data-rpf]'); if (f) { rflt = f.dataset.rpf; paint(); loadPics(list().slice(0, 30), paint); return; }
       var c = t.closest('[data-rpcopy]'); if (c) {
         var ids = c.dataset.rpcopy === 'all' ? list() : [c.dataset.rpcopy];
         if (!ids.length) { M.toast('복사할 신고가 없어요'); return; }
@@ -239,15 +298,20 @@
         return;
       }
       if (t.closest('[data-rpfile]')) {
-        var all = list(), out = all.map(function (id) { var x = reps[id]; return { id: id, at: new Date(x.at || 0).toISOString(), name: x.name, where: x.where, size: x.size, lang: x.lang, ua: x.ua, st: x.st, text: x.text, img: x.img || '' }; });
+        var all = list();
+        M.toast('그림을 모으는 중이에요…');
+        loadPics(all, function () {
+        var out = all.map(function (id) { var x = reps[id]; return { id: id, at: new Date(x.at || 0).toISOString(), name: x.name, where: x.where, size: x.size, lang: x.lang, ua: x.ua, st: x.st, text: x.text, img: imgOf(id) }; });
         var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
         a.download = 'malssi-reports-' + M.today() + '.json'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-        M.toast('💾 ' + all.length + '건을 파일로 받았어요'); return;
+        M.toast('💾 ' + all.length + '건을 파일로 받았어요');
+        });
+        return;
       }
-      var im = t.closest('[data-rpimg]'); if (im) { M.modal('<img class="rpbig" src="' + reps[im.dataset.rpimg].img + '" alt=""><button class="btn wide" data-close>닫기</button>', { page: true }); return; }
+      var im = t.closest('[data-rpimg]'); if (im) { M.modal('<img class="rpbig" src="' + imgOf(im.dataset.rpimg) + '" alt=""><button class="btn wide" data-close>닫기</button>', { page: true }); return; }
       var fz = t.closest('[data-rpfix]'); if (fz) { var fid = fz.dataset.rpfix; pickGift(reps[fid], function (g) { fx().update('reports/' + fid, { st: 'fixed', fixedAt: Date.now(), gift: g }).then(function () { M.toast('🎁 선물을 정했어요. 다음에 앱을 열면 받아요'); }, function (er) { M.toast(M.Family.explain(er).replace(/<[^>]+>/g, '')); }); }); return; }
       var s = t.closest('[data-rpst]'); if (s) { var p = s.dataset.rpst.split(':'); fx().update('reports/' + p[0], { st: p[1], fixedAt: Date.now(), gift: null }).catch(function (er) { M.toast(M.Family.explain(er).replace(/<[^>]+>/g, '')); }); return; }
-      var dl = t.closest('[data-rpdel]'); if (dl) { var id = dl.dataset.rpdel; M.confirm('이 신고를 지울까요?', reps[id] && reps[id].st !== 'fixed' ? '아직 "고쳤어요"를 누르지 않았어요. 지우면 신고한 사람이 고마움 선물을 받지 못해요.' : '지운 신고는 되돌릴 수 없어요.', '지우기', function () { fx().remove('reports/' + id).catch(function () {}); }, true); }
+      var dl = t.closest('[data-rpdel]'); if (dl) { var id = dl.dataset.rpdel; M.confirm('이 신고를 지울까요?', reps[id] && reps[id].st !== 'fixed' ? '아직 "고쳤어요"를 누르지 않았어요. 지우면 신고한 사람이 고마움 선물을 받지 못해요.' : '지운 신고는 되돌릴 수 없어요.', '지우기', function () { fx().remove('reports/' + id).catch(function () {}); if (reps[id] && reps[id].pic) fx().remove('reports_img/' + id).catch(function () {}); delete pics[id]; }, true); }
     };
   };
   M.Report.unmountMaster = function () { if (off) off(); off = null; };

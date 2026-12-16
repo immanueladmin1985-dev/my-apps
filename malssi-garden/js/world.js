@@ -486,7 +486,10 @@
     return false;
   }
   function lotHasHouse(k) { return !!residentAt(k); }
-  function residentAt(k) { var rs = M.V.residents(); return rs[k] || null; }
+  // 주민 목록은 길 찾기에서 아주 자주 묻는다. 0.5초마다 한 번만 새로 읽는다 (버벅임 줄이기)
+  var rsCache = null, rsAt = 0;
+  function RES() { var t = Date.now(); if (!rsCache || t - rsAt > 500) { rsCache = M.V.residents(); rsAt = t; } return rsCache; }
+  function residentAt(k) { return RES()[k] || null; }
 
   // ---------- 바닥 그리기 (한 번만 그려 둔다) ----------
   var ground = null, groundScale = 1;
@@ -629,42 +632,61 @@
   }
   function Wst() { var P = M.P; P.world = P.world || { x: 22, y: 24, d: 'down' }; return P.world; }
   function mkActor(x, y, kind, id) { return { x: x, y: y, px: x, py: y, tx: x, ty: y, t: 1, d: 'down', path: [], kind: kind, id: id, wait: 0 }; }
+  // 밖에 나와 다니는 주민은 루돌프까지 합쳐 8명까지. 나머지는 집 안에 있고, 1시간 반마다 돌아가며 바뀐다
+  var OUT_MAX = 8, outKey = '', outIds = [];
+  function hsh(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function outNow() {
+    var d = new Date(), slot = M.today() + ':' + Math.floor((d.getHours() * 60 + d.getMinutes()) / 90), rs = RES(), key = slot + ':' + rs.length + ':' + (RUDY ? 1 : 0);
+    if (key !== outKey) {
+      outKey = key;
+      outIds = rs.map(function (c) { return c.id; }).sort(function (a, b) { return hsh(a + slot) - hsh(b + slot); }).slice(0, OUT_MAX - (RUDY ? 1 : 0));
+    }
+    return outIds;
+  }
+  function homeBound(n) { return !n.ev && outNow().indexOf(n.id) < 0; }
   function syncNpcs() {
     var rs = M.V.residents();
     npcs = npcs.filter(function (n) { return n.ev ? !!RUDY : rs.some(function (c) { return c.id === n.id; }); });
     if (RUDY && !npcs.some(function (n) { return n.ev; })) { var rn = mkActor(RUDY.door.x, RUDY.door.y, 'npc', 'rudolph'); rn.ev = true; rn.k = 5; rn.home = { x: rn.x, y: rn.y }; rn.door = { x: RUDY.door.x, y: RUDY.door.y - 1 }; rn.asleep = sleepy(rn); rn.wait = 800; npcs.push(rn); }
     rs.forEach(function (c, k) {
       if (npcs.some(function (n) { return n.id === c.id; }) || !LOTS[k]) return;
-      var l = LOTS[k], n = mkActor(l[0] + 1, l[1] + 4, 'npc', c.id); n.home = { x: n.x, y: n.y }; n.k = k; n.door = { x: l[0] + 1, y: l[1] + 3 }; n.asleep = sleepy(n); n.wait = 500 + Math.random() * 2000; npcs.push(n);
+      var l = LOTS[k], n = mkActor(l[0] + 1, l[1] + 4, 'npc', c.id); n.home = { x: n.x, y: n.y }; n.k = k; n.door = { x: l[0] + 1, y: l[1] + 3 }; n.asleep = sleepy(n) || homeBound(n); n.inHome = n.asleep && !sleepy(n); n.wait = 500 + Math.random() * 2000; npcs.push(n);
     });
   }
   // 잠: 밤 9시부터 한 명씩 집에 들어가 자고, 자정에는 모두 잔다. 아침 6시부터 차례로 나온다
   function hourNow() { var d = new Date(); return d.getHours() + d.getMinutes() / 60; }
   function sleepy(n) { var h = hourNow(), at = 21 + ((n.k * 7) % 12) * 0.25, wake = 6 + ((n.k * 5) % 4) * 0.25; return h >= at || h < wake; }
-  M.residentAsleep = function (id) { var n = npcs.filter(function (x) { return x.id === id; })[0]; return n ? !!n.asleep : (function () { var h = hourNow(); return h < 6 || h >= 23.9; })(); };
+  M.residentAsleep = function (id) { var n = npcs.filter(function (x) { return x.id === id; })[0]; return n ? !!n.asleep && !n.inHome : (function () { var h = hourNow(); return h < 6 || h >= 23.9; })(); };
   function occupied(x, y, self) {
     if (self && self.kind === 'mate') return false;   // 상대 토끼는 겹쳐도 지나간다
     if (me && me !== self && ((me.x === x && me.y === y) || (me.tx === x && me.ty === y))) return true;
     return npcs.some(function (n) { return n !== self && !n.asleep && ((n.x === x && n.y === y) || (n.tx === x && n.ty === y)); });
   }
   // 길 찾기 (네 방향 BFS)
+  var fpSeen = null, fpPrev = null, fpQ = null, fpStamp = 0;
   function findPath(sx, sy, gx, gy, self) {
     if (sx === gx && sy === gy) return [];
-    var prev = {}, q = [[sx, sy]], key = function (x, y) { return x + ',' + y; }; prev[key(sx, sy)] = null;
-    while (q.length) {
-      var c = q.shift();
-      if (c[0] === gx && c[1] === gy) break;
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) {
-        var nx = c[0] + d[0], ny = c[1] + d[1], k = key(nx, ny);
-        if (k in prev || !walkable(nx, ny)) return;
-        if (occupied(nx, ny, self) && !(nx === gx && ny === gy)) return;
-        prev[k] = c; q.push([nx, ny]);
-      });
-      if (q.length > 3000) break;
+    if (!fpSeen) { fpSeen = new Int32Array(W * H); fpPrev = new Int32Array(W * H); fpQ = new Int32Array(W * H); }
+    fpStamp++;
+    var s0 = sy * W + sx, goal = gy * W + gx, head = 0, tail = 0, found = false, DX = [1, -1, 0, 0], DY = [0, 0, 1, -1];
+    fpSeen[s0] = fpStamp; fpPrev[s0] = -1; fpQ[tail++] = s0;
+    while (head < tail) {
+      var c = fpQ[head++];
+      if (c === goal) { found = true; break; }
+      var cx = c % W, cy = (c - cx) / W;
+      for (var k = 0; k < 4; k++) {
+        var nx = cx + DX[k], ny = cy + DY[k];
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        var ni = ny * W + nx;
+        if (fpSeen[ni] === fpStamp || !walkable(nx, ny)) continue;
+        if (ni !== goal && occupied(nx, ny, self)) continue;
+        fpSeen[ni] = fpStamp; fpPrev[ni] = c; fpQ[tail++] = ni;
+      }
+      if (tail > 3000) break;
     }
-    if (!(key(gx, gy) in prev)) return null;
-    var path = [], p = [gx, gy];
-    while (p && !(p[0] === sx && p[1] === sy)) { path.unshift(p); p = prev[key(p[0], p[1])]; }
+    if (!found && fpSeen[goal] !== fpStamp) return null;
+    var path = [], p = goal;
+    while (p !== s0 && p >= 0) { path.unshift([p % W, Math.floor(p / W)]); p = fpPrev[p]; }
     return path;
   }
   function stepActor(a, dt) {
@@ -698,13 +720,19 @@
   };
   var SLEEPY = { ja: ['ねむい…', '졸려…'], zh: ['好困…', '졸려…'], en: ['So sleepy…', '졸려…'] };
   function npcThink(n, dt) {
-    if (n.asleep) { if (!sleepy(n)) { n.asleep = false; n.x = n.px = n.tx = n.door.x; n.y = n.py = n.ty = n.door.y + 1; n.path = []; } return; }
+    if (n.asleep) {
+      var zz = sleepy(n);
+      if (!zz && !homeBound(n)) { n.asleep = false; n.inHome = false; n.x = n.px = n.tx = n.door.x; n.y = n.py = n.ty = n.door.y + 1; n.path = []; }
+      else n.inHome = !zz;
+      return;
+    }
     var late = new Date().getHours() >= 20;
-    if (sleepy(n) && !n.talking) {   // 집으로 가서 잔다
+    var zzz = sleepy(n);
+    if ((zzz || homeBound(n)) && !n.talking) {   // 집으로 가서 잔다 (낮에는 집에서 쉰다)
       if (n.t < 1) return;
-      if (n.x === n.door.x && n.y === n.door.y + 1) { n.asleep = true; n.say = null; n.path = []; return; }
-      if (!n.path.length) { var hp = findPath(n.x, n.y, n.door.x, n.door.y + 1, n); if (hp && hp.length) n.path = hp; else { n.asleep = true; return; } }
-      if (!n.say) n.say = { t: (SLEEPY[M.P.lang] || SLEEPY.en)[0], k: '졸려… 집에 가서 잘래요', until: performance.now() + 2500 };
+      if (n.x === n.door.x && n.y === n.door.y + 1) { n.asleep = true; n.inHome = !zzz; n.say = null; n.path = []; return; }
+      if (!n.path.length) { var hp = findPath(n.x, n.y, n.door.x, n.door.y + 1, n); if (hp && hp.length) n.path = hp; else { n.asleep = true; n.inHome = !zzz; return; } }
+      if (zzz && !n.say) n.say = { t: (SLEEPY[M.P.lang] || SLEEPY.en)[0], k: '졸려… 집에 가서 잘래요', until: performance.now() + 2500 };
       return;
     }
     if (n.say && performance.now() > n.say.until) n.say = null;
@@ -759,11 +787,12 @@
     // 2.5D: 토끼 앞(아래쪽)에 있는 건물·나무·장식이 토끼를 가리면, 토끼 둘레만 반투명하게 비춰 보인다
     var hy = mp.y + 1, hole = { x: (mp.x + 0.5) * T, y: (mp.y + 1 - CH_H * sizeOf(me) * 0.5) * T, r: T * 1.05 };
     list.forEach(function (it) {
-      if (it.o && it.y > hy && it.y - hy < 6 && !it.o.flat && it.o.kind !== 'label' && Math.abs(it.o.x - (mp.x + 0.5)) < 5) {
-        ctx.save(); ctx.beginPath(); ctx.rect(cam.x - T * 4, cam.y - T * 8, vw + T * 8, vh + T * 16); ctx.arc(hole.x, hole.y, hole.r, 0, Math.PI * 2, true); ctx.clip('evenodd'); drawObj(it.o); ctx.restore();
+      var bb = it.o && it.o._bb;
+      if (bb && it.y > hy && it.y - hy < 6 && !it.o.flat && it.o.kind !== 'label' && bb[0] < hole.x + hole.r && bb[2] > hole.x - hole.r && bb[1] < hole.y + hole.r * 0.6 && bb[3] > hole.y - hole.r) {
+        ctx.save(); ctx.beginPath(); ctx.rect(cam.x - T * 4, cam.y - T * 8, vw + T * 8, vh + T * 16); ctx.arc(hole.x, hole.y, hole.r, 0, Math.PI * 2, true); ctx.clip('evenodd'); drawObjBB(it.o); ctx.restore();
         ctx.save(); ctx.beginPath(); ctx.arc(hole.x, hole.y, hole.r, 0, Math.PI * 2); ctx.clip(); ctx.globalAlpha = 0.32; drawObj(it.o); ctx.restore();
       }
-      else if (it.o) drawObj(it.o);
+      else if (it.o) drawObjBB(it.o);
       else if (it.g) sprite(it.g.type === 'd' ? 'dig-spot' : (M.GATHER.ITEMS[it.g.id] || {}).img.replace('img/w/', '').replace('.png', ''), it.g.x + 0.5, it.g.y + 0.9, 0, false, it.g.type === 'd' ? 0.7 : 0.62);
       else if (it.b) { var fl = Math.sin(now / 120 + it.b.ph) * 0.12; sprite(M.GATHER.ITEMS[it.b.id].img.replace('img/w/', '').replace('.png', ''), it.b.x, it.b.y + fl, 0, (it.b.vx > 0) !== !!(M.bugFacesRight && M.bugFacesRight(it.b.id)), 0.62); if (it.b.id === 'firefly' && M.V.tint() !== 'day') { ctx.fillStyle = 'rgba(255,240,120,.35)'; ctx.beginPath(); ctx.arc(it.b.x * T, (it.b.y + fl - 0.3) * T, 12, 0, 7); ctx.fill(); } }
       else drawActor(it.a, it.p, now);
@@ -800,8 +829,9 @@
       if (tint === 'night' || tint === 'dusk') {   // 가로등과 집 창문 불빛
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; var a0 = tint === 'night' ? 0.55 : 0.28, fl = 0.92 + Math.sin(now / 300) * 0.08;
         var glow = function (x, y, r, a) { var X = x * T - cam.x, Y = y * T - cam.y; if (X < -r || Y < -r || X > vw + r || Y > vh + r) return; var gr = ctx.createRadialGradient(X, Y, 0, X, Y, r); gr.addColorStop(0, 'rgba(255,214,120,' + a + ')'); gr.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = gr; ctx.fillRect(X - r, Y - r, r * 2, r * 2); };
-        OBJ.forEach(function (o) { var gs = (o.skin && M.decoSkin && M.decoSkin(o.skin)) || (o.kind === 'img' ? o.src : ''); if (gs && /o-lamp|dc-starlamp|x-lamp|x-lantern|dc-stonelantern|dc-mushlamp|dc-campfire|dc-acornlamp|dc-paperlanterns|dc-fireflypost|dc-heartlamp|dc-moonlamp|dc-candlestand|dc-snowsignlamp|dc-snowlamp|dc-candlejar|dc-snowcampfire/.test(gs)) glow(o.x, o.y - 1.35, T * 2.2, a0 * fl); });
-        LOTS.forEach(function (l, k) { if (residentAt(k) && !(npcs.filter(function (n) { return n.k === k; })[0] || {}).asleep) glow(l[0] + 1.5, l[1] + 1.6, T * 1.6, a0 * 0.8); });
+        if (!lampList || now - lampAt > 1000) { lampAt = now; lampList = OBJ.filter(function (o) { var gs = (o.skin && M.decoSkin && M.decoSkin(o.skin)) || (o.kind === 'img' ? o.src : ''); return gs && /o-lamp|dc-starlamp|x-lamp|x-lantern|dc-stonelantern|dc-mushlamp|dc-campfire|dc-acornlamp|dc-paperlanterns|dc-fireflypost|dc-heartlamp|dc-moonlamp|dc-candlestand|dc-snowsignlamp|dc-snowlamp|dc-candlejar|dc-snowcampfire/.test(gs); }); }
+        lampList.forEach(function (o) { glow(o.x, o.y - 1.35, T * 2.2, a0 * fl); });
+        LOTS.forEach(function (l, k) { var zn = npcs.filter(function (n) { return n.k === k; })[0]; if (residentAt(k) && !(zn && zn.asleep && !zn.inHome)) glow(l[0] + 1.5, l[1] + 1.6, T * 1.6, a0 * 0.8); });
         BUILD.forEach(function (b) { if (b.id === 'home' || b.id === 'store' || b.id === 'gift') glow(b.x + b.w / 2, b.y + b.h * 0.6, T * 1.8, a0 * 0.8); });
         ctx.restore();
       }
@@ -821,7 +851,7 @@
     ctx.font = size + 'px "Noto Color Emoji", "Apple Color Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y);
   }
   function house(x, y, w, h, wall, roof) {
-    var X = x * T, Y = y * T, WW = w * T, HH = h * T;
+    var X = x * T, Y = y * T, WW = w * T, HH = h * T; bbAdd(X - 4, Y - 6, WW + 8, HH + 6);
     ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(X + 4, Y + HH - 6, WW, 8);
     ctx.fillStyle = wall; ctx.strokeStyle = '#6b4a2b'; ctx.lineWidth = 2.5;
     roundRect(X + 2, Y + HH * 0.42, WW - 4, HH * 0.58 - 2, 4); ctx.fill(); ctx.stroke();
@@ -829,13 +859,17 @@
     var dw = T * 0.7; ctx.fillStyle = '#8a5a2b'; roundRect(X + WW / 2 - dw / 2, Y + HH - T * 0.95, dw, T * 0.95 - 2, 6); ctx.fill(); ctx.stroke();
   }
   // 그림을 가로 w칸 너비로, 아래쪽 가운데가 (x, y) 칸 좌표에 오게 그린다
+  // 물체를 그리면서 그림이 차지한 상자를 기억해 둔다 (토끼를 가리는지 볼 때 쓴다)
+  var bbObj = null, lampList = null, lampAt = 0;
+  function drawObjBB(o) { bbObj = o; o._bb = null; drawObj(o); bbObj = null; }
+  function bbAdd(X, Y, w, h) { if (!bbObj) return; var b = bbObj._bb; if (!b) bbObj._bb = [X, Y, X + w, Y + h]; else { if (X < b[0]) b[0] = X; if (Y < b[1]) b[1] = Y; if (X + w > b[2]) b[2] = X + w; if (Y + h > b[3]) b[3] = Y + h; } }
   function sprite(name, x, y, w, flip, h) {
     var im = img(WI + name + '.png'); if (!im) return false;
     var ar = im.naturalHeight / im.naturalWidth, dw, dh;
     if (w && h) { dw = Math.min(w * T, h * T / ar); dh = dw * ar; }   // 상자 안에 맞춘다
     else if (h) { dh = h * T; dw = dh / ar; }
     else { dw = w * T; dh = dw * ar; }
-    var X = x * T - dw / 2, Y = y * T - dh;
+    var X = x * T - dw / 2, Y = y * T - dh; bbAdd(X, Y, dw, dh);
     if (flip) { ctx.save(); ctx.translate(X + dw, Y); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, dw, dh); ctx.restore(); }
     else ctx.drawImage(im, X, Y, dw, dh);
     return { top: Y, h: dh };
@@ -896,7 +930,7 @@
         label(c.name + (M.V.hearts(c.id) ? ' ♥' + M.V.hearts(c.id) : ''), (l.x + 1.5) * T, r.top + 2);
         if (M.isBday && M.isBday(c.id)) { sprite('dish-strawcake', l.x + 0.15, l.y + 3.2, 0, false, 0.95); emoji('🎈', (l.x + 2.85) * T, r.top + 24 + Math.sin(performance.now() / 600) * 4, 20); }
         if (M.residentAsleep(c.id)) emoji('💤', (l.x + 2.6) * T, r.top + 18 + Math.sin(performance.now() / 500) * 3, 18);
-      } else if (l.k === M.V.residents().length && M.V.nextMover()) {
+      } else if (l.k === RES().length && M.V.nextMover()) {
         r = sprite('b-lot', l.x + 1.5, l.y + 3.1, 3.4, false, 2.6);
         sprite('m-boxes', l.x + 0.9, l.y + 2.4, 0, false, 1.1);
         label('이사 예정', (l.x + 1.5) * T, (r ? r.top : l.y * T) + 4);
@@ -1159,7 +1193,7 @@
     if (l) {
       var c = residentAt(l.k), door = { x: l.x + 1, y: l.y + 3 };
       if (c && M.residentAsleep(c.id)) { M.toast('💤 ' + M.j(c.name, '은', '는') + ' 쿨쿨 자고 있어요. 아침 6시쯤 일어나요'); return; }
-      if (c) { var out = npcs.filter(function (n) { return n.id === c.id; })[0]; if (out) { M.toast(M.j(c.name, '은', '는') + ' 밖에서 산책 중이에요. 찾아가 볼게요!'); talkTo(out); return; } goTo(door.x, door.y, function () { me.d = 'up'; M.V.resident(c.id); }); return; }
+      if (c) { var out = npcs.filter(function (n) { return n.id === c.id && !n.asleep; })[0]; if (out) { M.toast(M.j(c.name, '은', '는') + ' 밖에서 산책 중이에요. 찾아가 볼게요!'); talkTo(out); return; } goTo(door.x, door.y, function () { me.d = 'up'; M.V.resident(c.id); }); return; }
       if (l.k === M.V.residents().length && M.V.nextMover()) { var nm = M.V.nextMover(); M.modal('<div class="center"><div class="tbig">🚧</div><h3>이사 예정</h3><p>가게 레벨 <b>' + nm.lv + '</b>부터 <b>새로운 친구</b>의 집이 여기에 생겨요.</p><button class="btn primary wide" data-close>알겠어요</button></div>'); return; }
     }
     if (tx >= BOARD.x && tx <= BOARD.x + 1 && ty >= BOARD.y - 2 && ty <= BOARD.y + 1) { goTo(BOARD.x, BOARD.y + 1, function () { me.d = 'up'; M.V.enter('board'); }); return; }
@@ -1242,7 +1276,7 @@
     goToResident: function (id) { var k = M.V.residents().map(function (c) { return c.id; }).indexOf(id), lot = LOTOBJ[k]; if (!lot) return; goTo(lot.door.x, lot.door.y, function () { M.V.resident(id); }); },
     announce: function () { if (me && mounted && cv && cv.isConnected && M.Family && M.Family.myPos) M.Family.myPos(me.x, me.y, me.d); },
     // 자동 점검용
-    state: function () { return { me: me && { x: me.x, y: me.y, moving: me.t < 1 || me.path.length > 0 }, npcs: npcs.map(function (n) { return { id: n.id, x: n.x, y: n.y }; }) }; },
+    state: function () { return { me: me && { x: me.x, y: me.y, moving: me.t < 1 || me.path.length > 0 }, npcs: npcs.map(function (n) { return { id: n.id, x: n.x, y: n.y, out: !n.asleep, home: !!n.inHome }; }) }; },
     tapTile: function (x, y) { onTap({ clientX: cv.getBoundingClientRect().left + x * T - cam.x + T / 2, clientY: cv.getBoundingClientRect().top + y * T - cam.y + T / 2 }); },
     objs: function () { return { ftree: OBJ.filter(function (o) { return o.kind === 'ftree'; }).map(function (o) { return [o.tx, o.ty, o.fk]; }), rock: OBJ.filter(function (o) { return o.kind === 'rock'; }).slice(0, 3).map(function (o) { return [o.tx, o.ty]; }), tree: OBJ.filter(function (o) { return o.kind === 'tree' && o.tx > 2 && o.tx < W - 3 && o.ty > 3; }).slice(0, 3).map(function (o) { return [o.tx, o.ty]; }), daily: daily().map(function (d) { return [d.x, d.y, d.type, d.id]; }), bugs: bugs.length }; },
     decoApply: function () { decoApply(); },

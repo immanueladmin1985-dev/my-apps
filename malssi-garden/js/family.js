@@ -30,6 +30,9 @@
       push: function (p, v) { var r = db.ref(p).push(); return r.set(v).then(function () { return r.key; }); },
       remove: function (p) { return db.ref(p).remove(); },
       on: function (p, cb) { var r = db.ref(p), h = function (s) { cb(s.val()); }; r.on('value', h, function (e) { M.Family.lastErr = e; }); return function () { r.off('value', h); }; },
+      // 마지막 n개만 지켜본다. 막히면 err 로 알려 준다
+      watch: function (p, n, cb, err) { var r = n ? db.ref(p).limitToLast(n) : db.ref(p), h = function (s) { cb(s.val()); }; r.on('value', h, function (e) { M.Family.lastErr = e; if (err) err(e); }); return function () { r.off('value', h); }; },
+      key: function (p) { return db.ref(p).push().key; },
       onDisconnectRemove: function (p) { try { db.ref(p).onDisconnect().remove(); } catch (e) {} },
       now: function () { return Date.now(); }
     };
