@@ -1,5 +1,5 @@
 /* 말소리로 자막 만들기: 영상 소리를 모아 30초 안쪽 조각으로 나눠 Whisper에 넣습니다 */
-import * as media from './media.mjs?v=5';
+import * as media from './media.mjs?v=6';
 const { decodeRange, toMono16k } = media;
 const forget = m => { if (media.forget) media.forget(m); };
 
@@ -10,7 +10,7 @@ const MAXC = 16;
 
 let worker = null;
 function getWorker() {
-  if (!worker) worker = new Worker(new URL('./asr-worker.mjs?v=5', import.meta.url), { type: 'module' });
+  if (!worker) worker = new Worker(new URL('./asr-worker.mjs?v=6', import.meta.url), { type: 'module' });
   return worker;
 }
 function call(msg, onMsg, transfer) {
@@ -164,15 +164,12 @@ export function transcribe(P, M, opts) {
     }
     if (stopped) return null;
     const L = pieces(audio), out = [];
-    for (let i = 0; i < L.length; i++) {
-      if (stopped) return null;
-      const [s, e] = L[i];
-      onP(0.36 + 0.64 * (i / L.length), `말소리 알아듣는 중 ${i + 1}/${L.length}`);
-      if (rms(audio, s, e) < 0.003) continue;
-      const seg = audio.slice(s, e);
-      const runPiece = a => call({ type: 'run', id: i, audio: a }, d => d.type === 'out' && d.id === i, [a.buffer]);
-      let r;
-      try { r = await runPiece(seg.slice()); }
+    let rid = 0;
+    /* a0~a1 구간을 한 번 알아듣기. 이 기기에서 안 되면 한 단계 가벼운 모델로 다시 */
+    const runOnce = async (a0, a1) => {
+      const id = ++rid, seg = audio.slice(a0, a1);
+      const runPiece = a => call({ type: 'run', id, audio: a }, d => d.type === 'out' && d.id === id, [a.buffer]);
+      try { return (await runPiece(seg.slice())).chunks; }
       catch (e) {
         if (stopped) return null;
         resetWorker();
@@ -180,15 +177,54 @@ export function transcribe(P, M, opts) {
         if (!lt) throw stageErr('run', e);
         console.warn(model + ' 실패, 가벼운 모델로 다시', e);
         model = lt; fell = true;
-        try { await loadModel(model, onP); r = await runPiece(seg.slice()); } catch (e2) { resetWorker(); throw stageErr('run', e2); }
+        try { await loadModel(model, onP); return (await runPiece(seg.slice())).chunks; } catch (e2) { resetWorker(); throw stageErr('run', e2); }
       }
-      for (const c of r.chunks) {
+    };
+    /* 알아들은 말을 목록에 넣고, 넣은 것이 있는지 알려 줌 */
+    const add = (chunks, a0, a1) => {
+      let any = false;
+      for (const c of chunks) {
         const raw = String(c.text || '').trim(), text = unloop(raw);
         if (raw.length > 40 && text.length * 6 < raw.length) continue; /* 되풀이만 하다 끝난 조각은 버림 */
         if (!text || JUNK.some(re => re.test(text))) continue;
-        const t0 = s / SR + Math.max(0, c.t0), t1 = s / SR + Math.min((e - s) / SR, Math.max(c.t1, c.t0 + 0.5));
-        if (out.length && out[out.length - 1].text === text && out.length > 1 && out[out.length - 2].text === text) continue;
-        out.push({ t0, t1, text });
+        const t0 = a0 / SR + Math.max(0, c.t0), t1 = a0 / SR + Math.min((a1 - a0) / SR, Math.max(c.t1, c.t0 + 0.5));
+        const last = out[out.length - 1];
+        if (last && last.text === text && t0 - last.t1 < 3) { last.t1 = Math.max(last.t1, t1); any = true; continue; }
+        out.push({ t0, t1, text }); any = true;
+      }
+      return any;
+    };
+    for (let i = 0; i < L.length; i++) {
+      if (stopped) return null;
+      const [s, e] = L[i];
+      onP(0.36 + 0.64 * (i / L.length), `말소리 알아듣는 중 ${i + 1}/${L.length}`);
+      if (rms(audio, s, e) < 0.003) continue;
+      /* Whisper는 말이 많은 구간에서 첫 문장만 내고 멈출 때가 있어서, 멈춘 곳부터 이어서 다시 알아듣게 함 */
+      let p = s;
+      for (let pass = 1; pass <= 8 && p < e - SR; pass++) {
+        if (pass > 1 && rms(audio, p, e) < 0.004) break;
+        if (pass > 1) onP(0.36 + 0.64 * ((i + (p - s) / (e - s)) / L.length), `말소리 알아듣는 중 ${i + 1}/${L.length}`);
+        const chunks = await runOnce(p, e);
+        if (!chunks || stopped) return null;
+        const len = (e - p) / SR;
+        const any = add(chunks, p, e);
+        if (!any) {
+          /* 아무 말도 못 찾았으면 10초씩 잘라서 한 번 더 */
+          if (pass === 1 && len > 12) {
+            for (let q = p; q < e - SR; q += SR * 10) {
+              if (stopped) return null;
+              const q2 = Math.min(e, q + SR * 10);
+              if (rms(audio, q, q2) < 0.004) continue;
+              const ch = await runOnce(q, q2); if (!ch) return null;
+              add(ch, q, q2);
+            }
+          }
+          break;
+        }
+        if (chunks.some(c => c.open)) break; /* 끝까지 알아들음 */
+        const lastEnd = Math.max(0, ...chunks.map(c => Math.min(len, c.t1 || 0)));
+        if (len - lastEnd < 2 || lastEnd < 1) break;
+        p += Math.round(lastEnd * SR);
       }
     }
     onP(1, '정리하는 중');

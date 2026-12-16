@@ -138,7 +138,7 @@ const Player = (() => {
     stillTimer = setTimeout(async () => {
       const job = ++stillJob;
       try {
-        mediaMod = mediaMod || await import('./media.mjs?v=5');
+        mediaMod = mediaMod || await import('./media.mjs?v=6');
         const side = Math.max(cv.width, cv.height) || 1280;
         for await (const f of mediaMod.frames(m, [local], side)) {
           if (job !== stillJob || !f) break;

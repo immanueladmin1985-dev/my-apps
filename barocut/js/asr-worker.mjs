@@ -53,7 +53,7 @@ self.onmessage = async e => {
       const r = await pipe(d.audio, { language: 'korean', task: 'transcribe', return_timestamps: true });
       const len = d.audio.length / 16000;
       const chunks = (r && r.chunks && r.chunks.length) ? r.chunks : [{ timestamp: [0, len], text: (r && r.text) || '' }];
-      self.postMessage({ type: 'out', id: d.id, chunks: chunks.map(c => ({ t0: c.timestamp[0] || 0, t1: c.timestamp[1] == null ? len : c.timestamp[1], text: c.text || '' })) });
+      self.postMessage({ type: 'out', id: d.id, chunks: chunks.map(c => ({ t0: c.timestamp[0] || 0, t1: c.timestamp[1] == null ? len : c.timestamp[1], open: c.timestamp[1] == null, text: c.text || '' })) });
     }
   } catch (err) {
     self.postMessage({ type: 'err', msg: String((err && err.message) || err) });

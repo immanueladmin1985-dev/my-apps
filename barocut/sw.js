@@ -1,4 +1,4 @@
-const CACHE = 'barocut-v5'; /* 모듈을 고쳐 올릴 때는 js 안의 모든 '.mjs?v=' 판 번호도 이 숫자와 같이 올림 (예전 파일과 섞이지 않게) */
+const CACHE = 'barocut-v6'; /* 모듈을 고쳐 올릴 때는 js 안의 모든 '.mjs?v=' 판 번호도 이 숫자와 같이 올림 (예전 파일과 섞이지 않게) */
 const CORE = ['./', './index.html', './css/app.css', '../ui/base.css',
   './js/icons.js', './js/util.js', './js/store.js', './js/render.js', './js/player.js', './js/timeline.js', './js/panels.js', './js/app.js',
   './js/media.mjs', './js/asr.mjs', './js/asr-worker.mjs', './js/export.mjs',

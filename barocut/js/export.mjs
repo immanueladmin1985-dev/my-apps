@@ -1,6 +1,6 @@
 /* 영상 파일 만들기: 미리 보기와 같은 그리기 함수로 장면을 한 장씩 그려 MP4로 묶습니다 (Mediabunny) */
 import { Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource, canEncodeVideo, canEncodeAudio } from '../vendor/mediabunny/mediabunny.min.mjs';
-import { decodeRange, frames, closeInputs } from './media.mjs?v=5';
+import { decodeRange, frames, closeInputs } from './media.mjs?v=6';
 
 const FPS = 30, ASR_ = 48000;
 function userErr(msg, e) { const x = new Error(e ? String(e.message || e) : msg); x.userMsg = msg; return x; }

@@ -340,7 +340,7 @@ const Timeline = (() => {
             if (m.kind === 'image') { const c = makeImageThumb(m); list.forEach(([k]) => c && thumbs.set(k, c)); got = c ? list.length : 0; }
             else {
               if (!Player.playing) Player.release();
-              mediaMod = mediaMod || await import('./media.mjs?v=5');
+              mediaMod = mediaMod || await import('./media.mjs?v=6');
               let i = 0;
               for await (const f of mediaMod.frames(m, list.map(x => x[1]), 120)) {
                 const k = list[i++][0];
