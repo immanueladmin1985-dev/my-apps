@@ -202,7 +202,8 @@ const Player = (() => {
       }
     }
     pool.forEach(x => { if (x.cid !== at.c.id && !x.v.paused) x.v.pause(); });
-    if (nx && M[nx.c.mid] && M[nx.c.mid].kind === 'video' && (run ? nx.start - t < 1.5 : true)) {
+    /* 다음 클립은 재생 중 1.5초 앞에서만 준비 (휴대폰은 동시에 풀 수 있는 영상 수가 적음) */
+    if (run && nx && M[nx.c.mid] && M[nx.c.mid].kind === 'video' && nx.start - t < 1.5) {
       const e2 = elFor(nx.c, keep);
       if (e2 && e2.v.paused && Math.abs(e2.v.currentTime - nx.c.in) > 0.05 && !e2.v.seeking) seekEl(e2, nx.c.in);
     }
@@ -222,14 +223,36 @@ const Player = (() => {
 
   function play() {
     if (!P || !P.clips.length) return;
+    clearTimeout(idleT);
     const dur = Render.duration(P);
     if (t >= dur - 0.05) t = 0;
     audioCtx(); applyVoice();
     playing = true; baseT = t; basePerf = performance.now();
     drive(true); emit('state', true); kick();
   }
+  /* 영상 요소를 모두 비워 휴대폰의 영상 풀기 장치를 돌려줌. 다시 필요하면 저절로 다시 엶 */
+  let idleT = 0;
+  function release() {
+    clearTimeout(idleT);
+    pool.forEach(e => {
+      try { e.v.pause(); } catch (err) {}
+      if (e.v.getAttribute('src')) { e.v.removeAttribute('src'); try { e.v.load(); } catch (err) {} }
+      e.mid = ''; e.cid = ''; e.want = -1;
+    });
+    if (lastSrc && lastSrc.tagName === 'VIDEO') { lastSrc = null; lastCid = ''; }
+  }
+  /* 멈춘 채 2초가 지나고 멈춘 화면 그림이 준비되면 영상 요소를 비움 */
+  function idleSoon() {
+    clearTimeout(idleT);
+    idleT = setTimeout(() => {
+      if (playing || !P) return;
+      const at = cur();
+      if (!at || !M[at.c.mid] || M[at.c.mid].kind !== 'video' || (still.img && still.key === stillKey(at))) release();
+      else idleSoon();
+    }, 2000);
+  }
   function pause() {
-    playing = false;
+    playing = false; idleSoon();
     pool.forEach(x => { try { x.v.pause(); } catch (e) {} });
     Object.values(mpool).forEach(x => { try { x.a.pause(); } catch (e) {} });
     emit('state', false);
@@ -238,7 +261,7 @@ const Player = (() => {
     if (!P) return;
     t = clamp(nt, 0, Render.duration(P));
     if (playing) { baseT = t; basePerf = performance.now(); drive(true); }
-    else drive(false);
+    else { drive(false); idleSoon(); }
     emit('time', t); kick();
   }
   /* 원본 목록이 바뀌었을 때 (지운 클립 요소 비우기) */
@@ -250,7 +273,7 @@ const Player = (() => {
     kick();
   }
   return {
-    init, on, setProject, play, pause, seek, refresh, kick, audioCtx,
+    init, on, setProject, play, pause, seek, refresh, kick, audioCtx, release,
     swap(p) { P = p; refresh(); },
     toggle() { playing ? pause() : play(); },
     get t() { return t; }, get playing() { return playing; },

@@ -142,7 +142,9 @@ Panels.captions = () => {
         const v = await ask('<h2 class="one">자막을 새로 만들까요?</h2><p>지금 있는 자막은 지워집니다.</p>', [{ label: '그만두기', val: 0, cls: 'quiet' }, { label: '새로 만들기', val: 1, cls: 'pri' }]);
         if (!v) return;
       }
-      Player.pause();
+      Player.pause(); Player.release();
+      /* 받아 둔 음성 인식 파일을 휴대폰이 지우지 않게 부탁 */
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
       show(0, '준비하는 중');
       try {
         const mod = await import('./asr.mjs');
@@ -154,7 +156,8 @@ Panels.captions = () => {
         const asked = S.model;
         if (segs.fellBack) { S.model = segs.used; saveS(); note(); b.querySelectorAll('[data-seg="model"] [data-v]').forEach(x => x.classList.toggle('on', x.dataset.v === segs.used)); }
         const fb = segs.fellBack ? ` 이 기기에서는 '${ASR_NAME[asked]}'가 안 돼서 '${ASR_NAME[segs.used]}'로 했습니다.` : '';
-        toast(segs.length ? `자막 ${segs.length}개를 만들었습니다.${fb} 틀린 글자는 목록에서 고치세요.` : '알아들은 말이 없습니다.' + fb);
+        if (segs.fails && segs.fails.length) soundFail(segs.fails, segs.length);
+        else toast(segs.length ? `자막 ${segs.length}개를 만들었습니다.${fb} 틀린 글자는 목록에서 고치세요.` : '알아들은 말이 없습니다.' + fb);
       } catch (e) {
         console.warn(e);
         asrFail(e);
@@ -163,6 +166,14 @@ Panels.captions = () => {
     if (asrRun) show(0, '작업 중');
   });
 };
+
+/* 일부 영상의 소리를 못 읽었을 때: 몇 번째 영상인지 알려 줌 */
+function soundFail(fails, n) {
+  const nums = fails.map(f => f.n + '번째').join(', ');
+  const detail = `바로컷 음성 인식: 소리를 읽지 못한 영상\n${fails.map(f => `${f.n}번째 (${f.name}): ${f.why}`).join('\n')}\n브라우저: ${navigator.userAgent}`;
+  ask(`<h2 class="one">못 읽은 영상이 있습니다</h2><p>${n ? `자막 ${n}개를 만들었지만 ` : ''}${esc(nums)} 영상의 소리는 읽지 못해서 그 부분은 자막이 없습니다. 한 번 더 해 보고, 그래도 안 되면 아래 내용을 복사해 Claude에게 보내 주세요.</p><pre class="err-detail">${esc(detail)}</pre>`,
+    [{ label: '내용 복사', val: 'copy', cls: 'quiet' }, { label: '닫기', val: 0, cls: 'pri' }]).then(async v => { if (v === 'copy') toast((await copyText(detail)) ? '복사했습니다. Claude에게 붙여 넣어 보내 주세요.' : '복사하지 못했습니다.'); });
+}
 
 /* 음성 인식이 안 될 때: 어느 단계에서 왜 안 됐는지 보여 주고 복사할 수 있게 */
 function asrFail(e) {
@@ -393,6 +404,7 @@ Panels.exportSheet = () => {
       const show = (f, l) => { bar.style.width = Math.round(clamp(f, 0, 1) * 100) + '%'; lab.textContent = l; };
       show(0, '준비하는 중');
       try {
+        Player.release();
         const mod = await import('./export.mjs');
         job = mod.exportVideo(P, App.M, { quality: o.q, onProgress: show });
         const blob = await job.done;

@@ -1,4 +1,4 @@
-const CACHE = 'barocut-v3';
+const CACHE = 'barocut-v4';
 const CORE = ['./', './index.html', './css/app.css', '../ui/base.css',
   './js/icons.js', './js/util.js', './js/store.js', './js/render.js', './js/player.js', './js/timeline.js', './js/panels.js', './js/app.js',
   './js/media.mjs', './js/asr.mjs', './js/asr-worker.mjs', './js/export.mjs',

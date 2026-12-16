@@ -6,7 +6,7 @@ const Timeline = (() => {
   const ROW = { clip: 60, text: 30, blur: 30, music: 30 };
   const ROWNAME = { text: '글자', blur: '가리기', music: '음악' };
   const thumbs = new Map();
-  let thumbQ = [], thumbBusy = false, thumbVid = null;
+  let thumbQ = [], thumbBusy = false;
 
   function init(opts) {
     H = opts; root = $('#tl'); sc = $('#tlScroll'); inner = $('#tlIn');
@@ -320,39 +320,50 @@ const Timeline = (() => {
     g.save(); g.beginPath(); g.rect(x, 0, tw, h); g.clip();
     g.drawImage(img, x + (tw - iw * s) / 2, (h - ih * s) / 2, iw * s, ih * s); g.restore();
   }
+  /* 썸네일은 파일에서 직접 꺼냄 (클립마다 한 번에, 다 쓰면 바로 닫아서 휴대폰의 영상 풀기 장치를 붙잡지 않음) */
+  const thumbBad = new Map();
+  let mediaMod = null;
   async function pump() {
     if (thumbBusy) return; thumbBusy = true;
     try {
       while (thumbQ.length) {
-        const j = thumbQ.shift();
-        let img = thumbs.get(j.key);
-        if (!img) img = await makeThumb(j.m, j.at).catch(() => null);
-        if (img) { thumbs.set(j.key, img); if (j.g.canvas.isConnected) drawThumb(j.g, img, j.x, j.tw); }
+        const m = thumbQ[0].m;
+        const jobs = thumbQ.filter(j => j.m === m);
+        thumbQ = thumbQ.filter(j => j.m !== m);
+        const todo = jobs.filter(j => !thumbs.has(j.key) && !(thumbBad.get(j.key) > Date.now()));
+        const byKey = new Map();
+        todo.forEach(j => { if (!byKey.has(j.key)) byKey.set(j.key, j.at); });
+        if (byKey.size) {
+          const list = [...byKey.entries()].sort((x, y) => x[1] - y[1]);
+          let got = 0;
+          try {
+            if (m.kind === 'image') { const c = makeImageThumb(m); list.forEach(([k]) => c && thumbs.set(k, c)); got = c ? list.length : 0; }
+            else {
+              if (!Player.playing) Player.release();
+              mediaMod = mediaMod || await import('./media.mjs');
+              let i = 0;
+              for await (const f of mediaMod.frames(m, list.map(x => x[1]), 120)) {
+                const k = list[i++][0];
+                const c = copyThumb(f);
+                if (c) { thumbs.set(k, c); got++; }
+                jobs.forEach(j => { if (j.key === k && c && j.g.canvas.isConnected) drawThumb(j.g, c, j.x, j.tw); });
+              }
+            }
+          } catch (e) { console.warn('썸네일', e); }
+          list.forEach(([k]) => { if (!thumbs.has(k)) thumbBad.set(k, Date.now() + 20000); });
+        }
+        jobs.forEach(j => { const c = thumbs.get(j.key); if (c && j.g.canvas.isConnected) drawThumb(j.g, c, j.x, j.tw); });
       }
     } finally { thumbBusy = false; }
   }
-  function makeThumb(m, at) {
-    if (m.kind === 'image') {
-      if (!m.img) return Promise.resolve(null);
-      const c = document.createElement('canvas'), s = 120 / Math.max(m.img.width, m.img.height);
-      c.width = Math.max(1, m.img.width * s); c.height = Math.max(1, m.img.height * s); c.getContext('2d').drawImage(m.img, 0, 0, c.width, c.height);
-      return Promise.resolve(c);
-    }
-    if (!m.url) return Promise.resolve(null);
-    return new Promise(ok => {
-      if (!thumbVid) { thumbVid = document.createElement('video'); thumbVid.muted = true; thumbVid.playsInline = true; thumbVid.preload = 'auto'; }
-      const v = thumbVid; let done = false;
-      const fin = () => { if (done) return; done = true; clearTimeout(to); v.onseeked = null; v.onloadeddata = null;
-        if (!v.videoWidth) return ok(null);
-        const c = document.createElement('canvas'), s = 120 / Math.max(v.videoWidth, v.videoHeight);
-        c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
-        try { c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); } catch (e) { return ok(null); }
-        ok(c); };
-      const to = setTimeout(fin, 4000);
-      const go = () => { v.onseeked = fin; v.currentTime = Math.max(0.01, at); };
-      if (v.dataset.src !== m.url) { v.dataset.src = m.url; v.src = m.url; v.onloadeddata = go; }
-      else go();
-    });
+  function copyThumb(f) {
+    if (!f) return null;
+    const w = f.videoWidth || f.width, h = f.videoHeight || f.height; if (!w || !h) return null;
+    const c = document.createElement('canvas'), s = 120 / Math.max(w, h);
+    c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+    try { c.getContext('2d').drawImage(f, 0, 0, c.width, c.height); } catch (e) { return null; }
+    return c;
   }
+  function makeImageThumb(m) { return m.img ? copyThumb(m.img) : null; }
   return { init, render, setTime, zoom(f) { setPps(pps * f); }, fit() { fitDone = false; render(); }, get pps() { return pps; } };
 })();

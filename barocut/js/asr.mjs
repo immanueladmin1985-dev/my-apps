@@ -1,5 +1,5 @@
 /* 말소리로 자막 만들기: 영상 소리를 모아 30초 안쪽 조각으로 나눠 Whisper에 넣습니다 */
-import { decodeRange, toMono16k } from './media.mjs';
+import { decodeRange, toMono16k, forget } from './media.mjs';
 
 const SR = 16000;
 /* Whisper가 소리 없는 곳에서 지어내는 흔한 말 */
@@ -24,19 +24,26 @@ function call(msg, onMsg, transfer) {
 async function mixAudio(P, M, onP) {
   const lay = Render.layout(P), out = new Float32Array(Math.ceil(lay.dur * SR) + 1);
   let k = 0, tried = 0, got = 0, why = '';
+  const fails = [];
   for (const s of lay.L) {
     k++; onP(k / lay.L.length);
     const m = M[s.c.mid];
     if (!m || m.kind !== 'video' || m.missing) continue;
     tried++;
-    let r = null;
-    try { r = await decodeRange(m, s.c.in, s.c.out); } catch (e) { why = String((e && e.message) || e); console.warn('소리 읽기', e); }
-    if (!r) continue;
+    let r = null, err = '';
+    /* 휴대폰이 잠깐 바쁘면 실패할 수 있어 한 번 더 해 봄 */
+    for (let a = 0; a < 2 && !r; a++) {
+      if (a) { forget(m); await new Promise(ok => setTimeout(ok, 600)); }
+      try { r = await decodeRange(m, s.c.in, s.c.out); err = r ? '' : '소리가 들어 있지 않습니다'; }
+      catch (e) { err = String((e && e.message) || e); console.warn('소리 읽기', e); }
+    }
+    if (!r) { why = err; fails.push({ n: k, name: m.name || '', why: err }); continue; }
     got++;
     const mono = toMono16k(r), off = Math.round(s.start * SR);
     out.set(mono.subarray(0, Math.max(0, Math.min(mono.length, out.length - off))), off);
   }
   if (tried && !got) throw stageErr('sound', new Error(why || '영상에 소리가 없거나 이 브라우저가 소리를 풀지 못합니다'));
+  out.fails = fails;
   return out;
 }
 /* 알아듣기 전에 소리 다듬기: 낮은 웅웅거림을 거르고, 작은 말소리는 키우고 큰 소리는 눌러 크기를 고르게 함.
@@ -75,6 +82,12 @@ function cleanAudio(a) {
     out[i] = v > 0.95 ? 0.95 : v < -0.95 ? -0.95 : v;
   }
   return out;
+}
+/* Whisper가 같은 말을 끝없이 되풀이할 때(예: '더욱더욱더욱…') 한 번만 남김 */
+function unloop(t) {
+  let prev;
+  do { prev = t; t = t.replace(/(.{1,12}?)(?:\s*\1){3,}/gu, '$1'); } while (t !== prev);
+  return t.trim();
 }
 function rms(a, s, e) { let v = 0; e = Math.min(a.length, e); for (let i = s; i < e; i++) v += a[i] * a[i]; return Math.sqrt(v / Math.max(1, e - s)); }
 /* 28초 안팎에서 가장 조용한 곳을 골라 자름 */
@@ -116,7 +129,7 @@ function stageErr(stage, e) {
 function resetWorker() { if (worker) { worker.terminate(); worker = null; } }
 async function loadModel(model, onP) {
   await call({ type: 'load', model }, d => {
-    if (d.type === 'dl') { const f = d.loaded / d.total; onP(0.06 + 0.3 * f, `음성 인식 파일 받는 중 ${Math.round(f * 100)}% (처음 한 번만)`); }
+    if (d.type === 'dl') { const f = d.loaded / d.total; onP(0.06 + 0.3 * f, d.cached ? `음성 인식 준비하는 중 ${Math.round(f * 100)}%` : `음성 인식 파일 받는 중 ${Math.round(f * 100)}% (처음 한 번만)`); }
     return d.type === 'ready';
   });
 }
@@ -129,11 +142,12 @@ export function transcribe(P, M, opts) {
     let audio;
     try { audio = await mixAudio(P, M, f => onP(0.05 * f, '영상 소리를 모으는 중')); }
     catch (e) { throw e.stage ? e : stageErr('sound', e); }
+    const fails = audio.fails || [];
     onP(0.055, '소리를 다듬는 중');
     await new Promise(r => setTimeout(r, 0));
     audio = cleanAudio(audio);
     if (stopped) return null;
-    onP(0.06, '음성 인식 파일 받는 중');
+    onP(0.06, '음성 인식 준비하는 중');
     let model = opts.model || 'base';
     /* 무거운 모델이 이 기기에서 안 되면 한 단계 가벼운 모델로 다시 */
     const lighter = { large: 'small', small: 'base' };
@@ -167,7 +181,8 @@ export function transcribe(P, M, opts) {
         try { await loadModel(model, onP); r = await runPiece(seg.slice()); } catch (e2) { resetWorker(); throw stageErr('run', e2); }
       }
       for (const c of r.chunks) {
-        const text = String(c.text || '').trim();
+        const raw = String(c.text || '').trim(), text = unloop(raw);
+        if (raw.length > 40 && text.length * 6 < raw.length) continue; /* 되풀이만 하다 끝난 조각은 버림 */
         if (!text || JUNK.some(re => re.test(text))) continue;
         const t0 = s / SR + Math.max(0, c.t0), t1 = s / SR + Math.min((e - s) / SR, Math.max(c.t1, c.t0 + 0.5));
         if (out.length && out[out.length - 1].text === text && out.length > 1 && out[out.length - 2].text === text) continue;
@@ -184,7 +199,7 @@ export function transcribe(P, M, opts) {
       if (res[i].t1 - res[i].t0 < 0.4) res[i].t1 = res[i].t0 + 0.4;
     }
     const fin = res.filter(r => r.text);
-    fin.fellBack = fell; fin.used = model;
+    fin.fellBack = fell; fin.used = model; fin.fails = fails;
     return fin;
   })();
   return {

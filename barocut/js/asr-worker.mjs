@@ -26,6 +26,13 @@ self.onmessage = async e => {
       if (!pipe || cur !== d.model) {
         const files = {};
         const h = await how(d.model);
+        /* 이미 받아 둔 파일이면 '받는 중' 대신 '준비하는 중'으로 보여 줌 */
+        let cached = false;
+        try {
+          const keys = await (await caches.open(env.cacheKey || 'transformers-cache')).keys();
+          const id = (ID[d.model] || ID.base) + '/';
+          cached = keys.filter(r => r.url.includes(id) && /\.onnx$/.test(r.url)).length >= 2;
+        } catch (e) { cached = false; }
         if (pipe && pipe.dispose) { try { await pipe.dispose(); } catch (e) {} }
         pipe = null;
         pipe = await pipeline('automatic-speech-recognition', ID[d.model] || ID.base, {
@@ -36,7 +43,7 @@ self.onmessage = async e => {
             files[p.file] = [p.loaded || 0, p.total];
             let l = 0, t = 0;
             for (const k in files) { l += files[k][0]; t += files[k][1]; }
-            self.postMessage({ type: 'dl', loaded: l, total: t });
+            self.postMessage({ type: 'dl', loaded: l, total: t, cached });
           }
         });
         cur = d.model; dev = h.device;

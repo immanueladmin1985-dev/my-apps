@@ -7,6 +7,11 @@ export function inputOf(m) {
   if (!i) { i = new Input({ source: new BlobSource(m.blob), formats: ALL_FORMATS }); inputs.set(m.id, i); }
   return i;
 }
+/* 한 파일의 읽기 도구를 버려서 다음에 새로 만들게 함 (실패한 뒤 다시 해 볼 때) */
+export function forget(m) {
+  const i = inputs.get(m.id); inputs.delete(m.id); whole.delete(m.id);
+  try { if (i && i.dispose) i.dispose(); } catch (e) {}
+}
 export function closeInputs() {
   inputs.forEach(i => { try { if (i.dispose) i.dispose(); } catch (e) {} });
   inputs.clear(); whole.clear();
@@ -49,9 +54,10 @@ export async function decodeRange(m, a, b) {
     return out ? { sr, ch: out } : null;
   } catch (e) {
     console.warn('소리 풀기: 브라우저 기본 기능으로', e);
+    const first = (e && e.message) || String(e);
     let buf = null;
-    try { buf = await decodeWhole(m); } catch (e2) { throw new Error('소리를 풀지 못했습니다 (' + ((e2 && e2.message) || e2) + ')'); }
-    if (!buf) return null;
+    try { buf = await decodeWhole(m); } catch (e2) { throw new Error('소리를 풀지 못했습니다 (' + first + ' / ' + ((e2 && e2.message) || e2) + ')'); }
+    if (!buf) throw new Error('소리를 풀지 못했습니다 (' + first + ')');
     const sr = buf.sampleRate, s = Math.max(0, Math.floor(a * sr)), n = Math.max(0, Math.min(buf.length, Math.ceil(b * sr)) - s);
     if (!n) return null;
     const ch = [];
@@ -84,12 +90,15 @@ export async function* frames(m, times, maxSide) {
     const dw = tr.displayWidth, dh = tr.displayHeight, s = Math.min(1, maxSide / Math.max(dw, dh));
     sink = new CanvasSink(tr, { width: Math.max(2, Math.round(dw * s)), height: Math.max(2, Math.round(dh * s)), fit: 'fill', poolSize: 2 });
   } catch (e) { sink = null; }
+  let n = 0;
   if (sink) {
     let last = null;
-    for await (const w of sink.canvasesAtTimestamps(times)) { if (w) last = w.canvas; yield last; }
-    return;
+    try {
+      for await (const w of sink.canvasesAtTimestamps(times)) { if (w) last = w.canvas; n++; yield last; }
+      return;
+    } catch (e) { console.warn('그림 꺼내기: 브라우저 기본 기능으로', e); }
   }
-  yield* elemFrames(m, times);
+  yield* elemFrames(m, times.slice(n));
 }
 async function* elemFrames(m, times) {
   const v = document.createElement('video');
