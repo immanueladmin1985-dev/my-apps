@@ -44,10 +44,36 @@
   function hpath(y, x1, x2) { for (var x = x1; x <= x2; x++) { set(x, y, 1); } }
   function vpath(x, y1, y2) { for (var y = y1; y <= y2; y++) { set(x, y, 1); } }
   function solid(x, y, v) { if (x >= 0 && y >= 0 && x < W && y < H) SOLID[y * W + x] = v || 1; }
-  function build() {
-    if (built) return; built = true;
-    var i, x, y;
-    for (i = 0; i < W * H; i++) { G[i] = 0; SOLID[i] = 0; }
+  // ---------- 마을 배치 바꾸기 (P.vdeco.lay, village2.js) ----------
+  // lay = { m: { 자리 이름: [x, y] }, pa: { 'p칸번호': 1 길 깔기 | 0 길 걷기 }, na: 1 이면 옮긴 건물에 길을 저절로 내지 않는다 }
+  // 자리 이름: 'b:museum' 건물, 'l:3' 주민 집(우체통 포함), 'o:lamp1' 광장 시설, 'f0'·'t5_9'·'r3_4' 나무·덤불·바위
+  // 바닥에 그린 무늬처럼 저절로 생기는 나무·꽃(SCAT)은 처음 배치로 한 번만 뽑아 두고, 건물을 옮겨도 자리가 바뀌지 않게 한다
+  var DEF_B = BUILD.map(function (b) { return [b.x, b.y]; }), DEF_L = LOTS.map(function (l) { return l.slice(); }), DEF_BOARD = [BOARD.x, BOARD.y];
+  var DEFPOS = {}, BLOCK = [], OWN = [], MOV = [], SCAT = null, builtSig = '', MAILP = { x: 16, y: 17 }, MARKP = { x: 25, y: 15 };
+  function occ(i) { return SOLID[i] || BLOCK[i]; }
+  function curLay() { var l = M.layNow ? M.layNow() : null; return l && typeof l === 'object' ? l : {}; }
+  function laySig(l) { return JSON.stringify([l.m || {}, l.pa || {}, l.na ? 1 : 0]); }
+  function layPos(m, key, x, y) { var p = m && m[key]; return p && typeof p[0] === 'number' && typeof p[1] === 'number' && p[0] >= 0 && p[1] >= 0 && p[0] < W && p[1] < H ? [Math.floor(p[0]), Math.floor(p[1])] : [x, y]; }
+  // 차지하는 칸: 그림이 서 있는 바닥 전체(BLOCK)는 다른 것을 못 놓고, 그중 앞쪽 줄(solidFrom부터)만 못 지나간다
+  function mark(key, cells, solidFrom, v) { cells.forEach(function (c) { var i = c[1] * W + c[0]; if (c[0] < 0 || c[1] < 0 || c[0] >= W || c[1] >= H) return; BLOCK[i] = 1; OWN[i] = key; if (c[2] >= solidFrom) SOLID[i] = v || 1; }); }
+  function rectCells(x, y, w, h) { var a = []; for (var dy = 0; dy < h; dy++) for (var dx = 0; dx < w; dx++) a.push([x + dx, y + dy, dy]); return a; }
+  function lotCells(x, y) { var a = rectCells(x, y, 3, 3); a.push([x + 3, y + 2, 2]); return a; }
+  // 옮긴 건물·집: 문 앞에서 가장 가까운 길(또는 광장)까지 풀밭 위로 길을 낸다
+  function bfsPath(sx, sy, out) {
+    var si = sy * W + sx; if (G[si] === 1 || G[si] === 5) return;
+    var prev = {}, q = [si], n = 0, goal = -1; prev[si] = -1;
+    while (q.length && n < 2500) {
+      var c = q.shift(), cx = c % W, cy = (c - cx) / W; n++;
+      if (c !== si && (G[c] === 1 || G[c] === 5)) { goal = c; break; }
+      [[0, 1], [1, 0], [-1, 0], [0, -1]].forEach(function (d) { var x = cx + d[0], y = cy + d[1], i = y * W + x; if (x < 1 || y < 3 || x > W - 2 || y >= RIVER_Y || i in prev) return; if (G[i] !== 0 && G[i] !== 1 && G[i] !== 5) return; if (occ(i) && G[i] === 0) return; prev[i] = c; q.push(i); });
+    }
+    if (goal < 0) { if (G[si] === 0) { G[si] = 1; if (out) out.push(si); } return; }
+    for (var p = prev[goal]; p >= 0; p = prev[p]) if (G[p] === 0) { G[p] = 1; if (out) out.push(p); }
+  }
+  function layout(lay) {
+    var i, x, y, m = lay.m || {}, auto = [];
+    for (i = 0; i < W * H; i++) { G[i] = 0; SOLID[i] = 0; BLOCK[i] = 0; OWN[i] = ''; }
+    OBJ.length = 0; DOORS = {}; LOTOBJ = []; PAVE = []; MOV = []; YIELD = []; DSOL = []; RUDY = null;
     // 길
     vpath(21, 3, 46); vpath(22, 3, 46);
     hpath(12, 3, 40); hpath(24, 3, 40); hpath(31, 3, 40); hpath(38, 3, 40); hpath(45, 3, 40);
@@ -60,87 +86,143 @@
     for (y = SEA_Y; y < H; y++) for (x = 0; x < W; x++) set(x, y, 2);
     for (y = SEA_Y; y <= PIER.y; y++) set(PIER.x, y, 4);
     vpath(21, SAND_Y, SEA_Y - 1); vpath(22, SAND_Y, SEA_Y - 1); hpath(SAND_Y + 1, 22, PIER.x);
-    // 건물: 몸통은 막히고, 문 앞 칸까지 길을 낸다
-    BUILD.forEach(function (b) {
-      for (y = b.y; y < b.y + b.h; y++) for (x = b.x; x < b.x + b.w; x++) solid(x, y);
+    // 건물: 몸통은 막히고(높은 건물은 앞쪽 두 줄만), 문 앞 칸까지 길을 낸다
+    BUILD.forEach(function (b, n) {
+      var p = layPos(m, 'b:' + b.id, DEF_B[n][0], DEF_B[n][1]), moved = p[0] !== DEF_B[n][0] || p[1] !== DEF_B[n][1];
+      b.x = p[0]; b.y = p[1];
+      mark('b:' + b.id, rectCells(b.x, b.y, b.w, b.h), b.yard || b.h < 3 ? 0 : b.h - 2, 1);
       var dx = b.x + Math.floor(b.w / 2), dy = b.y + b.h;   // 문 앞 칸
       b.door = { x: dx, y: dy }; DOORS[dx + ',' + dy] = { type: 'place', id: b.id };
-      var py = dy; while (py < H && G[py * W + dx] !== 1 && G[py * W + dx] !== 5) { set(dx, py, 1); py++; }
+      if (moved) auto.push([dx, dy, null]);
+      else { var py = dy; while (py < H && G[py * W + dx] !== 1 && G[py * W + dx] !== 5) { set(dx, py, 1); py++; } }
       OBJ.push({ kind: 'build', b: b, y: b.y + b.h });
+      MOV.push({ key: 'b:' + b.id, x: b.x, y: b.y, cells: function (x2, y2) { return rectCells(x2, y2, b.w, b.h); }, door: [Math.floor(b.w / 2), b.h], up: 2, name: b.name });
     });
+    // 주민 집: 집 3×3(뒷줄은 지나갈 수 있다) + 옆 우체통
+    LOTS = DEF_L.map(function (l, k) { return layPos(m, 'l:' + k, l[0], l[1]); });
     LOTS.forEach(function (l, k) {
+      var moved = l[0] !== DEF_L[k][0] || l[1] !== DEF_L[k][1];
       var lot = { x: l[0], y: l[1], w: 3, h: 3, k: k };
-      lot.door = { x: l[0] + 1, y: l[1] + 3 };
-      for (y = lot.y; y < lot.y + 3; y++) for (x = lot.x; x < lot.x + 3; x++) solid(x, y, 2 + k);   // 집터 (집이 없으면 나중에 풀어 준다)
-      var py = lot.door.y; lot.stub = []; while (py < H && G[py * W + lot.door.x] !== 1) { set(lot.door.x, py, 1); lot.stub.push(py * W + lot.door.x); py++; }
+      lot.door = { x: l[0] + 1, y: l[1] + 3 }; DOORS[lot.door.x + ',' + lot.door.y] = { type: 'lot', k: k };
+      mark('l:' + k, lotCells(l[0], l[1]), 1, 2 + k);   // 집터 (집이 없으면 나중에 풀어 준다)
+      lot.stub = [];
+      if (moved) auto.push([lot.door.x, lot.door.y, lot.stub]);
+      else { var py = lot.door.y; while (py < H && G[py * W + lot.door.x] !== 1) { set(lot.door.x, py, 1); lot.stub.push(py * W + lot.door.x); py++; } }
       LOTOBJ[k] = lot;
       OBJ.push({ kind: 'lot', lot: lot, y: lot.y + 3 });
+      OBJ.push({ kind: 'mail', k: k, x: l[0] + 3.5, y: l[1] + 3, skin: 'rmail' + k, stx: l[0] + 3, sty: l[1] + 2, sw: 1 });
+      MOV.push({ key: 'l:' + k, k: k, x: l[0], y: l[1], cells: lotCells, door: [1, 3], up: 2 });
     });
-    // 길 재료: 박물관 길과 광장으로 들어오는 큰길은 벽돌, 땅굴 가는 길은 디딤돌, 바닷가 길은 나무 판자
-    function pave(x, y, kind) { if (G[y * W + x] === 1) PAVE[y * W + x] = kind; }
-    for (y = 3; y <= 13; y++) { pave(21, y, 'brick'); pave(22, y, 'brick'); }
-    BUILD.forEach(function (b) { var kind = b.id === 'museum' ? 'brick' : b.id === 'den' ? 'stone' : null; if (!kind) return; for (y = b.door.y; y < H && G[y * W + b.door.x] === 1 && y !== 12; y++) pave(b.door.x, y, kind); });
-    for (y = SAND_Y; y < SEA_Y; y++) for (x = 0; x < W; x++) pave(x, y, 'wood');
     // 게시판·선착장·다리
-    solid(BOARD.x, BOARD.y); solid(BOARD.x + 1, BOARD.y); OBJ.push({ kind: 'board', x: BOARD.x, y: BOARD.y + 1 }); DOORS[BOARD.x + ',' + (BOARD.y + 1)] = { type: 'place', id: 'board' };
+    var bp = layPos(m, 'o:board', DEF_BOARD[0], DEF_BOARD[1]); BOARD = { x: bp[0], y: bp[1] };
+    mark('o:board', rectCells(BOARD.x, BOARD.y, 2, 1), 0, 1); OBJ.push({ kind: 'board', x: BOARD.x, y: BOARD.y + 1 }); DOORS[BOARD.x + ',' + (BOARD.y + 1)] = { type: 'place', id: 'board' };
+    MOV.push({ key: 'o:board', x: BOARD.x, y: BOARD.y, cells: function (x2, y2) { return rectCells(x2, y2, 2, 1); }, door: [0, 1], up: 2, name: '게시판' });
     DOORS[PIER.x + ',' + PIER.y] = { type: 'place', id: 'pier' };
     solid(PIER.x + 1, SAND_Y + 2); OBJ.push({ kind: 'img', src: 'o-sign', x: PIER.x + 1.5, y: SAND_Y + 3, h: 1.1 }); OBJ.push({ kind: 'label', text: '🎣 낚시터', x: PIER.x + 1.5, y: SAND_Y + 1.6, z: SAND_Y + 3 });
     OBJ.push({ kind: 'img', src: 'o-pier', x: PIER.x + 0.5, y: PIER.y + 1.4, h: 1.6, under: true });
     OBJ.push({ kind: 'img', src: 'm-arch', x: 22, y: 13.6, h: 2.4 });
-    // 광장 꾸미기: 가로등·벤치·꽃밭
-    [[16, 14, 'o-lamp'], [27, 14, 'o-lamp1'], [16, 21, 'o-lamp2'], [27, 21, 'o-lamp3']].forEach(function (q) { solid(q[0], q[1]); OBJ.push({ kind: 'img', src: q[2], x: q[0] + 0.5, y: q[1] + 1, h: 1.6, skin: 'lamp' + q[2].slice(6), stx: q[0], sty: q[1], sw: 1 }); });
-    [[24, 18, 'o-bench'], [24, 20, 'o-bench1'], [17, 19, 'o-bench2']].forEach(function (q) { solid(q[0], q[1]); solid(q[0] + 1, q[1]); OBJ.push({ kind: 'img', src: q[2], x: q[0] + 1, y: q[1] + 1, h: 1.1, skin: 'bench' + q[2].slice(7), stx: q[0], sty: q[1], sw: 2 }); });
-    [[19, 14, 'o-planter'], [24, 14, 'o-flowerbed']].forEach(function (q) { solid(q[0], q[1]); OBJ.push({ kind: 'img', src: q[2], x: q[0] + 0.5, y: q[1] + 1, h: 0.9 }); });
-    solid(21, 17); solid(22, 17); OBJ.push({ kind: 'img', src: 'x-fountain', x: 22, y: 18, h: 1.7, skin: 'fountain', stx: 21, sty: 17, sw: 2 });
-    solid(19, 20); OBJ.push({ kind: 'img', src: 'o-well', x: 19.5, y: 21, h: 1.5, skin: 'well', stx: 19, sty: 20, sw: 1 });
-    OBJ.push({ kind: 'market', x: 25.5, y: 16, tx: 25, ty: 15 });
-    solid(16, 17); OBJ.push({ kind: 'mailbox', x: 16.5, y: 18, skin: 'mail', stx: 16, sty: 17, sw: 1 });
-    solid(23, 13); OBJ.push({ kind: 'img', src: 'x-signpost', x: 23.5, y: 14, h: 1.4, skin: 'sign', stx: 23, sty: 13, sw: 1 });
-    [[33, 18, 'x-barrel', 1], [34, 18, 'x-applecrate', 0.9], [29, 19, 'x-flowercart', 1.1], [3, 19, 'x-tulipbox', 0.9], [13, 18, 'x-topiary', 1.3], [15, 23, 'x-flag', 1.6], [28, 23, 'x-flag', 1.6]].forEach(function (q) { if (G[q[1] * W + q[0]] === 0 && !SOLID[q[1] * W + q[0]]) { solid(q[0], q[1]); OBJ.push({ kind: 'img', src: q[2], x: q[0] + 0.5, y: q[1] + 1, h: q[3] }); } });
-    // 주민 집 옆 우체통
-    LOTS.forEach(function (l, k) { solid(l[0] + 3, l[1] + 2, 2 + k); OBJ.push({ kind: 'mail', k: k, x: l[0] + 3.5, y: l[1] + 3, skin: 'rmail' + k, stx: l[0] + 3, sty: l[1] + 2, sw: 1 }); });
+    // 광장 시설: 옮길 수 있다 (자리 이름은 모양 바꾸기 자리 이름과 같다)
+    function pob(key, x0, y0, w, mk, name, cond) {
+      DEFPOS[key] = [x0, y0]; var p = layPos(m, key, x0, y0);
+      if (cond && !cond(p[0], p[1])) return null;
+      mark(key, rectCells(p[0], p[1], w, 1), 0, 1);
+      var o = mk(p[0], p[1]); o.mkey = key; OBJ.push(o);
+      MOV.push({ key: key, x: p[0], y: p[1], cells: function (x2, y2) { return rectCells(x2, y2, w, 1); }, up: 1, name: name });
+      return p;
+    }
+    [[16, 14, 'o-lamp'], [27, 14, 'o-lamp1'], [16, 21, 'o-lamp2'], [27, 21, 'o-lamp3']].forEach(function (q) { var sk = 'lamp' + q[2].slice(6); pob('o:' + sk, q[0], q[1], 1, function (x2, y2) { return { kind: 'img', src: q[2], x: x2 + 0.5, y: y2 + 1, h: 1.6, skin: sk, stx: x2, sty: y2, sw: 1 }; }, '가로등'); });
+    [[24, 18, 'o-bench'], [24, 20, 'o-bench1'], [17, 19, 'o-bench2']].forEach(function (q) { var sk = 'bench' + q[2].slice(7); pob('o:' + sk, q[0], q[1], 2, function (x2, y2) { return { kind: 'img', src: q[2], x: x2 + 1, y: y2 + 1, h: 1.1, skin: sk, stx: x2, sty: y2, sw: 2 }; }, '벤치'); });
+    [[19, 14, 'o-planter', '화분'], [24, 14, 'o-flowerbed', '꽃밭']].forEach(function (q) { pob('o:' + q[2].slice(2), q[0], q[1], 1, function (x2, y2) { return { kind: 'img', src: q[2], x: x2 + 0.5, y: y2 + 1, h: 0.9 }; }, q[3]); });
+    pob('o:fountain', 21, 17, 2, function (x2, y2) { return { kind: 'img', src: 'x-fountain', x: x2 + 1, y: y2 + 1, h: 1.7, skin: 'fountain', stx: x2, sty: y2, sw: 2 }; }, '분수');
+    pob('o:well', 19, 20, 1, function (x2, y2) { return { kind: 'img', src: 'o-well', x: x2 + 0.5, y: y2 + 1, h: 1.5, skin: 'well', stx: x2, sty: y2, sw: 1 }; }, '우물');
+    // 떠돌이 장터는 장 서는 날에만 보이고 막지 않는다
+    DEFPOS['o:market'] = [25, 15]; var mk2 = layPos(m, 'o:market', 25, 15); MARKP = { x: mk2[0], y: mk2[1] };
+    OBJ.push({ kind: 'market', x: MARKP.x + 0.5, y: MARKP.y + 1, tx: MARKP.x, ty: MARKP.y });
+    MOV.push({ key: 'o:market', x: MARKP.x, y: MARKP.y, cells: function (x2, y2) { return rectCells(x2, y2, 2, 1); }, up: 2, name: '떠돌이 장터', soft: 1 });
+    var mp = pob('o:mail', 16, 17, 1, function (x2, y2) { return { kind: 'mailbox', x: x2 + 0.5, y: y2 + 1, skin: 'mail', stx: x2, sty: y2, sw: 1 }; }, '우체통'); if (mp) MAILP = { x: mp[0], y: mp[1] };
+    pob('o:sign', 23, 13, 1, function (x2, y2) { return { kind: 'img', src: 'x-signpost', x: x2 + 0.5, y: y2 + 1, h: 1.4, skin: 'sign', stx: x2, sty: y2, sw: 1 }; }, '이정표');
+    [[33, 18, 'x-barrel', 1, '나무통'], [34, 18, 'x-applecrate', 0.9, '사과 상자'], [29, 19, 'x-flowercart', 1.1, '꽃수레'], [3, 19, 'x-tulipbox', 0.9, '튤립 상자'], [13, 18, 'x-topiary', 1.3, '모양 나무'], [15, 23, 'x-flag', 1.6, '깃발'], [28, 23, 'x-flag', 1.6, '깃발']].forEach(function (q, n) {
+      pob('o:p' + n, q[0], q[1], 1, function (x2, y2) { return { kind: 'img', src: q[2], x: x2 + 0.5, y: y2 + 1, h: q[3] }; }, q[4], function (x2, y2) { var gi = y2 * W + x2; return G[gi] === 0 && !occ(gi); });
+    });
+    // 옮긴 건물·집의 길
+    if (!lay.na) auto.forEach(function (a) { bfsPath(a[0], a[1], a[2]); });
+    // 직접 깐 길·걷어 낸 길 (바닥 그림만 바뀌고 걷는 길은 그대로다)
+    var pa = lay.pa || {};
+    Object.keys(pa).forEach(function (k) { var j = parseInt(String(k).replace(/^p/, ''), 10); if (!(j >= 3 * W && j < (RIVER_Y - 1) * W)) return; if (pa[k] && G[j] === 0 && !occ(j)) G[j] = 1; else if (!pa[k] && G[j] === 1) G[j] = 0; });
+    // 길 재료: 박물관 길과 광장으로 들어오는 큰길은 벽돌, 땅굴 가는 길은 디딤돌, 바닷가 길은 나무 판자
+    function pave(x2, y2, kind) { if (G[y2 * W + x2] === 1) PAVE[y2 * W + x2] = kind; }
+    for (y = 3; y <= 13; y++) { pave(21, y, 'brick'); pave(22, y, 'brick'); }
+    BUILD.forEach(function (b) { var kind = b.id === 'museum' ? 'brick' : b.id === 'den' ? 'stone' : null; if (!kind) return; for (y = b.door.y; y < H && G[y * W + b.door.x] === 1 && y !== 12; y++) pave(b.door.x, y, kind); });
+    for (y = SAND_Y; y < SEA_Y; y++) for (x = 0; x < W; x++) pave(x, y, 'wood');
+  }
+  // 저절로 나는 나무·바위·꽃·계절 장식 (처음 배치에서 한 번만 뽑는다)
+  function scatter() {
+    var x, y;
+    function sc(o, key) { o.key = o.key || key; o.tx0 = o.tx; o.ty0 = o.ty; o.ox = o.x - o.tx; o.oy = o.y - o.ty; return o; }
     // 열매 나무 6그루: 사방이 풀인 곳에 서로 떨어뜨려 심는다
     var rf = rnd(31), FK = ['apple', 'orange', 'peach', 'pear', 'cherry', 'apple'], fts = [];
     for (var tries = 0; tries < 3000 && fts.length < FK.length; tries++) {
       var fx = 3 + Math.floor(rf() * (W - 6)), fy = 4 + Math.floor(rf() * 40), okk = true;
-      for (var a2 = -1; a2 <= 1 && okk; a2++) for (var b2 = -1; b2 <= 1; b2++) { var gi = (fy + b2) * W + fx + a2; if (G[gi] !== 0 || SOLID[gi]) { okk = false; break; } }
+      for (var a2 = -1; a2 <= 1 && okk; a2++) for (var b2 = -1; b2 <= 1; b2++) { var gi = (fy + b2) * W + fx + a2; if (G[gi] !== 0 || occ(gi)) { okk = false; break; } }
       if (okk && fts.every(function (f) { return Math.abs(f[0] - fx) + Math.abs(f[1] - fy) > 6; })) fts.push([fx, fy]);
     }
-    fts.forEach(function (f, k) { solid(f[0], f[1]); OBJ.push({ kind: 'ftree', fk: FK[k], key: 'f' + k, tx: f[0], ty: f[1], x: f[0] + 0.5, y: f[1] + 1, h: 2.5 }); });
+    fts.forEach(function (f, k) { solid(f[0], f[1]); OBJ.push(sc({ kind: 'ftree', fk: FK[k], key: 'f' + k, tx: f[0], ty: f[1], x: f[0] + 0.5, y: f[1] + 1, h: 2.5 })); });
     // 숲 테두리와 흩어진 나무·덤불·바위·꽃
     var r = rnd(7), TREEAT = [], FOREST = ['t-green', 't-green2', 't-green3', 't-pine', 't-pine2', 't-green', 't-autumn', 't-cherry'];
     for (y = 0; y < RIVER_Y; y++) for (x = 0; x < W; x++) {
       var edge = y < 3 || x < 2 || x > W - 3;
-      if (G[y * W + x] !== 0 || SOLID[y * W + x]) continue;
-      var nearPath = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]].some(function (d) { var v = G[(y + d[1]) * W + x + d[0]]; return v === 1 || v === 5 || SOLID[(y + d[1]) * W + x + d[0]]; });
+      if (G[y * W + x] !== 0 || occ(y * W + x)) continue;
+      var nearPath = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]].some(function (d) { var v = G[(y + d[1]) * W + x + d[0]]; return v === 1 || v === 5 || occ((y + d[1]) * W + x + d[0]); });
       var q = r();
       var crowd = 0; for (var dy2 = -1; dy2 <= 1; dy2++) for (var dx2 = -1; dx2 <= 1; dx2++) if (TREEAT[(y + dy2) * W + x + dx2]) crowd++;
       if ((edge ? q < 0.55 : (!nearPath && q < 0.05)) && crowd < (edge ? 3 : 1)) {
         solid(x, y); TREEAT[y * W + x] = 1;
         var tn = edge ? FOREST[Math.floor(r() * FOREST.length)] : TREES[Math.floor(r() * TREES.length)];
-        OBJ.push({ kind: 'tree', src: tn, key: 't' + x + '_' + y, tx: x, ty: y, pine: tn.indexOf('pine') >= 0, x: x + 0.5 + (r() - 0.5) * 0.3, y: y + 1, h: (tn.indexOf('pine') >= 0 ? 2.6 : 2.2) + r() * 0.35 });
+        OBJ.push(sc({ kind: 'tree', src: tn, key: 't' + x + '_' + y, tx: x, ty: y, pine: tn.indexOf('pine') >= 0, x: x + 0.5 + (r() - 0.5) * 0.3, y: y + 1, h: (tn.indexOf('pine') >= 0 ? 2.6 : 2.2) + r() * 0.35 }));
       }
-      else if (!nearPath && q < 0.085 && !crowd) { solid(x, y); var dn = DECO[Math.floor(r() * DECO.length)], isRock = dn.indexOf('rock') >= 0; OBJ.push({ kind: isRock ? 'rock' : 'img', src: dn, key: 'r' + x + '_' + y, tx: x, ty: y, x: x + 0.5, y: y + 1, h: isRock ? 1.0 : 0.8 + r() * 0.2 }); }
+      else if (!nearPath && q < 0.085 && !crowd) { solid(x, y); var dn = DECO[Math.floor(r() * DECO.length)], isRock = dn.indexOf('rock') >= 0; OBJ.push(sc({ kind: isRock ? 'rock' : 'img', src: dn, key: 'r' + x + '_' + y, tx: x, ty: y, x: x + 0.5, y: y + 1, h: isRock ? 1.0 : 0.8 + r() * 0.2 })); }
     }
     // 꽃은 군락으로: 풀밭 몇 군데에 같은 꽃을 모아 심는다
     var rfl = rnd(23), patches = [];
     for (var pt = 0; pt < 4000 && patches.length < 16; pt++) {
       var cx = 3 + Math.floor(rfl() * (W - 6)), cy = 4 + Math.floor(rfl() * (RIVER_Y - 6));
-      if (G[cy * W + cx] !== 0 || SOLID[cy * W + cx]) continue;
+      if (G[cy * W + cx] !== 0 || occ(cy * W + cx)) continue;
       if (patches.some(function (p) { return Math.abs(p[0] - cx) + Math.abs(p[1] - cy) < 7; })) continue;
       patches.push([cx, cy]); PATCH.push([cx, cy]);
       var kind = FLOWERS[patches.length % FLOWERS.length], n2 = 14 + Math.floor(rfl() * 8);
       for (var f2 = 0; f2 < n2; f2++) {   // 한 칸에 여러 송이씩, 가운데일수록 촘촘하게
         var ang = rfl() * 6.283, rad = Math.sqrt(rfl()) * 1.7, fxf = cx + 0.5 + Math.cos(ang) * rad * 1.15, fyf = cy + 0.6 + Math.sin(ang) * rad * 0.8;
         var fx2 = Math.floor(fxf), fy2 = Math.floor(fyf);
-        if (G[fy2 * W + fx2] !== 0 || SOLID[fy2 * W + fx2] || DOORS[fx2 + ',' + fy2]) continue;
-        OBJ.push({ kind: 'img', src: f2 % 4 === 3 ? FLOWERS[(patches.length + 1) % FLOWERS.length] : kind, x: fxf, y: fyf + 0.35, h: 0.38 + rfl() * 0.16, flat: true });
+        if (G[fy2 * W + fx2] !== 0 || occ(fy2 * W + fx2) || DOORS[fx2 + ',' + fy2]) continue;
+        OBJ.push({ kind: 'img', src: f2 % 4 === 3 ? FLOWERS[(patches.length + 1) % FLOWERS.length] : kind, x: fxf, y: fyf + 0.35, h: 0.38 + rfl() * 0.16, flat: true, fi: fy2 * W + fx2 });
       }
     }
     // 계절 장식
-    if (M.seasonObjs) M.seasonObjs(function (x2, y2) { return G[y2 * W + x2] === 0 && !SOLID[y2 * W + x2] && !DOORS[x2 + ',' + y2]; }).forEach(function (o) { solid(o.x, o.y); OBJ.push({ kind: 'img', src: o.src, x: o.x + 0.5, y: o.y + 1, h: o.h, season: true, tx: o.x, ty: o.y }); });
+    if (M.seasonObjs) M.seasonObjs(function (x2, y2) { return G[y2 * W + x2] === 0 && !occ(y2 * W + x2) && !DOORS[x2 + ',' + y2]; }).forEach(function (o) { solid(o.x, o.y); OBJ.push(sc({ kind: 'img', src: o.src, x: o.x + 0.5, y: o.y + 1, h: o.h, season: true, tx: o.x, ty: o.y }, '')); });
     // (모래사장의 조개 무늬 장식은 뺐다: 누를 수 없는데 주울 수 있는 조개처럼 보여서 헷갈렸다. 진짜 조개는 gather.js가 모래사장에 놓는다)
+  }
+  var SC_NAME = { tree: '나무', ftree: '열매 나무', rock: '바위', img: '덤불' };
+  function addScatter(m) {
+    function free(x, y) { var i = y * W + x; return x >= 0 && y >= 0 && x < W && y < RIVER_Y && G[i] === 0 && !occ(i) && !DOORS[x + ',' + y]; }
+    SCAT.forEach(function (o) {
+      if (o.tx0 === undefined) { if (G[o.fi] === 0 && !occ(o.fi) && !DOORS[(o.fi % W) + ',' + Math.floor(o.fi / W)]) OBJ.push(o); return; }
+      var p = o.key ? layPos(m, o.key, o.tx0, o.ty0) : [o.tx0, o.ty0];
+      if (!free(p[0], p[1])) p = [o.tx0, o.ty0];
+      if (!free(p[0], p[1])) return;   // 옮긴 건물 밑이 되면 잠시 쉰다 (건물을 치우면 다시 난다)
+      o.tx = p[0]; o.ty = p[1]; o.x = p[0] + o.ox; o.y = p[1] + o.oy;
+      var i = p[1] * W + p[0]; SOLID[i] = 1; OWN[i] = '~' + (o.key || '');
+      OBJ.push(o);
+      if (o.key && !o.season && o.tx > 0 && o.tx < W - 1 && o.ty >= 3) MOV.push({ key: o.key, x: o.tx, y: o.ty, cells: function (x2, y2) { return [[x2, y2, 0]]; }, up: o.kind === 'tree' || o.kind === 'ftree' ? 2 : 0, sc: 1, name: SC_NAME[o.kind] || '나무' });
+    });
+  }
+  function build() {
+    var lay = curLay(), sig = laySig(lay);
+    if (built && sig === builtSig) return false;
+    if (!SCAT) { layout({}); var n0 = OBJ.length; scatter(); SCAT = OBJ.slice(n0); }
+    layout(lay); addScatter(lay.m || {});
+    built = true; builtSig = sig; cands = null; dailyCache = null;
     rudyBuild();
+    return true;
   }
   // ---------- 루돌프의 집 (12월 1일 ~ 1월 15일, rudolph.js): 광장에서 가까운 빈 풀밭 3×2칸에 짓는다 ----------
   var RUDY = null;
@@ -151,13 +233,13 @@
     spots.sort(function (a, b) { return a[2] - b[2]; });
     for (var k = 0; k < spots.length; k++) {
       var sx = spots[k][0], sy = spots[k][1], ok = true, i, dx, dy;
-      for (dy = 0; dy < 2 && ok; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; if (G[i] !== 0 || SOLID[i] || DOORS[(sx + dx) + ',' + (sy + dy)] || mine.indexOf(i) >= 0) { ok = false; break; } }
+      for (dy = 0; dy < 2 && ok; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; if (G[i] !== 0 || occ(i) || DOORS[(sx + dx) + ',' + (sy + dy)] || mine.indexOf(i) >= 0) { ok = false; break; } }
       // 둘레 한 칸에도 다른 물건이 없어야 한다 (집이 다른 그림과 겹쳐 보이지 않게)
-      for (dy = -1; dy <= 2 && ok; dy++) for (dx = -1; dx <= 3; dx++) { i = (sy + dy) * W + sx + dx; if (SOLID[i] || G[i] === 2) { ok = false; break; } }
+      for (dy = -1; dy <= 2 && ok; dy++) for (dx = -1; dx <= 3; dx++) { i = (sy + dy) * W + sx + dx; if (occ(i) || G[i] === 2) { ok = false; break; } }
       if (!ok) continue;
-      var di = (sy + 2) * W + sx + 1; if (SOLID[di] || G[di] === 2 || G[di] === 4) continue;
-      var lose = 0; for (dy = 0; dy < 2; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; if (before[i]) lose++; SOLID[i] = 1; }
-      if (Object.keys(reachSet()).length !== cntB - lose || !reachSet()[di]) { for (dy = 0; dy < 2; dy++) for (dx = 0; dx < 3; dx++) SOLID[(sy + dy) * W + sx + dx] = 0; continue; }
+      var di = (sy + 2) * W + sx + 1; if (occ(di) || G[di] === 2 || G[di] === 4) continue;
+      var lose = 0; for (dy = 0; dy < 2; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; if (before[i]) lose++; SOLID[i] = 1; BLOCK[i] = 1; OWN[i] = 'rudy'; }
+      if (Object.keys(reachSet()).length !== cntB - lose || !reachSet()[di]) { for (dy = 0; dy < 2; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; SOLID[i] = 0; BLOCK[i] = 0; OWN[i] = ''; } continue; }
       RUDY = { x: sx, y: sy, door: { x: sx + 1, y: sy + 2 } };
       OBJ.push({ kind: 'rhouse', x: sx + 1.5, y: sy + 2, tx: sx, ty: sy });
       return;
@@ -168,62 +250,99 @@
   function decoFree(x, y) {
     if (x < 2 || y < 3 || x > W - 3 || y >= RIVER_Y - 1) return false;
     var i = y * W + x, g = G[i];
-    return (g === 0 || g === 5) && !SOLID[i] && !DOORS[x + ',' + y];
+    return (g === 0 || g === 5) && !occ(i) && !DOORS[x + ',' + y];
   }
+  // 장식 크기: s배로 키우면 바닥도 가로·세로 s배 (1칸 → 2배면 4칸). 2칸짜리는 2배까지, 1칸짜리는 3배까지
+  function sizeMax(it) { return (it && it.w || 1) > 1 ? 2 : 3; }
+  function decoDim(d, it) { var s = Math.max(1, Math.min(sizeMax(it), Math.floor(d.s) || 1)); return { w: (it.w || 1) * s, h: s, s: s }; }
   // 꾸미기 미리보기 (반투명 그림 + 놓을 수 있으면 초록, 없으면 빨강 칸)
-  var ghost = null;
-  function ghostSet(id, x, y) {
-    var inf = M.decoInfo(id) || {}, w = inf.w || 1;
-    x = Math.max(0, Math.min(W - w, x)); y = Math.max(1, Math.min(H - 1, y));
-    ghost = { id: id, x: x, y: y, w: w, h: inf.h, why: decoCanPlace(x, y, w) };
+  // ghost: 장식이면 { id, x, y, w, h(바닥 줄 수), s, ih(그림 높이), deco(옮기는 장식) }, 건물·시설이면 { mv: 자리 이름, e, x, y }
+  var ghost = null, sel = null, LIFT = null, putS = 1;
+  function ghostSet(id, x, y, s) {
+    var inf = M.decoInfo(id) || {}; s = Math.max(1, Math.min(sizeMax(inf), s || 1));
+    var w = (inf.w || 1) * s, h = s;
+    x = Math.max(0, Math.min(W - w, x)); y = Math.max(1, Math.min(H - h, y));
+    ghost = { id: id, x: x, y: y, w: w, h: h, s: s, ih: (inf.h || 1) * s, deco: LIFT, why: decoCanPlace(x, y, w, h) };
+    if (M.decoGhostChanged) M.decoGhostChanged();
+  }
+  function ghostMv(key, x, y) {
+    var e = movOf(key); if (!e) { ghost = null; return; }
+    var b = cellBox(e);
+    x = Math.max(0, Math.min(W - b.w, x)); y = Math.max(1, Math.min(H - b.h, y));
+    ghost = { mv: key, e: e, x: x, y: y, why: canMove(key, x, y) };
     if (M.decoGhostChanged) M.decoGhostChanged();
   }
   function ghostPlace() {
     if (!ghost) return false;
     if (ghost.why) { M.toast(ghost.why); return false; }
-    var g = ghost; ghost = null; M.decoPut(g.id, g.x, g.y); tapMark = { x: g.x, y: g.y, t: performance.now() }; return true;
+    var g = ghost; ghost = null; sel = null;
+    if (g.mv) { if (g.x !== g.e.x || g.y !== g.e.y) M.layMove(g.mv, g.x, g.y); else if (M.decoGhostChanged) M.decoGhostChanged(); }
+    else if (g.deco) { LIFT = null; M.decoMoveTo(g.deco, g.x, g.y, g.s); }
+    else M.decoPut(g.id, g.x, g.y, g.s);
+    tapMark = { x: g.x, y: g.y, t: performance.now() }; return true;
+  }
+  function ghostClear() { ghost = null; sel = null; if (LIFT) { LIFT = null; decoApply(); } }
+  // 옮길 물건을 옮긴 모습 그대로 그린다 (반투명 미리보기)
+  function shifted(e, dx, dy) {
+    var k = e.key, o;
+    if (k.indexOf('b:') === 0) { var b0 = BUILD.filter(function (b) { return 'b:' + b.id === k; })[0]; if (!b0) return null; var b = {}; for (var p in b0) b[p] = b0[p]; b.x += dx; b.y += dy; return [{ kind: 'build', b: b, y: b.y + b.h }]; }
+    if (k.indexOf('l:') === 0) { var l0 = LOTOBJ[e.k]; if (!l0) return null; var l = { x: l0.x + dx, y: l0.y + dy, w: 3, h: 3, k: l0.k }; return [{ kind: 'lot', lot: l, y: l.y + 3 }, { kind: 'mail', k: l0.k, x: l.x + 3.5, y: l.y + 3, skin: 'rmail' + l0.k, stx: l.x + 3, sty: l.y + 2, sw: 1 }]; }
+    if (k === 'o:board') return [{ kind: 'board', x: BOARD.x + dx, y: BOARD.y + 1 + dy }];
+    if (k === 'o:market') return [{ kind: 'img', src: 'x-stand', x: MARKP.x + 0.5 + dx, y: MARKP.y + 1 + dy, h: 1.7 }];
+    var src = OBJ.filter(function (q) { return q.mkey === k || (q.key === k && !q.deco); })[0]; if (!src) return null;
+    o = {}; for (var p2 in src) o[p2] = src[p2];
+    o.x += dx; o.y += dy; if (typeof o.tx === 'number') { o.tx += dx; o.ty += dy; } if (typeof o.stx === 'number') { o.stx += dx; o.sty += dy; } o.shake = 0;
+    return [o];
   }
   function ghostDraw() {
     if (!ghost) return;
     var g = ghost, ok = !g.why, pulse = 0.5 + Math.sin(performance.now() / 260) * 0.12;
-    ctx.fillStyle = ok ? 'rgba(80,200,120,.35)' : 'rgba(240,80,80,.38)'; ctx.fillRect(g.x * T + 1, g.y * T + 1, g.w * T - 2, T - 2);
-    ctx.lineWidth = 2; ctx.strokeStyle = ok ? 'rgba(40,160,90,.95)' : 'rgba(220,50,50,.95)'; ctx.strokeRect(g.x * T + 1, g.y * T + 1, g.w * T - 2, T - 2);
-    ctx.save(); ctx.globalAlpha = ok ? pulse + 0.1 : 0.4; sprite(g.id, g.x + g.w / 2, g.y + 1, 0, false, g.h); ctx.restore();
+    ctx.fillStyle = ok ? 'rgba(80,200,120,.35)' : 'rgba(240,80,80,.38)'; ctx.lineWidth = 2; ctx.strokeStyle = ok ? 'rgba(40,160,90,.95)' : 'rgba(220,50,50,.95)';
+    if (g.mv) {
+      g.e.cells(g.x, g.y).forEach(function (c) { ctx.fillRect(c[0] * T + 1, c[1] * T + 1, T - 2, T - 2); ctx.strokeRect(c[0] * T + 1, c[1] * T + 1, T - 2, T - 2); });
+      var sh = shifted(g.e, g.x - g.e.x, g.y - g.e.y);
+      if (sh) { ctx.save(); ctx.globalAlpha = ok ? pulse + 0.15 : 0.4; sh.forEach(drawObj); ctx.restore(); }
+      return;
+    }
+    ctx.fillRect(g.x * T + 1, g.y * T + 1, g.w * T - 2, g.h * T - 2); ctx.strokeRect(g.x * T + 1, g.y * T + 1, g.w * T - 2, g.h * T - 2);
+    ctx.save(); ctx.globalAlpha = ok ? pulse + 0.1 : 0.4; sprite(g.id, g.x + g.w / 2, g.y + g.h, 0, false, g.ih); ctx.restore();
   }
   // 내가 놓은 장식이 늘 먼저다. 마을이 바뀌어(새 집터·길이 생기거나 나무 자리가 바뀌어) 장식 자리가 막히면
   //  1) 그 칸의 저절로 난 나무·덤불·바위·계절 장식을 치우고 그 자리에 그대로 보여 주고,
   //  2) 집터·길·건물처럼 치울 수 없는 것에 막히면 가장 가까운 빈칸에 옮겨 보여 준다 (저장된 자리는 건드리지 않는다)
   var YIELD = [];
   function sceneryAt(i) {
-    for (var j = 0; j < OBJ.length; j++) { var o = OBJ[j]; if (o.deco || typeof o.tx !== 'number' || o.ty * W + o.tx !== i) continue; if (o.kind === 'tree' || o.kind === 'rock' || o.season || (o.kind === 'img' && o.key && o.key.charAt(0) === 'r')) return j; }
+    for (var j = 0; j < OBJ.length; j++) { var o = OBJ[j]; if (o.deco || typeof o.tx !== 'number' || o.ty * W + o.tx !== i) continue; if (o.kind === 'tree' || o.kind === 'ftree' || o.kind === 'rock' || o.season || (o.kind === 'img' && o.key && o.key.charAt(0) === 'r')) return j; }
     return -1;
   }
   function decoCanTake(x, y) {
     if (decoFree(x, y)) return true;
     if (x < 2 || y < 3 || x > W - 3 || y >= RIVER_Y - 1) return false;
     var i = y * W + x, g = G[i];
-    return (g === 0 || g === 5) && SOLID[i] === 1 && !DOORS[x + ',' + y] && sceneryAt(i) >= 0;
+    return (g === 0 || g === 5) && SOLID[i] === 1 && !BLOCK[i] && !DOORS[x + ',' + y] && sceneryAt(i) >= 0;
   }
   function decoClear(x, y) {
     var i = y * W + x, j = sceneryAt(i);
     while (j >= 0) { YIELD.push(OBJ[j]); OBJ.splice(j, 1); j = sceneryAt(i); }
     if (SOLID[i] === 1) SOLID[i] = 0;
+    if (OWN[i] && OWN[i].charAt(0) === '~') OWN[i] = '';
   }
   function decoApply() {
     if (!built) return;
     DSOL.forEach(function (i) { if (SOLID[i] === 1) SOLID[i] = 0; }); DSOL = [];
     for (var i = OBJ.length - 1; i >= 0; i--) if (OBJ[i].deco) OBJ.splice(i, 1);
-    YIELD.forEach(function (o) { OBJ.push(o); SOLID[o.ty * W + o.tx] = 1; }); YIELD = [];
+    YIELD.forEach(function (o) { OBJ.push(o); SOLID[o.ty * W + o.tx] = 1; OWN[o.ty * W + o.tx] = '~' + (o.key || ''); }); YIELD = [];
     var moved = [];
-    function put(d, it, w, x, y) {
-      for (var k = 0; k < w; k++) { decoClear(x + k, y); SOLID[y * W + x + k] = 1; DSOL.push(y * W + x + k); }
-      OBJ.push({ kind: 'img', src: it.id, x: x + w / 2, y: y + 1, h: it.h, deco: d, tx: x, ty: y, dw: w });
+    function put(d, it, dm, x, y) {
+      for (var dy = 0; dy < dm.h; dy++) for (var k = 0; k < dm.w; k++) { var j = (y + dy) * W + x + k; decoClear(x + k, y + dy); SOLID[j] = 1; DSOL.push(j); }
+      OBJ.push({ kind: 'img', src: it.id, x: x + dm.w / 2, y: y + dm.h, h: it.h * dm.s, deco: d, tx: x, ty: y, dw: dm.w, dh: dm.h });
     }
-    function fits(x, y, w, soft) { for (var k = 0; k < w; k++) if (soft ? !decoCanTake(x + k, y) : !decoFree(x + k, y)) return false; return true; }
+    function fits(x, y, dm, soft) { for (var dy = 0; dy < dm.h; dy++) for (var k = 0; k < dm.w; k++) if (soft ? !decoCanTake(x + k, y + dy) : !decoFree(x + k, y + dy)) return false; return true; }
     (M.decoPlaced ? M.decoPlaced() : []).forEach(function (d) {
-      var it = M.decoInfo && M.decoInfo(d.id), w = it ? it.w || 1 : 1;
-      if (!it || typeof d.x !== 'number' || typeof d.y !== 'number') return;
-      if (fits(d.x, d.y, w, true)) put(d, it, w, d.x, d.y); else moved.push([d, it, w]);
+      var it = M.decoInfo && M.decoInfo(d.id);
+      if (!it || d === LIFT || typeof d.x !== 'number' || typeof d.y !== 'number') return;
+      var dm = decoDim(d, it);
+      if (fits(d.x, d.y, dm, true)) put(d, it, dm, d.x, d.y); else moved.push([d, it, dm]);
     });
     // 치울 수 없는 것에 막힌 장식: 가까운 빈칸부터 찾는다 (먼저 빈 풀밭, 없으면 덤불 자리)
     moved.forEach(function (m) {
@@ -238,28 +357,126 @@
     });
     cands = null;
   }
-  // 마을 가운데에서 걸어갈 수 있는 칸 (장식이 길을 막는지 볼 때 쓴다)
+  // 걸어갈 수 있는 칸 (선착장에서 시작한다. 장식·건물이 길을 막는지 볼 때 쓴다)
   function reachSet() {
-    var seen = {}, q = [[22, 24]], n = 0; seen[24 * W + 22] = 1;
+    var seen = {}, q = [[PIER.x, PIER.y]], n = 0; seen[PIER.y * W + PIER.x] = 1;
     while (q.length && n < 4000) {
       var c = q.shift(); n++;
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (d) { var x = c[0] + d[0], y = c[1] + d[1], i = y * W + x; if (!seen[i] && walkable(x, y)) { seen[i] = 1; q.push([x, y]); } });
     }
     return seen;
   }
-  function decoCanPlace(x, y, w) {
-    var k, i;
-    for (k = 0; k < w; k++) {
-      if (!decoFree(x + k, y)) return '여기에는 놓을 수 없어요 (풀밭이나 광장 빈칸에 놓아요)';
-      if (me && ((me.x === x + k && me.y === y) || (me.tx === x + k && me.ty === y))) return '토끼가 서 있는 칸이에요';
-      if (npcs.some(function (n) { return (n.x === x + k && n.y === y) || (n.tx === x + k && n.ty === y); })) return '주민이 서 있는 칸이에요';
-      if (daily().some(function (d) { return d.x === x + k && d.y === y; })) return '주울 물건이 놓인 칸이에요';
+  function decoCanPlace(x, y, w, h) {
+    var k, i, dy; h = h || 1;
+    for (dy = 0; dy < h; dy++) for (k = 0; k < w; k++) {
+      var cx = x + k, cy = y + dy;
+      if (!decoFree(cx, cy)) return '여기에는 놓을 수 없어요 (풀밭이나 광장 빈칸에 놓아요)';
+      if (me && ((me.x === cx && me.y === cy) || (me.tx === cx && me.ty === cy))) return '토끼가 서 있는 칸이에요';
+      if (npcs.some(function (n) { return (n.x === cx && n.y === cy) || (n.tx === cx && n.ty === cy); })) return '주민이 서 있는 칸이에요';
+      if (daily().some(function (d) { return d.x === cx && d.y === cy; })) return '주울 물건이 놓인 칸이에요';
     }
     var before = reachSet(), lose = 0, cntB = Object.keys(before).length;
-    for (k = 0; k < w; k++) { i = y * W + x + k; if (before[i]) lose++; SOLID[i] = 1; }
+    for (dy = 0; dy < h; dy++) for (k = 0; k < w; k++) { i = (y + dy) * W + x + k; if (before[i]) lose++; SOLID[i] = 1; }
     var cntA = Object.keys(reachSet()).length;
-    for (k = 0; k < w; k++) SOLID[y * W + x + k] = 0;
+    for (dy = 0; dy < h; dy++) for (k = 0; k < w; k++) SOLID[(y + dy) * W + x + k] = 0;
     return cntA === cntB - lose ? '' : '여기에 놓으면 길이 막혀요';
+  }
+  // ---------- 건물·집·시설·나무 옮기기 ----------
+  function movOf(key) { return MOV.filter(function (e) { return e.key === key; })[0] || null; }
+  function cellBox(e) { var c = e.cells(0, 0), w = 0, h = 0; c.forEach(function (q) { w = Math.max(w, q[0] + 1); h = Math.max(h, q[1] + 1); }); return { w: w, h: h }; }
+  function relay(lay) { built = false; builtSig = ''; layout(lay); addScatter(lay.m || {}); built = true; builtSig = laySig(lay); cands = null; dailyCache = null; rudyBuild(); decoApply(); }
+  function mustReach() {
+    var l = BUILD.map(function (b) { return b.door; }).concat([{ x: BOARD.x, y: BOARD.y + 1 }]), nr = M.V.residents().length;
+    LOTOBJ.forEach(function (lot, k) { if (residentAt(k) || (k === nr && M.V.nextMover())) l.push(lot.door); });
+    if (RUDY) l.push(RUDY.door);
+    return l;
+  }
+  function unreach(rs) { var n = 0; for (var y = 3; y < RIVER_Y; y++) for (var x = 1; x < W - 1; x++) { var i = y * W + x; if (G[i] !== 2 && walkable(x, y) && !rs[i]) n++; } return n; }
+  function canMove(key, nx, ny) {
+    var e = movOf(key); if (!e) return '옮길 수 없어요';
+    if (nx === e.x && ny === e.y) return '';
+    var cells = e.cells(nx, ny), dxy = e.door ? [nx + e.door[0], ny + e.door[1]] : null, oldDoor = e.door ? (e.x + e.door[0]) + ',' + (e.y + e.door[1]) : '';
+    for (var k = 0; k < cells.length; k++) {
+      var x = cells[k][0], y = cells[k][1], i = y * W + x, g = G[i], ow = OWN[i];
+      if (x < 1 || y < 3 || x > W - 2 || y >= RIVER_Y - 1) return '마을 밖이나 강가에는 옮길 수 없어요';
+      if (e.sc ? g !== 0 : (g !== 0 && g !== 1 && g !== 5)) return e.sc ? '풀밭에만 옮겨 심을 수 있어요' : '물·모래·다리 위에는 옮길 수 없어요';
+      if (ow && ow !== key && (e.sc || ow.charAt(0) !== '~')) return '다른 것과 겹쳐요';
+      if (e.sc && SOLID[i] && ow !== key) return '다른 것과 겹쳐요';
+      if (DSOL.indexOf(i) >= 0) return '내가 놓은 장식과 겹쳐요';
+      if (DOORS[x + ',' + y] && x + ',' + y !== oldDoor) return '문 앞 칸이에요';
+    }
+    if (dxy) {
+      var di = dxy[1] * W + dxy[0], dow = OWN[di];
+      if (dxy[1] >= RIVER_Y - 1 || G[di] === 2 || G[di] === 4) return '문 앞이 물가예요';
+      if ((dow && dow !== key && dow.charAt(0) !== '~') || DSOL.indexOf(di) >= 0) return '문 앞이 막혀요';
+    }
+    // 실제로 옮겨 본 뒤 문까지 걸어갈 수 있는지, 새로 갇히는 풀밭이 없는지 본다
+    var real = curLay(), cand = { m: {}, pa: real.pa || {}, na: real.na ? 1 : 0 };
+    Object.keys(real.m || {}).forEach(function (q) { cand.m[q] = real.m[q]; }); cand.m[key] = [nx, ny];
+    var before = unreach(reachSet()), why = '';
+    relay(cand);
+    var e2 = movOf(key);
+    if (!e2 || e2.x !== nx || e2.y !== ny) why = '여기에는 옮길 수 없어요';
+    else { var rs = reachSet(); if (mustReach().some(function (d) { return !rs[d.y * W + d.x]; })) why = '여기에 두면 집이나 가게 문까지 가는 길이 막혀요'; else if (unreach(rs) > before) why = '여기에 두면 길이 막혀요'; }
+    relay(real);
+    return why;
+  }
+  // 누른 칸에 있는 것: 내가 놓은 장식이 먼저, 그다음 앞쪽(아래쪽)에 있는 것
+  function pickAt(tx, ty) {
+    var dob = OBJ.filter(function (o) { return o.deco && ty >= o.ty - 1 && ty <= o.ty + (o.dh || 1) - 1 && tx >= o.tx && tx < o.tx + o.dw; }).sort(function (a, b) { return b.y - a.y; })[0];
+    if (dob) return { d: dob.deco };
+    var best = null;
+    MOV.forEach(function (e) {
+      if (e.key === 'o:market' && !(M.marketToday && M.marketToday())) return;
+      if (e.k !== undefined && !residentAt(e.k) && !(e.k === M.V.residents().length && M.V.nextMover())) return;
+      var c = e.cells(e.x, e.y), x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+      c.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); });
+      if (tx < x0 || tx > x1 || ty < y0 - (e.up || 0) || ty > y1) return;
+      var exact = c.some(function (q) { return q[0] === tx && q[1] === ty; }) ? 1 : 0;
+      if (!best || exact > best.ex || (exact === best.ex && y1 > best.y1)) best = { e: e, ex: exact, y1: y1 };
+    });
+    return best ? { key: best.e.key } : null;
+  }
+  function moveTap(tx, ty) {
+    if (!sel) {
+      var p = pickAt(tx, ty); if (!p) { M.toast('옮길 것을 눌러 주세요'); return; }
+      sel = p;
+      if (p.d) { LIFT = p.d; decoApply(); ghostSet(p.d.id, p.d.x, p.d.y, p.d.s); }
+      else { var e = movOf(p.key); ghost = { mv: p.key, e: e, x: e.x, y: e.y, why: '' }; if (M.decoGhostChanged) M.decoGhostChanged(); }
+      M.sfx && M.sfx('tap'); return;
+    }
+    if (ghost && ghost.id) {
+      var nx = tx - Math.floor((ghost.w - 1) / 2), ny = ty - (ghost.h - 1);
+      if (ghost.x === nx && ghost.y === ny && !ghost.why) { ghostPlace(); return; }
+      ghostSet(ghost.id, nx, ny, ghost.s); return;
+    }
+    if (ghost && ghost.mv) {
+      var b = cellBox(ghost.e), mx = tx - (ghost.e.door ? ghost.e.door[0] : Math.floor((b.w - 1) / 2)), my = ty - (b.h - 1);
+      if (ghost.x === mx && ghost.y === my && !ghost.why) { ghostPlace(); return; }
+      ghostMv(ghost.mv, mx, my);
+    }
+  }
+  function pathTap(tx, ty) {
+    if (tx < 1 || ty < 3 || tx > W - 2 || ty >= RIVER_Y - 1) { M.toast('마을 안 풀밭이나 길을 눌러 주세요'); return; }
+    var i = ty * W + tx, g = G[i];
+    if (g === 1) { M.layPath(i, false); }
+    else if (g === 0 && !occ(i)) { M.layPath(i, true); }
+    else { M.toast(g === 0 ? '물건이 있는 칸에는 길을 깔 수 없어요' : '풀밭이나 길을 눌러 주세요'); return; }
+    tapMark = { x: tx, y: ty, t: performance.now() };
+  }
+  // 배치가 바뀐 뒤: 새로 짓고, 바닥을 다시 그리고, 막힌 칸에 선 캐릭터는 가까운 빈칸으로 옮긴다
+  function relayout() {
+    built = false; build(); decoApply();
+    if (cv) { ground = null; drawGround(); }
+    npcs = []; if (mounted) syncNpcs();
+    fixActors();
+  }
+  function fixActors() {
+    [me, mate].concat(Object.keys(others).map(function (k) { return others[k]; })).forEach(function (a) {
+      if (!a || walkable(a.x, a.y)) return;
+      var n = null; for (var r = 1; r < 8 && !n; r++) for (var dy = -r; dy <= r && !n; dy++) for (var dx = -r; dx <= r; dx++) if (walkable(a.x + dx, a.y + dy) && G[(a.y + dy) * W + a.x + dx] !== 2) { n = [a.x + dx, a.y + dy]; break; }
+      if (n) { a.x = a.px = a.tx = n[0]; a.y = a.py = a.ty = n[1]; a.path = []; a.t = 1; }
+    });
   }
   function walkable(x, y) {
     if (x < 0 || y < 0 || x >= W || y >= H) return false;
@@ -539,16 +756,32 @@
     daily().forEach(function (d) { list.push({ y: d.y + 0.5, g: d }); });
     bugTick(dt, now); bugs.forEach(function (b) { list.push({ y: b.y + 2, b: b }); });
     list.sort(function (A, B) { return A.y - B.y; });
+    // 2.5D: 토끼 앞(아래쪽)에 있는 건물·나무·장식이 토끼를 가리면, 토끼 둘레만 반투명하게 비춰 보인다
+    var hy = mp.y + 1, hole = { x: (mp.x + 0.5) * T, y: (mp.y + 1 - CH_H * sizeOf(me) * 0.5) * T, r: T * 1.05 };
     list.forEach(function (it) {
-      if (it.o) drawObj(it.o);
+      if (it.o && it.y > hy && it.y - hy < 6 && !it.o.flat && it.o.kind !== 'label' && Math.abs(it.o.x - (mp.x + 0.5)) < 5) {
+        ctx.save(); ctx.beginPath(); ctx.rect(cam.x - T * 4, cam.y - T * 8, vw + T * 8, vh + T * 16); ctx.arc(hole.x, hole.y, hole.r, 0, Math.PI * 2, true); ctx.clip('evenodd'); drawObj(it.o); ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.arc(hole.x, hole.y, hole.r, 0, Math.PI * 2); ctx.clip(); ctx.globalAlpha = 0.32; drawObj(it.o); ctx.restore();
+      }
+      else if (it.o) drawObj(it.o);
       else if (it.g) sprite(it.g.type === 'd' ? 'dig-spot' : (M.GATHER.ITEMS[it.g.id] || {}).img.replace('img/w/', '').replace('.png', ''), it.g.x + 0.5, it.g.y + 0.9, 0, false, it.g.type === 'd' ? 0.7 : 0.62);
       else if (it.b) { var fl = Math.sin(now / 120 + it.b.ph) * 0.12; sprite(M.GATHER.ITEMS[it.b.id].img.replace('img/w/', '').replace('.png', ''), it.b.x, it.b.y + fl, 0, (it.b.vx > 0) !== !!(M.bugFacesRight && M.bugFacesRight(it.b.id)), 0.62); if (it.b.id === 'firefly' && M.V.tint() !== 'day') { ctx.fillStyle = 'rgba(255,240,120,.35)'; ctx.beginPath(); ctx.arc(it.b.x * T, (it.b.y + fl - 0.3) * T, 12, 0, 7); ctx.fill(); } }
       else drawActor(it.a, it.p, now);
     });
     if (M.decoEditing && M.decoEditing()) {
       ctx.lineWidth = 2;
-      OBJ.forEach(function (o) { if (o.deco) { ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.setLineDash([5, 4]); ctx.strokeRect(o.tx * T + 2, o.ty * T + 2, o.dw * T - 4, T - 4); ctx.setLineDash([]); } });
-      OBJ.forEach(function (o) { if (o.skin && (o.kind !== 'mail' || residentAt(o.k))) { ctx.strokeStyle = 'rgba(255,214,90,.95)'; ctx.setLineDash([3, 3]); ctx.strokeRect(o.stx * T + 2, (o.sty - 1) * T + 2, o.sw * T - 4, 2 * T - 4); ctx.setLineDash([]); } });
+      var emode = M.decoMode ? M.decoMode() : 'put';
+      if (emode !== 'path') OBJ.forEach(function (o) { if (o.deco) { ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.setLineDash([5, 4]); ctx.strokeRect(o.tx * T + 2, o.ty * T + 2, o.dw * T - 4, (o.dh || 1) * T - 4); ctx.setLineDash([]); } });
+      if (emode === 'put') OBJ.forEach(function (o) { if (o.skin && (o.kind !== 'mail' || residentAt(o.k))) { ctx.strokeStyle = 'rgba(255,214,90,.95)'; ctx.setLineDash([3, 3]); ctx.strokeRect(o.stx * T + 2, (o.sty - 1) * T + 2, o.sw * T - 4, 2 * T - 4); ctx.setLineDash([]); } });
+      if (emode === 'move' && !sel) {   // 옮길 수 있는 건물·집·시설 바닥을 노란 점선으로
+        ctx.strokeStyle = 'rgba(255,214,90,.9)'; ctx.setLineDash([3, 3]);
+        MOV.forEach(function (e) { if (e.sc || (e.key === 'o:market' && !(M.marketToday && M.marketToday())) || (e.k !== undefined && !residentAt(e.k))) return; var c = e.cells(e.x, e.y), x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1; c.forEach(function (q) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); }); if (x0 * T + T < cam.x || x0 * T > cam.x + vw + T * 6 || y1 * T < cam.y - T || y0 * T > cam.y + vh) return; ctx.strokeRect(x0 * T + 3, y0 * T + 3, (x1 - x0 + 1) * T - 6, (y1 - y0 + 1) * T - 6); });
+        ctx.setLineDash([]);
+      }
+      if (emode === 'path') {   // 길 칸을 옅게 보여 준다
+        ctx.fillStyle = 'rgba(255,255,255,.18)';
+        for (var py2 = Math.max(3, Math.floor(cam.y / T)); py2 < Math.min(RIVER_Y - 1, Math.ceil((cam.y + vh) / T)); py2++) for (var px2 = Math.max(1, Math.floor(cam.x / T)); px2 < Math.min(W - 1, Math.ceil((cam.x + vw) / T)); px2++) if (G[py2 * W + px2] === 1) ctx.fillRect(px2 * T + 4, py2 * T + 4, T - 8, T - 8);
+      }
       ghostDraw();
     }
     snowDraw();
@@ -712,7 +945,7 @@
     if (!M.gatherDaily) return [];
     if (!cands) {
       cands = { grass: [], sand: [] };
-      for (var y = 4; y < RIVER_Y - 1; y++) for (var x = 3; x < W - 3; x++) if (G[y * W + x] === 0 && !SOLID[y * W + x] && !DOORS[x + ',' + y]) cands.grass.push([x, y]);
+      for (var y = 4; y < RIVER_Y - 1; y++) for (var x = 3; x < W - 3; x++) if (G[y * W + x] === 0 && !occ(y * W + x) && !DOORS[x + ',' + y]) cands.grass.push([x, y]);
       for (y = SAND_Y; y < SEA_Y; y++) for (x = 1; x < W - 1; x++) if (G[y * W + x] === 3 && !SOLID[y * W + x]) cands.sand.push([x, y]);
     }
     var lk = M.luckOn && M.luckOn() ? (M.P.gather.luckSeed || 1) : 0;
@@ -787,9 +1020,9 @@
       return true;
     }
     // 우체통 (내 집 옆)
-    if (tx === 16 && (ty === 17 || ty === 16)) { goNear(16, 17, function () { M.mailSheet(); }); return true; }
+    if (tx === MAILP.x && (ty === MAILP.y || ty === MAILP.y - 1)) { goNear(MAILP.x, MAILP.y, function () { M.mailSheet(); }); return true; }
     // 떠돌이 장터
-    if (M.marketToday && M.marketToday() && (tx === 25 || tx === 26) && (ty === 14 || ty === 15)) { goNear(25, 16, function () { M.marketSheet(); }); return true; }
+    if (M.marketToday && M.marketToday() && (tx === MARKP.x || tx === MARKP.x + 1) && (ty === MARKP.y - 1 || ty === MARKP.y)) { goNear(MARKP.x, MARKP.y + 1, function () { M.marketSheet(); }); return true; }
     // 나무·열매 나무·바위
     var o = OBJ.filter(function (o) { return (o.kind === 'tree' || o.kind === 'ftree' || o.kind === 'rock') && o.tx === tx && (ty === o.ty || ty === o.ty - 1 || (o.kind !== 'rock' && ty === o.ty - 2)); })[0];
     if (o) {
@@ -888,13 +1121,17 @@
     if (freeCam) { freeCam = null; camEase = true; }   // 옮긴 시야에서 누르면 토끼 쪽으로 돌아가며 걸어간다
     var tx = Math.floor(wx / T), ty = Math.floor(wy / T);
     if (M.decoEditing && M.decoEditing() && !M.friendVisit && !M.visiting) {
-      var dob = OBJ.filter(function (o) { return o.deco && ty >= o.ty - 1 && ty <= o.ty && tx >= o.tx && tx < o.tx + o.dw; })[0];
+      var mode = M.decoMode ? M.decoMode() : 'put';
+      if (mode === 'path') { pathTap(tx, ty); return; }
+      if (mode === 'move') { moveTap(tx, ty); return; }
+      var dob = OBJ.filter(function (o) { return o.deco && ty >= o.ty - 1 && ty <= o.ty + (o.dh || 1) - 1 && tx >= o.tx && tx < o.tx + o.dw; })[0];
       if (dob) { ghost = null; M.decoTake(dob.deco); return; }
       var sk = skinAt(tx, ty); if (sk && M.decoSkinSheet) { ghost = null; M.decoSkinSheet(sk.skin); return; }
       var pid = M.decoPicking && M.decoPicking(); if (!pid) { M.toast('아래에서 놓을 장식을 골라 주세요'); return; }
       // 바로 놓지 않고 반투명 미리보기를 먼저 띄운다. 같은 칸을 한 번 더 누르거나 "여기에 놓기"를 누르면 놓는다
-      if (ghost && ghost.id === pid && ghost.x === tx && ghost.y === ty && !ghost.why) { ghostPlace(); return; }
-      ghostSet(pid, tx, ty); return;
+      var gs = ghost && ghost.id === pid ? ghost.s : putS, gw = ((M.decoInfo(pid) || {}).w || 1) * gs, gx = tx - Math.floor((gw - 1) / 2), gy = ty - (gs - 1);
+      if (ghost && ghost.id === pid && !ghost.deco && ghost.x === gx && ghost.y === gy && !ghost.why) { ghostPlace(); return; }
+      ghostSet(pid, gx, gy, gs); return;
     }
     if (snowTap(tx, ty)) return;
     // 주민을 눌렀나 (그림이 칸보다 커서 조금 넉넉하게 본다)
@@ -976,7 +1213,7 @@
   // ---------- 붙이기 ----------
   M.World = {
     mount: function (root) {
-      build(); if (ground && M.V && (groundRes !== M.V.residents().length || (M.weather && (groundWx === 'rain') !== (M.weather() === 'rain')))) ground = null;
+      if (build()) { ground = null; npcs = []; fixActors(); } if (ground && M.V && (groundRes !== M.V.residents().length || (M.weather && (groundWx === 'rain') !== (M.weather() === 'rain')))) ground = null;
       if (!ground) { if (!tilesReady) { loadTiles(function () { tilesReady = true; ground = null; drawGround(); }); } drawGround(); }
       decoApply();
       var w = Wst();
@@ -1011,21 +1248,31 @@
     decoApply: function () { decoApply(); },
     ghost: function () { return ghost; },
     ghostPlace: function () { return ghostPlace(); },
-    ghostMove: function (dx, dy) { if (ghost) ghostSet(ghost.id, ghost.x + dx, ghost.y + dy); },
-    ghostClear: function () { ghost = null; },
+    ghostMove: function (dx, dy) { if (!ghost) return; if (ghost.mv) ghostMv(ghost.mv, ghost.x + dx, ghost.y + dy); else ghostSet(ghost.id, ghost.x + dx, ghost.y + dy, ghost.s); },
+    ghostClear: function () { ghostClear(); },
+    ghostScale: function (s) { if (!ghost || !ghost.id) { putS = s; return; } putS = ghost.deco ? putS : s; ghostSet(ghost.id, ghost.x, ghost.y, s); },
+    putSize: function () { return putS; },
+    sizeMax: function (id) { return sizeMax(M.decoInfo(id)); },
+    sel: function () { return sel; },
+    selName: function () { if (!sel) return ''; if (sel.d) return ((M.decoInfo(sel.d.id) || {}).name) || '장식'; var e = movOf(sel.key); if (!e) return ''; if (e.k !== undefined) { var c = residentAt(e.k); return c ? c.name + '네 집' : '새 집터'; } return e.name || ''; },
+    layDefault: function (key) { if (key.indexOf('b:') === 0) { var n = BUILD.map(function (b) { return 'b:' + b.id; }).indexOf(key); return n >= 0 ? DEF_B[n].slice() : null; } if (key.indexOf('l:') === 0) { var l = DEF_L[+key.slice(2)]; return l ? l.slice() : null; } if (key === 'o:board') return DEF_BOARD.slice(); var o = SCAT.filter(function (q) { return q.key === key; })[0]; if (o) return [o.tx0, o.ty0]; return DEFPOS[key] ? DEFPOS[key].slice() : null; },
+    canMove: function (key, x, y) { return canMove(key, x, y); },
+    moveHome: function () { if (!ghost || !ghost.mv) return; var d = this.layDefault(ghost.mv); if (d) ghostMv(ghost.mv, d[0], d[1]); },
+    relayout: function () { ghost = null; sel = null; LIFT = null; relayout(); },
     // 고른 장식의 미리보기를 지금 보이는 화면 가운데 근처 빈칸에 띄운다
     ghostNear: function (id) {
       if (!cv || !id) { ghost = null; return; }
       var r = cv.getBoundingClientRect(), cx = Math.floor((cam.x + r.width / 2) / T), cy = Math.floor((cam.y + r.height * 0.42) / T), w = (M.decoInfo(id) || {}).w || 1;
       for (var d = 0; d < 7; d++) for (var yy = cy - d; yy <= cy + d; yy++) for (var xx = cx - d; xx <= cx + d; xx++) {
         if (Math.max(Math.abs(xx - cx), Math.abs(yy - cy)) !== d) continue;
-        var ok = true; for (var k = 0; k < w; k++) if (!decoFree(xx + k, yy)) ok = false;
-        if (ok && !decoCanPlace(xx, yy, w)) { ghostSet(id, xx, yy); return; }
+        var ok = true; for (var k = 0; k < w * putS; k++) for (var q = 0; q < putS; q++) if (!decoFree(xx + k, yy + q)) ok = false;
+        if (ok && !decoCanPlace(xx, yy, w * putS, putS)) { ghostSet(id, xx, yy, putS); return; }
       }
-      ghostSet(id, cx, cy);
+      ghostSet(id, cx, cy, putS);
     },
     decoObjs: function () { return OBJ.filter(function (o) { return o.deco; }).map(function (o) { return [o.src, o.x, o.y, o.h]; }); },
-    decoCanPlace: function (x, y, w) { return decoCanPlace(x, y, w || 1); },
+    decoCanPlace: function (x, y, w, h) { return decoCanPlace(x, y, w || 1, h || 1); },
+    movs: function () { return MOV.map(function (e) { return [e.key, e.x, e.y]; }); },
     teleport: function (x, y) { me.x = me.px = me.tx = x; me.y = me.py = me.ty = y; me.path = []; },
     setMate: function (m) {
       if (!m) { mate = null; return; }

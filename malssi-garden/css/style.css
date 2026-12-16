@@ -3124,3 +3124,16 @@ body.mtest [data-a="family"], body.mtest [data-a="friends"], body.mtest [data-a=
 /* 시험 모드: 전체화면 단추 자리에 🧪 단추를 둔다 (위쪽 줄이 넘쳐 단추가 가려지지 않게) */
 body.mtest #bFsTop { display: none !important; }
 .top .ib { flex: none; }
+/* 마을 꾸미기: 놓기·옮기기·길 */
+.dcmodes { display: flex; gap: 4px; background: #f3e9d8; border-radius: 14px; padding: 3px; }
+.dcmodes button { flex: 1; border: 0; background: transparent; border-radius: 11px; padding: 6px 4px; font-weight: 800; font-size: .86rem; color: #8a7560; white-space: nowrap; }
+.dcmodes button.on { background: #fff; color: #5b4630; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.dcrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.dcrow .btn.dcsm { margin: 0; flex: 1; min-width: 0; padding: 7px 8px; font-size: .82rem; white-space: nowrap; }
+.dcrow .btn.dcsm.on { border-color: #6cbf7a; background: #eaf7ec; }
+.dcsize { display: flex; gap: 4px; align-items: center; flex: none; }
+.dcsize span { font-size: .78rem; font-weight: 800; color: #8a7560; margin-right: 2px; }
+.dcsize button { border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 4px 9px; font-weight: 800; font-size: .8rem; color: #6b4e3d; }
+.dcsize button.on { background: #6b4e3d; border-color: #6b4e3d; color: #fff; }
+.dcquick { width: 100%; margin: 4px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+.dcquick small { font-weight: 600; font-size: .76rem; color: #8a7560; }
