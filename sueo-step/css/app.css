@@ -183,7 +183,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .cp .top { padding-left: calc(8px + var(--sal)); }
 .cp-title { flex: 1; font-size: 20px; font-weight: 700; }
 .cp-main { flex: 1; display: grid; gap: 12px; padding: 0 16px calc(16px + var(--sab)); align-content: start; max-width: 720px; width: 100%; margin: 0 auto; }
-.cp-ref .pl-box { max-height: 30vh; margin: 0 auto; width: auto; max-width: 100%; }
+.cp-ref .pl-box { width: min(100%, calc(30vh * 700 / 466)); margin: 0 auto; }
 .cp-ref .pl-bar { justify-content: center; }
 .cp-cam { position: relative; aspect-ratio: 4 / 3; max-height: 40vh; width: 100%; margin: 0 auto; border-radius: var(--r2); overflow: hidden; background: #000; }
 .cp-cam video, .cp-cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
@@ -214,6 +214,6 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .ls-stage, .mir { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; }
   .ls-body { padding-top: 16px; }
   .cp-main { max-width: 1280px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 320px; align-items: start; }
-  .cp-ref .pl-box { max-height: none; width: 100%; }
+  .cp-ref .pl-box { width: 100%; }
   .cp-cam { max-height: none; }
 }
