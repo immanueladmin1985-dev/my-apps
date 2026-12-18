@@ -7,8 +7,10 @@
 <style>
   body { margin: 0; background: #fff; font: 16px sans-serif; }
   #st { position: fixed; right: 8px; top: 8px; background: #000; color: #fff; padding: 4px 8px; z-index: 2; }
-  .let { display: grid; grid-template-columns: repeat(3, 560px); gap: 0; }
-  .let video { width: 560px; height: 373px; display: block; object-fit: fill; }
+  .let { display: grid; grid-template-columns: repeat(2, 700px); gap: 0; }
+  .fr { width: 700px; height: 466px; overflow: hidden; position: relative; }
+  /* 손이 있는 가운데 부분을 1.5배로 키워 보여 줍니다(가로세로 같은 비율). */
+  .fr video { position: absolute; width: 1050px; height: 699px; left: -175px; top: -140px; }
 </style>
 </head>
 <body>
@@ -18,9 +20,9 @@
 <script src="../js/items.js"></script>
 <script>
 'use strict';
-const SLDICT = 'https://sldict.korean.go.kr/multimedia/multimedia_files/convert/';
-const N = 12;
 const q = new URLSearchParams(location.search);
+const SLDICT = 'https://sldict.korean.go.kr/multimedia/multimedia_files/convert/';
+const N = +(q.get('f') || 6);
 const letters = ITEMS.filter(it => it.g === 'letter');
 const from = +(q.get('i') || 0), cnt = +(q.get('n') || 1);
 const pick = letters.slice(from, from + cnt);
@@ -32,7 +34,8 @@ pick.forEach(it => {
   for (let k = 0; k < N; k++) {
     const v = document.createElement('video');
     v.muted = true; v.playsInline = true; v.preload = 'auto';
-    row.appendChild(v);
+    const fr = document.createElement('div'); fr.className = 'fr'; fr.appendChild(v);
+    row.appendChild(fr);
     let ok = false;
     const fin = () => { if (ok) return; ok = true; done(); };
     v.addEventListener('loadedmetadata', () => {
