@@ -138,7 +138,7 @@ const STEP = {
   },
   pick(s, body) {
     body.innerHTML = `<p class="ls-kind one">뜻 고르기</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
-      <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="one">${esc(o.w)}</span></button>`).join('')}</div></div>`;
+      <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt${[...o.w].length <= 2 ? ' big' : ''}" data-k="${k}"><span class="one">${esc(o.w)}</span></button>`).join('')}</div></div>`;
     Lesson.player = makePlayer($('.pv', body)); Lesson.player.play([s.it]);
     let sel = -1;
     body.querySelector('.opts').onclick = e => {
@@ -162,7 +162,7 @@ const STEP = {
     body.innerHTML = `<p class="ls-kind one">짝 맞추기</p><h2 class="ls-q">영상을 누른 뒤 맞는 낱말을 고르세요</h2>
       <div class="ls-stage"><div class="pv"></div><div class="mt">
         <div class="mt-col">${s.its.map((it, k) => `<button class="opt mt-v" data-k="${k}">${ic('square-play')}<span class="one">영상 ${k + 1}</span></button>`).join('')}</div>
-        <div class="mt-col">${ws.map(it => `<button class="opt mt-w" data-id="${esc(it.id)}"><span class="one">${esc(it.w)}</span></button>`).join('')}</div>
+        <div class="mt-col">${ws.map(it => `<button class="opt mt-w${[...it.w].length <= 2 ? ' big' : ''}" data-id="${esc(it.id)}"><span class="one">${esc(it.w)}</span></button>`).join('')}</div>
       </div></div>`;
     Lesson.player = makePlayer($('.pv', body));
     let selV = -1, left = s.its.length;
