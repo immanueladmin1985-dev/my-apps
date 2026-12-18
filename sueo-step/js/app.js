@@ -1,0 +1,313 @@
+'use strict';
+/* 화면 바꾸기, 첫 화면(배우기·복습·카메라·낱말장), 카메라 연습, 설정 */
+let curScreen = 'home';
+function show(name) {
+  ['home', 'lesson', 'cam'].forEach(n => { $('#' + n).hidden = n !== name; });
+  if (name !== 'home' && curScreen === 'home') { try { history.pushState({ s: name }, ''); } catch (e) {} }
+  if (name === 'home' && curScreen !== 'home' && history.state && history.state.s) { curScreen = 'home'; try { history.back(); } catch (e) {} }
+  curScreen = name;
+  if (name === 'home') renderHome();
+  window.scrollTo(0, 0);
+}
+window.addEventListener('popstate', () => {
+  if (curScreen === 'lesson') { Lesson.cleanup(); $('#lesson').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
+  else if (curScreen === 'cam') { CamPage.close(true); }
+  Sheet.close();
+});
+
+/* ---------- 첫 화면 ---------- */
+let tab = 'learn';
+const TABS = [['learn', '배우기', 'book-open'], ['review', '복습', 'refresh-cw'], ['camera', '카메라', 'camera'], ['words', '낱말장', 'library']];
+function renderHome() {
+  $('#hStreak').innerHTML = `${ic('flame')}<span class="num">${streak()}</span>`;
+  $('#hStreak').classList.toggle('on', P.days.includes(dayStr()));
+  $('#nav').innerHTML = TABS.map(([id, label, icn]) => `<button class="nav-b${tab === id ? ' on' : ''}" data-t="${id}">${ic(icn)}<span class="one">${label}</span>${id === 'review' && dueItems().length ? `<i class="nav-dot num">${Math.min(99, dueItems().length)}</i>` : ''}</button>`).join('');
+  const m = $('#main');
+  m.innerHTML = ''; m.onclick = null;
+  ({ learn: renderLearn, review: renderReview, camera: renderCamera, words: renderWords })[tab](m);
+  paintInstall();
+}
+function weekDots() {
+  const set = new Set(P.days), names = ['일', '월', '화', '수', '목', '금', '토'];
+  let h = '';
+  for (let k = 6; k >= 0; k--) {
+    const d = addDays(dayStr(), -k), p = d.split('-').map(Number), wd = new Date(p[0], p[1] - 1, p[2]).getDay();
+    h += `<span class="wk${set.has(d) ? ' on' : ''}${k === 0 ? ' today' : ''}"><i>${set.has(d) ? ic('check') : ''}</i><small>${names[wd]}</small></span>`;
+  }
+  return h;
+}
+function unitPreview(u) {
+  if (u.spell) return u.spell.slice(0, 4).join(' · ');
+  if (u.sentences) return u.sentences.map(i => SENTENCES[i].ko).slice(0, 2).join(' ');
+  return (u.words || []).join(' · ');
+}
+function renderLearn(m) {
+  const nx = nextUnit(), st = streak(), done = P.days.includes(dayStr());
+  m.innerHTML = `<div class="today card">
+      <div class="today-h"><div class="grow"><b class="one">${done ? `오늘 공부를 마쳤어요` : st ? `연속 ${st}일째 공부하고 있어요` : '오늘 첫 레슨을 해 보세요'}</b>
+      <span class="dim one">${done ? `연속 ${st}일째예요` : '레슨이나 복습을 하나 마치면 오늘이 채워져요'}</span></div></div>
+      <div class="week">${weekDots()}</div>
+      ${nx ? `<button class="btn pri wide lg" id="goNext">${ic('play')}<span class="one">이어서 배우기 · ${esc(nx.name)}</span></button>` : '<p class="dim">모든 단원을 한 번씩 마쳤어요. 복습으로 익혀 두세요.</p>'}
+    </div>
+    <div class="seg" id="cSeg">${COURSES.map(c => `<button class="${(S.course || 'letter') === c.id ? 'on' : ''}" data-c="${c.id}">${c.name}</button>`).join('')}</div>
+    <div id="units"></div>`;
+  const draw = () => {
+    const c = COURSES.find(x => x.id === (S.course || 'letter')) || COURSES[0];
+    let h = `<p class="dim c-desc">${esc(c.desc)} · ${c.units.filter(unitDone).length}/${c.units.length}단원 마침</p>`;
+    let theme = '';
+    c.units.forEach((u, k) => {
+      if (u.theme && u.theme !== theme) { theme = u.theme; h += `<h3 class="sec-h one">${esc(theme)}</h3>`; }
+      const d = unitDone(u);
+      h += `<button class="unit${d ? ' done' : ''}${nx === u ? ' next' : ''}" data-u="${u.id}">
+        <span class="unit-n num">${d ? ic('check') : k + 1}</span>
+        <span class="unit-t"><b class="one">${esc(u.name)}</b><span class="one dim">${esc(unitPreview(u))}</span></span>${ic('chevron-right')}</button>`;
+    });
+    $('#units').innerHTML = h;
+  };
+  draw();
+  $('#cSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.course = b.dataset.c; saveS(); $$('#cSeg button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  $('#units').onclick = e => { const b = e.target.closest('.unit'); if (b) Lesson.start(ALL_UNITS.find(u => u.id === b.dataset.u)); };
+  if (nx) $('#goNext').onclick = () => Lesson.start(nx);
+}
+function renderReview(m) {
+  const due = dueItems(), all = ITEMS.filter(learned), miss = all.filter(it => P.items[it.id].bad > 0).sort((a, b) => P.items[b.id].bad - P.items[a.id].bad);
+  m.innerHTML = `<div class="card rv">
+      <div class="rv-n"><b class="num">${due.length}</b><span class="one">오늘 복습할 낱말</span></div>
+      <p class="dim">틀린 낱말은 다음 날, 맞힌 낱말은 점점 긴 간격을 두고 다시 나와요.</p>
+      ${due.length ? `<button class="btn pri wide lg" id="rvGo">${ic('refresh-cw')}<span>복습 시작하기</span></button>` : `<p class="rv-none">오늘 복습할 낱말이 없어요.</p>`}
+      ${all.length >= 4 ? `<button class="btn wide" id="rvMix">${ic('shuffle')}<span>배운 낱말 섞어 풀기</span></button>` : ''}
+    </div>
+    ${due.length ? `<h3 class="sec-h one">복습할 낱말</h3><div class="chips">${due.slice(0, 40).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}</button>`).join('')}</div>` : ''}
+    ${miss.length ? `<h3 class="sec-h one">자주 틀린 낱말</h3><div class="chips">${miss.slice(0, 20).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}<small class="num">${P.items[it.id].bad}</small></button>`).join('')}</div>` : ''}
+    ${!all.length ? '<p class="empty dim">아직 배운 낱말이 없어요. 배우기에서 첫 레슨을 해 보세요.</p>' : ''}`;
+  if (due.length) $('#rvGo').onclick = () => Lesson.startReview(due.slice(0, 12), '오늘의 복습');
+  if ($('#rvMix')) $('#rvMix').onclick = () => Lesson.startReview(shuffle(all).slice(0, 10), '섞어 풀기');
+  m.onclick = e => { const c = e.target.closest('.chip[data-id]'); if (c) wordSheet(BY_ID[c.dataset.id]); };
+}
+function renderCamera(m) {
+  const letters = ITEMS.filter(it => it.g === 'letter'), withS = letters.filter(it => Samples.count(it.w) > 0).length;
+  m.innerHTML = `<button class="card act" id="cQuiz"><span class="act-ic">${ic('scan-eye')}</span><span class="act-t"><b class="one">지문자 맞히기</b><span class="dim">카메라 앞에서 지문자를 하면 맞는지 알려 줘요</span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="cRec"><span class="act-ic">${ic('hand')}</span><span class="act-t"><b class="one">견본 찍기</b><span class="dim">내 손 모양을 견본으로 남기면 더 잘 알아봐요 · <span class="num">${withS}/${letters.length}</span>글자</span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="cMir"><span class="act-ic">${ic('eye')}</span><span class="act-t"><b class="one">거울 연습</b><span class="dim">영상 옆에 내 모습을 띄워 놓고 따라 해요</span></span>${ic('chevron-right')}</button>
+    <div class="card note">${ic('info')}<p>카메라 화면은 이 기기 안에서만 쓰고 어디로도 보내지 않아요. 견본도 이 기기에만 저장돼요.</p></div>
+    <div class="row2"><button class="btn" id="cExp">${ic('download')}<span class="one">견본 내보내기</span></button><label class="btn" id="cImpL">${ic('upload')}<span class="one">견본 가져오기</span><input type="file" id="cImp" accept=".json,application/json" hidden></label></div>`;
+  $('#cQuiz').onclick = () => { if (!Samples.all().length) { toast('먼저 견본을 찍어 주세요. 글자마다 몇 번씩 찍으면 돼요.'); letterSheet(); return; } CamPage.open('quiz'); };
+  $('#cRec').onclick = () => letterSheet();
+  $('#cMir').onclick = () => mirrorPicker();
+  $('#cExp').onclick = () => { if (!Object.keys(Samples.data).length) { toast('내보낼 견본이 없어요'); return; } Samples.exportFile(); };
+  $('#cImp').onchange = e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    f.text().then(t => { const n = Samples.importText(t); if (n < 0) toast('견본 파일이 아니에요', 'err'); else { toast(`견본 ${n}개를 가져왔어요`); renderHome(); } });
+  };
+}
+function renderWords(m) {
+  m.innerHTML = `<input class="input" id="wQ" type="search" placeholder="낱말 찾기" autocomplete="off">
+    <div class="seg" id="wSeg"><button class="on" data-g="">전체</button><button data-g="letter">지문자</button><button data-g="number">지숫자</button><button data-g="word">낱말</button></div>
+    <div id="wList" class="wlist"></div>`;
+  let g = '';
+  const draw = () => {
+    const q = $('#wQ').value.trim();
+    const list = ITEMS.filter(it => (!g || it.g === g) && (!q || it.w.includes(q) || it.t.some(x => x.includes(q))));
+    $('#wList').innerHTML = list.length ? list.map(it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b><span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`).join('') : '<p class="empty dim">찾는 낱말이 없어요.</p>';
+  };
+  draw();
+  $('#wQ').oninput = draw;
+  $('#wSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; g = b.dataset.g; $$('#wSeg button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
+  $('#wList').onclick = e => { const r = e.target.closest('.wrow'); if (r) wordSheet(BY_ID[r.dataset.id]); };
+}
+
+/* 낱말 하나 보기 */
+function wordSheet(it) {
+  let pl = null;
+  Sheet.open(it.w, `<div class="pv"></div>
+    <p class="dim">${it.g === 'letter' ? '지문자' : it.g === 'number' ? '지숫자' : '낱말'}${it.t.length > 1 ? ' · 사전 표제어: ' + esc(it.t.join(', ')) : ''}</p>
+    <button class="btn wide" id="wsMir">${ic('eye')}<span>거울 연습하기</span></button>`, box => {
+    pl = makePlayer($('.pv', box)); pl.play([it]);
+    $('#wsMir', box).onclick = () => { Sheet.close(); CamPage.open('mirror', it); };
+  }, { onClose: () => { if (pl) pl.destroy(); } });
+}
+
+/* 지문자 견본 고르기 */
+function letterSheet() {
+  const letters = ITEMS.filter(it => it.g === 'letter');
+  Sheet.open('견본 찍기', `<p class="dim">글자를 고르면 사전 영상과 내 카메라가 함께 나와요. 손 모양을 만든 채 <b>찍기</b>를 누르면 견본이 저장돼요. 글자마다 두세 번 찍어 두면 좋아요.</p>
+    <div class="lgrid">${letters.map(it => { const n = Samples.count(it.w); return `<button class="lg-b${n ? ' has' : ''}" data-w="${esc(it.w)}"><b>${esc(it.w)}</b><small class="num">${n ? n + '개' : '없음'}</small></button>`; }).join('')}</div>`, box => {
+    $('.lgrid', box).onclick = e => { const b = e.target.closest('.lg-b'); if (!b) return; Sheet.close(); CamPage.open('record', BY_W[b.dataset.w]); };
+  });
+}
+function mirrorPicker() {
+  const list = ITEMS.filter(learned);
+  const src = list.length ? list : ITEMS.filter(it => it.g === 'word').slice(0, 30);
+  Sheet.open('거울 연습할 낱말', `<p class="dim">${list.length ? '배운 낱말 가운데서 골라요.' : '아직 배운 낱말이 없어서 첫 낱말들을 보여 드려요.'}</p>
+    <div class="chips">${src.map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}</button>`).join('')}</div>`, box => {
+    $('.chips', box).onclick = e => { const c = e.target.closest('.chip'); if (!c) return; Sheet.close(); CamPage.open('mirror', BY_ID[c.dataset.id]); };
+  });
+}
+
+/* ---------- 카메라 연습 화면: 지문자 맞히기, 견본 찍기, 거울 연습 ---------- */
+const HOLD = 8;
+const CamPage = {
+  mode: '', it: null, raf: 0, player: null, run: false, hit: 0, score: 0, capture: null, lastRes: null,
+  open(mode, it) {
+    CamPage.mode = mode; CamPage.it = it || null; CamPage.wait = false; CamPage.hit = 0; CamPage.score = 0; CamPage.capture = null;
+    $('#cTitle').textContent = mode === 'quiz' ? '지문자 맞히기' : mode === 'record' ? '견본 찍기' : '거울 연습';
+    show('cam'); Wake.on();
+    if (mode === 'quiz') CamPage.nextTarget();
+    CamPage.paint();
+    CamPage.startCam();
+  },
+  close(fromPop) {
+    CamPage.run = false; cancelAnimationFrame(CamPage.raf);
+    if (CamPage.player) { CamPage.player.destroy(); CamPage.player = null; }
+    Cam.stop(); Wake.off();
+    if (fromPop) { $('#cam').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); } else show('home');
+  },
+  nextTarget() {
+    const have = ITEMS.filter(x => x.g === 'letter' && Samples.count(x.w) > 0);
+    const prev = CamPage.it;
+    const pool = have.length > 1 ? have.filter(x => x !== prev) : have;
+    CamPage.it = pick(pool); CamPage.hit = 0;
+  },
+  paint() {
+    const it = CamPage.it, mode = CamPage.mode;
+    if (CamPage.player) { CamPage.player.destroy(); CamPage.player = null; }
+    CamPage.player = makePlayer($('#cRef')); CamPage.player.play([it]);
+    const p = $('#cPanel');
+    if (mode === 'quiz') {
+      p.innerHTML = `<div class="cp-target"><span class="dim one">이 지문자를 해 보세요</span><b class="cp-big">${esc(it.w)}</b></div>
+        <div class="cp-res" id="cRes"><span class="dim">손을 화면 가운데에 보여 주세요</span></div>
+        <div class="cp-acts"><span class="dim num" id="cScore">맞힌 글자 ${CamPage.score}개</span><button class="btn" id="cSkip">다른 글자</button></div>`;
+      $('#cSkip').onclick = () => { CamPage.nextTarget(); CamPage.paint(); };
+    } else if (mode === 'record') {
+      const letters = ITEMS.filter(x => x.g === 'letter'), k = letters.indexOf(it);
+      p.innerHTML = `<div class="cp-target"><span class="dim one">견본으로 찍을 글자</span><b class="cp-big">${esc(it.w)}</b><span class="dim num" id="cCount">저장한 견본 ${Samples.mine(it.w)}개</span></div>
+        <div class="cp-res" id="cRes"><span class="dim">사전 영상처럼 손 모양을 만든 뒤 찍기를 누르세요</span></div>
+        <div class="cp-acts"><button class="ibtn" id="cPrev" aria-label="앞 글자"${k <= 0 ? ' disabled' : ''}>${ic('chevron-left')}</button>
+          <button class="btn pri grow" id="cShot">${ic('camera')}<span>찍기</span></button>
+          <button class="ibtn" id="cNext" aria-label="다음 글자"${k >= letters.length - 1 ? ' disabled' : ''}>${ic('chevron-right')}</button>
+          <button class="ibtn" id="cDel" aria-label="이 글자 견본 지우기"${Samples.mine(it.w) ? '' : ' disabled'}>${ic('trash-2')}</button></div>`;
+      $('#cPrev').onclick = () => { CamPage.it = letters[k - 1]; CamPage.paint(); };
+      $('#cNext').onclick = () => { CamPage.it = letters[k + 1]; CamPage.paint(); };
+      $('#cShot').onclick = () => CamPage.shoot();
+      $('#cDel').onclick = async () => {
+        const v = await ask(`<h2 class="one">${esc(it.w)} 견본을 지울까요?</h2><p class="dim">이 기기에 저장한 견본 ${Samples.mine(it.w)}개가 지워져요.</p>`, [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
+        if (v) { Samples.clear(it.w); toast('견본을 지웠어요'); CamPage.paint(); }
+      };
+    } else {
+      p.innerHTML = `<div class="cp-target"><span class="dim one">따라 할 낱말</span><b class="cp-big">${esc(it.w)}</b></div>
+        <div class="cp-res"><span class="dim">영상과 내 모습을 번갈아 보며 손 모양, 위치, 움직임을 맞춰 보세요.</span></div>`;
+    }
+  },
+  async startCam() {
+    const v = $('#cVid'), msg = $('#cMsg');
+    msg.hidden = false; msg.innerHTML = '<span>카메라를 켜는 중이에요</span>';
+    try { await Cam.start(v); }
+    catch (e) { msg.innerHTML = `<span>${esc(Cam.why(e))}</span><button class="btn sm" id="cRetry">다시 해 보기</button>`; $('#cRetry').onclick = () => CamPage.startCam(); return; }
+    if (CamPage.mode === 'mirror') { msg.hidden = true; return; }
+    msg.innerHTML = '<span>손 인식을 준비하고 있어요. 처음에는 조금 걸려요.</span>';
+    try { await Hands.load(); }
+    catch (e) { msg.innerHTML = '<span>손 인식을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</span><button class="btn sm" id="cRetry">다시 해 보기</button>'; $('#cRetry').onclick = () => CamPage.startCam(); return; }
+    if (curScreen !== 'cam') return;
+    msg.hidden = true;
+    CamPage.run = true; CamPage.loop();
+  },
+  loop() {
+    if (!CamPage.run) return;
+    const v = $('#cVid');
+    let res = null;
+    try { res = Hands.detect(v, performance.now()); } catch (e) { res = null; }
+    Hands.draw($('#cCv'), v, res);
+    CamPage.lastRes = res;
+    if (CamPage.mode === 'quiz') CamPage.judge(res);
+    if (CamPage.capture) CamPage.grab(res);
+    CamPage.raf = requestAnimationFrame(CamPage.loop);
+  },
+  judge(res) {
+    const box = $('#cRes'); if (!box || CamPage.wait) return;
+    if (!res) { CamPage.hit = 0; box.className = 'cp-res'; box.innerHTML = '<span class="dim">손이 보이지 않아요. 손 전체가 화면에 들어오게 해 주세요.</span>'; return; }
+    const r = classify(res.f);
+    if (!r) return;
+    const good = r.ok && r.j === CamPage.it.w;
+    CamPage.hit = good ? CamPage.hit + 1 : 0;
+    box.className = 'cp-res' + (good ? ' ok' : '');
+    box.innerHTML = r.ok ? `<span>보이는 손 모양</span><b class="cp-mid">${esc(r.j)}</b>` : '<span class="dim">어떤 글자인지 아직 모르겠어요</span>';
+    if (CamPage.hit >= HOLD) {
+      CamPage.score++; CamPage.wait = true;
+      box.className = 'cp-res ok'; box.innerHTML = `${ic('circle-check')}<b class="cp-mid">맞았어요</b>`;
+      setTimeout(() => { CamPage.wait = false; if (curScreen !== 'cam' || CamPage.mode !== 'quiz') return; CamPage.nextTarget(); CamPage.paint(); }, 1100);
+    }
+  },
+  shoot() {
+    if (!CamPage.run) { toast('손 인식이 준비되면 찍을 수 있어요'); return; }
+    const btn = $('#cShot'); btn.disabled = true;
+    let n = 3;
+    const res = $('#cRes');
+    const tick = () => {
+      if (curScreen !== 'cam') return;
+      if (n > 0) { res.className = 'cp-res'; res.innerHTML = `<b class="cp-mid num">${n}</b><span class="dim">손 모양을 그대로 두세요</span>`; n--; setTimeout(tick, 700); return; }
+      res.innerHTML = '<b class="cp-mid">찍는 중</b>';
+      CamPage.capture = { w: CamPage.it.w, list: [], until: performance.now() + 2000, last: 0 };
+    };
+    tick();
+  },
+  grab(r) {
+    const c = CamPage.capture, now = performance.now();
+    if (r && now - c.last > 90 && c.list.length < 20) { c.list.push(r.f); c.last = now; }
+    if (now < c.until && c.list.length < 20) return;
+    CamPage.capture = null;
+    const btn = $('#cShot'); if (btn) btn.disabled = false;
+    if (c.list.length < 5) { $('#cRes').innerHTML = '<span>손이 잘 보이지 않았어요. 손 전체가 화면에 들어오게 하고 다시 찍어 주세요.</span>'; return; }
+    if (Samples.add(c.w, c.list)) {
+      toast(`${c.w} 견본 ${c.list.length}개를 저장했어요`);
+      if (CamPage.mode === 'record' && CamPage.it.w === c.w) { $('#cCount').textContent = `저장한 견본 ${Samples.mine(c.w)}개`; $('#cDel').disabled = false; $('#cRes').innerHTML = '<span>저장했어요. 손 위치를 조금 바꿔 한 번 더 찍으면 더 잘 알아봐요.</span>'; }
+    }
+  }
+};
+
+/* ---------- 설정과 출처 ---------- */
+function settingsSheet() {
+  const sw = (k, t, d) => `<label class="row-set"><span class="grow"><b class="one">${t}</b>${d ? `<span class="dim">${d}</span>` : ''}</span><span class="switch"><input type="checkbox" data-k="${k}"${S[k] ? ' checked' : ''}><i></i></span></label>`;
+  Sheet.open('설정', `${isPC() ? '' : sw('autoFS', '자동 전체화면', '화면을 누르면 전체화면으로 바꿔요')}
+    ${sw('slow', '영상 천천히 보기', '영상을 처음부터 느리게 보여 줘요')}
+    ${sw('mirror', '레슨에 거울 연습 넣기', '단원 끝에 카메라로 따라 해 봐요')}
+    <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
+    <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
+    <button class="btn wide" id="sCred">${ic('info')}<span>영상 출처와 저작권</span></button>
+    <button class="btn wide danger" id="sReset">${ic('trash-2')}<span>공부 기록 지우기</span></button>`, box => {
+    box.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; S[k] = e.target.checked; saveS(); paintInstall(); });
+    $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
+    $('#sInst', box).onclick = () => { Sheet.close(); installSheet(); };
+    $('#sCred', box).onclick = creditsSheet;
+    $('#sReset', box).onclick = async () => {
+      const v = await ask('<h2 class="one">공부 기록을 지울까요?</h2><p class="dim">배운 낱말, 복습 날짜, 연속 공부 기록이 모두 지워져요. 견본은 그대로 남아요.</p>', [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
+      if (!v) return;
+      P.items = {}; P.units = {}; P.days = []; saveP(); Sheet.close(); toast('공부 기록을 지웠어요'); renderHome();
+    };
+  });
+}
+function creditsSheet() {
+  Sheet.open('영상 출처와 저작권', `<div class="cred">
+    <p><b>수어 영상</b><br>국립국어원 한국수어사전(sldict.korean.go.kr)의 영상을 그대로 보여 줍니다.</p>
+    <p>한국수어사전의 영상은 <b>저작자표시-비영리-변경금지 2.0 대한민국(CC BY-NC-ND 2.0 KR)</b> 조건으로 쓸 수 있어요. 출처를 밝히고, 돈을 받지 않고, 영상을 바꾸지 않는 조건이에요. 이 앱은 비영리 교육용이고 영상을 고치지 않아요. 영상을 천천히 재생하는 것은 보는 사람의 재생 설정이에요.</p>
+    <p>영상마다 저작권 조건이 따로 붙어 있어서, 국립국어원이 저작권을 가지지 않은 영상은 쓰지 않는 것이 원칙이에요. 낱말을 고를 때 일상생활 수어 영상만 골랐어요.</p>
+    <p><b>손 인식</b><br>MediaPipe 손 랜드마크 (Google, Apache License 2.0)</p>
+    <p><b>아이콘</b><br>Lucide (ISC License)</p>
+    <p><b>카메라와 기록</b><br>카메라 화면, 견본, 공부 기록은 이 기기 안에만 있고 어디로도 보내지 않아요.</p>
+    </div>`);
+}
+
+/* ---------- 시작 ---------- */
+$('#nav').onclick = e => { const b = e.target.closest('.nav-b'); if (!b) return; tab = b.dataset.t; renderHome(); window.scrollTo(0, 0); };
+$('#hSet').onclick = settingsSheet;
+$('#hFS').onclick = FS.toggle; $('#bFs').onclick = FS.toggle; $('#bInst').onclick = installSheet;
+$('#bLater').onclick = () => { S.installDismissed = true; saveS(); paintInstall(); };
+$('#lClose').onclick = () => Lesson.close(true);
+$('#lBtn').onclick = () => Lesson.press();
+$('#lSkip').onclick = () => { Lesson.i++; Lesson.step(); };
+$('#cBack').onclick = () => CamPage.close();
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || curScreen !== 'lesson' || $('#layer').children.length) return;
+  if (e.target.closest && e.target.closest('button,input')) return;
+  const b = $('#lBtn'); if (!b.disabled) { e.preventDefault(); Lesson.press(); }
+});
+show('home');

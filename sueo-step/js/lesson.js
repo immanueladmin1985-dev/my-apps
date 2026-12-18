@@ -1,0 +1,256 @@
+'use strict';
+/* 레슨: 새로 배워요, 뜻 고르기, 짝 맞추기, 지문자 읽기, 어순 맞추기, 거울 연습 */
+
+/* 보기 고르기: 같은 영상이거나 뜻(사전 표제어)이 겹치는 낱말은 보기에 넣지 않습니다. */
+function clash(a, b) { return a.id === b.id || a.v === b.v || a.w === b.w || a.t.some(x => b.t.includes(x)); }
+function optionsFor(it, near) {
+  const out = [it];
+  const tryAdd = list => shuffle(list).forEach(c => { if (out.length < 4 && c.g === it.g && !out.some(o => clash(o, c))) out.push(c); });
+  tryAdd(near || []);
+  tryAdd(ITEMS.filter(learned));
+  tryAdd(ITEMS);
+  return shuffle(out);
+}
+function spellOptions(word, pool) {
+  const out = [word];
+  shuffle(pool.concat(COURSES[0].units.filter(u => u.spell).flatMap(u => u.spell))).forEach(w => { if (out.length < 4 && !out.includes(w)) out.push(w); });
+  return shuffle(out);
+}
+
+const Lesson = {
+  unit: null, q: [], i: 0, player: null, cur: null, again: new Set(), stats: null, busy: false,
+
+  build(u) {
+    const q = [], its = (u.words || []).map(w => BY_W[w]).filter(Boolean), rev = (u.review || []).map(w => BY_W[w]).filter(Boolean);
+    const near = unitItems(u);
+    const introduce = list => {
+      for (let k = 0; k < list.length; k += 2) {
+        const a = list[k], b = list[k + 1];
+        q.push({ k: 'new', it: a }); if (b) q.push({ k: 'new', it: b });
+        q.push({ k: 'pick', it: a, opts: optionsFor(a, near) }); if (b) q.push({ k: 'pick', it: b, opts: optionsFor(b, near) });
+      }
+    };
+    if (u.spell) {
+      u.spell.forEach(w => q.push({ k: 'spell', word: w, opts: spellOptions(w, u.spell) }));
+    } else if (u.sentences) {
+      const fresh = near.filter(it => !learned(it));
+      introduce(fresh.slice(0, 4));
+      u.sentences.forEach(i => q.push({ k: 'order', s: SENTENCES[i] }));
+    } else {
+      introduce(its);
+      let m = its.slice(0, 4);
+      if (m.length < 3) m = m.concat(rev).slice(0, 4);
+      if (m.length >= 3) q.push({ k: 'match', its: shuffle(m) });
+      shuffle(its.concat(rev)).forEach(it => q.push({ k: 'pick', it, opts: optionsFor(it, near) }));
+      if (S.mirror) q.push({ k: 'mirror', it: pick(its) });
+    }
+    return q;
+  },
+  buildReview(list) {
+    const q = list.map(it => ({ k: 'pick', it, opts: optionsFor(it, list) }));
+    if (list.length >= 4) q.splice(Math.min(4, q.length), 0, { k: 'match', its: shuffle(list).slice(0, 4) });
+    return q;
+  },
+
+  start(u) { Lesson.open(u, Lesson.build(u)); },
+  startReview(list, title) { Lesson.open({ id: '', name: title || '복습' }, Lesson.buildReview(list)); },
+  open(u, q) {
+    Lesson.unit = u; Lesson.q = q; Lesson.i = 0; Lesson.again = new Set(); Lesson.stats = { ok: 0, bad: 0, fresh: 0 };
+    Lesson.player = null;
+    show('lesson'); Wake.on();
+    Lesson.step();
+  },
+  async close(ask1) {
+    if (ask1 && Lesson.i < Lesson.q.length) {
+      const v = await ask('<h2 class="one">레슨을 그만할까요?</h2><p class="dim">지금까지 푼 문제의 기록은 남아요.</p>', [{ label: '계속하기', val: 0 }, { label: '그만하기', val: 1, cls: 'pri' }]);
+      if (!v) return;
+    }
+    Lesson.cleanup(); show('home');
+  },
+  cleanup() { if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; } Cam.stop(); Wake.off(); },
+
+  bar() { $('#lBar').style.width = Math.round((Lesson.i / Math.max(1, Lesson.q.length)) * 100) + '%'; },
+  foot(state, text, btn) {
+    const f = $('#lFoot'); f.className = 'ls-foot' + (state ? ' ' + state : '');
+    $('#lMsg').innerHTML = text || ''; $('#lMsg').hidden = !text;
+    const b = $('#lBtn'); b.textContent = btn || '확인'; b.disabled = state === 'wait';
+    $('#lSkip').hidden = true;
+  },
+  step() {
+    if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; }
+    Cam.stop();
+    Lesson.bar();
+    const s = Lesson.q[Lesson.i];
+    if (!s) { Lesson.finish(); return; }
+    const body = $('#lBody'); body.innerHTML = ''; body.scrollTop = 0;
+    Lesson.cur = STEP[s.k](s, body);
+  },
+  /* 확인 또는 계속 */
+  press() {
+    const c = Lesson.cur; if (!c || Lesson.busy) return;
+    if (c.finish) { show('home'); return; }
+    if (c.done) { Lesson.i++; Lesson.step(); return; }
+    if (c.check) {
+      const r = c.check(); if (!r) return;
+      c.done = true;
+      const s = Lesson.q[Lesson.i];
+      if (r.ok) { Lesson.stats.ok++; Lesson.foot('ok', `<b>맞았어요</b>${r.note ? `<span>${r.note}</span>` : ''}`, '계속'); }
+      else {
+        Lesson.stats.bad++;
+        Lesson.foot('bad', `<b>정답: ${esc(r.answer)}</b>${r.note ? `<span>${r.note}</span>` : ''}`, '계속');
+        if (s.it && !Lesson.again.has(s.it.id)) { Lesson.again.add(s.it.id); Lesson.q.push({ k: 'pick', it: s.it, opts: optionsFor(s.it, unitItems(Lesson.unit)) }); }
+      }
+      $('#lBtn').focus();
+    }
+  },
+  finish() {
+    Lesson.cleanup();
+    studiedToday();
+    if (Lesson.unit && Lesson.unit.id) finishUnit(Lesson.unit);
+    const st = Lesson.stats, all = st.ok + st.bad, rate = all ? Math.round((st.ok / all) * 100) : 100;
+    $('#lBar').style.width = '100%';
+    $('#lBody').innerHTML = `<div class="fin">
+      <div class="fin-ic">${ic('circle-check')}</div>
+      <h2 class="one">레슨을 마쳤어요</h2><p class="fin-name one">${esc(Lesson.unit.name)}</p>
+      <div class="fin-stats">
+        <div><b class="num">${rate}%</b><span class="one">맞힌 비율</span></div>
+        <div><b class="num">${st.fresh}</b><span class="one">새로 본 낱말</span></div>
+        <div><b class="num">${streak()}일</b><span class="one">연속 공부</span></div>
+      </div>
+      ${st.bad ? '<p class="dim">틀린 낱말은 복습에 넣어 두었어요.</p>' : ''}
+    </div>`;
+    Lesson.cur = { finish: true };
+    Lesson.foot('', '', '마치기');
+  }
+};
+
+/* 문제 그리기 */
+const STEP = {
+  new(s, body) {
+    const it = s.it;
+    if (!learned(it)) Lesson.stats.fresh++;
+    body.innerHTML = `<p class="ls-kind one">새로 배워요</p>
+      <div class="ls-stage"><div class="pv"></div><div class="nw"><b class="nw-w">${esc(it.w)}</b><p class="dim">${it.g === 'letter' ? '지문자' : it.g === 'number' ? '지숫자' : '낱말'} · 영상을 보고 손 모양과 움직임을 따라 해 보세요.</p>${it.t.length > 1 ? `<p class="nw-t">비슷한 뜻: ${esc(it.t.filter(x => x !== it.w).slice(0, 4).join(', '))}</p>` : ''}</div></div>`;
+    Lesson.player = makePlayer($('.pv', body)); Lesson.player.play([it]);
+    if (!P.items[it.id]) { P.items[it.id] = { b: 0, due: dayStr(), ok: 0, bad: 0 }; saveP(); }
+    Lesson.foot('', '', '알겠어요');
+    return { done: true };
+  },
+  pick(s, body) {
+    body.innerHTML = `<p class="ls-kind one">뜻 고르기</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
+      <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="one">${esc(o.w)}</span></button>`).join('')}</div></div>`;
+    Lesson.player = makePlayer($('.pv', body)); Lesson.player.play([s.it]);
+    let sel = -1;
+    body.querySelector('.opts').onclick = e => {
+      const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
+      sel = +b.dataset.k; $$('.opt', body).forEach(x => x.classList.toggle('sel', x === b));
+      $('#lBtn').disabled = false;
+    };
+    Lesson.foot('wait', '', '확인');
+    return {
+      check() {
+        if (sel < 0) return null;
+        const ok = s.opts[sel].id === s.it.id;
+        $$('.opt', body).forEach((x, k) => { x.disabled = true; if (s.opts[k].id === s.it.id) x.classList.add('ok'); else if (k === sel) x.classList.add('bad'); });
+        mark(s.it, ok);
+        return { ok, answer: s.it.w };
+      }
+    };
+  },
+  match(s, body) {
+    const ws = shuffle(s.its);
+    body.innerHTML = `<p class="ls-kind one">짝 맞추기</p><h2 class="ls-q">영상을 누른 뒤 맞는 낱말을 고르세요</h2>
+      <div class="ls-stage"><div class="pv"></div><div class="mt">
+        <div class="mt-col">${s.its.map((it, k) => `<button class="opt mt-v" data-k="${k}">${ic('square-play')}<span class="one">영상 ${k + 1}</span></button>`).join('')}</div>
+        <div class="mt-col">${ws.map(it => `<button class="opt mt-w" data-id="${esc(it.id)}"><span class="one">${esc(it.w)}</span></button>`).join('')}</div>
+      </div></div>`;
+    Lesson.player = makePlayer($('.pv', body));
+    let selV = -1, left = s.its.length;
+    const missed = new Set();
+    const chooseV = k => { selV = k; $$('.mt-v', body).forEach(x => x.classList.toggle('sel', +x.dataset.k === k)); Lesson.player.play([s.its[k]]); };
+    body.querySelector('.mt').onclick = e => {
+      const v = e.target.closest('.mt-v'), w = e.target.closest('.mt-w');
+      if (v && !v.disabled) { chooseV(+v.dataset.k); return; }
+      if (!w || w.disabled) return;
+      if (selV < 0) { toast('먼저 영상을 눌러 보세요'); return; }
+      const it = s.its[selV], vb = body.querySelector(`.mt-v[data-k="${selV}"]`);
+      if (w.dataset.id === it.id) {
+        vb.disabled = true; w.disabled = true; vb.classList.remove('sel'); vb.classList.add('ok'); w.classList.add('ok');
+        vb.querySelector('span').textContent = it.w;
+        mark(it, !missed.has(it.id)); left--; selV = -1;
+        if (!left) {
+          Lesson.cur.done = true;
+          if (missed.size) { Lesson.stats.bad++; Lesson.foot('bad', '<b>모두 맞췄어요</b><span>헷갈린 낱말은 복습에 넣었어요.</span>', '계속'); }
+          else { Lesson.stats.ok++; Lesson.foot('ok', '<b>모두 맞췄어요</b>', '계속'); }
+        } else {
+          const nx = $$('.mt-v', body).find(x => !x.disabled); if (nx) chooseV(+nx.dataset.k);
+        }
+      } else {
+        missed.add(it.id); w.classList.add('bad'); setTimeout(() => w.classList.remove('bad'), 500);
+      }
+    };
+    chooseV(0);
+    Lesson.foot('wait', '', '확인');
+    return {};
+  },
+  spell(s, body) {
+    const js = toJamo(s.word).map(j => BY_W[j]);
+    body.innerHTML = `<p class="ls-kind one">지문자 읽기</p><h2 class="ls-q">지문자로 쓴 낱말을 고르세요</h2>
+      <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
+    Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(js, { seq: true });
+    let sel = -1;
+    body.querySelector('.opts').onclick = e => {
+      const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
+      sel = +b.dataset.k; $$('.opt', body).forEach(x => x.classList.toggle('sel', x === b)); $('#lBtn').disabled = false;
+    };
+    Lesson.foot('wait', '', '확인');
+    return {
+      check() {
+        if (sel < 0) return null;
+        const ok = s.opts[sel] === s.word;
+        $$('.opt', body).forEach((x, k) => { x.disabled = true; if (s.opts[k] === s.word) x.classList.add('ok'); else if (k === sel) x.classList.add('bad'); });
+        js.forEach(it => mark(it, ok));
+        return { ok, answer: s.word, note: esc(toJamo(s.word).join(' ')) };
+      }
+    };
+  },
+  order(s, body) {
+    const its = s.signs.map(w => BY_W[w]);
+    const bank = shuffle(its.map((it, k) => ({ it, k })));
+    body.innerHTML = `<p class="ls-kind one">어순 맞추기</p><h2 class="ls-q">영상에 나온 차례대로 낱말을 놓으세요</h2>
+      <div class="ls-stage"><div class="pv"></div><div class="od"><div class="od-slots" aria-label="고른 차례"></div><div class="od-bank">${bank.map(b => `<button class="tile" data-k="${b.k}"><span class="one">${esc(b.it.w)}</span></button>`).join('')}</div></div></div>`;
+    Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(its, { seq: true });
+    const slots = $('.od-slots', body), picked = [];
+    const paint = () => { $('#lBtn').disabled = picked.length !== its.length; };
+    body.querySelector('.od').onclick = e => {
+      const t = e.target.closest('.tile'); if (!t || Lesson.cur.done) return;
+      if (t.parentNode === slots) { picked.splice(picked.indexOf(+t.dataset.k), 1); $('.od-bank', body).appendChild(t); }
+      else { picked.push(+t.dataset.k); slots.appendChild(t); }
+      paint();
+    };
+    Lesson.foot('wait', '', '확인');
+    return {
+      check() {
+        if (picked.length !== its.length) return null;
+        const ok = picked.every((k, i) => its[k].w === its[i].w);
+        $$('.tile', body).forEach(x => { x.disabled = true; });
+        $$('.tile', slots).forEach((x, i) => x.classList.add(its[+x.dataset.k].w === its[i].w ? 'ok' : 'bad'));
+        its.forEach(it => mark(it, ok));
+        return { ok, answer: s.signs.join(' · '), note: '뜻: ' + esc(s.ko) };
+      }
+    };
+  },
+  mirror(s, body) {
+    body.innerHTML = `<p class="ls-kind one">거울 연습</p><h2 class="ls-q">영상을 보며 따라 해 보세요 <span class="chip">${esc(s.it.w)}</span></h2>
+      <div class="mir"><div class="pv"></div><div class="cam"><video class="cam-v" playsinline muted></video>
+      <div class="cam-off"><p class="dim">내 모습을 거울처럼 보며 연습해요. 카메라 화면은 이 기기 밖으로 나가지 않아요.</p><button class="btn pri" type="button">${ic('camera')}<span>카메라 켜기</span></button></div></div></div>`;
+    Lesson.player = makePlayer($('.pv', body)); Lesson.player.play([s.it]);
+    const off = $('.cam-off', body), v = $('.cam-v', body);
+    const on = () => Cam.start(v).then(() => { off.hidden = true; S.camOn = true; saveS(); }).catch(e => { S.camOn = false; saveS(); off.querySelector('p').textContent = Cam.why(e); });
+    off.querySelector('.btn').onclick = on;
+    if (S.camOn) on();
+    Lesson.foot('', '', '따라 했어요');
+    $('#lSkip').hidden = false;
+    return { done: true };
+  }
+};

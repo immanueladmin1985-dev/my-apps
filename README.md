@@ -20,8 +20,18 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - 말씨정원: https://immanueladmin1985-dev.github.io/my-apps/malssi-garden/
 - 수능 문항 정리: https://immanueladmin1985-dev.github.io/my-apps/suneung-notes/
 - 바로컷: https://immanueladmin1985-dev.github.io/my-apps/barocut/
+- 수어 한 걸음: https://immanueladmin1985-dev.github.io/my-apps/sueo-step/
 
 각 앱은 따로 홈 화면에 설치해서 따로 실행할 수 있습니다. `main` 브랜치에 올린 내용이 몇 분 안에 사이트에 반영됩니다.
+
+## 수어 한 걸음 (`sueo-step/`)
+한국수어를 하루 한 걸음씩 배우는 교육 앱입니다. 말씨정원에서 레슨 흐름, 틀린 낱말 복습, 연속 공부만 가져왔습니다(마을·상점·미니게임 없음).
+- 내용: 지문자 31자(자음 14, 모음 17)와 지문자 읽기, 지숫자 1~10, 낱말 142개(주제별 단원), 어순 맞추기 문장 15개. 목록은 `js/items.js`, 단원은 `js/course.js`.
+- 문제: 새로 배워요, 뜻 고르기, 짝 맞추기, 지문자 읽기(글자 영상을 이어 보여 줌), 어순 맞추기, 거울 연습(카메라를 영상 옆에 띄우고 스스로 확인).
+- 영상: 국립국어원 한국수어사전(sldict.korean.go.kr) 일상생활 수어 영상을 바꾸지 않고 그대로 불러옵니다(CC BY-NC-ND 2.0 KR, 출처 표시·비영리·변경 금지). 영상 위에 출처를 보이고, 설정 → 영상 출처와 저작권에 조건을 적었습니다. 센터에서 찍은 영상으로 바꿀 때는 `js/center-videos.js`에 낱말과 파일 주소를 넣으면 그 낱말만 바뀝니다.
+- 지문자 인식: MediaPipe 손 랜드마크(@mediapipe/tasks-vision 1.4.0, Apache-2.0, `vendor/mediapipe/`, 모델 hand_landmarker.task)로 손 점 21개를 찾고, 이 기기에서 찍은 견본과 가장 가까운 글자를 고릅니다. 카메라 → 견본 찍기에서 글자마다 견본을 남기고, 견본 내보내기·가져오기로 여러 기기에 나눌 수 있습니다. 함께 나눠 줄 기본 견본은 `js/samples-default.js`에 넣습니다. 손 인식 파일(약 22MB)은 처음 카메라 연습을 열 때 내려받아 저장합니다.
+- 저장: 공부 기록 localStorage `sueo.progress`, 설정 `sueo.settings`, 견본 `sueo.samples`. 카메라 화면은 기기 밖으로 보내지 않습니다.
+- 아이콘: Lucide (ISC), `js/icons.js`. 앱 아이콘은 임시 글자 아이콘입니다.
 
 ## 바로컷 (`barocut/`)
 휴대폰과 PC 브라우저에서 쓰는 무료 쇼츠 편집기입니다. 서버 없이 모두 브라우저 안에서 돌아갑니다.

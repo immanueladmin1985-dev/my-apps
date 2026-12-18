@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>/* 카카오톡 안에서 열리면 기본 브라우저로 바로 넘깁니다(사용자 요청 2026-12-14, CLAUDE.md 참고). */
+(function(){try{var ua=navigator.userAgent||'';if(!/KAKAOTALK/i.test(ua)||!/^https?:$/.test(location.protocol)||window.top!==window)return;
+var go=function(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
+var n=0;try{n=+(sessionStorage.getItem('kt-out')||0);sessionStorage.setItem('kt-out',String(n+1))}catch(e){}
+if(n<3)go();
+var bs='min-height:48px;padding:0 20px;border-radius:12px;font:700 16px system-ui,sans-serif;white-space:nowrap;cursor:pointer;';
+var show=function(){if(document.getElementById('ktOut'))return;var d=document.createElement('div');d.id='ktOut';
+d.innerHTML='<style>#ktOut{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#fff;color:#16131a;font:16px/1.6 system-ui,-apple-system,sans-serif;text-align:center}#ktOut .kb{border:1.5px solid #ccc;background:#fff;color:#16131a}#ktOut .kp{border:0;background:#fee500;color:#191600}@media (prefers-color-scheme:dark){#ktOut{background:#141116;color:#f3eff2}#ktOut .kb{background:#1f1b21;color:#f3eff2;border-color:#3a343c}}</style>'
++'<div style="max-width:340px;display:grid;gap:14px"><b style="font-size:20px;white-space:nowrap">기본 브라우저에서 열었어요</b>'
++'<span style="word-break:keep-all">열린 브라우저에서 이어서 쓰세요. 카카오톡 창은 닫아도 됩니다.</span>'
++'<button type="button" class="kp" id="ktAgain" style="'+bs+'">브라우저로 다시 열기</button><button type="button" class="kb" id="ktStay" style="'+bs+'">여기서 계속 쓰기</button></div>';
+document.body.appendChild(d);document.getElementById('ktAgain').onclick=go;document.getElementById('ktStay').onclick=function(){d.parentNode&&d.parentNode.removeChild(d)}};
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f6f4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="수어 한 걸음">
+<title>수어 한 걸음</title>
+<meta name="claude:search" content="한국수어를 하루 한 걸음씩 배우는 무료 교육 앱입니다. 지문자(한글 자음·모음), 지숫자, 날마다 쓰는 낱말 140여 개를 국립국어원 한국수어사전 영상으로 배웁니다. 새로 배워요, 뜻 고르기, 짝 맞추기, 지문자 읽기, 어순 맞추기, 거울 연습(카메라)을 하고, 틀린 낱말 복습과 연속 공부 기록이 있습니다. 카메라로 지문자를 알아보는 기능과 견본 찍기 화면이 있습니다. 기록은 기기에만 저장합니다. 밝은 바탕에 초록 강조색을 쓴 학습 앱입니다.">
+<link rel="stylesheet" href="../ui/base.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!-- 첫 화면 -->
+<section id="home" class="home">
+  <header class="top">
+    <h1 class="brand one">수어 한 걸음</h1>
+    <span class="streak" id="hStreak" aria-label="연속 공부 날 수"></span>
+    <button class="ibtn" id="hFS" hidden aria-label="전체화면"></button>
+    <button class="ibtn" id="hSet" aria-label="설정"></button>
+  </header>
+  <div id="banner" class="banner" hidden>
+    <div class="grow"><b class="one">홈 화면에 설치</b><span class="dim one">앱처럼 바로 열려요</span></div>
+    <div class="banner-acts"><button class="btn sm pri" id="bInst">설치하기</button><button class="btn sm" id="bFs">전체화면</button><button class="btn sm quiet" id="bLater">다음에</button></div>
+  </div>
+  <main id="main" class="main"></main>
+  <nav id="nav" class="nav"></nav>
+</section>
+
+<!-- 레슨 -->
+<section id="lesson" class="ls" hidden>
+  <header class="ls-top">
+    <button class="ibtn" id="lClose" aria-label="레슨 그만하기"></button>
+    <div class="bar"><i id="lBar"></i></div>
+  </header>
+  <div class="ls-body" id="lBody"></div>
+  <footer class="ls-foot" id="lFoot">
+    <div class="ls-msg" id="lMsg" hidden></div>
+    <div class="ls-btns"><button class="btn quiet lg" id="lSkip" hidden>건너뛰기</button><button class="btn pri lg" id="lBtn">확인</button></div>
+  </footer>
+</section>
+
+<!-- 카메라 연습 -->
+<section id="cam" class="cp" hidden>
+  <header class="top">
+    <button class="ibtn" id="cBack" aria-label="처음으로"></button>
+    <h1 class="cp-title one" id="cTitle">카메라 연습</h1>
+  </header>
+  <div class="cp-main">
+    <div class="cp-ref" id="cRef"></div>
+    <div class="cp-cam"><video id="cVid" playsinline muted></video><canvas id="cCv"></canvas><div class="cp-msg" id="cMsg" hidden></div></div>
+    <div class="cp-panel" id="cPanel"></div>
+  </div>
+</section>
+
+<div class="toast-wrap" id="toasts"></div>
+<div id="layer"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/items.js"></script>
+<script src="js/course.js"></script>
+<script src="js/center-videos.js"></script>
+<script src="js/samples-default.js"></script>
+<script src="js/util.js"></script>
+<script src="js/store.js"></script>
+<script src="js/video.js"></script>
+<script src="js/hands.js"></script>
+<script src="js/lesson.js"></script>
+<script>document.getElementById('lClose').innerHTML = ic('x'); document.getElementById('hSet').innerHTML = ic('settings'); document.getElementById('cBack').innerHTML = ic('chevron-left');</script>
+<script src="js/app.js"></script>
+</body>
+</html>

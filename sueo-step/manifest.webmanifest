@@ -1,0 +1,15 @@
+{
+  "name": "수어 한 걸음",
+  "short_name": "수어 한 걸음",
+  "description": "한국수어를 하루 한 걸음씩 배우는 교육 앱",
+  "lang": "ko",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#f6f6f4",
+  "theme_color": "#f6f6f4",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
