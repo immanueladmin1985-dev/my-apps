@@ -8,6 +8,9 @@
   body { margin: 0; background: #fff; font: 16px sans-serif; }
   #st { position: fixed; right: 4px; top: 4px; width: 88px; background: #000; color: #fff; padding: 4px; z-index: 2; font-size: 13px; word-break: keep-all; }
   .let { display: grid; grid-template-columns: repeat(var(--cols), var(--cw)); gap: 0; }
+  #bits { position: fixed; right: 30px; top: 120px; display: grid; gap: 4px; }
+  #bits i { display: block; width: 24px; height: 24px; background: #fff; border: 2px solid #888; }
+  #bits i.on { background: #000; }
   canvas { display: block; width: var(--cw); height: var(--ch); background: #fff; }
 </style>
 </head>
@@ -17,6 +20,8 @@
      ?g=letter|number|word  &i=시작 번호  &n=한 화면 개수  &f=장면 수  &a,b=영상 앞뒤 비율  &auto=다음으로 넘어가기까지 ms -->
 <div id="st">불러오는 중</div>
 <div id="box"></div>
+<!-- 캡처 그림에서 번호를 읽도록 번호를 검은 칸(1)과 흰 칸(0) 9개로 보여 줍니다. 위가 큰 자리. -->
+<div id="bits"></div>
 <script src="../js/items.js"></script>
 <script>
 'use strict';
@@ -24,7 +29,7 @@ const q = new URLSearchParams(location.search);
 const SLDICT = 'https://sldict.korean.go.kr/multimedia/multimedia_files/convert/';
 const G = q.get('g') || 'letter';
 const WORD = G === 'word';
-const N = +(q.get('f') || 8), A = +(q.get('a') || (WORD ? 0.08 : 0.3)), B = +(q.get('b') || (WORD ? 0.92 : 0.8));
+const N = +(q.get('f') || 8), A = +(q.get('a') || (WORD ? 0.18 : 0.3)), B = +(q.get('b') || (WORD ? 0.88 : 0.8));
 const AUTO = +(q.get('auto') || 0);
 const list = ITEMS.filter(it => it.g === G);
 const cnt = +(q.get('n') || 1);
@@ -69,7 +74,7 @@ function grab(it, row, my) {
 }
 async function load(from) {
   const my = ++gen;
-  document.getElementById('box').innerHTML = ''; st.textContent = '불러오는 중';
+  document.getElementById('box').innerHTML = ''; document.getElementById('bits').innerHTML = ''; st.textContent = '불러오는 중';
   const pick = list.slice(from, from + cnt);
   if (!pick.length) { st.textContent = '끝'; return; }
   const ok = [];
@@ -79,6 +84,7 @@ async function load(from) {
     ok.push(await grab(it, row, my));
     if (my !== gen) return;
   }
+  document.getElementById('bits').innerHTML = Array.from({ length: 9 }, (_, b) => `<i class="${(from >> (8 - b)) & 1 ? 'on' : ''}"></i>`).join('');
   st.textContent = '준비됨 [' + from + '] ' + pick.map((x, i) => x.w + (ok[i] ? '' : '(실패)')).join(' ');
   if (AUTO) setTimeout(() => { if (my === gen) { from0 += cnt; load(from0); } }, AUTO);
 }
