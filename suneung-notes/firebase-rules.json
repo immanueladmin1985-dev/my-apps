@@ -3,6 +3,7 @@
     ".read": false,
     ".write": false,
     "asg": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).val() === true",
       "$t": {
         ".read": true,
         ".write": "auth != null && (data.exists() ? data.child('owner').val() === auth.uid : newData.child('owner').val() === auth.uid)",
@@ -19,10 +20,31 @@
       }
     },
     "sub": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).val() === true",
       "$t": {
         ".read": "auth != null && root.child('asg').child($t).child('owner').val() === auth.uid",
         ".write": "root.child('asg').child($t).exists()",
         ".validate": "newData.hasChildren(['at', 'total'])"
+      }
+    },
+    "admin": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && !data.exists() && !root.child('admin').exists() && newData.val() === true"
+      }
+    },
+    "rep": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).val() === true",
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid && newData.child('st').val() === 'new') || root.child('admin').child(auth.uid).val() === true)",
+        ".validate": "!newData.exists() || (newData.hasChildren(['uid', 'at', 'kind', 'text', 'st']) && newData.child('text').isString() && newData.child('text').val().length <= 1000)"
+      }
+    },
+    "repimg": {
+      ".read": "auth != null && root.child('admin').child(auth.uid).val() === true",
+      "$id": {
+        ".write": "auth != null && ((!data.exists() && newData.parent().parent().child('rep').child($id).child('uid').val() === auth.uid) || root.child('admin').child(auth.uid).val() === true)",
+        ".validate": "!newData.exists() || (newData.isString() && newData.val().length < 600000)"
       }
     }
   }
