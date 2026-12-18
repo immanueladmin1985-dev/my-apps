@@ -17,8 +17,9 @@
     { id: 'crab', name: '꽃게', kind: 'crawl', em: '🦀', perk: 'fruit', pct: 5, desc: '화분 열매 팔 때 코인 +5%' },
     { id: 'gecko', name: '아기 도마뱀', kind: 'crawl', em: '🦎', perk: 'oxp', pct: 5, desc: '정원 주문 경험치 +5%' }
   ];
-  // 그림이 들어온 펫만 여기에 적는다 (그 전에는 이모지로 보여 준다)
-  var PAL_IMG = {}, EGG_IMG = false;
+  // 그림이 있는 펫 (없는 펫은 이모지로 보여 준다)
+  var PAL_IMG = {}, EGG_IMG = true;
+  PALS.forEach(function (p) { PAL_IMG[p.id] = true; });
   var EGG_PRICE = 120, EGG_MAX = 3, HATCH = 3, PERFECT_FOR_EGG = 10;
   var BY = {}; PALS.forEach(function (p) { BY[p.id] = p; });
   M.PALS = PALS;
@@ -136,7 +137,7 @@
   M.palHot = function () { return M.P && M.P.pals ? (M.P.pals.fresh ? 1 : 0) : 0; };
   M.palShopHtml = function () {
     var s = S(), today = s.buy === M.today();
-    return '<h3 class="sec">🐾 펫 <small>마을에서 따라다녀요</small></h3><div class="list"><div class="reward bstrow"><span class="re">🥚</span><div class="rn"><b>펫 알</b> <small class="bmin">하루 한 번</small><small>레슨 ' + HATCH + '번이면 깨어나요 · 내 펫 ' + owned().length + '/' + PALS.length + '</small></div>' +
+    return '<h3 class="sec">🐾 펫 <small>마을에서 따라다녀요</small></h3><div class="list"><div class="reward bstrow"><span class="re">' + (EGG_IMG ? '<img class="palimg" src="img/w/pet-egg-hatch.png" alt="">' : '🥚') + '</span><div class="rn"><b>펫 알</b> <small class="bmin">하루 한 번</small><small>레슨 ' + HATCH + '번이면 깨어나요 · 내 펫 ' + owned().length + '/' + PALS.length + '</small></div>' +
       (today ? '<span class="bst">내일 다시</span>' : '<button class="btn ' + (M.P.fp >= EGG_PRICE ? 'primary' : 'ghost') + '" data-palegg><img src="img/flower-point.png" alt="">' + EGG_PRICE + '</button>') + '</div>' +
       '<button class="btn ghost wide" data-palopen>🐾 내 펫 보기</button></div>';
   };

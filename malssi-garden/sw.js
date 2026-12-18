@@ -3,8 +3,8 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v200';
-const IMG = 'malssi-img-v18';
+const CODE = 'malssi-code-v201';
+const IMG = 'malssi-img-v19';
 const KEEP = [CODE, IMG];
 const FRESH = ['./img/ui/ic-coin.png', './img/ui/ic-water.png', './img/w/dc-trophy-gold.png', './img/w/dc-trophy-silver.png', './img/w/dc-trophy-bronze.png', './img/w/dc-starlamp.png', './img/w/dc-starstatue.png', './img/w/dc-telescope.png', './img/w/bug-treefrog.png', './img/w/bug-slug.png', './img/w/fish-rainbowfish.png', './img/cust-tortoise.png', './img/cust-tortoise-happy.png', './img/w/ch-tortoise-front.png', './img/w/ch-tortoise-side.png', './img/w/ch-tortoise-back.png', './img/w/ch-tortoise-happy.png', './img/w/h-tortoise.png', './img/cust-polar.png', './img/cust-polar-happy.png', './img/w/ch-polar-front.png', './img/w/ch-polar-side.png', './img/w/ch-polar-back.png', './img/w/ch-polar-happy.png', './img/w/h-polar.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
 const CORE = [
@@ -1860,7 +1860,71 @@ const IMGS = [
   './img/w/rd-kart-side.png',
   './img/w/rd-ship-back.png',
   './img/w/rd-ship-front.png',
-  './img/w/rd-ship-side.png'
+  './img/w/rd-ship-side.png',
+  './img/w/pet-bee-back.png',
+  './img/w/pet-bee-front.png',
+  './img/w/pet-bee-happy.png',
+  './img/w/pet-bee-side1.png',
+  './img/w/pet-bee-side2.png',
+  './img/w/pet-butterfly-back.png',
+  './img/w/pet-butterfly-front.png',
+  './img/w/pet-butterfly-happy.png',
+  './img/w/pet-butterfly-side1.png',
+  './img/w/pet-butterfly-side2.png',
+  './img/w/pet-caterpillar-back.png',
+  './img/w/pet-caterpillar-front.png',
+  './img/w/pet-caterpillar-happy.png',
+  './img/w/pet-caterpillar-side1.png',
+  './img/w/pet-caterpillar-side2.png',
+  './img/w/pet-crab-back.png',
+  './img/w/pet-crab-front.png',
+  './img/w/pet-crab-happy.png',
+  './img/w/pet-crab-side1.png',
+  './img/w/pet-crab-side2.png',
+  './img/w/pet-egg-crawl.png',
+  './img/w/pet-egg-fly.png',
+  './img/w/pet-egg-hatch.png',
+  './img/w/pet-egg-walk.png',
+  './img/w/pet-firefly-back.png',
+  './img/w/pet-firefly-front.png',
+  './img/w/pet-firefly-happy.png',
+  './img/w/pet-firefly-side1.png',
+  './img/w/pet-firefly-side2.png',
+  './img/w/pet-frog-back.png',
+  './img/w/pet-frog-front.png',
+  './img/w/pet-frog-happy.png',
+  './img/w/pet-frog-side1.png',
+  './img/w/pet-frog-side2.png',
+  './img/w/pet-gecko-back.png',
+  './img/w/pet-gecko-front.png',
+  './img/w/pet-gecko-happy.png',
+  './img/w/pet-gecko-side1.png',
+  './img/w/pet-gecko-side2.png',
+  './img/w/pet-guinea-back.png',
+  './img/w/pet-guinea-front.png',
+  './img/w/pet-guinea-happy.png',
+  './img/w/pet-guinea-side1.png',
+  './img/w/pet-guinea-side2.png',
+  './img/w/pet-ladybug-back.png',
+  './img/w/pet-ladybug-front.png',
+  './img/w/pet-ladybug-happy.png',
+  './img/w/pet-ladybug-side1.png',
+  './img/w/pet-ladybug-side2.png',
+  './img/w/pet-meerkat-back.png',
+  './img/w/pet-meerkat-front.png',
+  './img/w/pet-meerkat-happy.png',
+  './img/w/pet-meerkat-side1.png',
+  './img/w/pet-meerkat-side2.png',
+  './img/w/pet-mouse-back.png',
+  './img/w/pet-mouse-front.png',
+  './img/w/pet-mouse-happy.png',
+  './img/w/pet-mouse-side1.png',
+  './img/w/pet-mouse-side2.png',
+  './img/w/pet-snail-back.png',
+  './img/w/pet-snail-front.png',
+  './img/w/pet-snail-happy.png',
+  './img/w/pet-snail-side1.png',
+  './img/w/pet-snail-side2.png',
 ];
 self.addEventListener('install', e => {
   e.waitUntil(Promise.all([
