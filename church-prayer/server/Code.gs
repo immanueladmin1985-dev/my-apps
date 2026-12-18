@@ -25,7 +25,7 @@
  * - 학생 사진은 '사진' 시트에만 있고, 이름을 넣은 기기에만 보냅니다.
  */
 
-var SERVER_VER = 7;
+var SERVER_VER = 8;
 var SUM_BEFORE = '2026-08-30';   // 이 날짜 전 설문 기록은 그날 것을 모두 더함 (설정 B7 이 있으면 그 날짜)
 var APP_NAME = '교회기도';
 var FORM_SHEET = '설문지 응답 시트1';
@@ -88,14 +88,17 @@ var ROLES = ['마스터', '담임목사', '공지', '교사'];
 function isStaff(me) { return me.role === '마스터' || me.role === '공지' || me.role === '담임목사'; }
 // 교사명단: { 이름: [부서…] }
 // 출석부 권한 명단: { 이름: [부서…] } · 역할 '교사'(기본) 또는 '임원'(출석 관리만, 교사 칸에 넣지 않음)
+var STAFF_MEMO = null;   // 한 번의 요청 안에서 교사명단을 여러 번 읽지 않게 (교사명단을 고치면 비움)
 function staffRows() {
+  if (STAFF_MEMO) return STAFF_MEMO.map(function (x) { return { name: x.name, depts: x.depts.slice(), role: x.role }; });
   var out = [];
   rows('teacher').forEach(function (r) {
     var n = cleanName(r[0]); if (!n) return;
     var ds = String(r[2] || '').split(/[\s,·/]+/).filter(function (d) { return GROUPS.indexOf(d) >= 0; });
     out.push({ name: n, depts: ds, role: String(r[3] || '').trim() === '임원' ? '임원' : '교사' });
   });
-  return out;
+  STAFF_MEMO = out;
+  return staffRows();
 }
 function teacherMap() { var m = {}; staffRows().forEach(function (x) { m[x.name] = (m[x.name] || []).concat(x.depts); }); return m; }
 function teacherNames() { var o = {}; staffRows().forEach(function (x) { if (x.role === '교사') o[x.name] = 1; }); return o; }
@@ -166,12 +169,15 @@ function rows(k) {
   return n > 0 ? sh.getRange(2, 1, n, w).getValues() : [];
 }
 function writeAll(k, data) {
+  if (k === 'teacher') STAFF_MEMO = null;
   var sh = sheet(k), w = SH[k].cols.length, n = sh.getLastRow() - 1;
-  if (n > 0) sh.getRange(2, 1, n, w).clearContent();
+  // 먼저 새 자료를 덮어쓰고 남는 줄만 지움 (지운 뒤 쓰면 그 사이에 읽는 사람이 빈 시트를 볼 수 있음)
   if (data.length) sh.getRange(2, 1, data.length, w).setNumberFormat('@').setValues(data);
+  if (n > data.length) sh.getRange(2 + data.length, 1, n - data.length, w).clearContent();
 }
 function append(k, data) {
   if (!data.length) return;
+  if (k === 'teacher') STAFF_MEMO = null;
   var sh = sheet(k), w = SH[k].cols.length;
   sh.getRange(sh.getLastRow() + 1, 1, data.length, w).setNumberFormat('@').setValues(data);
 }
@@ -200,6 +206,7 @@ function doGet() {
 function doPost(e) {
   var p = {};
   try { p = JSON.parse(e.postData.contents); } catch (err) { return json({ ok: false, error: '잘못된 요청' }); }
+  STAFF_MEMO = null;
   try { return json(handle(p)); }
   catch (err) { return json({ ok: false, error: String(err && err.message || err) }); }
 }
@@ -270,6 +277,13 @@ function aliases() {
 
 /* ---------- 캐시 (읽기를 빠르게) ---------- */
 function bump() { CacheService.getScriptCache().put('ver' + SERVER_VER, String(Date.now()), 21600); }
+// 지금 캐시 판 번호 (없으면 새로 만듦)
+function cacheVer() {
+  var c = CacheService.getScriptCache(), ver = c.get('ver' + SERVER_VER);
+  if (!ver) { ver = String(Date.now()); c.put('ver' + SERVER_VER, ver, 21600); }
+  return ver;
+}
+function cacheWarm() { var c = CacheService.getScriptCache(), ver = c.get('ver' + SERVER_VER); return !!(ver && c.get('st_' + ver + '_n')); }
 function cacheGet() {
   var c = CacheService.getScriptCache(), ver = c.get('ver' + SERVER_VER);
   if (!ver) return null;
@@ -279,19 +293,22 @@ function cacheGet() {
   for (var j = 0; j < keys.length; j++) { if (got[keys[j]] == null) return null; s += got[keys[j]]; }
   return s;
 }
-function cachePut(s) {
-  var c = CacheService.getScriptCache(), ver = c.get('ver' + SERVER_VER);
-  if (!ver) { ver = String(Date.now()); c.put('ver' + SERVER_VER, ver, 21600); }
+// ver: 자료를 읽기 시작할 때의 판 번호. 읽는 동안 누가 저장해서 판이 바뀌면, 옛 자료는 옛 판 이름으로만 들어가 새 자료를 가리지 않음
+// 캐시 한 칸은 100KB(바이트)까지라 한글(3바이트)이 많아도 넘지 않게 30,000자씩 나눔
+function cachePut(s, ver) {
+  var c = CacheService.getScriptCache();
+  ver = ver || cacheVer();
   var o = {}, n = 0;
-  for (var i = 0; i < s.length; i += 90000) o['st_' + ver + '_' + (n++)] = s.slice(i, i + 90000);
+  for (var i = 0; i < s.length; i += 30000) o['st_' + ver + '_' + (n++)] = s.slice(i, i + 30000);
   o['st_' + ver + '_n'] = String(n);
-  try { c.putAll(o, 21600); } catch (e) {}
+  try { c.putAll(o, 21600); } catch (e) { Logger.log('캐시 저장 실패: ' + (e && e.message)); }
 }
 
 // 모두에게 같은 자료: 사람별·날짜별 분, 기도제목, 공지, 특별기도
 function shared() {
   var hit = cacheGet();
   if (hit) return JSON.parse(hit);
+  var ver = cacheVer();   // 읽기 전에 판 번호를 잡아 둠
   var last = {}, names = {};
   rows('rec').forEach(function (r) {
     var name = String(r[2]), day = String(r[1]), ts = Number(r[0]) || 0;
@@ -335,7 +352,7 @@ function shared() {
   mem.forEach(function (m) { if (m.status === '교사' || (tdp[m.name] && tdp[m.name].indexOf(m.dept) >= 0)) isTch[m.id] = 1; });
   Object.keys(out.attBy).forEach(function (d) { var o = out.cnt[d] = {}; Object.keys(out.attBy[d]).forEach(function (k) { o[k] = out.attBy[d][k].filter(function (id) { return !isTch[id]; }).length; }); });
   out.sp = specialShared(mem);
-  cachePut(JSON.stringify(out));
+  cachePut(JSON.stringify(out), ver);
   return out;
 }
 
@@ -419,9 +436,9 @@ function writeDev(d) {
   if (d.row) sh.getRange(d.row, 1, 1, row.length).setValues([row]);
   else { sh.getRange(sh.getLastRow() + 1, 1, 1, row.length).setNumberFormat('@').setValues([row]); d.row = sh.getLastRow(); }
 }
-function failTry(key, ok, what) {
+function failTry(key, ok, what, max) {
   var c = CacheService.getScriptCache(), n = Number(c.get(key) || 0);
-  if (n >= 8) return what + '를 여러 번 틀려서 10분 동안 막혔어요';
+  if (n >= (max || 8)) return what + '를 여러 번 틀려서 10분 동안 막혔어요';
   if (!ok) { c.put(key, String(n + 1), 600); return what + '가 맞지 않아요'; }
   c.remove(key); return '';
 }
@@ -492,11 +509,19 @@ function syncTeachers() {
   var live = all.filter(function (r) { return String(r[16]) !== '1' && String(r[2]).trim(); });
   // 예전에 다른 부서 정보(태어난 해·학교)를 복사해 만든 교사 줄은 비움
   all.forEach(function (r) { if (String(r[15]) === '교사 명단' && String(r[11]) === '교사' && (r[3] !== '' || r[6] !== '')) { r[3] = ''; r[4] = '0'; r[6] = ''; add.push(null); } });
+  var want = {};
+  staffRows().forEach(function (x) { if (x.role === '교사') x.depts.forEach(function (d) { want[x.name + '|' + d] = 1; }); });
+  var auto = function (r) { return String(r[15]) === '교사 명단' && String(r[11]) === '교사'; };
+  // 교사 명단에서 빠진 분: 저절로 만든 '교사' 줄만 숨김 (시트에는 남고, 다시 넣으면 되살아남)
+  live.forEach(function (r) { if (auto(r) && !want[String(r[2]).replace(/\s+/g, '') + '|' + String(r[1])]) { r[16] = '1'; add.push(null); } });
+  live = live.filter(function (r) { return String(r[16]) !== '1'; });
   staffRows().forEach(function (x, i) {
     if (x.role !== '교사') return;
     x.depts.forEach(function (d, j) {
       var here = live.filter(function (r) { return String(r[2]).replace(/\s+/g, '') === x.name && String(r[1]) === d; })[0];
       if (here) { if (String(here[11]) !== '교사') { here[11] = '교사'; add.push(null); } return; }
+      var old = all.filter(function (r) { return String(r[16]) === '1' && auto(r) && String(r[2]).replace(/\s+/g, '') === x.name && String(r[1]) === d; })[0];
+      if (old) { old[16] = ''; live.push(old); add.push(null); return; }
       var src = live.filter(function (r) { return String(r[2]).replace(/\s+/g, '') === x.name; })[0] || [];
       add.push(['m' + now + '_t' + i + '_' + j, d, x.name, '', '0', '', '', src[7] || '', '', '', '', '교사', src[12] || '', todayStr(), String(now), '교사 명단', '']);
     });
@@ -686,7 +711,7 @@ function importAttendSheet(url, dept, me) {
 
 function handle(p) {
   importOnce();
-  if (p.action !== 'logo' && needIdFix(rows('member'), 2)) {   // 시트에 직접 넣은 명단 줄 고치기
+  if (p.action !== 'logo' && !cacheWarm() && needIdFix(rows('member'), 2)) {   // 시트에 직접 넣은 명단 줄 고치기
     var lk = LockService.getScriptLock(); lk.waitLock(25000);
     try { repairIds('member', 2, 'm'); } finally { lk.releaseLock(); }
   }
@@ -758,7 +783,8 @@ function locked(p) {
     case 'photos': return photos(me, p.ids);
     case 'master': {
       var pass = String(p.mpass || '').trim();
-      var err = failTry('mfail', pass !== '' && pass === setting(3), '마스터 암호');
+      var good = pass !== '' && pass === setting(3);
+      var err = failTry('mfail_' + me.id, good, '마스터 암호') || failTry('mfailAll', good, '마스터 암호', 30);
       if (err) return { ok: false, error: err };
       me.role = '마스터'; writeDev(me);
       return state(me, devs);
@@ -853,7 +879,7 @@ function locked(p) {
         return !!r[0];
       });
       if (!had) rr.push([rt, me.name, kind, String(now), me.id]);
-      writeAll('react', rr); bump(); return state(me, devs);
+      writeAll('react', rr); bump(); return { ok: true };
     }
   }
 
@@ -878,7 +904,7 @@ function locked(p) {
       } else if (!p.on && has) {
         writeAll('pick', pr.filter(function (r) { return !(String(r[0]) === pc.id && String(r[1]) === pwho && String(r[2]) === tg.id); }));
       }
-      bump(); return state(me, devs);
+      bump(); return { ok: true };
     }
     case 'spCheck': {   // 특별기도표: 그날 기도했어요 (on)
       if (!me.name) return { ok: false, error: '먼저 이름을 정해 주세요' };
@@ -887,7 +913,7 @@ function locked(p) {
       if (!isDay(sd) || sd < sc.start || sd > sc.end) return { ok: false, error: '특별기도 기간 안의 날짜만 넣을 수 있어요' };
       if (sd > todayStr()) return { ok: false, error: '앞으로의 날짜는 저장할 수 없어요' };
       append('sp', [[String(now), sc.id, sd, swho, p.on ? '1' : '0', me.id]]);
-      bump(); return state(me, devs);
+      bump(); return { ok: true };
     }
     case 'join': {   // 일정 참석 (on)
       if (!me.name) return { ok: false, error: '먼저 이름을 정해 주세요' };
@@ -895,7 +921,7 @@ function locked(p) {
       if (!ev) return { ok: false, error: '일정을 찾지 못했어요' };
       var js = rows('join').filter(function (r) { return r[0] && !(String(r[0]) === String(p.event) && String(r[1]) === me.name); });
       if (p.on) js.push([String(p.event), me.name, String(now), me.id]);
-      writeAll('join', js); bump(); return state(me, devs);
+      writeAll('join', js); bump(); return { ok: true };
     }
   }
 
@@ -1142,6 +1168,22 @@ function locked(p) {
       writeAll('comment', rows('comment').map(function (r) { if (String(r[1]) === from) r[1] = to2; if (String(r[2]) === from) r[2] = to2; return r; }));
       writeAll('react', dedupe(rows('react').map(function (r) { if (String(r[0]) === from) r[0] = to2; if (String(r[1]) === from) r[1] = to2; return r; }), [0, 1, 2]));
       renameSpecial(from, to2, null);
+      // 교사명단: 같은 역할 줄이 이미 있으면 부서를 합침
+      var tseen = {}, tnew = [];
+      rows('teacher').forEach(function (r) {
+        if (!String(r[0]).trim()) return;
+        if (cleanName(r[0]) === from) r[0] = to2;
+        var tk = cleanName(r[0]) + '|' + (String(r[3] || '').trim() === '임원' ? '임원' : '교사');
+        if (tseen[tk]) { var od = String(tseen[tk][2] || '').split(/[\s,·/]+/).filter(String); String(r[2] || '').split(/[\s,·/]+/).forEach(function (d) { if (d && od.indexOf(d) < 0) od.push(d); }); tseen[tk][2] = od.join(' '); return; }
+        tseen[tk] = r; tnew.push(r);
+      });
+      writeAll('teacher', tnew);
+      writeAll('ctarget', rows('ctarget').filter(function (r) { return r[0]; }).map(function (r) { if (String(r[2]) === from) r[2] = to2; return r; }));
+      // 교사 명단으로 저절로 만든 '교사' 줄도 새 이름으로 (출석 기록이 그대로 이어지게)
+      var mrows = rows('member'), mch = false;
+      mrows.forEach(function (r) { if (r[0] && String(r[15]) === '교사 명단' && String(r[11]) === '교사' && String(r[2]).replace(/\s+/g, '') === from) { r[2] = to2; mch = true; } });
+      if (mch) writeAll('member', mrows);
+      syncTeachers();
       bump(); return state(me, devs);
     }
     case 'reimport': { var n = importForm(); var s = state(me, devs); s.imported = n; return s; }
