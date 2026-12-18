@@ -47,7 +47,7 @@
   let S = C.state || null;   // 마지막으로 받은 자료 (바로 그리기용)
   let online = true, busy = 0;
   // 기다려야 하는 요청은 화면 전체에 로딩 창을 띄우고 그동안 다른 버튼을 막음 (여러 번 누르지 않게)
-  const WAIT_MSG = { setName: '이름을 저장하고 있어요', save: '기도 시간을 저장하고 있어요', prayer: '기도제목을 올리고 있어요', comment: '댓글을 올리고 있어요', master: '확인하고 있어요', reimport: '설문지 기록을 옮기고 있어요', setLogo: '로고를 저장하고 있어요', devices: '기기 목록을 불러오고 있어요', pick: '기도할 사람을 저장하고 있어요', target: '기도 대상을 저장하고 있어요', delTarget: '지우고 있어요', targets: '여러 명을 넣고 있어요', camp: '특별기도를 저장하고 있어요', delCamp: '지우고 있어요', event: '일정을 저장하고 있어요', delEvent: '지우고 있어요', att: '예배 인원을 저장하고 있어요', setRole: '권한을 바꾸고 있어요', teachers: '교사 명단을 저장하고 있어요', person: '명단을 저장하고 있어요', people: '여러 명을 넣고 있어요', delPerson: '지우고 있어요', visit: '심방 기록을 저장하고 있어요', delVisit: '지우고 있어요', importSheet: '구글 시트에서 출석부를 가져오고 있어요 (1분 안팎)', bulkPerson: '한꺼번에 바꾸고 있어요', campTarget: '기도 대상을 저장하고 있어요', approve: '승인하고 있어요', cancelClaim: '취소하고 있어요' };
+  const WAIT_MSG = { setName: '이름을 저장하고 있어요', prayer: '기도제목을 올리고 있어요', comment: '댓글을 올리고 있어요', master: '확인하고 있어요', reimport: '설문지 기록을 옮기고 있어요', setLogo: '로고를 저장하고 있어요', devices: '기기 목록을 불러오고 있어요', pick: '기도할 사람을 저장하고 있어요', target: '기도 대상을 저장하고 있어요', delTarget: '지우고 있어요', targets: '여러 명을 넣고 있어요', camp: '특별기도를 저장하고 있어요', delCamp: '지우고 있어요', event: '일정을 저장하고 있어요', delEvent: '지우고 있어요', att: '예배 인원을 저장하고 있어요', setRole: '권한을 바꾸고 있어요', teachers: '교사 명단을 저장하고 있어요', person: '명단을 저장하고 있어요', people: '여러 명을 넣고 있어요', delPerson: '지우고 있어요', visit: '심방 기록을 저장하고 있어요', delVisit: '지우고 있어요', importSheet: '구글 시트에서 출석부를 가져오고 있어요 (1분 안팎)', bulkPerson: '한꺼번에 바꾸고 있어요', campTarget: '기도 대상을 저장하고 있어요', approve: '승인하고 있어요', cancelClaim: '취소하고 있어요' };
   let waitN = 0, waitTimer = 0;
   function showWait(msg) {
     waitN++;
@@ -66,7 +66,7 @@
     const w = $('#wait'); if (w) w.classList.remove('show');
   }
   async function api(action, extra) {
-    const msg = WAIT_MSG[action] || (['load', 'logo', 'react', 'photos', 'spCheck', 'join', 'marks'].includes(action) ? '' : '잠시만요');
+    const msg = WAIT_MSG[action] || (['load', 'logo', 'react', 'photos', 'spCheck', 'join', 'marks', 'save'].includes(action) ? '' : '잠시만요');
     if (!msg) return apiRaw(action, extra);
     showWait(msg);
     try { return await apiRaw(action, extra); } finally { hideWait(); }
@@ -85,7 +85,7 @@
     online = true;
     if (!d.ok && d.error === 'key') { await resetDevice(); S = null; C.state = null; saveCfg(); throw new Error('기기 정보가 바뀌어 이름을 다시 골라 주세요'); }
     if (!d.ok) { const e = new Error(d.error === 'exists' ? '이미 있는 이름이에요' : (d.error || '실패했어요')); e.server = true; e.data = d; throw e; }
-    if (d.names) { S = d; C.state = d; if (d.church) C.church = d.church; saveCfg(); checkLogo(); }
+    if (d.names) { S = d; C.pending.forEach(x => putMin(x.name || myName(), x.date, x.min)); C.state = d; if (d.church) C.church = d.church; saveCfg(); checkLogo(); }
     return d;
   }
   async function refresh(quiet) {
@@ -95,12 +95,24 @@
   }
   // 인터넷이 안 될 때 저장한 것은 모아 두었다가 다시 보냄
   let pickQ = Promise.resolve(), pendPick = [];
-  async function flush() {
+  // 한 번에 하나만 보냄 (저장 버튼과 새로고침이 겹쳐도 같은 기록을 두 번 보내지 않게)
+  let flushing = null;
+  function flush() {
+    if (!flushing) flushing = flushNow().finally(() => { flushing = null; });
+    return flushing;
+  }
+  async function flushNow() {
     await pickQ;
     while (C.pending.length) {
       const p = C.pending[0];
       try { await api('save', p); }
-      catch (e) { if (e.server) { toast('보내지 못한 기록: ' + e.message); } else throw e; }
+      catch (e) {
+        if (!e.server) throw e;
+        // 서버가 거절: 그 뒤에 같은 날을 다시 저장하지 않았으면 화면을 저장 전으로 되돌림
+        const who = p.name || myName();
+        if (S && p.prev != null && !C.pending.slice(1).some(x => (x.name || myName()) === who && x.date === p.date)) { putMin(who, p.date, p.prev); render(); }
+        toast('저장하지 못했어요. ' + e.message);
+      }
       C.pending.shift(); saveCfg();
     }
   }
@@ -365,25 +377,25 @@
     $('#cNext').onclick = () => { calMonth = nextM >= t.slice(0, 7) ? null : nextM; render(); };
     $$('[data-day]', m).forEach(b => b.onclick = () => { setFormDate(b.dataset.day); go('input'); });
   }
+  // 기도 시간 저장: 화면에는 바로 넣고, 서버에는 뒤에서 차례로 보냄 (기다리지 않아도 됨)
+  // 보내기 전에 이 기기에 먼저 적어 두어서, 바로 앱을 닫아도 다음에 열 때 마저 보냄
+  let saveQ = Promise.resolve();
+  function putMin(who, date, min) { S.data = S.data || {}; const o = S.data[who] = S.data[who] || {}; if (min) o[date] = min; else delete o[date]; }
   async function doSave(del) {
     const who = form.who || myName(), saved = savedFor(who, form.date), min = del ? 0 : form.h * 60 + form.m;
     if (!min && !saved) { toast('기도 시간을 골라 주세요'); return; }
     if (!min && !(await confirmBox('기록 지우기', `<b>${md(form.date)} (${wd(form.date)}) · ${hmText(saved)}</b>\n${who !== myName() ? `${esc(who)} 님의 ` : ''}이 기도 기록을 지울까요?\n지우면 되돌릴 수 없어요.`, '지우기', 'red'))) return;
     if (del) { form.h = 0; form.m = 0; }
-    const p = { date: form.date, min };
+    const p = { date: form.date, min, prev: saved };
     if (who !== myName()) p.name = who;
-    // 먼저 화면에 반영 (서버가 거절하면 되돌림)
-    S.data = S.data || {}; S.data[who] = S.data[who] || {};
-    const before = S.data[who][form.date], back = () => { const o = S.data[who] = S.data[who] || {}; if (before) o[form.date] = before; else delete o[form.date]; };
-    if (min) S.data[who][form.date] = min; else delete S.data[who][form.date];
-    const btn = $('#fSave'); if (btn) { btn.disabled = true; btn.textContent = '저장하는 중…'; }
-    try { await flush(); await api('save', p); toast(min ? `저장했어요 · ${md(form.date)} ${hmText(min)}` : `${md(form.date)} 기록을 지웠어요`); }
-    catch (e) {
-      if (e.server) { back(); toast('저장하지 못했어요. ' + e.message); }
-      else { C.pending.push(p); C.state = S; saveCfg(); toast('인터넷이 안 돼서 나중에 보낼게요'); }
-    }
+    putMin(who, p.date, min);
+    C.pending.push(p); C.state = S; saveCfg();
+    toast(min ? `저장했어요 · ${md(p.date)} ${hmText(min)}` : `${md(p.date)} 기록을 지웠어요`);
     render();
+    saveQ = saveQ.then(() => flush()).catch(() => { toast('인터넷이 안 돼서 나중에 보낼게요'); });
   }
+
+
 
   /* ----- 현황 ----- */
   const PERIODS = [['week', '이번 주'], ['month', '이번 달'], ['prev', '지난달'], ['d30', '최근 30일'], ['all', '전체']];

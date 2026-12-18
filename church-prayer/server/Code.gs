@@ -283,6 +283,14 @@ function cacheVer() {
   if (!ver) { ver = String(Date.now()); c.put('ver' + SERVER_VER, ver, 21600); }
   return ver;
 }
+// 저장할 때 시트를 처음부터 다시 읽지 않고, 캐시에 든 자료만 고쳐서 새 판으로 넣음 (저장이 빨라짐)
+// 캐시가 없으면 판만 바꿈 → 다음에 읽을 때 시트에서 새로 만듦
+function cachePatch(fn) {
+  var s = cacheGet();
+  bump();
+  if (!s) return;
+  try { var o = JSON.parse(s); fn(o); cachePut(JSON.stringify(o)); } catch (e) { Logger.log('캐시 고치기 실패: ' + (e && e.message)); }
+}
 function cacheWarm() { var c = CacheService.getScriptCache(), ver = c.get('ver' + SERVER_VER); return !!(ver && c.get('st_' + ver + '_n')); }
 function cacheGet() {
   var c = CacheService.getScriptCache(), ver = c.get('ver' + SERVER_VER);
@@ -834,8 +842,12 @@ function locked(p) {
       var min = Math.round(Number(p.min));
       if (!(min >= 0 && min <= 1439)) return { ok: false, error: '기도 시간은 23시간 59분까지 넣을 수 있어요' };
       append('rec', [[String(now), day, who, String(min), me.id, master && who !== me.name ? '마스터' : '앱', min ? hm(min) : '지움']]);
-      bump();
-      return state(me, devs);
+      cachePatch(function (o) {
+        o.names = o.names || []; if (o.names.indexOf(who) < 0) { o.names.push(who); o.names.sort(); }
+        o.data = o.data || {}; var dd = o.data[who] = o.data[who] || {};
+        if (min) dd[day] = min; else delete dd[day];
+      });
+      return { ok: true };
     }
     case 'prayer': {
       if (!me.name) return { ok: false, error: '먼저 이름을 정해 주세요' };
@@ -879,7 +891,13 @@ function locked(p) {
         return !!r[0];
       });
       if (!had) rr.push([rt, me.name, kind, String(now), me.id]);
-      writeAll('react', rr); bump(); return { ok: true };
+      writeAll('react', rr);
+      cachePatch(function (o) {
+        var ro = (o.reacts = o.reacts || {})[rt] = o.reacts[rt] || {}, list = ro[kind] = (ro[kind] || []).filter(function (n) { return n !== me.name; });
+        if (!had) list.push(me.name);
+        if (!list.length) delete ro[kind];
+      });
+      return { ok: true };
     }
   }
 
