@@ -85,6 +85,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .wrow:last-child { border-bottom: 0; }
 .wrow b { flex: none; max-width: 50%; }
 .wrow .dim { flex: 1; }
+.wrow .badge { margin-left: auto; }
 .badge { color: var(--ac); }
 .lgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
 .lg-b { display: grid; justify-items: center; align-content: center; gap: 2px; aspect-ratio: 1; border-radius: var(--r2); border: 1px solid var(--line); background: var(--s1); cursor: pointer; }

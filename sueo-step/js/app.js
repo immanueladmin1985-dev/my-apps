@@ -108,7 +108,7 @@ function renderWords(m) {
   const draw = () => {
     const q = $('#wQ').value.trim();
     const list = ITEMS.filter(it => (!g || it.g === g) && (!q || it.w.includes(q) || it.t.some(x => x.includes(q))));
-    $('#wList').innerHTML = list.length ? list.map(it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b><span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`).join('') : '<p class="empty dim">찾는 낱말이 없어요.</p>';
+    $('#wList').innerHTML = list.length ? list.map(it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b>${it.g === 'number' ? `<span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>` : ''}${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`).join('') : '<p class="empty dim">찾는 낱말이 없어요.</p>';
   };
   draw();
   $('#wQ').oninput = draw;
@@ -120,7 +120,7 @@ function renderWords(m) {
 function wordSheet(it) {
   let pl = null;
   Sheet.open(it.w, `<div class="pv"></div>
-    <p class="dim">${it.g === 'letter' ? '지문자' : it.g === 'number' ? '지숫자' : '낱말'}${it.t.length > 1 ? ' · 사전 표제어: ' + esc(it.t.join(', ')) : ''}</p>
+    <p class="dim">${it.g === 'letter' ? '지문자' : it.g === 'number' ? '지숫자' : '낱말'}${it.t.some(x => x !== it.w) ? ' · 같은 수어로 쓰는 말: ' + esc(it.t.filter(x => x !== it.w).join(', ')) : ''}</p>
     <button class="btn wide" id="wsMir">${ic('eye')}<span>거울 연습하기</span></button>`, box => {
     pl = makePlayer($('.pv', box)); pl.play([it]);
     $('#wsMir', box).onclick = () => { Sheet.close(); CamPage.open('mirror', it); };

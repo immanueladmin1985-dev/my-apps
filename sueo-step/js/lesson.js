@@ -130,7 +130,7 @@ const STEP = {
     const it = s.it;
     if (!learned(it)) Lesson.stats.fresh++;
     body.innerHTML = `<p class="ls-kind one">새로 배워요</p>
-      <div class="ls-stage"><div class="pv"></div><div class="nw"><b class="nw-w">${esc(it.w)}</b><p class="dim">${it.g === 'letter' ? '지문자' : it.g === 'number' ? '지숫자' : '낱말'} · 영상을 보고 손 모양과 움직임을 따라 해 보세요.</p>${it.t.length > 1 ? `<p class="nw-t">비슷한 뜻: ${esc(it.t.filter(x => x !== it.w).slice(0, 4).join(', '))}</p>` : ''}</div></div>`;
+      <div class="ls-stage"><div class="pv"></div><div class="nw"><b class="nw-w">${esc(it.w)}</b><p class="dim">${it.g === 'letter' ? '지문자' : it.g === 'number' ? '지숫자' : '낱말'} · 영상을 보고 손 모양과 움직임을 따라 해 보세요.</p>${it.t.some(x => x !== it.w) ? `<p class="nw-t">같은 수어로 쓰는 말: ${esc(it.t.filter(x => x !== it.w).slice(0, 4).join(', '))}</p>` : ''}</div></div>`;
     Lesson.player = makePlayer($('.pv', body)); Lesson.player.play([it]);
     if (!P.items[it.id]) { P.items[it.id] = { b: 0, due: dayStr(), ok: 0, bad: 0 }; saveP(); }
     Lesson.foot('', '', '알겠어요');
