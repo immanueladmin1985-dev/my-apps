@@ -11,6 +11,11 @@
   .fr { width: 700px; height: 466px; overflow: hidden; position: relative; }
   /* 손이 있는 가운데 부분을 1.5배로 키워 보여 줍니다(가로세로 같은 비율). */
   .fr video { position: absolute; width: 1050px; height: 699px; left: -175px; top: -140px; }
+  /* 낱말(?g=word): 손과 얼굴이 다 들어오게 가운데 448px 폭만 원래 크기로 4칸씩 보여 줍니다. */
+  body.wd .let { grid-template-columns: repeat(4, 448px); }
+  body.wd .fr { width: 448px; height: 466px; }
+  body.wd .fr video { width: 700px; height: 466px; left: -126px; top: 0; }
+  body.wd #st { top: auto; bottom: 8px; }
 </style>
 </head>
 <body>
@@ -23,11 +28,19 @@
 const q = new URLSearchParams(location.search);
 const SLDICT = 'https://sldict.korean.go.kr/multimedia/multimedia_files/convert/';
 const N = +(q.get('f') || 6), A = +(q.get('a') || 0.15), B = +(q.get('b') || 0.95);
-const letters = ITEMS.filter(it => it.g === 'letter');
-const from = +(q.get('i') || 0), cnt = +(q.get('n') || 1);
-const pick = letters.slice(from, from + cnt);
-let left = pick.length * N;
-const done = () => { left--; if (left <= 0) document.getElementById('st').textContent = '준비됨 ' + pick.map(x => x.w).join(' '); };
+const G = q.get('g') || 'letter';
+if (G === 'word') document.body.classList.add('wd');
+const letters = ITEMS.filter(it => it.g === G);
+/* ?k=1 이면 키보드 n 을 누를 때마다 다음 항목으로 넘어갑니다. */
+let from0 = +(q.get('i') || 0);
+const cnt = +(q.get('n') || 1);
+let left = 0, pick = [], gen = 0;
+const done = () => { left--; if (left <= 0) document.getElementById('st').textContent = '준비됨 ' + from0 + ' ' + pick.map(x => x.w).join(' '); };
+function load(from) {
+const my = ++gen;
+document.getElementById('box').innerHTML = ''; document.getElementById('st').textContent = '불러오는 중';
+pick = letters.slice(from, from + cnt);
+left = pick.length * N;
 pick.forEach(it => {
   const row = document.createElement('div'); row.className = 'let';
   document.getElementById('box').appendChild(row);
@@ -37,7 +50,7 @@ pick.forEach(it => {
     const fr = document.createElement('div'); fr.className = 'fr'; fr.appendChild(v);
     row.appendChild(fr);
     let ok = false;
-    const fin = () => { if (ok) return; ok = true; done(); };
+    const fin = () => { if (ok || my !== gen) return; ok = true; done(); };
     v.addEventListener('loadedmetadata', () => {
       v.addEventListener('seeked', fin, { once: true });
       v.currentTime = v.duration * (A + (B - A) * k / (N - 1));
@@ -47,6 +60,9 @@ pick.forEach(it => {
     v.src = SLDICT + it.v + '_700X466.mp4';
   }
 });
+}
+load(from0);
+document.addEventListener('keydown', e => { if (e.key === 'n') { from0 += cnt; load(from0); } });
 </script>
 </body>
 </html>
