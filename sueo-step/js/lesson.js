@@ -214,7 +214,8 @@ const STEP = {
       }
     };
   },
-  order(s, body) {
+  order(st, body) {
+    const s = st.s || st;
     const its = s.signs.map(w => BY_W[w]);
     const bank = shuffle(its.map((it, k) => ({ it, k })));
     body.innerHTML = `<p class="ls-kind one">어순 맞추기</p><h2 class="ls-q">영상에 나온 차례대로 낱말을 놓으세요</h2>
