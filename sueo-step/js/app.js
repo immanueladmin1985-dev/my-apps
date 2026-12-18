@@ -94,7 +94,7 @@ function renderCamera(m) {
   $('#cQuiz').onclick = () => { if (!Samples.all().length) { toast('먼저 견본을 찍어 주세요. 글자마다 몇 번씩 찍으면 돼요.'); letterSheet(); return; } CamPage.open('quiz'); };
   $('#cRec').onclick = () => letterSheet();
   $('#cMir').onclick = () => mirrorPicker();
-  $('#cExp').onclick = () => { if (!Object.keys(Samples.data).length) { toast('내보낼 견본이 없어요'); return; } Samples.exportFile(); };
+  $('#cExp').onclick = () => { if (!Samples.has()) { toast('내보낼 견본이 없어요'); return; } Samples.exportFile(); };
   $('#cImp').onchange = e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     f.text().then(t => { const n = Samples.importText(t); if (n < 0) toast('견본 파일이 아니에요', 'err'); else { toast(`견본 ${n}개를 가져왔어요`); renderHome(); } });
@@ -131,9 +131,55 @@ function wordSheet(it) {
 function letterSheet() {
   const letters = ITEMS.filter(it => it.g === 'letter');
   Sheet.open('견본 찍기', `<p class="dim">글자를 고르면 사전 영상과 내 카메라가 함께 나와요. 손 모양을 만든 채 <b>찍기</b>를 누르면 견본이 저장돼요. 글자마다 두세 번 찍어 두면 좋아요.</p>
+    <button class="btn wide" id="lsDict">${ic('film')}<span class="one">수어사전 영상으로 견본 만들기</span></button>
     <div class="lgrid">${letters.map(it => { const n = Samples.count(it.w); return `<button class="lg-b${n ? ' has' : ''}" data-w="${esc(it.w)}"><b>${esc(it.w)}</b><small class="num">${n ? n + '개' : '없음'}</small></button>`; }).join('')}</div>`, box => {
+    $('#lsDict', box).onclick = () => dictSheet();
     $('.lgrid', box).onclick = e => { const b = e.target.closest('.lg-b'); if (!b) return; Sheet.close(); CamPage.open('record', BY_W[b.dataset.w]); };
   });
+}
+/* 수어사전 영상으로 견본 만들기 */
+function dictSheet() {
+  const letters = ITEMS.filter(it => it.g === 'letter');
+  const made = letters.filter(it => (Samples.dict[it.w] || []).length).length;
+  Sheet.open('수어사전 영상으로 견본 만들기', `<div id="dsBody"><p class="dim">국립국어원 한국수어사전의 지문자 영상 ${letters.length}개를 이 기기에서 차례로 읽어, 손을 멈춘 장면의 손 모양을 견본으로 저장해요. 영상은 바꾸거나 저장하지 않고 손 점 위치만 남겨요.</p>
+    <p class="dim">와이파이에서 하면 좋아요. 몇 분 걸릴 수 있고, 그동안 이 창을 열어 두세요.${made ? ` 지금 사전 견본이 있는 글자는 <span class="num">${made}</span>개이고, 다시 만들면 새것으로 바뀌어요.` : ''}</p>
+    <button class="btn pri wide" id="dsGo">${ic('play')}<span class="one">만들기 시작</span></button></div>`, box => {
+    $('#dsGo', box).onclick = () => dictRun(box, letters);
+  }, { onClose: () => { DictBuild.stop = true; } });
+}
+async function dictRun(box, letters) {
+  const body = $('#dsBody', box);
+  body.innerHTML = `<p class="one" id="dsNow">손 인식을 준비하고 있어요</p>
+    <div class="ds-bar"><div class="bar"><i id="dsBar"></i></div><span class="num dim" id="dsCnt">0/${letters.length}</span></div>
+    <p class="dim">처음에는 손 인식 파일을 내려받느라 조금 걸려요.</p>
+    <button class="btn wide" id="dsStop">${ic('square')}<span class="one">그만하기</span></button>`;
+  $('#dsStop', box).onclick = () => { DictBuild.stop = true; $('#dsNow', box).textContent = '멈추는 중이에요'; };
+  Wake.on();
+  let r;
+  try {
+    r = await DictBuild.run(letters, (i, it) => {
+      if (!box.isConnected) return;
+      $('#dsNow', box).textContent = `${it.w} 영상을 읽고 있어요`;
+      $('#dsBar', box).style.width = (i / letters.length * 100) + '%';
+      $('#dsCnt', box).textContent = `${i}/${letters.length}`;
+    });
+  } catch (e) {
+    r = { error: true };
+  }
+  Wake.off();
+  if (!box.isConnected) return;
+  let html;
+  if (r.error) html = `<p>손 인식을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.</p>`;
+  else if (r.blocked) html = `<p>국립국어원 사이트가 다른 사이트에서 영상의 그림을 읽지 못하게 막아 두어서, 영상으로는 견본을 만들 수 없어요.</p><p class="dim">카메라로 내 손을 직접 찍는 견본 찍기는 그대로 쓸 수 있어요.${r.ok.length ? ` 막히기 전에 만든 <span class="num">${r.ok.length}</span>글자는 저장해 두었어요.` : ''}</p>`;
+  else if (r.offline) html = `<p>사전 영상을 열지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.</p>`;
+  else {
+    html = `<p>${r.stopped ? '중간에 멈췄어요. ' : ''}<span class="num">${letters.length}</span>글자 가운데 <b class="num">${r.ok.length}</b>글자 견본을 만들었어요.</p>`;
+    if (r.miss.length) html += `<p class="dim">손 모양을 읽지 못한 글자: ${r.miss.map(esc).join(', ')}. 이 글자들은 카메라로 직접 찍어 주세요.</p>`;
+    if (r.ok.length) html += `<p class="dim">만든 견본을 내보내서 보내 주시면, 앱을 쓰는 모든 사람이 처음부터 쓸 수 있게 넣을 수 있어요.</p><button class="btn pri wide" id="dsExp">${ic('download')}<span class="one">견본 내보내기</span></button>`;
+  }
+  body.innerHTML = html + `<button class="btn wide" id="dsDone">${ic('check')}<span class="one">닫기</span></button>`;
+  if ($('#dsExp', box)) $('#dsExp', box).onclick = () => Samples.exportFile();
+  $('#dsDone', box).onclick = () => { Sheet.close(); if (curScreen === 'home') renderHome(); };
 }
 function mirrorPicker() {
   const list = ITEMS.filter(learned);

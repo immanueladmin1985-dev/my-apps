@@ -218,3 +218,4 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .cp-ref .pl-box { width: 100%; }
   .cp-cam { max-height: none; }
 }
+.ds-bar { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
