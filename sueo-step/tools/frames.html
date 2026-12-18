@@ -2,24 +2,19 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>지문자 장면 모음 (개발용)</title>
+<title>수어 장면 모음 (개발용)</title>
 <meta name="robots" content="noindex">
 <style>
   body { margin: 0; background: #fff; font: 16px sans-serif; }
-  #st { position: fixed; right: 8px; top: 8px; background: #000; color: #fff; padding: 4px 8px; z-index: 2; }
-  .let { display: grid; grid-template-columns: repeat(2, 700px); gap: 0; }
-  .fr { width: 700px; height: 466px; overflow: hidden; position: relative; }
-  /* 손이 있는 가운데 부분을 1.5배로 키워 보여 줍니다(가로세로 같은 비율). */
-  .fr video { position: absolute; width: 1050px; height: 699px; left: -175px; top: -140px; }
-  /* 낱말(?g=word): 손과 얼굴이 다 들어오게 가운데 448px 폭만 원래 크기로 4칸씩 보여 줍니다. */
-  body.wd .let { grid-template-columns: repeat(4, 448px); }
-  body.wd .fr { width: 448px; height: 466px; }
-  body.wd .fr video { width: 700px; height: 466px; left: -126px; top: 0; }
-  body.wd #st { top: auto; bottom: 8px; }
+  #st { position: fixed; right: 4px; top: 4px; width: 88px; background: #000; color: #fff; padding: 4px; z-index: 2; font-size: 13px; word-break: keep-all; }
+  .let { display: grid; grid-template-columns: repeat(var(--cols), var(--cw)); gap: 0; }
+  canvas { display: block; width: var(--cw); height: var(--ch); background: #fff; }
 </style>
 </head>
 <body>
-<!-- 개발용: 국립국어원 지문자 영상의 여러 장면을 한 화면에 멈춰 보여 줍니다. 화면 캡처로 기본 견본(js/samples-default.js)을 만들 때 씁니다. 앱에서는 쓰지 않습니다. -->
+<!-- 개발용: 국립국어원 수어사전 영상의 여러 장면을 한 화면에 멈춰 보여 줍니다. 화면 캡처로 기본 견본을 만들 때 씁니다. 앱에서는 쓰지 않습니다.
+     영상 하나를 한 번만 받아 장면을 차례로 옮겨 그립니다(캔버스에 그리기만 하고 읽지 않음).
+     ?g=letter|number|word  &i=시작 번호  &n=한 화면 개수  &f=장면 수  &a,b=영상 앞뒤 비율  &auto=다음으로 넘어가기까지 ms -->
 <div id="st">불러오는 중</div>
 <div id="box"></div>
 <script src="../js/items.js"></script>
@@ -27,39 +22,65 @@
 'use strict';
 const q = new URLSearchParams(location.search);
 const SLDICT = 'https://sldict.korean.go.kr/multimedia/multimedia_files/convert/';
-const N = +(q.get('f') || 6), A = +(q.get('a') || 0.15), B = +(q.get('b') || 0.95);
 const G = q.get('g') || 'letter';
-if (G === 'word') document.body.classList.add('wd');
-const letters = ITEMS.filter(it => it.g === G);
-/* ?k=1 이면 키보드 n 을 누를 때마다 다음 항목으로 넘어갑니다. */
-let from0 = +(q.get('i') || 0);
+const WORD = G === 'word';
+const N = +(q.get('f') || 8), A = +(q.get('a') || (WORD ? 0.08 : 0.3)), B = +(q.get('b') || (WORD ? 0.92 : 0.8));
+const AUTO = +(q.get('auto') || 0);
+const list = ITEMS.filter(it => it.g === G);
 const cnt = +(q.get('n') || 1);
-let left = 0, pick = [], gen = 0;
-const done = () => { left--; if (left <= 0) document.getElementById('st').textContent = '준비됨 ' + from0 + ' ' + pick.map(x => x.w).join(' '); };
-function load(from) {
-const my = ++gen;
-document.getElementById('box').innerHTML = ''; document.getElementById('st').textContent = '불러오는 중';
-pick = letters.slice(from, from + cnt);
-left = pick.length * N;
-pick.forEach(it => {
-  const row = document.createElement('div'); row.className = 'let';
-  document.getElementById('box').appendChild(row);
-  for (let k = 0; k < N; k++) {
-    const v = document.createElement('video');
-    v.muted = true; v.playsInline = true; v.preload = 'auto';
-    const fr = document.createElement('div'); fr.className = 'fr'; fr.appendChild(v);
-    row.appendChild(fr);
-    let ok = false;
-    const fin = () => { if (ok || my !== gen) return; ok = true; done(); };
-    v.addEventListener('loadedmetadata', () => {
-      v.addEventListener('seeked', fin, { once: true });
-      v.currentTime = v.duration * (A + (B - A) * k / (N - 1));
-    }, { once: true });
-    v.addEventListener('error', fin, { once: true });
-    setTimeout(fin, 20000);
-    v.src = SLDICT + it.v + '_700X466.mp4';
+/* 지문자·지숫자: 가운데를 1.5배로 키움. 낱말: 가운데 448px 폭 전체 높이를 z 배로. */
+const Z = +(q.get('z') || 0.75);
+const SRC = WORD ? [126, 0, 448, 466] : [175 / 1.5, 140 / 1.5, 700 / 1.5, 466 / 1.5];
+const CW = WORD ? Math.round(448 * Z) : 700, CH = WORD ? Math.round(466 * Z) : 466;
+const COLS = WORD ? 4 : 2;
+document.body.style.setProperty('--cols', COLS);
+document.body.style.setProperty('--cw', CW + 'px');
+document.body.style.setProperty('--ch', CH + 'px');
+let from0 = +(q.get('i') || 0), gen = 0;
+const st = document.getElementById('st');
+function grab(it, row, my) {
+  return new Promise(done => {
+    const cvs = [];
+    for (let k = 0; k < N; k++) { const c = document.createElement('canvas'); c.width = CW; c.height = CH; row.appendChild(c); cvs.push(c); }
+    let tries = 0;
+    const go = () => {
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      let k = 0, over = false;
+      const fail = () => { if (over || my !== gen) return; over = true; tries++; if (tries < 4) setTimeout(go, 1500 * tries); else done(false); };
+      const next = () => {
+        if (my !== gen || over) return;
+        if (k >= N) { over = true; done(true); return; }
+        v.currentTime = v.duration * (A + (B - A) * k / (N - 1));
+      };
+      v.addEventListener('seeked', () => {
+        if (my !== gen || over) return;
+        const g = cvs[k].getContext('2d');
+        g.drawImage(v, SRC[0], SRC[1], SRC[2], SRC[3], 0, 0, CW, CH);
+        k++; next();
+      });
+      v.addEventListener('loadeddata', next, { once: true });
+      v.addEventListener('error', fail, { once: true });
+      setTimeout(() => { if (!over && k < N) fail(); }, 25000);
+      v.src = SLDICT + it.v + '_700X466.mp4';
+    };
+    go();
+  });
+}
+async function load(from) {
+  const my = ++gen;
+  document.getElementById('box').innerHTML = ''; st.textContent = '불러오는 중';
+  const pick = list.slice(from, from + cnt);
+  if (!pick.length) { st.textContent = '끝'; return; }
+  const ok = [];
+  for (const it of pick) {
+    const row = document.createElement('div'); row.className = 'let';
+    document.getElementById('box').appendChild(row);
+    ok.push(await grab(it, row, my));
+    if (my !== gen) return;
   }
-});
+  st.textContent = '준비됨 [' + from + '] ' + pick.map((x, i) => x.w + (ok[i] ? '' : '(실패)')).join(' ');
+  if (AUTO) setTimeout(() => { if (my === gen) { from0 += cnt; load(from0); } }, AUTO);
 }
 load(from0);
 document.addEventListener('keydown', e => { if (e.key === 'n') { from0 += cnt; load(from0); } });
