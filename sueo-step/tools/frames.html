@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>지문자 장면 모음 (개발용)</title>
+<meta name="robots" content="noindex">
+<style>
+  body { margin: 0; background: #fff; font: 16px sans-serif; }
+  #st { position: fixed; right: 8px; top: 8px; background: #000; color: #fff; padding: 4px 8px; z-index: 2; }
+  .let { display: grid; grid-template-columns: repeat(3, 560px); gap: 0; }
+  .let video { width: 560px; height: 373px; display: block; object-fit: fill; }
+</style>
+</head>
+<body>
+<!-- 개발용: 국립국어원 지문자 영상의 여러 장면을 한 화면에 멈춰 보여 줍니다. 화면 캡처로 기본 견본(js/samples-default.js)을 만들 때 씁니다. 앱에서는 쓰지 않습니다. -->
+<div id="st">불러오는 중</div>
+<div id="box"></div>
+<script src="../js/items.js"></script>
+<script>
+'use strict';
+const SLDICT = 'https://sldict.korean.go.kr/multimedia/multimedia_files/convert/';
+const N = 12;
+const q = new URLSearchParams(location.search);
+const letters = ITEMS.filter(it => it.g === 'letter');
+const from = +(q.get('i') || 0), cnt = +(q.get('n') || 1);
+const pick = letters.slice(from, from + cnt);
+let left = pick.length * N;
+const done = () => { left--; if (left <= 0) document.getElementById('st').textContent = '준비됨 ' + pick.map(x => x.w).join(' '); };
+pick.forEach(it => {
+  const row = document.createElement('div'); row.className = 'let';
+  document.getElementById('box').appendChild(row);
+  for (let k = 0; k < N; k++) {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto';
+    row.appendChild(v);
+    let ok = false;
+    const fin = () => { if (ok) return; ok = true; done(); };
+    v.addEventListener('loadedmetadata', () => {
+      v.addEventListener('seeked', fin, { once: true });
+      v.currentTime = v.duration * (0.15 + 0.8 * k / (N - 1));
+    }, { once: true });
+    v.addEventListener('error', fin, { once: true });
+    setTimeout(fin, 20000);
+    v.src = SLDICT + it.v + '_700X466.mp4';
+  }
+});
+</script>
+</body>
+</html>
