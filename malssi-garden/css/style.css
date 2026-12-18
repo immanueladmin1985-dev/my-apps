@@ -3177,3 +3177,45 @@ body.mtest #bFsTop { display: none !important; }
 .festbox .mini { display: flex; flex-wrap: wrap; gap: 4px 8px; }
 .festbox .btn { flex: none; }
 .hstar { white-space: nowrap; }
+
+/* ---------- 꽃 포인트 버프 · 펫 ---------- */
+.bstrow .rn b { white-space: nowrap; }
+.bstrow .rn .bmin { display: inline-block; background: var(--mint-l); color: var(--mint-d); font-weight: 800; border-radius: 8px; padding: 0 6px; margin-left: 2px; white-space: nowrap; }
+.bstrow .rn small:last-child { display: block; word-break: keep-all; }
+.bst { flex: none; font-size: .8rem; font-weight: 800; color: var(--sub); background: #f3eff5; border-radius: 12px; padding: 8px 10px; white-space: nowrap; }
+.bst.on { color: var(--mint-d); background: var(--mint-l); }
+.palem { display: inline-flex; align-items: center; justify-content: center; font-size: 2.2rem; line-height: 1; font-family: "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+.palem.q { width: 2.6rem; height: 2.6rem; border-radius: 50%; background: #ece6f0; color: #b6abc0; font: 900 1.4rem/1 var(--f-ui, system-ui, sans-serif); }
+.palem.mid, .palimg.mid { font-size: 2.8rem; width: 3.4rem; height: 3.4rem; object-fit: contain; }
+.palem.big, .palimg.big { font-size: 4.4rem; width: 6rem; height: 6rem; object-fit: contain; margin: 4px auto 2px; }
+.palem.dim2 { opacity: .35; }
+.palimg { width: 2.6rem; height: 2.6rem; object-fit: contain; }
+.palegg { display: inline-flex; align-items: center; justify-content: center; font-size: 2rem; line-height: 1; width: 2.6rem; height: 2.6rem; border-radius: 50%; }
+.palegg.fly { background: #e2f1ff; } .palegg.walk { background: #fff1dc; } .palegg.crawl { background: #ddf6e8; }
+.palegg.big { font-size: 3.6rem; width: 5.4rem; height: 5.4rem; margin: 4px auto 2px; }
+.palsheet h3 .palcount { color: var(--sub); font-weight: 700; margin-left: 4px; }
+.palnow { display: flex; align-items: center; gap: 12px; background: var(--mint-l); border-radius: 18px; padding: 10px 14px; margin: 6px 0 10px; }
+.palnow b { font-size: 1.05rem; }
+.palnow small { display: block; color: var(--sub); }
+.palnow .palperk { color: var(--mint-d); font-weight: 800; }
+.paleggs { background: #fff; border: 2px solid var(--line); border-radius: 18px; padding: 10px 12px; margin-bottom: 10px; }
+.paleggrow { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.paleggrow > div { flex: 1; min-width: 0; }
+.paleggrow small, .palnext small { color: var(--sub); }
+.palnext { margin: 6px 0 8px; }
+.palnext .mbar i { background: var(--gold); }
+.palgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.palcard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 4px 8px; text-align: center; }
+.palcard b { font-size: .9rem; white-space: nowrap; }
+.palcard small { font-size: .68rem; color: var(--sub); line-height: 1.25; word-break: keep-all; }
+.palcard.on { border-color: var(--mint); background: #f2fcf8; }
+.palcard.lock { background: #faf8fb; }
+.palcard.lock b { color: var(--sub); }
+.paltag { position: absolute; top: -8px; right: -4px; font-style: normal; font-size: .7rem; font-weight: 800; color: #fff; background: var(--mint); border-radius: 10px; padding: 1px 7px; }
+.palpop .palkind { color: var(--mint-d); font-weight: 800; }
+.paleggs3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 8px 0; }
+.palbuy { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 12px 4px; }
+.palbuy b { white-space: nowrap; }
+.palbuy small { font-size: .7rem; color: var(--sub); word-break: keep-all; }
+.palbuy:disabled { opacity: .45; }
+.palprice { text-align: center; color: var(--sub); font-size: .85rem; margin: 4px 0 10px; }

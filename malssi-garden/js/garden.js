@@ -195,7 +195,7 @@
   // ---------- 생산기 강화: 2단계(행운)가 더 자주 나오고, ★3부터는 가끔 3단계(대박)도 나온다 ----------
   var UP_LV = 10, UP_COST = [400, 900, 1800, 3200, 5000];
   function genUp(id) { var u = M.P.garden && M.P.garden.gup; return (u && u[id]) || 0; }
-  function genLuck(id) { return 0.08 + genUp(id) * 0.06; }
+  function genLuck(id) { return 0.08 + genUp(id) * 0.06 + (M.palPerk ? M.palPerk('luck') : 0) / 100; }
   function genUpSheet(id) {
     var g = G(), up = genUp(id), gen = GENS[id], first = CHAINS[gen.chain].names;
     if (g.lv < UP_LV) { lockedInfo('생산기 강화', '가게 레벨 ' + UP_LV + '이 되면 열려요. 강화한 생산기는 2단계 재료가 더 자주 나와요.'); return; }
@@ -387,7 +387,7 @@
   function awnPerk() { var a = G().awn || ''; return (AWNS.filter(function (x) { return x[0] === a; })[0] || AWNS[0])[3]; }
   function pct(v, p) { return v ? v + Math.max(p ? 1 : 0, Math.round(v * (p || 0) / 100)) : v; }
   function awnBoost(rw) { var k = awnPerk(); return { coins: pct(rw.coins, k.c), fp: pct(rw.fp, k.f) }; }
-  function sellBoost(sv) { var k = awnPerk(), o = {}; Object.keys(sv).forEach(function (x) { o[x] = sv[x]; }); if (k.s && o.coins) o.coins = pct(o.coins, k.s); return o; }
+  function sellBoost(sv) { var k = awnPerk(), o = {}; Object.keys(sv).forEach(function (x) { o[x] = sv[x]; }); if (k.s && o.coins) o.coins = pct(o.coins, k.s); var ps = M.palPerk ? M.palPerk('sell') : 0; if (ps && o.coins) o.coins += Math.ceil(o.coins * ps / 100); return o; }
   M.gardenAwnPerk = function () { var a = G().awn || ''; return (AWNS.filter(function (x) { return x[0] === a; })[0] || AWNS[0])[4]; };
   function decoSheet() {
     var g = G(); g.awns = g.awns || {};
@@ -603,10 +603,18 @@
     if (g.bench.slots[slot] || !nd.every(function (r) { return count(needKey(r)) >= r.n; })) return false;
     takeItems(nd);
     var now = Date.now();
-    g.bench.slots[slot] = { rid: id, at: now, until: now + P.min * 60000 * M.craftScale };
+    g.bench.slots[slot] = { rid: id, at: now, until: now + Math.round(M.boostRealMs ? M.boostRealMs('craft2', P.min * 60000 * M.craftScale, craftMul(), now) : P.min * 60000 * M.craftScale / craftMul()) };
     M.quest('craft', 1); M.sfx('pop'); M.save();
     paintBench(); paintBar(); afterChange(); M.toast(P.em + ' ' + P.name + ' 만들기 시작!');
     return true;
+  };
+  function craftMul() { return 1 + (M.palPerk ? M.palPerk('craft') : 0) / 100; }
+  // 작업대 두 배 버프를 켤 때: 만들고 있던 것도 남은 시간이 버프에 맞게 줄어든다
+  M.gardenBoostSlots = function (turnOn) {
+    var g = G(), now = Date.now(), need = g.bench.slots.map(function (s) { return s && s.until > now ? (s.until - now) * craftMul() : 0; });
+    turnOn();
+    g.bench.slots.forEach(function (s, i) { if (s && need[i]) s.until = now + Math.round(M.boostRealMs('craft2', need[i], craftMul(), now)); });
+    M.save(); paintBench(); paintBar();
   };
   M.gardenCollect = function (slot) {
     var g = G(), s = g.bench.slots[slot]; if (!s || s.until > Date.now()) return false;
@@ -758,7 +766,8 @@
     g.orders = g.orders.filter(function (x) { return x !== o; });
     g.done++;
     var fr = friendUp(o.cust, true);
-    var orw = awnBoost(o.rw);
+    var orw = awnBoost(o.rw), pc = M.palPerk ? M.palPerk('order') : 0;
+    if (pc) orw.coins += Math.ceil(orw.coins * pc / 100);
     M.give({ coins: orw.coins, fp: orw.fp });
     if (card && M.fly) { M.fly(card, 'img/coin.png', 'tCoin', 5); if (o.rw.fp) M.fly(card, 'img/flower-point.png', 'tFp', 4); }
     if (M.petExp) M.petExp(Math.ceil(o.rw.xp / 2));
@@ -767,7 +776,7 @@
     var c = custOf(o.cust);
     if (card) { burst(card, ['#ffd84a', '#ff9fc0', '#9be36b'], 14); floatText(card, c.em + ' 고마워요!', 'pink'); }
     M.save();
-    addXp(o.rw.xp);
+    addXp(o.rw.xp + (M.palPerk && M.palPerk('oxp') ? Math.ceil(o.rw.xp * M.palPerk('oxp') / 100) : 0));
     if (fr % 4 === 0) heartUp(c, fr / 4, M.fast ? 0 : 900);
     setTimeout(function () { ensureOrders(); M.save(); paintOrders(); var n = document.querySelector('#gOrders .order:last-child'); if (n) n.classList.add('slidein'); panel(); }, M.fast ? 0 : 450);
     paintOrders(); panel();

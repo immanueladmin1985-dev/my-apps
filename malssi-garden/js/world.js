@@ -824,6 +824,7 @@
     if (!mounted || !cv.isConnected || (mounted.classList && mounted.classList.contains('hidden'))) { raf = 0; if (M.Family && M.Family.leaveVillage) M.Family.leaveVillage(); return; }
     var dt = Math.min(60, now - (lastT || now)); lastT = now;
     stepActor(me, dt); npcs.forEach(function (n) { npcThink(n, dt); stepActor(n, dt); }); mates().forEach(function (a) { stepActor(a, dt); });
+    palStep(dt);
     [me].concat(mates()).forEach(function (a) { if (a && a.say && a.sayUntil && now > a.sayUntil) a.say = null; });
     var vw = cv.clientWidth, vh = cv.clientHeight, mp = pos(me);
     // 시야: 손가락으로 끌어 옮긴 동안은 그 자리, 아니면 토끼를 부드럽게 따라간다
@@ -841,6 +842,7 @@
     OBJ.forEach(function (o) { if (o.under) drawObj(o); });
     var list = OBJ.filter(function (o) { var oy = o.y * T; return !o.under && oy > cam.y - 40 && oy < cam.y + vh + 260; }).map(function (o) { return { y: o.z || o.y, o: o }; });
     [me].concat(mates(), npcs.filter(function (n) { return !n.asleep; })).forEach(function (a) { var p = pos(a); list.push({ y: p.y + 1, a: a, p: p }); });
+    if (pal.on) list.push({ y: pal.y + 0.98, pl: 1 });
     daily().forEach(function (d) { list.push({ y: d.y + 0.5, g: d }); });
     bugTick(dt, now); bugs.forEach(function (b) { list.push({ y: b.y + 2, b: b }); });
     list.sort(function (A, B) { return A.y - B.y; });
@@ -855,6 +857,7 @@
       else if (it.o) drawObjBB(it.o);
       else if (it.g) sprite(it.g.type === 'd' ? 'dig-spot' : (M.GATHER.ITEMS[it.g.id] || {}).img.replace('img/w/', '').replace('.png', ''), it.g.x + 0.5, it.g.y + 0.9, 0, false, it.g.type === 'd' ? 0.7 : 0.62);
       else if (it.b) { var fl = Math.sin(now / 120 + it.b.ph) * 0.12; sprite(M.GATHER.ITEMS[it.b.id].img.replace('img/w/', '').replace('.png', ''), it.b.x, it.b.y + fl, 0, (it.b.vx > 0) !== !!(M.bugFacesRight && M.bugFacesRight(it.b.id)), 0.62); if (it.b.id === 'firefly' && M.V.tint() !== 'day') { ctx.fillStyle = 'rgba(255,240,120,.35)'; ctx.beginPath(); ctx.arc(it.b.x * T, (it.b.y + fl - 0.3) * T, 12, 0, 7); ctx.fill(); } }
+      else if (it.pl) drawPal(now);
       else drawActor(it.a, it.p, now);
     });
     if (M.decoEditing && M.decoEditing()) {
@@ -1002,6 +1005,38 @@
     }
   }
   // 토끼: ch-rabbit<단계>-<front|back|side><1|2>, 주민: ch-<id>-<front|back|side>. 옆모습 그림은 오른쪽을 본다
+  // ---------- 펫: 토끼가 지나간 자리를 따라 한 칸쯤 뒤에서 따라온다 ----------
+  var pal = { on: false, x: 0, y: 0, tr: [], d: 'down', mv: 0 };
+  function palStep(dt) {
+    var info = M.palNow && !M.visiting ? M.palNow() : null;
+    if (!info || !me) { pal.on = false; pal.tr = []; return; }
+    var mp = pos(me), tr = pal.tr, last = tr[tr.length - 1];
+    if (!pal.on || !last || Math.abs(last.x - mp.x) + Math.abs(last.y - mp.y) > 4) { pal.on = true; pal.x = mp.x - 0.6; pal.y = mp.y + 0.2; tr.length = 0; tr.push({ x: mp.x, y: mp.y }); }
+    else if (Math.abs(last.x - mp.x) + Math.abs(last.y - mp.y) > 0.06) { tr.push({ x: mp.x, y: mp.y }); if (tr.length > 60) tr.shift(); }
+    // 지나온 길을 거슬러 약 0.95칸 뒤를 목표로 삼는다
+    var want = 0.95, tx = tr[0].x, ty = tr[0].y;
+    for (var i = tr.length - 1; i > 0; i--) {
+      var a = tr[i], b = tr[i - 1], seg = Math.hypot(a.x - b.x, a.y - b.y);
+      if (seg >= want) { var f = want / seg; tx = a.x + (b.x - a.x) * f; ty = a.y + (b.y - a.y) * f; want = 0; break; }
+      want -= seg;
+    }
+    if (tr.length === 1) { tx = mp.x - 0.6; ty = mp.y + 0.2; }
+    var k = Math.min(1, dt / (info.kind === 'crawl' ? 220 : 150)), nx = pal.x + (tx - pal.x) * k, ny = pal.y + (ty - pal.y) * k, dx = nx - pal.x, dy = ny - pal.y, sp = Math.hypot(dx, dy) / Math.max(1, dt);
+    if (sp > 0.0004) pal.d = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy < 0 ? 'up' : 'down');
+    pal.mv = sp > 0.0004 ? Math.min(1, pal.mv + dt / 120) : Math.max(0, pal.mv - dt / 200);
+    pal.x = nx; pal.y = ny;
+  }
+  function drawPal(now) {
+    var info = M.palNow && M.palNow(); if (!info) return;
+    var X = (pal.x + 0.5) * T, gy = pal.y + 1, moving = pal.mv > 0.3, fly = info.kind === 'fly', crawl = info.kind === 'crawl';
+    var lift = fly ? 0.62 + Math.sin(now / 240) * 0.09 : !crawl && moving ? Math.abs(Math.sin(now / 85)) * 0.08 : 0;
+    ctx.fillStyle = 'rgba(0,0,0,' + (fly ? '.1' : '.16') + ')'; ctx.beginPath(); ctx.ellipse(X, gy * T - 3, T * (fly ? 0.16 : 0.22), T * 0.07, 0, 0, 7); ctx.fill();
+    var view = pal.d === 'up' ? 'back' : pal.d === 'down' ? 'front' : 'side', flip = pal.d === 'left', hh = crawl ? 0.5 : 0.6;
+    var step = Math.floor(now / (crawl ? 260 : fly ? 110 : 150)) % 2, nm = 'pet-' + info.id + '-' + (view === 'side' ? 'side' + (moving || fly ? step + 1 : 1) : view);
+    if (info.img && (sprite(nm, pal.x + 0.5, gy - lift, 0, flip, hh) || sprite('pet-' + info.id + '-front', pal.x + 0.5, gy - lift, 0, false, hh))) return;
+    var sz = crawl ? 17 : 19, Y = (gy - lift) * T - sz * 0.55, sq = crawl && moving ? 1 + Math.sin(now / 130) * 0.08 : 1;
+    ctx.save(); ctx.translate(X, Y); ctx.scale(pal.d === 'right' ? -sq : sq, 1 / sq); emoji(info.em, 0, 0, sz); ctx.restore();
+  }
   function drawActor(a, p, now) {
     var X = p.x * T, Y = p.y * T, walking = a.t < 1 || (a.path && a.path.length), step = Math.floor(now / 160) % 2;
     var bob = walking ? Math.abs(Math.sin(now / 80)) * 2.5 : 0;

@@ -37,6 +37,7 @@
       P.set.goal = P.set.goal || 2; P.look = P.look || { ch: 'rabbit', grow: true };
     }
     if (!P.mtestInit) { P.mtestInit = 1; unlockAll(); }
+    if (!P.mtestPals && M.PALS) { P.mtestPals = 1; P.pals = P.pals || { own: {}, eq: '', eggs: [], p3: 0, buy: '', fresh: '' }; M.PALS.forEach(function (x) { P.pals.own[x.id] = 1; }); if (!P.pals.eq) P.pals.eq = M.PALS[0].id; }   // 시험 모드: 펫을 모두 열어 둔다
     M.save();
   };
 

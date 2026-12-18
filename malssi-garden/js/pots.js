@@ -33,10 +33,13 @@
     return s;
   }
   function total(p) { return SEEDS[p.id].hours * H; }
+  function potMul() { return 1 + (M.palPerk ? M.palPerk('pot') : 0) / 100; }
+  // 다 자라기까지 실제로 남은 시간 (화분 두 배 버프와 펫 보너스를 셈한다)
+  function leftMs(p) { var need = total(p) - p.t; return M.boostRealMs ? M.boostRealMs('pot2', need, potMul()) : need / potMul(); }
   function update(p, now) {   // 촉촉했던 시간만큼 자란다
     now = now || Date.now();
     var end = Math.min(now, p.wet || 0);
-    if (end > p.at) p.t += end - p.at;
+    if (end > p.at) p.t += (end - p.at + (M.boostSpan ? M.boostSpan('pot2', p.at, end) : 0)) * potMul();
     p.at = now; p.t = Math.min(p.t, total(p));
   }
   function stage(p) { var f = p.t / total(p); return f >= 1 ? 5 : f >= 0.66 ? 4 : f >= 0.33 ? 3 : f >= 0.1 ? 2 : 1; }
@@ -67,7 +70,7 @@
       else {
         update(p, now); var r = ripe(p), w = wet(p), sd = SEEDS[p.id];
         inner = SEEDS[p.id].img ? plantFace(p) : '<span class="pplant">' + plantFace(p) + '</span>' + potSvg();
-        tag = r ? '<i class="ptag ripe">수확!</i>' : !w ? '<i class="ptag dry">💧물</i>' : '<i class="ptag">' + fmtShort(total(p) - p.t) + '</i>';
+        tag = r ? '<i class="ptag ripe">수확!</i>' : !w ? '<i class="ptag dry">💧물</i>' : '<i class="ptag">' + (M.boostOn && M.boostOn('pot2') ? '⏩' : '') + fmtShort(leftMs(p)) + '</i>';
       }
       return '<button class="potobj' + (p && ripe(p) ? ' ripe' : '') + (p && !ripe(p) && !wet(p) ? ' dry' : '') + '" data-pot="' + i + '" style="left:' + sp.x + '%;top:' + sp.y + '%;z-index:' + Math.round(sp.y + 2) + '">' + inner + tag + '</button>';
     }).join('');
@@ -88,9 +91,9 @@
   function potSheet(i) {
     var s = S(), p = s.list[i];
     if (!p) { plantSheet(i); return; }
-    update(p); var sd = SEEDS[p.id], r = ripe(p), w = wet(p), left = total(p) - p.t;
+    update(p); var sd = SEEDS[p.id], r = ripe(p), w = wet(p), left = leftMs(p);
     var d = M.modal('<div class="center"><div class="potbig">' + plantFace(p) + (sd.img ? '' : potSvg()) + '</div><h3>' + sd.name + '</h3><div class="mbar"><i style="width:' + Math.round(p.t / total(p) * 100) + '%"></i></div>' +
-      '<p class="hint">' + (r ? '다 자랐어요! 열매 ' + sd.yield + '개를 딸 수 있어요' : (w ? '촉촉해요 · ' + fmt(p.wet - Date.now()) + ' 동안 자라요' : '물이 말라서 자라지 않아요') + '<br>다 자라기까지 ' + fmt(left)) + '</p></div>' +
+      '<p class="hint">' + (r ? '다 자랐어요! 열매 ' + sd.yield + '개를 딸 수 있어요' : (w ? '촉촉해요 · ' + fmt(p.wet - Date.now()) + ' 동안 자라요' : '물이 말라서 자라지 않아요') + '<br>다 자라기까지 ' + fmt(left) + (M.boostOn && M.boostOn('pot2') ? ' · ⏩ 두 배로 자라는 중' : '')) + '</p></div>' +
       (r ? '<button class="btn primary wide" data-pharv="' + i + '">🧺 수확하기</button>' :
         '<div class="row2"><button class="btn' + (w ? '' : ' primary') + '" data-pwater="' + i + '">💧 물 주기 (' + WATER_COST + ')</button><button class="btn" data-pfert="' + i + '"' + ((p.f || 0) >= 2 ? ' disabled' : '') + '>🧪 비료 (' + s.fert + ')</button></div>') +
       '<button class="btn ghost wide" data-close>닫기</button>');
@@ -194,7 +197,7 @@
       var d = M.modal('<h3>' + sd2.fruit + ' ' + sd2.name + ' 팔기</h3><p>하나에 <img class="inl" src="img/coin.png" alt="">' + sd2.sell + ' · ' + n + '개 있어요</p><div class="row2"><button class="btn" data-sell1>1개 팔기</button><button class="btn primary" data-sellall>모두 팔기</button></div><button class="btn ghost wide" data-close>닫기</button>');
       d.addEventListener('click', function (e2) {
         var m = e2.target.closest('[data-sell1]') ? 1 : e2.target.closest('[data-sellall]') ? s.fruits[k] : 0; if (!m) return;
-        s.fruits[k] -= m; M.give({ coins: sd2.sell * m }); M.sfx('coin'); M.save(); d.close(); repaint();
+        s.fruits[k] -= m; var fc = M.palPerk ? M.palPerk('fruit') : 0; M.give({ coins: sd2.sell * m + (fc ? Math.ceil(sd2.sell * m * fc / 100) : 0) }); M.sfx('coin'); M.save(); d.close(); repaint();
       });
     }
   });

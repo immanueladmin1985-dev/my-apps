@@ -583,6 +583,11 @@
     var water = (S.review ? 25 : 20) + stars * 5 + (first ? 15 : 0) + Math.floor(S.best / 5) * 3;
     var bonus = Math.round(water * M.petBonus() / 100);
     var o = { water: water + bonus, coins: 5 + stars * 2 };
+    if (M.palPerk) {   // 데리고 다니는 펫의 작은 버프
+      var pw = M.palPerk('water') + (stars === 3 ? M.palPerk('perfect') : 0) + (S.review ? M.palPerk('review') : 0), pcn = M.palPerk('coin');
+      if (pw) o.water += Math.ceil(water * pw / 100);
+      if (pcn) o.coins += Math.ceil(o.coins * pcn / 100);
+    }
     if (st) P.prog[lang][st.id] = Math.max(prevStars, stars);
     if (M.digReward) M.digReward();
     P.xp += 10 + stars * 2;
@@ -591,6 +596,7 @@
     M.logDay({ l: 1, xp: 10 + stars * 2, w: o.water });
     var grew = M.markStudy();
     M.give(o);
+    if (M.palLesson) M.palLesson(stars);
     // 공부가 마을 놀이로 이어지게: 하루 처음 세 번은 낚시 미끼, 오늘 목표를 채우면 행운의 향수를 선물한다
     var perk = [];
     if (before < 3) { var bt = P.bait = P.bait || { worm: 3, fat: 0, gold: 0, use: 'worm' }; if (before === 2) { bt.fat = (bt.fat || 0) + 1; perk.push('<img class="inl" src="img/w/it-worm-fat.png" alt="">통통 지렁이 +1'); } else { bt.worm = (bt.worm || 0) + 2; perk.push('<img class="inl" src="img/w/it-worm.png" alt="">지렁이 미끼 +2'); } }

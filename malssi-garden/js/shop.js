@@ -35,6 +35,8 @@
     if (reqs.length) h += '<div class="list reqs">' + reqs.map(function (q) {
       return '<div class="hist">' + q.e + ' <b>' + esc(q.name) + '</b>' + (q.won ? ' · ' + M.fmt(q.won) + '원' : '') + (q.link ? ' <button class="lnk" data-link="' + esc(q.link) + '">🔗</button>' : '') + ' <small>' + M.who('A') + ' 확인 기다리는 중</small></div>';
     }).join('') + '</div>';
+    if (M.boostShopHtml) h += M.boostShopHtml();
+    if (M.palShopHtml) h += M.palShopHtml();
     h += '<h3 class="sec">🛒 아이템</h3><div class="list">' + ITEMS.map(function (it) {
       return '<button class="litem" data-buy="' + it.id + '"><span class="le">' + it.e + '</span><span class="ln">' + it.name + (it.id === 'freeze' ? ' <small class="own">' + P.freeze + '개 있음</small>' : '') + '<small>' + it.desc + '</small></span><span class="lp"><img src="img/coin.png" alt="">' + it.price + '</span></button>';
     }).join('') + '</div>';

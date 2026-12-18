@@ -126,6 +126,7 @@
   M.petStarPct = function () { var p = M.P.pet; return p.lv >= PET_MAX ? Math.min(99, Math.floor((p.exp || 0) / STAR_EXP * 100)) : 0; };
   function addExp(n) {
     var p = M.P.pet, before = M.avStage(), up = false;
+    n = Math.round(n * (M.boostOn && M.boostOn('exp2') ? 2 : 1) * (1 + (M.palPerk ? M.palPerk('exp') : 0) / 100));
     p.exp += n;
     while (p.exp >= needExp(p.lv) && p.lv < PET_MAX) { p.exp -= needExp(p.lv); p.lv++; up = true; }
     // 예전에 Lv.30에서 쌓아 둔 경험치는 별 10개까지만 바꿔 준다
@@ -155,7 +156,7 @@
 
   function toolList(full) {
     return [{ id: 'hYard', e: '🌷', n: '정원', hot: M.gardenOrderReady && M.gardenOrderReady(), main: 1 }, { id: 'hFeed', e: '🥕', n: '먹이', hot: full < 30, main: 1 }, { id: 'hEdit', e: editing ? '✅' : '✏️', n: editing ? '완료' : '꾸미기', hot: editing, main: 1 }, { id: 'hCook', e: '🍳', n: '요리', main: 1 },
-      { id: 'hShop', e: '🛋️', n: '상점' }, { id: 'hPots', e: '🪴', n: '화분', hot: M.potAlert && M.potAlert() }, { id: 'hMail', e: '📮', n: '편지', hot: M.mailUnread && M.mailUnread(), badge: 1 }, { id: 'hHouse', e: '🔨', n: '집' }, { id: 'hDiary', e: '📔', n: '그림일기', hot: M.diaryReady && M.diaryReady() }];
+      { id: 'hShop', e: '🛋️', n: '상점' }, { id: 'hPots', e: '🪴', n: '화분', hot: M.potAlert && M.potAlert() }, { id: 'hPal', e: '🐾', n: '펫', hot: M.palHot && M.palHot() }, { id: 'hMail', e: '📮', n: '편지', hot: M.mailUnread && M.mailUnread(), badge: 1 }, { id: 'hHouse', e: '🔨', n: '집' }, { id: 'hDiary', e: '📔', n: '그림일기', hot: M.diaryReady && M.diaryReady() }];
   }
   // 아래 줄은 더보기까지 5칸만 쓴다 (작은 휴대폰에서 빽빽하지 않게). 할 일이 있는 것을 먼저 앞에 두고, 못 나온 할 일이 있으면 더보기에 표시한다
   function barTools(full) {
