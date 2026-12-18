@@ -13,7 +13,7 @@ button { font: inherit; color: inherit; }
 .streak.on { background: color-mix(in srgb, var(--warn) 16%, var(--s1)); color: var(--warn); }
 
 /* 설치 안내 */
-.banner { display: grid; gap: 8px; margin: 4px 16px 0; padding: 12px 16px; border-radius: var(--r2); background: var(--s1); border: 1px solid var(--line); }
+.banner { display: grid; gap: 8px; width: min(688px, calc(100% - 32px)); margin: 4px auto 0; padding: 12px 16px; border-radius: var(--r2); background: var(--s1); border: 1px solid var(--line); }
 .banner .grow { display: grid; gap: 2px; }
 .banner-acts { display: flex; gap: 8px; }
 .banner-acts .btn { white-space: nowrap; }
@@ -203,7 +203,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .cp-acts .btn { gap: 8px; white-space: nowrap; }
 
 /* 시트 안 */
-.sheet .pl-box { max-height: 40vh; margin: 0 auto; width: auto; max-width: 100%; }
+.sheet .pl-box { width: min(100%, calc(40vh * 700 / 466)); margin: 0 auto; }
 .sheet p { margin: 0; }
 .cred p { margin: 0 0 12px; line-height: 1.6; word-break: keep-all; }
 .how ol { margin: 0; padding-left: 20px; line-height: 1.8; }
