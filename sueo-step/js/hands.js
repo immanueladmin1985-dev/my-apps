@@ -86,12 +86,7 @@ const MAX_SAMPLES = 40;
 const Samples = {
   data: (() => { try { return JSON.parse(localStorage.getItem(SMK) || '{}'); } catch (e) { return {}; } })(),
   save() { try { localStorage.setItem(SMK, JSON.stringify(Samples.data)); return true; } catch (e) { toast('견본을 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.', 'err'); return false; } },
-  /* 수어사전 영상에서 만든 견본은 따로 둡니다. 다시 만들면 그 글자 것만 바뀝니다. */
-  dict: (() => { try { return JSON.parse(localStorage.getItem(SMK + '.dict') || '{}'); } catch (e) { return {}; } })(),
-  saveDict() { try { localStorage.setItem(SMK + '.dict', JSON.stringify(Samples.dict)); return true; } catch (e) { return false; } },
-  setDict(j, list) { if (list && list.length) Samples.dict[j] = list.slice(0, 12); else delete Samples.dict[j]; return Samples.saveDict(); },
-  count(j) { return (Samples.data[j] || []).length + (Samples.dict[j] || []).length + ((typeof DEFAULT_SAMPLES !== 'undefined' && DEFAULT_SAMPLES[j]) || []).length; },
-  has() { return Object.keys(Samples.data).length + Object.keys(Samples.dict).length > 0; },
+  count(j) { return (Samples.data[j] || []).length + ((typeof DEFAULT_SAMPLES !== 'undefined' && DEFAULT_SAMPLES[j]) || []).length; },
   mine(j) { return (Samples.data[j] || []).length; },
   add(j, list) { const a = (Samples.data[j] || []).concat(list); Samples.data[j] = a.slice(-MAX_SAMPLES); return Samples.save(); },
   clear(j) { delete Samples.data[j]; Samples.save(); },
@@ -99,19 +94,13 @@ const Samples = {
     const out = [];
     const put = src => Object.keys(src || {}).forEach(j => (src[j] || []).forEach(f => { if (Array.isArray(f) && f.length === 63) out.push([j, f]); }));
     put(Samples.data);
-    put(Samples.dict);
     if (typeof DEFAULT_SAMPLES !== 'undefined') put(DEFAULT_SAMPLES);
     return out;
   },
   exportFile() {
-    const blob = new Blob([JSON.stringify({ app: 'sueo-step', kind: 'samples', v: 1, at: new Date().toISOString(), data: Samples.merged(), dict: Samples.dict })], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ app: 'sueo-step', kind: 'samples', v: 1, at: new Date().toISOString(), data: Samples.data })], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `수어한걸음-견본-${dayStr()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-  },
-  merged() {
-    const out = {};
-    [Samples.data, Samples.dict].forEach(src => Object.keys(src).forEach(j => { out[j] = (out[j] || []).concat(src[j] || []); }));
-    return out;
   },
   importText(txt) {
     let o; try { o = JSON.parse(txt); } catch (e) { return -1; }
@@ -139,98 +128,3 @@ function classify(f, only) {
   const near = d.find(x => x[0] === best)[1];
   return { j: best, dist: near, ok: near <= SENS[S.sens == null ? 1 : S.sens] };
 }
-
-/* 국립국어원 한국수어사전의 지문자 영상에서 손 모양을 읽어 견본을 만듭니다.
-   영상은 이 기기에서만 읽고, 만든 숫자(손 점 위치)만 이 기기에 저장합니다.
-   사전 사이트가 다른 사이트에서 영상 그림을 읽지 못하게 막아 두었다면 만들 수 없습니다. */
-const DictBuild = {
-  stop: false, ts: 0,
-  stamp() { DictBuild.ts = Math.max(performance.now(), DictBuild.ts + 1); return DictBuild.ts; },
-  openVideo(src, cors) {
-    return new Promise(ok => {
-      const v = document.createElement('video');
-      v.muted = true; v.playsInline = true; v.preload = 'auto';
-      if (cors) v.crossOrigin = 'anonymous';
-      /* 아이폰은 화면에 붙어 있는 영상만 장면을 그려 주므로 보이지 않게 붙여 둡니다. */
-      v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';
-      document.body.appendChild(v);
-      let done = false;
-      const end = r => { if (done) return; done = true; clearTimeout(t); ok(r); };
-      const t = setTimeout(() => end({ v, err: 'timeout' }), 20000);
-      v.addEventListener('loadeddata', () => end({ v }), { once: true });
-      v.addEventListener('error', () => end({ v, err: 'error' }), { once: true });
-      v.src = src; v.load();
-    });
-  },
-  seek(v, t) {
-    return new Promise(ok => {
-      let done = false;
-      const end = () => { if (done) return; done = true; clearTimeout(w); ok(); };
-      const w = setTimeout(end, 6000);
-      v.addEventListener('seeked', end, { once: true });
-      try { v.currentTime = t; } catch (e) { end(); }
-    });
-  },
-  /* 그림을 읽을 수 있는지 확인. 막혀 있으면 SecurityError 가 납니다. */
-  readable(v) {
-    try { const c = document.createElement('canvas'); c.width = 8; c.height = 8; const g = c.getContext('2d'); g.drawImage(v, 0, 0, 8, 8); g.getImageData(0, 0, 1, 1); return true; } catch (e) { return false; }
-  },
-  dist(a, b) { let s = 0; for (let i = 0; i < 63; i++) { const k = a[i] - b[i]; s += k * k; } return Math.sqrt(s / 21); },
-  /* 영상 하나에서 손이 멈춰 있는 장면들의 손 모양을 고릅니다. */
-  async one(it) {
-    const { v, err } = await DictBuild.openVideo(Video.src(it), true);
-    const drop = () => { v.removeAttribute('src'); try { v.load(); } catch (e) {} v.remove(); };
-    if (err) { drop(); return { fail: err === 'timeout' ? 'timeout' : 'load' }; }
-    if (!DictBuild.readable(v)) { drop(); return { fail: 'blocked' }; }
-    const d = v.duration && isFinite(v.duration) ? v.duration : 3;
-    const N = 22, got = [];
-    for (let k = 0; k < N; k++) {
-      if (DictBuild.stop) break;
-      await DictBuild.seek(v, d * (0.08 + 0.86 * k / (N - 1)));
-      let r = null;
-      try { r = Hands.lm.detectForVideo(v, DictBuild.stamp()); } catch (e) { r = null; }
-      if (r && r.landmarks && r.landmarks.length) {
-        const h = r.handedness && r.handedness[0] && r.handedness[0][0];
-        const left = !!(h && h.categoryName === 'Left');
-        got.push({ k, y: r.landmarks[0][0].y, f: Hands.feature(r.landmarks[0], left, v.videoWidth || 700, v.videoHeight || 466) });
-      }
-    }
-    drop();
-    /* 앞뒤 장면과 손 모양이 거의 같은(멈춘) 장면만 남기고, 그 가운데 손을 가장 높이 든 장면들을 씁니다. */
-    const still = got.filter((g, i) => {
-      const nb = [got[i - 1], got[i + 1]].filter(x => x && Math.abs(x.k - g.k) <= 2);
-      return nb.length && nb.every(x => DictBuild.dist(x.f, g.f) < 0.12);
-    });
-    if (still.length < 2) return { fail: 'hand', found: got.length };
-    const top = Math.min(...still.map(g => g.y));
-    const pick = still.filter(g => g.y <= top + 0.12).slice(0, 10).map(g => g.f);
-    return pick.length >= 2 ? { list: pick } : { fail: 'hand', found: got.length };
-  },
-  /* 글자 전체. onStep(i, it) 로 진행을 알립니다. */
-  async run(letters, onStep) {
-    DictBuild.stop = false;
-    await Hands.load();
-    const res = { ok: [], miss: [], blocked: false, loadFail: 0 };
-    for (let i = 0; i < letters.length; i++) {
-      if (DictBuild.stop) break;
-      const it = letters[i];
-      onStep(i, it);
-      const r = await DictBuild.one(it);
-      if (r.list) { Samples.setDict(it.w, r.list); res.ok.push(it.w); continue; }
-      if (r.fail === 'blocked') { res.blocked = true; break; }
-      if (r.fail === 'load' || r.fail === 'timeout') {
-        res.loadFail++;
-        /* 첫 글자부터 못 열면, 막아 둔 것인지 확인합니다. 막지 않았다면 crossOrigin 없이는 열립니다. */
-        if (!res.ok.length && res.loadFail >= 2) {
-          const t = await DictBuild.openVideo(Video.src(it), false);
-          t.v.removeAttribute('src'); t.v.remove();
-          if (!t.err) { res.blocked = true; break; }
-          res.offline = true; break;
-        }
-      }
-      res.miss.push(it.w);
-    }
-    res.stopped = DictBuild.stop;
-    return res;
-  }
-};
