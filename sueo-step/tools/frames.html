@@ -22,7 +22,7 @@
 'use strict';
 const q = new URLSearchParams(location.search);
 const SLDICT = 'https://sldict.korean.go.kr/multimedia/multimedia_files/convert/';
-const N = +(q.get('f') || 6);
+const N = +(q.get('f') || 6), A = +(q.get('a') || 0.15), B = +(q.get('b') || 0.95);
 const letters = ITEMS.filter(it => it.g === 'letter');
 const from = +(q.get('i') || 0), cnt = +(q.get('n') || 1);
 const pick = letters.slice(from, from + cnt);
@@ -40,7 +40,7 @@ pick.forEach(it => {
     const fin = () => { if (ok) return; ok = true; done(); };
     v.addEventListener('loadedmetadata', () => {
       v.addEventListener('seeked', fin, { once: true });
-      v.currentTime = v.duration * (0.15 + 0.8 * k / (N - 1));
+      v.currentTime = v.duration * (A + (B - A) * k / (N - 1));
     }, { once: true });
     v.addEventListener('error', fin, { once: true });
     setTimeout(fin, 20000);
