@@ -32,7 +32,7 @@ const Hands = {
         try {
           const V = window.Vision;
           const fs = await V.FilesetResolver.forVisionTasks(new URL('vendor/mediapipe/wasm', location.href).href.replace(/\/$/, ''));
-          const make = d => V.HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'vendor/mediapipe/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+          const make = d => V.HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'vendor/mediapipe/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 2, minHandDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
           let lm;
           try { lm = await make('GPU'); } catch (e) { lm = await make('CPU'); }
           Hands.lm = lm; ok(lm);
@@ -45,43 +45,54 @@ const Hands = {
     });
     return Hands.loading;
   },
-  /* 손 점 21개를 손목 기준, 손바닥 크기 1 로 맞춘 숫자 63개로 바꿉니다. 왼손은 좌우를 뒤집어 오른손과 같게 봅니다. */
-  feature(raw, left, W, H) {
-    const pts = raw.map(p => ({ x: p.x * W, y: p.y * H, z: p.z * W }));
+  /* 좌우를 뒤집을지: 왼손으로 하면 뒤집고, 카메라 좌우 바꾸기를 켜면 한 번 더 뒤집습니다.
+     기기가 짐작한 왼손·오른손은 쓰지 않습니다(손 모양에 따라 짐작이 흔들림). */
+  flip() { return (S.hand === 'left') !== !!S.camFlip; },
+  /* 손 점 21개를 손목 기준, 손바닥 크기 1 로 맞춘 숫자 63개로 바꿉니다. pts 는 이미 좌우를 맞춘 점입니다. */
+  feature(pts0, W, H) {
+    const pts = pts0.map(p => ({ x: p.x * W, y: p.y * H, z: p.z * W }));
     const w = pts[0], m = pts[9];
     const size = Math.hypot(m.x - w.x, m.y - w.y) || 1;
     const r3 = x => Math.round(x * 1000) / 1000;
     const f = [];
     for (let i = 0; i < 21; i++) {
       const p = pts[i];
-      f.push(r3(((p.x - w.x) / size) * (left ? -1 : 1)), r3((p.y - w.y) / size), r3(((p.z - w.z) / size) * 0.5));
+      f.push(r3((p.x - w.x) / size), r3((p.y - w.y) / size), r3(((p.z - w.z) / size) * 0.5));
     }
     return f;
   },
+  /* 손을 찾아 주로 쓰는 손(좌우를 맞춘 뒤 화면 오른쪽에 있는 손)의 숫자 63개를 돌려줍니다. */
   detect(video, ts) {
     if (!Hands.lm || video.readyState < 2) return null;
     const r = Hands.lm.detectForVideo(video, ts);
     if (!r || !r.landmarks || !r.landmarks.length) return null;
-    const h = r.handedness && r.handedness[0] && r.handedness[0][0];
-    const left = !!(h && h.categoryName === 'Left');
-    return { pts: r.landmarks[0], f: Hands.feature(r.landmarks[0], left, video.videoWidth || 640, video.videoHeight || 480) };
+    const fl = Hands.flip();
+    const hands = r.landmarks.map(raw => fl ? raw.map(p => ({ x: 1 - p.x, y: p.y, z: p.z })) : raw);
+    let k = 0;
+    hands.forEach((h, i) => { if (h[0].x > hands[k][0].x) k = i; });
+    return { raw: r.landmarks, pts: hands[k], hands, f: Hands.feature(hands[k], video.videoWidth || 640, video.videoHeight || 480) };
   },
   draw(cv, video, res) {
     const w = video.videoWidth || 640, h = video.videoHeight || 480;
     if (cv.width !== w) { cv.width = w; cv.height = h; }
     const g = cv.getContext('2d'); g.clearRect(0, 0, w, h);
     if (!res) return;
-    const P = res.pts;
     const lines = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [17, 18], [18, 19], [19, 20], [0, 17]];
-    g.lineWidth = Math.max(2, w / 200); g.strokeStyle = 'rgba(255,255,255,.85)';
-    lines.forEach(([a, b]) => { g.beginPath(); g.moveTo(P[a].x * w, P[a].y * h); g.lineTo(P[b].x * w, P[b].y * h); g.stroke(); });
-    g.fillStyle = '#2fd3a8';
-    P.forEach(p => { g.beginPath(); g.arc(p.x * w, p.y * h, Math.max(3, w / 140), 0, Math.PI * 2); g.fill(); });
+    g.lineWidth = Math.max(2, w / 200);
+    res.raw.forEach(P => {
+      g.strokeStyle = 'rgba(255,255,255,.85)';
+      lines.forEach(([a, b]) => { g.beginPath(); g.moveTo(P[a].x * w, P[a].y * h); g.lineTo(P[b].x * w, P[b].y * h); g.stroke(); });
+      g.fillStyle = '#2fd3a8';
+      P.forEach(p => { g.beginPath(); g.arc(p.x * w, p.y * h, Math.max(3, w / 140), 0, Math.PI * 2); g.fill(); });
+    });
   }
 };
 
-/* 견본 (이 기기에만 저장). { 'ㄱ': [[63개], ...], ... } */
-const SMK = 'sueo.samples';
+/* 견본 (이 기기에만 저장). { 'ㄱ': [[63개], ...], ... }
+   2026-12-19 좌우 기준을 바꾸면서 저장 이름을 바꿨습니다. 예전 견본(sueo.samples)은 지우지 않고 쓰지만 않습니다. */
+const SMK = 'sueo.samples2';
+const OLD_SMK = 'sueo.samples';
+function hadOldSamples() { try { const o = JSON.parse(localStorage.getItem(OLD_SMK) || '{}'); return Object.keys(o).some(k => Array.isArray(o[k]) && o[k].length); } catch (e) { return false; } }
 const MAX_SAMPLES = 40;
 const Samples = {
   data: (() => { try { return JSON.parse(localStorage.getItem(SMK) || '{}'); } catch (e) { return {}; } })(),
@@ -98,16 +109,17 @@ const Samples = {
     return out;
   },
   exportFile() {
-    const blob = new Blob([JSON.stringify({ app: 'sueo-step', kind: 'samples', v: 1, at: new Date().toISOString(), data: Samples.data })], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ app: 'sueo-step', kind: 'samples', v: 2, at: new Date().toISOString(), data: Samples.data })], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `수어한걸음-견본-${dayStr()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   },
   importText(txt) {
     let o; try { o = JSON.parse(txt); } catch (e) { return -1; }
     const d = o && o.kind === 'samples' && o.data; if (!d || typeof d !== 'object') return -1;
+    if (o.v !== 2) return -2;
     let n = 0;
     Object.keys(d).forEach(j => {
-      if (!BY_W[j] || BY_W[j].g !== 'letter' || !Array.isArray(d[j])) return;
+      if (!BY_W[j] || (BY_W[j].g !== 'letter' && BY_W[j].g !== 'number') || !Array.isArray(d[j])) return;
       const ok = d[j].filter(f => Array.isArray(f) && f.length === 63 && f.every(x => typeof x === 'number' && isFinite(x)));
       if (ok.length) { Samples.data[j] = (Samples.data[j] || []).concat(ok).slice(-MAX_SAMPLES); n += ok.length; }
     });

@@ -97,7 +97,7 @@ function renderCamera(m) {
   $('#cExp').onclick = () => { if (!Object.keys(Samples.data).length) { toast('내보낼 견본이 없어요'); return; } Samples.exportFile(); };
   $('#cImp').onchange = e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    f.text().then(t => { const n = Samples.importText(t); if (n < 0) toast('견본 파일이 아니에요', 'err'); else { toast(`견본 ${n}개를 가져왔어요`); renderHome(); } });
+    f.text().then(t => { const n = Samples.importText(t); if (n === -2) toast('예전 방식으로 만든 견본 파일이라 가져올 수 없어요. 다시 찍어 주세요.', 'err'); else if (n < 0) toast('견본 파일이 아니에요', 'err'); else { toast(`견본 ${n}개를 가져왔어요`); renderHome(); } });
   };
 }
 function renderWords(m) {
@@ -132,6 +132,7 @@ function letterSheet() {
   const letters = ITEMS.filter(it => it.g === 'letter');
   Sheet.open('견본 찍기', `<p class="dim">글자를 고르면 사전 영상과 내 카메라가 함께 나와요. 손 모양을 만든 채 <b>찍기</b>를 누르면 견본이 저장돼요. 글자마다 두세 번 찍어 두면 좋아요.</p>
     <p class="dim">수어사전 영상에서 뽑은 기본 견본이 이미 들어 있어서, 찍지 않아도 지문자 맞히기를 할 수 있어요. 숫자는 내가 찍은 견본 수예요.</p>
+    ${hadOldSamples() ? '<p class="dim">왼손·오른손을 맞추는 방식이 바뀌어서, 12월 19일 전에 찍은 견본은 쓰지 않아요. 필요하면 다시 찍어 주세요.</p>' : ''}
     <div class="lgrid">${letters.map(it => { const n = Samples.mine(it.w); return `<button class="lg-b${n ? ' has' : ''}" data-w="${esc(it.w)}"><b>${esc(it.w)}</b><small class="num">${n ? n + '개' : '없음'}</small></button>`; }).join('')}</div>`, box => {
     $('.lgrid', box).onclick = e => { const b = e.target.closest('.lg-b'); if (!b) return; Sheet.close(); CamPage.open('record', BY_W[b.dataset.w]); };
   });
@@ -146,12 +147,14 @@ function mirrorPicker() {
 }
 
 /* ---------- 카메라 연습 화면: 지문자 맞히기, 견본 찍기, 거울 연습 ---------- */
+/* 사전 영상에서 손 모양이 거의 같아 서로 맞게 쳐 주는 짝 */
+const TWINS = { 'ㅅ': 'ㅠ', 'ㅠ': 'ㅅ' };
 const HOLD = 8;
 const CamPage = {
-  mode: '', it: null, raf: 0, player: null, run: false, hit: 0, score: 0, capture: null, lastRes: null,
+  mode: '', it: null, raf: 0, player: null, run: false, hit: 0, score: 0, capture: null, lastRes: null, group: 'letter',
   open(mode, it) {
     CamPage.mode = mode; CamPage.it = it || null; CamPage.wait = false; CamPage.hit = 0; CamPage.score = 0; CamPage.capture = null;
-    $('#cTitle').textContent = mode === 'quiz' ? '지문자 맞히기' : mode === 'record' ? '견본 찍기' : '거울 연습';
+    CamPage.title();
     show('cam'); Wake.on();
     if (mode === 'quiz') CamPage.nextTarget();
     CamPage.paint();
@@ -163,8 +166,12 @@ const CamPage = {
     Cam.stop(); Wake.off();
     if (fromPop) { $('#cam').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); } else show('home');
   },
+  title() {
+    const m = CamPage.mode;
+    $('#cTitle').textContent = m === 'quiz' ? (CamPage.group === 'number' ? '지숫자 맞히기' : '지문자 맞히기') : m === 'record' ? '견본 찍기' : '거울 연습';
+  },
   nextTarget() {
-    const have = ITEMS.filter(x => x.g === 'letter' && Samples.count(x.w) > 0);
+    const have = ITEMS.filter(x => x.g === CamPage.group && Samples.count(x.w) > 0);
     const prev = CamPage.it;
     const pool = have.length > 1 ? have.filter(x => x !== prev) : have;
     CamPage.it = pick(pool); CamPage.hit = 0;
@@ -175,10 +182,13 @@ const CamPage = {
     CamPage.player = makePlayer($('#cRef')); CamPage.player.play([it]);
     const p = $('#cPanel');
     if (mode === 'quiz') {
-      p.innerHTML = `<div class="cp-target"><span class="dim one">이 지문자를 해 보세요</span><b class="cp-big">${esc(it.w)}</b></div>
+      const nums = ITEMS.some(x => x.g === 'number' && Samples.count(x.w) > 0);
+      p.innerHTML = `${nums ? `<div class="seg" id="cGrp"><button data-g="letter"${CamPage.group === 'letter' ? ' class="on"' : ''}>지문자</button><button data-g="number"${CamPage.group === 'number' ? ' class="on"' : ''}>지숫자</button></div>` : ''}
+        <div class="cp-target"><span class="dim one">${CamPage.group === 'number' ? '이 지숫자를 해 보세요' : '이 지문자를 해 보세요'}</span><b class="cp-big">${esc(it.w)}</b></div>
         <div class="cp-res" id="cRes"><span class="dim">손을 화면 가운데에 보여 주세요</span></div>
         <div class="cp-acts"><span class="dim num" id="cScore">맞힌 글자 ${CamPage.score}개</span><button class="btn" id="cSkip">다른 글자</button></div>`;
       $('#cSkip').onclick = () => { CamPage.nextTarget(); CamPage.paint(); };
+      if (nums) $('#cGrp').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.g === CamPage.group) return; CamPage.group = b.dataset.g; CamPage.score = 0; CamPage.title(); CamPage.nextTarget(); CamPage.paint(); };
     } else if (mode === 'record') {
       const letters = ITEMS.filter(x => x.g === 'letter'), k = letters.indexOf(it);
       p.innerHTML = `<div class="cp-target"><span class="dim one">견본으로 찍을 글자</span><b class="cp-big">${esc(it.w)}</b><span class="dim num" id="cCount">저장한 견본 ${Samples.mine(it.w)}개</span></div>
@@ -226,15 +236,17 @@ const CamPage = {
   judge(res) {
     const box = $('#cRes'); if (!box || CamPage.wait) return;
     if (!res) { CamPage.hit = 0; box.className = 'cp-res'; box.innerHTML = '<span class="dim">손이 보이지 않아요. 손 전체가 화면에 들어오게 해 주세요.</span>'; return; }
-    const r = classify(res.f);
+    const t = CamPage.it.w;
+    const r = classify(res.f, ITEMS.filter(x => x.g === CamPage.group).map(x => x.w));
     if (!r) return;
-    const good = r.ok && r.j === CamPage.it.w;
+    const twin = TWINS[t] === r.j;
+    const good = r.ok && (r.j === t || twin);
     CamPage.hit = good ? CamPage.hit + 1 : 0;
     box.className = 'cp-res' + (good ? ' ok' : '');
     box.innerHTML = r.ok ? `<span>보이는 손 모양</span><b class="cp-mid">${esc(r.j)}</b>` : '<span class="dim">어떤 글자인지 아직 모르겠어요</span>';
     if (CamPage.hit >= HOLD) {
       CamPage.score++; CamPage.wait = true;
-      box.className = 'cp-res ok'; box.innerHTML = `${ic('circle-check')}<b class="cp-mid">맞았어요</b>`;
+      box.className = 'cp-res ok'; box.innerHTML = `${ic('circle-check')}<b class="cp-mid">맞았어요</b>${TWINS[t] ? `<span class="dim">${esc(t)}, ${esc(TWINS[t])} 두 글자는 손 모양이 비슷해서 둘 다 맞게 쳐요</span>` : ''}`;
       setTimeout(() => { CamPage.wait = false; if (curScreen !== 'cam' || CamPage.mode !== 'quiz') return; CamPage.nextTarget(); CamPage.paint(); }, 1100);
     }
   },
@@ -271,11 +283,14 @@ function settingsSheet() {
   Sheet.open('설정', `${isPC() ? '' : sw('autoFS', '자동 전체화면', '화면을 누르면 전체화면으로 바꿔요')}
     ${sw('slow', '영상 천천히 보기', '영상을 처음부터 느리게 보여 줘요')}
     ${sw('mirror', '레슨에 거울 연습 넣기', '단원 끝에 카메라로 따라 해 봐요')}
+    <div class="field"><span>주로 쓰는 손</span><div class="seg" id="sHand"><button class="${S.hand === 'left' ? '' : 'on'}" data-h="right">오른손</button><button class="${S.hand === 'left' ? 'on' : ''}" data-h="left">왼손</button></div></div>
+    ${sw('camFlip', '카메라 좌우 바꾸기', '지문자가 계속 반대로 인식되면 켜 보세요')}
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
     <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
     <button class="btn wide" id="sCred">${ic('info')}<span>영상 출처와 저작권</span></button>
     <button class="btn wide danger" id="sReset">${ic('trash-2')}<span>공부 기록 지우기</span></button>`, box => {
     box.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; S[k] = e.target.checked; saveS(); paintInstall(); });
+    $('#sHand', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hand = b.dataset.h; saveS(); $$('#sHand button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sInst', box).onclick = () => { Sheet.close(); installSheet(); };
     $('#sCred', box).onclick = creditsSheet;

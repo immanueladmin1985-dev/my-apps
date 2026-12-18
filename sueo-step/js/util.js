@@ -12,7 +12,7 @@ function addDays(s, n) { const p = s.split('-').map(Number); const d = new Date(
 
 /* 설정 (이 기기에만 저장) */
 const SK = 'sueo.settings';
-const S = Object.assign({ autoFS: true, installDismissed: false, slow: false, mirror: true, sens: 1 },
+const S = Object.assign({ autoFS: true, installDismissed: false, slow: false, mirror: true, sens: 1, hand: 'right', camFlip: false },
   (() => { try { return JSON.parse(localStorage.getItem(SK) || '{}'); } catch (e) { return {}; } })());
 function saveS() { try { localStorage.setItem(SK, JSON.stringify(S)); } catch (e) {} }
 
