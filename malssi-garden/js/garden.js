@@ -125,7 +125,7 @@
     var kind = x.k ? 'lv' + x.l : x.p ? 'prod' : x.r ? 'rare' : 'gen';
     var src = x.p ? 'prod-' + x.p : x.r ? 'rare-' + x.r : x.g ? 'gen-' + x.g : '';
     var em = src ? '<img src="img/' + src + '.png" alt="" draggable="false">' : CHAINS[x.k].em[x.l - 1];
-    return '<span class="' + cls + ' ge ' + kind + (src ? ' hasimg' : '') + '">' + em + (x.k ? '<i class="glv">' + x.l + '</i>' : '') + (x.g ? '<i class="gcost">💧' + GEN_COST + '</i>' : '') + '</span>';
+    return '<span class="' + cls + ' ge ' + kind + (src ? ' hasimg' : '') + '">' + em + (x.k ? '<i class="glv">' + x.l + '</i>' : '') + (x.g ? '<i class="gcost">💧' + GEN_COST + '</i>' + (genUp(x.g) ? '<i class="gupb">★' + genUp(x.g) + '</i>' : '') : '') + '</span>';
   }
   function isFound(r) {
     var g = G();
@@ -169,12 +169,15 @@
     Object.keys(PRODUCTS).forEach(function (id) { if (PRODUCTS[id].lv === lv) u.push(PRODUCTS[id].em + ' 새 제작법: ' + PRODUCTS[id].name); });
     if (lv === 10) u.push('🛠️ 작업대 칸이 하나 더 생겼어요');
     if (3 + lv <= MAX_ROWS) u.push('🔨 밭을 ' + (3 + lv) + '줄까지 넓힐 수 있어요');
+    if (lv === FEST_LV) u.push('🎪 축제 큰 주문이 열렸어요! 가게 위쪽 🎪 단추를 눌러 봐요');
+    if (lv === UP_LV) u.push('⬆ 생산기 강화가 열렸어요! 생산기를 눌러 강화하면 2단계가 더 자주 나와요');
+    if (lv > LAST_LV) u.push('🎁 단골 상자: 코인 ' + M.fmt(vipBox(lv).coins) + ' · 꽃 포인트 ' + vipBox(lv).fp + ' · 귀한 물건 하나');
     return u;
   }
   function addXp(n) {
     var g = G(); g.xp += n;
     var ups = [];
-    while (g.xp >= xpNeed(g.lv)) { g.xp -= xpNeed(g.lv); g.lv++; ups.push(g.lv); Object.keys(GENS).forEach(function (id) { if (GENS[id].lv === g.lv) giveGen(g, id); }); }
+    while (g.xp >= xpNeed(g.lv)) { g.xp -= xpNeed(g.lv); g.lv++; ups.push(g.lv); Object.keys(GENS).forEach(function (id) { if (GENS[id].lv === g.lv) giveGen(g, id); }); if (g.lv > LAST_LV) { M.give(vipBox(g.lv)); M.gardenGiveRare(M.pick(['clover', 'rainbow', 'gseed'])); } }
     G(); M.save();
     if (ups.length) setTimeout(function () {
       M.sfx('win');
@@ -183,6 +186,94 @@
       M.modal('<div class="center"><div class="tbig">🏪</div><h3>가게 레벨 ' + lv + '!</h3><ul class="unl">' + list.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul><button class="btn primary wide" data-close>좋아요</button></div>', { onClose: function () { M.renderGarden($('gardenView')); } });
     }, M.fast ? 0 : 700);
   }
+
+
+  // ---------- 마지막 손님(Lv.35) 뒤: 레벨마다 단골 상자 ----------
+  var LAST_LV = CUSTOMERS.reduce(function (m, c) { return Math.max(m, c.lv); }, 0);
+  function vipBox(lv) { var n = lv - LAST_LV; return { coins: Math.min(800, 300 + n * 20), fp: Math.min(120, 50 + n * 5) }; }
+
+  // ---------- 생산기 강화: 2단계(행운)가 더 자주 나오고, ★3부터는 가끔 3단계(대박)도 나온다 ----------
+  var UP_LV = 10, UP_COST = [400, 900, 1800, 3200, 5000];
+  function genUp(id) { var u = M.P.garden && M.P.garden.gup; return (u && u[id]) || 0; }
+  function genLuck(id) { return 0.08 + genUp(id) * 0.06; }
+  function genUpSheet(id) {
+    var g = G(), up = genUp(id), gen = GENS[id], first = CHAINS[gen.chain].names;
+    if (g.lv < UP_LV) { lockedInfo('생산기 강화', '가게 레벨 ' + UP_LV + '이 되면 열려요. 강화한 생산기는 2단계 재료가 더 자주 나와요.'); return; }
+    var stars = [1, 2, 3, 4, 5].map(function (i) { return '<i class="' + (i <= up ? 'on' : '') + '">★</i>'; }).join('');
+    var nowTx = '2단계 확률 ' + Math.round(genLuck(id) * 100) + '%' + (up >= 3 ? ' · 3단계 ' + (4 + (up - 3) * 2) + '%' : '');
+    var body;
+    if (up >= UP_COST.length) body = '<p class="center"><b>다 강화했어요!</b></p>';
+    else {
+      var c = UP_COST[up], nu = up + 1, nextTx = '2단계 확률 ' + Math.round((0.08 + nu * 0.06) * 100) + '%' + (nu >= 3 ? ' · 3단계 ' + (4 + (nu - 3) * 2) + '%' : '');
+      body = '<div class="exnext"><div><small>지금</small><b>★' + up + '</b><small>' + nowTx + '</small></div><span>→</span><div class="on"><small>강화하면</small><b>★' + nu + '</b><small>' + nextTx + '</small></div></div>' +
+        '<button class="btn primary wide" data-gup' + (M.P.coins >= c ? '' : ' disabled') + '>⬆ 강화하기 <span class="exc"><img src="img/coin.png" alt="">' + M.fmt(c) + '</span></button>' +
+        (M.P.coins >= c ? '' : '<p class="hint center">코인이 ' + M.fmt(c - M.P.coins) + '개 모자라요</p>');
+    }
+    var d = M.modal('<h3>⬆ ' + esc(gen.name) + ' 강화</h3><p class="hint">누를 때 ' + esc(first[0]) + ' 대신 ' + esc(first[1]) + M.jp(first[1], '이', '가') + ' 나올 확률이 올라가요. ★3부터는 가끔 ' + esc(first[2]) + '까지 나와요.</p><div class="upstars">' + stars + '</div>' + body + '<button class="btn ghost wide" data-close>닫기</button>');
+    var b = d.querySelector('[data-gup]');
+    if (b) b.onclick = function () {
+      if (genUp(id) !== up) return;
+      if (!M.spend('coins', UP_COST[up])) { M.toast('코인이 모자라요'); return; }
+      g.gup = g.gup || {}; g.gup[id] = up + 1; M.save(); d.close(); M.sfx('win');
+      M.toast('⬆ ' + gen.name + ' ★' + (up + 1) + '! 2단계 확률 ' + Math.round(genLuck(id) * 100) + '%');
+      for (var i = 0; i < N(); i++) { var x = g.cells[i]; if (x && x.g === id) paintCell(i); }
+      panel();
+    };
+  }
+
+  // ---------- 축제 큰 주문: 월요일마다 다섯 가지 납품, 다 채우면 큰 상자 ----------
+  var FEST_LV = 15, FEST_N = 5, FEST_BOX = { coins: 1500, fp: 150 }, FEST_STAR = 2;
+  function weekKey() { var d = M.now(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return M.ymd(d); }
+  function festRw(r) { return r.p ? { coins: 120 + PRODUCTS[r.p].min * 2, fp: 20 } : { coins: r.l >= 5 ? 160 * r.n : 90 * r.n, fp: (r.l >= 5 ? 25 : 12) * r.n }; }
+  function fest() {
+    var g = G(), wk = weekKey();
+    if (!g.fest || g.fest.wk !== wk || !Array.isArray(g.fest.t)) {
+      var chains = Object.keys(CHAINS).filter(chainOn), prods = Object.keys(PRODUCTS).filter(function (id) { return PRODUCTS[id].lv <= g.lv; }), t = [], keys = {};
+      for (var k = 0; k < 40 && t.length < FEST_N; k++) {
+        var r = prods.length && t.length >= 2 && Math.random() < 0.5 ? { p: M.pick(prods), n: M.rand(1, 2) } : (function () { var l = Math.random() < 0.35 ? 5 : 4; return { k: M.pick(chains), l: l, n: l === 5 ? 1 : M.rand(2, 3) }; })();
+        var key = needKey(r); if (keys[key]) continue; keys[key] = 1; t.push(r);
+      }
+      g.fest = { wk: wk, t: t, got: [], box: 0 }; M.save();
+    }
+    if (!Array.isArray(g.fest.got)) g.fest.got = [];
+    return g.fest;
+  }
+  function festHot() { var g = G(); if (g.lv < FEST_LV) return false; var f = fest(); return f.t.some(function (r, i) { return !f.got[i] && count(needKey(r)) >= r.n; }) || (!f.box && f.got.filter(Boolean).length >= f.t.length); }
+  M.gardenFestHot = festHot;
+  function festSheet() {
+    var g = G(); if (g.lv < FEST_LV) { lockedInfo('축제 큰 주문', '가게 레벨 ' + FEST_LV + '이 되면 열려요.'); return; }
+    var d = M.modal('<h3>🎪 이번 주 축제 큰 주문</h3><div id="festBody"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true, onClose: function () { paintOrders(); paintFestBtn(); } });
+    function paint() {
+      var f = fest(), done = f.got.filter(Boolean).length, all = done >= f.t.length;
+      var left = Math.max(1, 7 - (M.now().getDay() + 6) % 7);
+      var h = '<p class="hint">마을 축제에 쓸 물건을 모아 주세요. 다섯 가지를 다 채우면 큰 상자를 받아요. 월요일마다 새 주문이 와요 (' + (left === 1 ? '내일' : left + '일 뒤') + ').</p>' +
+        '<div class="festprog"><div class="mbar"><i style="width:' + Math.round(done / f.t.length * 100) + '%"></i></div><b>' + done + ' / ' + f.t.length + '</b></div><div class="festlist">';
+      h += f.t.map(function (r, i) {
+        var ok = count(needKey(r)) >= r.n, got = !!f.got[i];
+        return '<div class="festrow' + (got ? ' got' : ok ? ' ok' : '') + '"><div class="needs">' + needHtml(r, !got) + '</div><div class="fname"><b>' + esc(isFound(r) ? nameOf(r) : '아직 못 만든 물건') + (r.n > 1 ? ' ×' + r.n : '') + '</b><span class="mini">' + M.rewardHtml(festRw(r)) + '</span></div>' +
+          (got ? '<span class="fdone">✔ 보냈어요</span>' : '<button class="btn' + (ok ? ' primary' : '') + '" data-fgive="' + i + '"' + (ok ? '' : ' disabled') + '>보내기</button>') + '</div>';
+      }).join('');
+      h += '</div><div class="festbox' + (all && !f.box ? ' ready' : '') + '"><span class="fbic">🎁</span><div><b>' + (f.box ? '이번 주 큰 상자를 받았어요' : '다 채우면 큰 상자') + '</b><span class="mini">' + M.rewardHtml(FEST_BOX) + '<span class="rw">🌟 별의 조각 ' + FEST_STAR + '</span><span class="rw">🍀 귀한 물건</span></span></div>' +
+        (f.box ? '' : '<button class="btn' + (all ? ' primary' : '') + '" data-fbox' + (all ? '' : ' disabled') + '>받기</button>') + '</div>';
+      d.querySelector('#festBody').innerHTML = h;
+    }
+    paint();
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fgive]');
+      if (b && !b.disabled) {
+        var f = fest(), i = +b.dataset.fgive, r = f.t[i]; if (!r || f.got[i] || count(needKey(r)) < r.n) return;
+        takeItems([r]); f.got[i] = 1; var rw = festRw(r); M.give(rw); addXp(10); M.sfx('coin'); M.save(); paint(); afterChange();
+        M.toast('🎪 ' + nameOf(r) + ' 보냈어요! +' + rw.coins + '코인'); return;
+      }
+      if (e.target.closest('[data-fbox]')) {
+        var f2 = fest(); if (f2.box || f2.got.filter(Boolean).length < f2.t.length) return;
+        f2.box = 1; M.give(FEST_BOX); addStar(FEST_STAR); M.gardenGiveRare(M.pick(['rainbow', 'gseed', 'clover'])); M.save(); M.sfx('win'); paint();
+        M.modal('<div class="center"><div class="tbig">🎁</div><h3>축제 큰 상자!</h3><p>' + M.rewardHtml(FEST_BOX) + '</p><p>🌟 별의 조각 ' + FEST_STAR + '개와 귀한 물건 하나도 받았어요. 다음 주 주문도 기대해 주세요!</p><button class="btn primary wide" data-close>좋아요</button></div>');
+      }
+    });
+  }
+  function paintFestBtn() { var b = $('gFest'); if (b) b.classList.toggle('hot', festHot()); }
+  function addStar(n) { var gg = M.P.gather = M.P.gather || {}; gg.bag = gg.bag || {}; gg.dex = gg.dex || {}; gg.bag['min-starpiece'] = (gg.bag['min-starpiece'] || 0) + n; gg.dex['min-starpiece'] = (gg.dex['min-starpiece'] || 0) + n; }
 
   // ---------- 손님 의뢰 ----------
   function custOf(id) { return CUSTOMERS.filter(function (c) { return c.id === id; })[0]; }
@@ -237,14 +328,14 @@
   }
   function ready(o) { return o.need.every(function (r) { return count(needKey(r)) >= r.n; }); }
   function benchDone() { var now = Date.now(); return G().bench.slots.some(function (s) { return s && s.until <= now; }); }
-  M.gardenOrderReady = function () { return G().orders.some(ready) || (G().lv >= 4 && benchDone()); };
+  M.gardenOrderReady = function () { return G().orders.some(ready) || (G().lv >= 4 && benchDone()) || festHot(); };
 
   // ---------- 그리기 ----------
   M.renderGarden = function (root) {
     if (!root) return;
     ensureOrders();
     var g = G(), R = g.rows, H = 296 + 191 * R;   // 그림 기준(가로 1496) 높이
-    var h = '<div class="garden">' + (M.inVillage ? '<button class="vback" id="vBack">← 뒷마당에서 나가기</button>' : '') + '<div class="stallwrap"><div class="shophead"><b>' + esc(M.P.petName) + '네 가게</b><span class="slv">Lv.' + g.lv + '</span><div class="mbar"><i style="width:' + Math.round(g.xp / xpNeed(g.lv) * 100) + '%"></i></div><small>' + g.xp + '/' + xpNeed(g.lv) + '</small><button class="helpbtn" id="gDeco" aria-label="가게 꾸미기">🎨</button><button class="helpbtn" id="gHelp" aria-label="도움말">' + M.ic('ic-help') + '</button></div>' +
+    var h = '<div class="garden">' + (M.inVillage ? '<button class="vback" id="vBack">← 뒷마당에서 나가기</button>' : '') + '<div class="stallwrap"><div class="shophead"><b>' + esc(M.P.petName) + '네 가게</b><span class="slv">Lv.' + g.lv + '</span><div class="mbar"><i style="width:' + Math.round(g.xp / xpNeed(g.lv) * 100) + '%"></i></div><small>' + g.xp + '/' + xpNeed(g.lv) + '</small>' + (g.lv >= FEST_LV ? '<button class="helpbtn' + (festHot() ? ' hot' : '') + '" id="gFest" aria-label="축제 큰 주문">🎪</button>' : '') + '<button class="helpbtn" id="gDeco" aria-label="가게 꾸미기">🎨</button><button class="helpbtn" id="gHelp" aria-label="도움말">' + M.ic('ic-help') + '</button></div>' +
       '<div class="counter" id="gCounter"></div></div><div class="orders" id="gOrders"></div>' +
       '<div class="board" id="board" style="--bh:' + (H / 1496).toFixed(4) + ';aspect-ratio:1496/' + H + '"><img class="btop" src="img/garden-top.png" alt=""><img class="bbot" src="img/garden-bot.png" alt="">';
     h += '<div class="bcells" id="grid" style="top:' + (180 / H * 100) + '%;bottom:' + (116 / H * 100) + '%;grid-template-rows:repeat(' + R + ',minmax(0,1fr))">';
@@ -353,12 +444,12 @@
       return;
     }
     var info, sv = sellValue(it);
-    if (it.g) { var first = CHAINS[GENS[it.g].chain].names[0]; info = '누르면 ' + M.j(first, '이', '가') + ' 나와요 (물방울 ' + GEN_COST + ') · 꾹 누르면 계속 · 끌어서 옮길 수 있어요'; }
+    if (it.g) { var first = CHAINS[GENS[it.g].chain].names[0]; info = '누르면 ' + M.j(first, '이', '가') + ' 나와요 (물방울 ' + GEN_COST + ') · 꾹 누르면 계속 · 끌어서 옮길 수 있어요'; if (genUp(it.g)) info += ' · 2단계가 나올 확률 ' + Math.round(genLuck(it.g) * 100) + '%'; }
     else if (it.k) info = it.l < 5 ? '2개를 합치면 ' + M.j(CHAINS[it.k].names[it.l], '이', '가') + ' 돼요' : '다 자랐어요! 의뢰에 쓰거나 팔 수 있어요';
     else if (it.p) info = '손님 의뢰에 쓰는 특별한 물건이에요';
     else info = it.r === 'gseed' ? '한 번 더 누르면 싹이 터서 3단계 재료가 돼요' : '귀한 손님이 찾는 귀한 물건이에요';
     el.innerHTML = '<div class="gp-top"><span class="gp-ic">' + iconHtml(it, 'pi') + '</span><div class="gp-info"><b>' + esc(nameOf(it)) + (it.k ? ' <small class="gp-lv">' + it.l + '단계</small>' : '') + '</b><small class="gp-txt">' + info + '</small></div></div>' +
-      '<div class="gp-btns"><button class="btn" id="gStash">🎒 가방에</button>' +
+      '<div class="gp-btns"><button class="btn" id="gStash">🎒 가방에</button>' + (it.g ? '<button class="btn" id="gGenUp">⬆ 강화' + (genUp(it.g) ? ' ★' + genUp(it.g) : '') + '</button>' : '') +
       (sv ? '<button class="btn" id="gSell">팔기 <span class="gp-rw">' + M.rewardHtml(sellBoost(sv)) + '</span></button>' : '') + '</div>';
   }
   // ---------- 아래 버튼 줄 ----------
@@ -442,9 +533,12 @@
       '<li>밭이 꽉 차면 물건을 골라 <b>🎒 가방</b>에 넣어 두세요.</li>' +
       '<li><b>작업대</b>에서 만든 완성품은 가방 속 보관함에 쌓여요.</li>' +
       '<li>가게 레벨이 오르면 새 생산기·손님·제작법이 열리고 밭을 넓힐 수 있어요.</li>' +
+      '<li>가게 레벨 ' + UP_LV + '부터 생산기를 눌러 <b>⬆ 강화</b>할 수 있어요. 2단계 재료가 더 자주 나와요.</li>' +
+      '<li>가게 레벨 ' + FEST_LV + '부터 위쪽 <b>🎪</b> 단추에서 이번 주 <b>축제 큰 주문</b>을 채우고 큰 상자를 받아요.</li>' +
+      '<li>마지막 손님이 온 뒤(레벨 ' + LAST_LV + ')에도 레벨이 오를 때마다 <b>단골 상자</b>를 받아요.</li>' +
       '<li>물방울은 <b>레슨</b>을 하면 받아요.</li></ul><button class="btn primary wide" data-close>닫기</button>');
   };
-  function afterChange() { paintOrders(); panel(); }
+  function afterChange() { paintOrders(); panel(); paintFestBtn(); }
 
   // ---------- 작업대 ----------
   function fmtLeft(ms) {
@@ -581,12 +675,12 @@
     var to = nearEmpty(c);
     if (to < 0) { M.toast('빈 칸이 없어요. 합치거나 팔아서 자리를 만들어요'); M.buzz(40); return false; }
     if (!M.spend('water', GEN_COST)) { M.toast('물방울이 부족해요. 레슨을 하거나 아래 💧물방울 버튼에서 살 수 있어요 💧'); M.buzz(40); return false; }
-    var lucky = Math.random() < 0.08, it = { k: GENS[gen.g].chain, l: lucky ? 2 : 1 };
+    var up = genUp(gen.g), rr0 = Math.random(), big = up >= 3 && rr0 < 0.04 + (up - 3) * 0.02, lucky = big || rr0 < genLuck(gen.g), it = { k: GENS[gen.g].chain, l: big ? 3 : lucky ? 2 : 1 };
     g.cells[to] = it; found(it);
     var genEl = cellEl(c);
     paintCell(to); dropIn(to, genEl); M.sfx('pop');
     if (genEl && genEl.firstChild && !M.fast) { genEl.firstChild.classList.remove('squish'); void genEl.offsetWidth; genEl.firstChild.classList.add('squish'); }
-    if (lucky) setTimeout(function () { floatText(cellEl(to), '🍀 행운!', 'gold'); }, 350);
+    if (lucky) setTimeout(function () { floatText(cellEl(to), big ? '🌟 대박!' : '🍀 행운!', 'gold'); }, 350);
     if (Math.random() < 0.05) {   // 가끔 귀한 물건이 같이 나온다 (무지개 꽃도 의뢰에 나오므로 너무 드물지 않게)
       var to2 = nearEmpty(c);
       if (to2 >= 0) { var rr = Math.random(), rid = rr < 0.5 ? 'clover' : rr < 0.75 ? 'gseed' : 'rainbow'; g.cells[to2] = { r: rid }; g.rfound = g.rfound || {}; g.rfound[rid] = 1; paintCell(to2); dropIn(to2, genEl); setTimeout(function () { floatText(cellEl(to2), RARES[rid].em + ' 귀한 물건!', 'gold'); M.sfx('win'); }, 350); }
@@ -772,6 +866,8 @@
     if (t.closest('#gBenchBtn')) { benchSheet(); return; }
     if (t.closest('#gHelp')) { M.gardenHelp(); return; }
     if (t.closest('#gDeco')) { decoSheet(); return; }
+    if (t.closest('#gFest')) { festSheet(); return; }
+    if (t.closest('#gGenUp') && sel >= 0) { var gc = G().cells[sel]; if (gc && gc.g) genUpSheet(gc.g); return; }
     var nk = t.closest('[data-nk]'); if (nk) { howSheet(nk.dataset.nk); return; }
     var mq = t.closest('[data-mq]'); if (mq && M.miniIntro) { M.miniIntro(mq.dataset.mq); return; }
     var sk = t.closest('[data-skip]'); if (sk) { skipOrder(sk.dataset.skip); return; }

@@ -164,6 +164,10 @@
   ];
   var DMAP = {}; DECO.forEach(function (d) { DMAP[d.id] = d; });
   var MAX_PLACED = 100, STAR = 'min-starpiece';
+  // 마을을 넓힐 때마다 장식을 40개 더 놓을 수 있다
+  function exNow() { var l = V().lay, e = Math.floor(+(l && l.ex) || 0); return e < 0 ? 0 : e > 3 ? 3 : e; }
+  function placeMax() { return MAX_PLACED + 40 * exNow(); }
+  M.decoPlaceMax = placeMax;
   M.decoInfo = function (id) { return DMAP[id] || null; };
   function V() {
     var v = M.P.vdeco = M.P.vdeco || { own: {}, at: [] };
@@ -176,7 +180,7 @@
     if (away()) { var d = M.visitData && M.visitData.deco; return Array.isArray(d) ? d : d && typeof d === 'object' ? Object.keys(d).map(function (k) { return d[k]; }) : []; }
     return V().at;
   };
-  M.decoPub = function () { return V().at.slice(0, 100).map(function (d) { var o = { id: d.id, x: d.x, y: d.y }; if (d.s > 1) o.s = d.s; return o; }); };
+  M.decoPub = function () { return V().at.slice(0, placeMax()).map(function (d) { var o = { id: d.id, x: d.x, y: d.y }; if (d.s > 1) o.s = d.s; return o; }); };
   // ---------- 마을 배치: 건물·주민 집·광장 시설·나무 자리와 길 (world.js 가 그린다) ----------
   // 기록: P.vdeco.lay { m: { 자리 이름: [x, y] }, pa: { 'p칸번호': 1 깐 길 | 0 걷어 낸 길 }, na: 1 이면 옮긴 건물에 길을 저절로 내지 않는다 }
   function LAY() {
@@ -189,15 +193,17 @@
     if (away()) { var f = M.visitData && M.visitData.lay; return f && typeof f === 'object' ? f : {}; }
     var l = V().lay; return l && typeof l === 'object' ? l : {};
   };
-  M.layPub = function () { var l = V().lay; if (!l || typeof l !== 'object') return null; return { m: l.m || {}, pa: l.pa || {}, na: l.na ? 1 : 0 }; };
+  M.layPub = function () { var l = V().lay; if (!l || typeof l !== 'object') return null; var o = { m: l.m || {}, pa: l.pa || {}, na: l.na ? 1 : 0 }; if (exNow()) o.ex = exNow(); return o; };
   M.layMove = function (key, x, y) {
     if (away()) return; var l = LAY(), d = M.World && M.World.layDefault ? M.World.layDefault(key) : null;
     if (d && d[0] === x && d[1] === y) delete l.m[key]; else l.m[key] = [x, y];
     M.save(); if (M.World && M.World.relayout) M.World.relayout();
     M.sfx && M.sfx('pop'); paintBar();
   };
-  M.layPath = function (i, add) {
-    if (away()) return; var l = LAY(), k = 'p' + i;
+  // 길 자리 이름: 'q가로_세로'. 예전 기록('p칸번호', 가로 44칸 지도)은 손댈 때 새 이름으로 바꾼다
+  M.layPath = function (x, y, add) {
+    if (away()) return; var l = LAY(), k = 'q' + x + '_' + y, old = x < 44 ? 'p' + (y * 44 + x) : '';
+    if (old && old in l.pa) { if (!(k in l.pa)) l.pa[k] = l.pa[old]; delete l.pa[old]; }
     if (add) { if (l.pa[k] === 0) delete l.pa[k]; else l.pa[k] = 1; }
     else { if (l.pa[k] === 1) delete l.pa[k]; else l.pa[k] = 0; }
     M.save(); if (M.World && M.World.relayout) M.World.relayout();
@@ -285,7 +291,7 @@
   function endEdit() { editing = false; picking = ''; var b = document.getElementById('dcBar'); if (b) b.remove(); if (M.World && M.World.ghostClear) M.World.ghostClear(); editLayout(false); M.save(); if (M.titleCheck) M.titleCheck(); }
   M.decoPut = function (id, x, y, s) {
     var v = V(); if ((v.own[id] || 0) <= 0) return;
-    if (v.at.length >= MAX_PLACED) { M.toast('장식은 ' + MAX_PLACED + '개까지 놓을 수 있어요'); return; }
+    if (v.at.length >= placeMax()) { M.toast('장식은 ' + placeMax() + '개까지 놓을 수 있어요' + (exNow() < 3 ? '. 마을을 넓히면 더 놓을 수 있어요' : '')); return; }
     s = clampS(id, s);
     var nd = { id: id, x: x, y: y }; if (s > 1) nd.s = s;
     v.own[id]--; v.at.push(nd); M.save();
@@ -351,7 +357,7 @@
   var shopTab = 'shop', shopCat = 'all';
   var CATS = [['all', '전체'], ['nature', '🌷 꽃·나무'], ['rest', '🪑 쉼터'], ['play', '🎠 놀이'], ['light', '💡 불빛'], ['build', '🗿 조형물'], ['stall', '🍦 가게·소품'], ['season', '🎃 계절']];
   M.decoShop = function () {
-    var d = M.modal('<h3>🪑 마을 꾸미기 <small>놓은 장식 ' + V().at.length + ' / ' + MAX_PLACED + '</small></h3><button class="btn dcquick" data-dcedit>✋ 바로 꾸미기 <small>장식·건물·집 옮기기, 길 깔기</small></button><div class="tabs dctabs"></div><div class="dcgrid"></div><button class="btn primary wide" data-dcgo>🪑 마을에 놓으러 가기</button>', { page: true, cls: 'dcpage' });
+    var d = M.modal('<h3>🪑 마을 꾸미기 <small>놓은 장식 ' + V().at.length + ' / ' + placeMax() + '</small></h3><div class="dcqrow"><button class="btn dcquick" data-dcedit>✋ 바로 꾸미기 <small>옮기기 · 길 깔기</small></button><button class="btn dcquick" data-dcex>🌳 마을 넓히기 <small>' + (exNow() >= 3 ? '끝까지 넓혔어요' : exNow() + ' / 3단계') + '</small></button></div><div class="tabs dctabs"></div><div class="dcgrid"></div><button class="btn primary wide" data-dcgo>🪑 마을에 놓으러 가기</button>', { page: true, cls: 'dcpage' });
     function paint() {
       d.querySelector('.dctabs').innerHTML = [['shop', '🛒 가게'], ['mine', '📦 가진 것만'], ['star', '⭐ 별 공방'], ['bell', '🦌 루돌프']].map(function (t) { return '<button data-dct="' + t[0] + '" class="' + (shopTab === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('');
       var v = V(), list = shopTab === 'mine' ? DECO.filter(function (x) { return owned(x.id) > 0; }) : DECO.filter(function (x) { return x.kind === shopTab && (shopTab !== 'shop' || shopCat === 'all' || x.cat === shopCat); });
@@ -383,7 +389,29 @@
       var p = e.target.closest('[data-dcplace]'); if (p) { d.close(); M.decoStart(p.dataset.dcplace); return; }
       if (e.target.closest('[data-dcgo]')) { d.close(); M.decoStart(null, 'put'); return; }
       if (e.target.closest('[data-dcedit]')) { d.close(); M.decoStart(null, 'move'); }
+      if (e.target.closest('[data-dcex]')) { M.villageExpand(function () { d.close(); }); }
     });
+  };
+  // ---------- 마을 넓히기: 오른쪽 숲을 걷어 내고 8칸씩 넓힌다 (코인) ----------
+  var EX_COST = [3000, 6000, 12000];
+  M.villageExpand = function (done) {
+    if (away()) { M.toast('내 마을에서만 넓힐 수 있어요'); return; }
+    var e = exNow(), step = (M.World && M.World.exStep) || 8, base = (M.World && M.World.baseWidth) || 44, c = EX_COST[e];
+    var dots = [0, 1, 2].map(function (i) { return '<i class="' + (i < e ? 'on' : '') + '"></i>'; }).join('');
+    var body = e >= 3 ? '<p class="exdone">🌳 마을을 끝까지 넓혔어요. 넓은 땅을 마음껏 꾸며 보세요!</p>'
+      : '<div class="exnext"><div><small>지금</small><b>가로 ' + (base + step * e) + '칸</b><small>장식 ' + placeMax() + '개</small></div><span>→</span><div class="on"><small>넓히면</small><b>가로 ' + (base + step * (e + 1)) + '칸</b><small>장식 ' + (placeMax() + 40) + '개</small></div></div>' +
+        '<button class="btn primary wide" data-exgo' + (M.P.coins >= c ? '' : ' disabled') + '>🌳 넓히기 <span class="exc"><img src="img/coin.png" alt="">' + M.fmt(c) + '</span></button>' +
+        (M.P.coins >= c ? '' : '<p class="hint center">코인이 ' + M.fmt(c - M.P.coins) + '개 모자라요</p>');
+    var d = M.modal('<h3>🌳 마을 넓히기</h3><p class="hint">마을 오른쪽 숲을 걷어 내고 땅을 넓혀요. 큰길이 새 땅까지 이어지고, 장식을 더 많이 놓을 수 있어요.</p><div class="exdots">' + dots + '</div>' + body + '<button class="btn ghost wide" data-close>' + (e >= 3 ? '닫기' : '다음에 할게요') + '</button>');
+    var go = d.querySelector('[data-exgo]');
+    if (go) go.onclick = function () {
+      if (exNow() !== e) return;
+      if (!M.spend('coins', c)) { M.toast('코인이 모자라요'); return; }
+      var l = LAY(); l.ex = e + 1; M.save(); d.close(); if (done) done();
+      if (M.World && M.World.relayout) M.World.relayout();
+      M.sfx && M.sfx('win');
+      M.modal('<div class="center"><div class="tbig">🌳</div><h3>마을이 넓어졌어요!</h3><p>가로 ' + (base + step * (e + 1)) + '칸이 됐어요. 장식은 이제 ' + placeMax() + '개까지 놓을 수 있어요.</p><button class="btn primary wide" data-close>새 땅 보러 가기</button></div>', { onClose: function () { if (M.World && M.World.lookEast) M.World.lookEast(); } });
+    };
   };
 
   // ==================== 칭호 ====================

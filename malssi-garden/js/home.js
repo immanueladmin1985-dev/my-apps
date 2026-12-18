@@ -119,15 +119,37 @@
     return 'img/pet-' + M.avStage() + '-' + face + '.png';
   };
   M.petExp = function (n) { addExp(n); };
+  // Lv.30(만렙) 뒤: 경험치를 모으면 ⭐ 별 레벨이 오르고, 오를 때마다 별 상자를 받는다
+  var PET_MAX = 30, STAR_EXP = needExp(PET_MAX);
+  function starBox(st) { return { coins: Math.min(400, 150 + st * 10), water: 40, fp: 20 }; }
+  M.petStar = function () { var p = M.P.pet; return p.lv >= PET_MAX ? p.star || 0 : 0; };
+  M.petStarPct = function () { var p = M.P.pet; return p.lv >= PET_MAX ? Math.min(99, Math.floor((p.exp || 0) / STAR_EXP * 100)) : 0; };
   function addExp(n) {
     var p = M.P.pet, before = M.avStage(), up = false;
     p.exp += n;
-    while (p.exp >= needExp(p.lv) && p.lv < 30) { p.exp -= needExp(p.lv); p.lv++; up = true; }
+    while (p.exp >= needExp(p.lv) && p.lv < PET_MAX) { p.exp -= needExp(p.lv); p.lv++; up = true; }
+    // 예전에 Lv.30에서 쌓아 둔 경험치는 별 10개까지만 바꿔 준다
+    if (p.lv >= PET_MAX && p.star == null) { p.star = 0; p.exp = Math.min(p.exp, STAR_EXP * 10 + STAR_EXP - 1); }
+    var stars = 0, box = { coins: 0, water: 0, fp: 0 }, pieces = 0;
+    while (p.lv >= PET_MAX && p.exp >= STAR_EXP) {
+      p.exp -= STAR_EXP; p.star++; stars++;
+      var b = starBox(p.star); box.coins += b.coins; box.water += b.water; box.fp += b.fp;
+      if (p.star % 5 === 0) pieces++;
+    }
+    if (stars) {
+      M.give(box);
+      if (pieces) { var gg = M.P.gather = M.P.gather || {}; gg.bag = gg.bag || {}; gg.dex = gg.dex || {}; gg.bag['min-starpiece'] = (gg.bag['min-starpiece'] || 0) + pieces; gg.dex['min-starpiece'] = (gg.dex['min-starpiece'] || 0) + pieces; }
+    }
     M.save();
     if (up) {
       M.sfx('win');
       var grown = M.avStage() !== before;
-      M.modal('<div class="center"><img class="bigpet popin" src="' + M.petImg('happy', true) + '" alt=""><h3>' + (grown ? esc(M.j(M.P.petName, '이가', '가')) + ' 자랐어요!' : '레벨 업! Lv.' + p.lv) + '</h3><p>이제 레슨에서 물방울을 <b>' + M.petBonus() + '%</b> 더 받아요.</p><button class="btn primary wide" data-close>좋아요</button></div>');
+      M.modal('<div class="center"><img class="bigpet popin" src="' + M.petImg('happy', true) + '" alt=""><h3>' + (grown ? esc(M.j(M.P.petName, '이가', '가')) + ' 자랐어요!' : '레벨 업! Lv.' + p.lv) + '</h3><p>이제 레슨에서 물방울을 <b>' + M.petBonus() + '%</b> 더 받아요.</p>' +
+        (p.lv >= PET_MAX ? '<p>🎉 최고 레벨이에요! 이제부터는 경험치를 모으면 <b>⭐ 별 레벨</b>이 오르고, 오를 때마다 별 상자를 받아요.</p>' : '') + '<button class="btn primary wide" data-close>좋아요</button></div>');
+    } else if (stars) {
+      M.sfx('win');
+      M.modal('<div class="center"><img class="bigpet popin" src="' + M.petImg('happy', true) + '" alt=""><h3>⭐ 별 레벨 ' + p.star + '!</h3><p>' + (stars > 1 ? '별 상자 ' + stars + '개를 열었어요' : '별 상자를 열었어요') + '</p><p>' + M.rewardHtml(box) + '</p>' +
+        (pieces ? '<p>🌟 별의 조각 ' + pieces + '개도 들어 있었어요. 마을 꾸미기의 별 공방에서 써요.</p>' : '<p class="hint">별 레벨이 5의 배수가 될 때마다 별의 조각이 들어 있어요.</p>') + '<button class="btn primary wide" data-close>좋아요</button></div>');
     }
   }
 
@@ -203,8 +225,8 @@
       '</div>' + (editing ? '' : '<button class="roomcam" data-rcam aria-label="사진 찍기">📷</button>' + (Z.s > 1.01 ? '<button class="roomzoom" data-rzoom aria-label="원래 크기로">↺ 원래 크기</button>' : '')) +
       (editing ? '<div class="edithint">' + (fsel ? '아래 버튼으로 크기·방향·순서를 바꿔요' : '가구·화분·' + esc(P.petName) + '를 끌어서 옮겨요') + '</div>' : '') +
       '</div>' + (editing && fsel && P.room.placed[fsel] ? '<div class="ftools"><b>' + esc((FURN.filter(function (x) { return x.id === fsel; })[0] || {}).name || '') + '</b><button data-ft="small">－ 작게</button><button data-ft="big">＋ 크게</button><button data-ft="flip">↔ 뒤집기</button><button data-ft="front">⬆ 앞으로</button><button data-ft="back">⬇ 뒤로</button><button data-ft="store">📦 보관</button></div>' : '') +
-      '<div class="hstat"><b>' + esc(P.petName) + ' <small>Lv.' + p.lv + '</small></b>' +
-      '<span class="hs">💧 레슨 보너스 +' + M.petBonus() + '%</span></div>' +
+      '<div class="hstat"><b>' + esc(P.petName) + ' <small>Lv.' + p.lv + (p.lv >= PET_MAX ? ' ⭐' + (p.star || 0) : '') + '</small></b>' +
+      (p.lv >= PET_MAX ? '<span class="hs hstar">⭐ 다음 별까지 ' + M.petStarPct() + '%</span>' : '<span class="hs">💧 레슨 보너스 +' + M.petBonus() + '%</span>') + '</div>' +
       // 자주 쓰는 4개는 늘 보이고, 나머지는 할 일이 있을 때만 앞으로 나온다 (그 밖에는 더보기)
       '<div class="htools">' + barTools(full).vis.map(toolBtn).join('') +
       '<button class="ht' + (barTools(full).moreHot ? ' hot' : '') + '" id="hMore"><span>⋯</span><small>더보기</small></button></div></div>';

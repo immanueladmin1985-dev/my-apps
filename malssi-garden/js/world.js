@@ -3,7 +3,8 @@
 // 바닥(풀·길·물·모래·돌바닥)은 이음매가 없도록 코드로 그린다. 나무·건물·캐릭터는 그림이 오면 IMG 에 넣는다.
 (function () {
   var M = window.M, $ = M.$;
-  var T = 32, W = 44, H = 58;   // 칸 크기(화면 px), 지도 가로·세로 칸 수
+  var T = 32, W0 = 44, W = W0, H = 58;   // 칸 크기(화면 px), 지도 가로·세로 칸 수 (가로는 마을을 넓히면 늘어난다)
+  var EXW = 8, EXMAX = 3;       // 마을 넓히기: 한 번에 오른쪽으로 8칸, 3번까지 (P.vdeco.lay.ex)
   var STEP = 170;               // 한 칸 걷는 시간(ms)
   // 그림이 오면 켠다. 예: tree: 'img/w-tree.png', house_bear: 'img/w-house-bear.png', ch_rabbit: 'img/ch-rabbit.png'(앞·뒤·옆 세 칸)
   var IMG = {};
@@ -40,6 +41,8 @@
   var SEA_Y = 52, RIVER_Y = 47, SAND_Y = 49;
 
   function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
+  function exOf(l) { var e = Math.floor(+(l && l.ex) || 0); return e < 0 ? 0 : e > EXMAX ? EXMAX : e; }
+  function setW(nw) { if (nw === W) return; W = nw; fpSeen = fpPrev = fpQ = null; ground = null; }
   function set(x, y, v) { if (x >= 0 && y >= 0 && x < W && y < H) G[y * W + x] = v; }
   function hpath(y, x1, x2) { for (var x = x1; x <= x2; x++) { set(x, y, 1); } }
   function vpath(x, y1, y2) { for (var y = y1; y <= y2; y++) { set(x, y, 1); } }
@@ -52,7 +55,7 @@
   var DEFPOS = {}, BLOCK = [], OWN = [], MOV = [], SCAT = null, builtSig = '', MAILP = { x: 16, y: 17 }, MARKP = { x: 25, y: 15 };
   function occ(i) { return SOLID[i] || BLOCK[i]; }
   function curLay() { var l = M.layNow ? M.layNow() : null; return l && typeof l === 'object' ? l : {}; }
-  function laySig(l) { return JSON.stringify([l.m || {}, l.pa || {}, l.na ? 1 : 0]); }
+  function laySig(l) { return JSON.stringify([l.m || {}, l.pa || {}, l.na ? 1 : 0, exOf(l)]); }
   function layPos(m, key, x, y) { var p = m && m[key]; return p && typeof p[0] === 'number' && typeof p[1] === 'number' && p[0] >= 0 && p[1] >= 0 && p[0] < W && p[1] < H ? [Math.floor(p[0]), Math.floor(p[1])] : [x, y]; }
   // 차지하는 칸: 그림이 서 있는 바닥 전체(BLOCK)는 다른 것을 못 놓고, 그중 앞쪽 줄(solidFrom부터)만 못 지나간다
   function mark(key, cells, solidFrom, v) { cells.forEach(function (c) { var i = c[1] * W + c[0]; if (c[0] < 0 || c[1] < 0 || c[0] >= W || c[1] >= H) return; BLOCK[i] = 1; OWN[i] = key; if (c[2] >= solidFrom) SOLID[i] = v || 1; }); }
@@ -72,11 +75,14 @@
   }
   function layout(lay) {
     var i, x, y, m = lay.m || {}, auto = [];
+    setW(W0 + EXW * exOf(lay));
     for (i = 0; i < W * H; i++) { G[i] = 0; SOLID[i] = 0; BLOCK[i] = 0; OWN[i] = ''; }
     OBJ.length = 0; DOORS = {}; LOTOBJ = []; PAVE = []; MOV = []; YIELD = []; DSOL = []; RUDY = null;
     // 길
     vpath(21, 3, 46); vpath(22, 3, 46);
-    hpath(12, 3, 40); hpath(24, 3, 40); hpath(31, 3, 40); hpath(38, 3, 40); hpath(45, 3, 40);
+    var RX = W - 4;   // 큰길 오른쪽 끝 (넓힌 마을에서는 끝에 세로 길을 하나 더 내서 이어 준다)
+    hpath(12, 3, RX); hpath(24, 3, RX); hpath(31, 3, RX); hpath(38, 3, RX); hpath(45, 3, RX);
+    if (W > W0) vpath(RX, 12, 45);
     for (y = 14; y <= 21; y++) for (x = 16; x <= 27; x++) set(x, y, 5);   // 광장
     // 강과 다리
     for (x = 0; x < W; x++) { set(x, RIVER_Y, 2); set(x, RIVER_Y + 1, 2); }
@@ -148,7 +154,13 @@
     if (!lay.na) auto.forEach(function (a) { bfsPath(a[0], a[1], a[2]); });
     // 직접 깐 길·걷어 낸 길 (바닥 그림만 바뀌고 걷는 길은 그대로다)
     var pa = lay.pa || {};
-    Object.keys(pa).forEach(function (k) { var j = parseInt(String(k).replace(/^p/, ''), 10); if (!(j >= 3 * W && j < (RIVER_Y - 1) * W)) return; if (pa[k] && G[j] === 0 && !occ(j)) G[j] = 1; else if (!pa[k] && G[j] === 1) G[j] = 0; });
+    // 자리 이름: 'q가로_세로' (예전 기록 'p칸번호'는 가로 44칸 지도의 칸 번호)
+    Object.keys(pa).forEach(function (k) {
+      var s2 = String(k), mm = /^q(\d+)_(\d+)$/.exec(s2), x2, y2;
+      if (mm) { x2 = +mm[1]; y2 = +mm[2]; } else { var j0 = parseInt(s2.replace(/^p/, ''), 10); if (!(j0 >= 0)) return; x2 = j0 % W0; y2 = Math.floor(j0 / W0); }
+      if (x2 < 0 || x2 >= W || y2 < 3 || y2 >= RIVER_Y - 1) return;
+      var j = y2 * W + x2; if (pa[k] && G[j] === 0 && !occ(j)) G[j] = 1; else if (!pa[k] && G[j] === 1) G[j] = 0;
+    });
     // 길 재료: 박물관 길과 광장으로 들어오는 큰길은 벽돌, 땅굴 가는 길은 디딤돌, 바닷가 길은 나무 판자
     function pave(x2, y2, kind) { if (G[y2 * W + x2] === 1) PAVE[y2 * W + x2] = kind; }
     for (y = 3; y <= 13; y++) { pave(21, y, 'brick'); pave(22, y, 'brick'); }
@@ -201,11 +213,52 @@
     if (M.seasonObjs) M.seasonObjs(function (x2, y2) { return G[y2 * W + x2] === 0 && !occ(y2 * W + x2) && !DOORS[x2 + ',' + y2]; }).forEach(function (o) { solid(o.x, o.y); OBJ.push(sc({ kind: 'img', src: o.src, x: o.x + 0.5, y: o.y + 1, h: o.h, season: true, tx: o.x, ty: o.y }, '')); });
     // (모래사장의 조개 무늬 장식은 뺐다: 누를 수 없는데 주울 수 있는 조개처럼 보여서 헷갈렸다. 진짜 조개는 gather.js가 모래사장에 놓는다)
   }
+  // 넓힌 땅의 나무·덤불·꽃: 줄마다 따로 뽑아서, 더 넓혀도 앞서 넓힌 땅의 나무 자리는 (오른쪽 끝 숲 줄 말고는) 그대로다
+  var EXT = null;
+  function extScatter() {
+    var x, y, x0 = W0 - 2, TA = [], FOREST = ['t-green', 't-green2', 't-green3', 't-pine', 't-pine2', 't-green', 't-autumn', 't-cherry'];
+    function sc(o) { o.ext = 1; o.tx0 = o.tx; o.ty0 = o.ty; o.ox = o.x - o.tx; o.oy = o.y - o.ty; return o; }
+    for (x = x0; x < W; x++) {
+      var r = rnd(7919 + x * 131);
+      for (y = 0; y < RIVER_Y; y++) {
+        var q = r(), q2 = r(), q3 = r(), q4 = r();
+        if (x < W0 && y < 3) continue;   // 예전 지도 위쪽 숲은 처음 그대로
+        var edge = y < 3 || x > W - 3, i = y * W + x;
+        if (G[i] !== 0 || occ(i)) continue;
+        var nearPath = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1]].some(function (d) { var j = (y + d[1]) * W + x + d[0], v = G[j]; return v === 1 || v === 5 || occ(j); });
+        var crowd = 0; for (var dy2 = -1; dy2 <= 1; dy2++) for (var dx2 = -1; dx2 <= 1; dx2++) if (TA[(y + dy2) * W + x + dx2]) crowd++;
+        if ((edge ? q < 0.55 : (!nearPath && q < 0.06)) && crowd < (edge ? 3 : 1)) {
+          solid(x, y); TA[i] = 1;
+          var tn = edge ? FOREST[Math.floor(q2 * FOREST.length)] : TREES[Math.floor(q2 * TREES.length)], pine = tn.indexOf('pine') >= 0;
+          OBJ.push(sc({ kind: 'tree', src: tn, key: 'u' + x + '_' + y, tx: x, ty: y, pine: pine, x: x + 0.5 + (q3 - 0.5) * 0.3, y: y + 1, h: (pine ? 2.6 : 2.2) + q4 * 0.35 }));
+        } else if (!edge && !nearPath && q < 0.095 && !crowd) {
+          solid(x, y); var dn = DECO[Math.floor(q2 * DECO.length)], isRock = dn.indexOf('rock') >= 0;
+          OBJ.push(sc({ kind: isRock ? 'rock' : 'img', src: dn, key: 'v' + x + '_' + y, tx: x, ty: y, x: x + 0.5, y: y + 1, h: isRock ? 1.0 : 0.8 + q3 * 0.2 }));
+        }
+      }
+    }
+    // 꽃 군락 (넓힌 한 번마다 두 군데)
+    var rf = rnd(4243 + W), made = 0;
+    for (var t = 0; t < 2000 && made < (W - W0) / 4; t++) {
+      var cx = W0 + Math.floor(rf() * (W - W0 - 3)), cy = 4 + Math.floor(rf() * (RIVER_Y - 6));
+      if (G[cy * W + cx] !== 0 || occ(cy * W + cx) || PATCH.some(function (p) { return Math.abs(p[0] - cx) + Math.abs(p[1] - cy) < 7; })) continue;
+      made++; PATCH.push([cx, cy, 1]);
+      var kind = FLOWERS[(cx + cy) % FLOWERS.length], n2 = 14 + Math.floor(rf() * 8);
+      for (var f2 = 0; f2 < n2; f2++) {
+        var ang = rf() * 6.283, rad = Math.sqrt(rf()) * 1.7, fxf = cx + 0.5 + Math.cos(ang) * rad * 1.15, fyf = cy + 0.6 + Math.sin(ang) * rad * 0.8, fx2 = Math.floor(fxf), fy2 = Math.floor(fyf);
+        if (G[fy2 * W + fx2] !== 0 || occ(fy2 * W + fx2) || DOORS[fx2 + ',' + fy2]) continue;
+        OBJ.push({ kind: 'img', src: f2 % 4 === 3 ? FLOWERS[(cx + cy + 1) % FLOWERS.length] : kind, x: fxf, y: fyf + 0.35, h: 0.38 + rf() * 0.16, flat: true, fx: fx2, fy: fy2, ext: 1 });
+      }
+    }
+  }
   var SC_NAME = { tree: '나무', ftree: '열매 나무', rock: '바위', img: '덤불' };
+  function extList() { return W > W0 && EXT && EXT.w === W ? EXT.list : []; }
   function addScatter(m) {
     function free(x, y) { var i = y * W + x; return x >= 0 && y >= 0 && x < W && y < RIVER_Y && G[i] === 0 && !occ(i) && !DOORS[x + ',' + y]; }
-    SCAT.forEach(function (o) {
-      if (o.tx0 === undefined) { if (G[o.fi] === 0 && !occ(o.fi) && !DOORS[(o.fi % W) + ',' + Math.floor(o.fi / W)]) OBJ.push(o); return; }
+    SCAT.concat(extList()).forEach(function (o) {
+      if (o.tx0 === undefined) { if (o.fx === undefined) { OBJ.push(o); return; } var fi = o.fy * W + o.fx; if (o.fx < W && G[fi] === 0 && !occ(fi) && !DOORS[o.fx + ',' + o.fy]) OBJ.push(o); return; }
+      // 넓힌 마을: 예전 오른쪽 끝 숲 줄은 걷어 낸다 (옮겨 둔 나무는 그대로)
+      if (W > W0 && o.kind === 'tree' && !o.ext && o.tx0 >= W0 - 2 && o.ty0 >= 3 && !(o.key && m[o.key])) return;
       var p = o.key ? layPos(m, o.key, o.tx0, o.ty0) : [o.tx0, o.ty0];
       if (!free(p[0], p[1])) p = [o.tx0, o.ty0];
       if (!free(p[0], p[1])) return;   // 옮긴 건물 밑이 되면 잠시 쉰다 (건물을 치우면 다시 난다)
@@ -218,7 +271,12 @@
   function build() {
     var lay = curLay(), sig = laySig(lay);
     if (built && sig === builtSig) return false;
-    if (!SCAT) { layout({}); var n0 = OBJ.length; scatter(); SCAT = OBJ.slice(n0); }
+    if (!SCAT) {
+      layout({}); var n0 = OBJ.length; scatter(); SCAT = OBJ.slice(n0);
+      SCAT.forEach(function (o) { if (o.fi !== undefined) { o.fx = o.fi % W0; o.fy = Math.floor(o.fi / W0); delete o.fi; } });   // 꽃 자리는 가로·세로로 (지도 가로가 바뀌어도 그대로)
+    }
+    var ex = exOf(lay);
+    if (ex && (!EXT || EXT.w !== W0 + EXW * ex)) { PATCH = PATCH.filter(function (p) { return !p[2]; }); layout({ ex: ex }); var n1 = OBJ.length; extScatter(); EXT = { w: W, list: OBJ.slice(n1) }; }
     layout(lay); addScatter(lay.m || {});
     built = true; builtSig = sig; cands = null; dailyCache = null;
     rudyBuild();
@@ -459,8 +517,8 @@
   function pathTap(tx, ty) {
     if (tx < 1 || ty < 3 || tx > W - 2 || ty >= RIVER_Y - 1) { M.toast('마을 안 풀밭이나 길을 눌러 주세요'); return; }
     var i = ty * W + tx, g = G[i];
-    if (g === 1) { M.layPath(i, false); }
-    else if (g === 0 && !occ(i)) { M.layPath(i, true); }
+    if (g === 1) { M.layPath(tx, ty, false); }
+    else if (g === 0 && !occ(i)) { M.layPath(tx, ty, true); }
     else { M.toast(g === 0 ? '물건이 있는 칸에는 길을 깔 수 없어요' : '풀밭이나 길을 눌러 주세요'); return; }
     tapMark = { x: tx, y: ty, t: performance.now() };
   }
@@ -473,7 +531,9 @@
   }
   function fixActors() {
     [me, mate].concat(Object.keys(others).map(function (k) { return others[k]; })).forEach(function (a) {
-      if (!a || walkable(a.x, a.y)) return;
+      if (!a) return;
+      if (a.x > W - 3) { a.x = a.px = a.tx = W - 3; a.path = []; }   // 더 좁은 마을(친구 마을)에 오면 안쪽으로
+      if (walkable(a.x, a.y)) return;
       var n = null; for (var r = 1; r < 8 && !n; r++) for (var dy = -r; dy <= r && !n; dy++) for (var dx = -r; dx <= r; dx++) if (walkable(a.x + dx, a.y + dy) && G[(a.y + dy) * W + a.x + dx] !== 2) { n = [a.x + dx, a.y + dy]; break; }
       if (n) { a.x = a.px = a.tx = n[0]; a.y = a.py = a.ty = n[1]; a.path = []; a.t = 1; }
     });
@@ -500,7 +560,7 @@
     TILES.forEach(function (n) { var im = new Image(); im.onload = im.onerror = function () { if (--left === 0) done(); }; im.src = WI + 'tile-' + n + '.png'; tileImg[n] = im; });
   }
   function drawGround() {
-    var sc = Math.min(2, window.devicePixelRatio || 1); groundScale = sc;
+    var sc = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(16e6 / (W * T * H * T))); groundScale = sc;   // 휴대폰 그림판 크기 한도를 넘지 않게
     var c = document.createElement('canvas'); c.width = W * T * sc; c.height = H * T * sc;
     var g = c.getContext('2d'); g.scale(sc, sc);
     var pat = {};
@@ -547,7 +607,7 @@
       q.fillStyle = mg; q.fillRect(-R * 2, -R * 2, R * 4, R * 4);
       g.save(); g.globalAlpha = alpha; g.drawImage(c2, cx - R, cy - R); g.restore();
     }
-    PATCH.forEach(function (pc) { soft(['fl-daisy', 'fl-dandelion', 'fl-lavender', 'fl-tulip'][(pc[0] + pc[1]) % 4], (pc[0] + 0.5) * T, (pc[1] + 0.6) * T, T * 2.3, T * 1.6, 0, 1); });
+    PATCH.filter(function (pc) { return !pc[2] || (pc[0] < W && extList().length); }).forEach(function (pc) { soft(['fl-daisy', 'fl-dandelion', 'fl-lavender', 'fl-tulip'][(pc[0] + pc[1]) % 4], (pc[0] + 0.5) * T, (pc[1] + 0.6) * T, T * 2.3, T * 1.6, 0, 1); });
     // 풀밭 얼룩 (클로버·이끼) + 계절 얼룩 (봄 꽃잎·가을 낙엽·겨울 눈)
     var se = season(), rp = rnd(41), spots = { sp: 'se-petal', au: 'gr-leaves', wi: 'se-snow' }[se];
     for (var sp = 0; sp < 50; sp++) {
@@ -1287,9 +1347,12 @@
     ghostScale: function (s) { if (!ghost || !ghost.id) { putS = s; return; } putS = ghost.deco ? putS : s; ghostSet(ghost.id, ghost.x, ghost.y, s); },
     putSize: function () { return putS; },
     sizeMax: function (id) { return sizeMax(M.decoInfo(id)); },
+    exStep: EXW, exMax: EXMAX, width: function () { return W; }, baseWidth: W0,
+    // 넓힌 땅 쪽으로 화면을 옮겨 보여 준다
+    lookEast: function () { if (!cv) return; var r = cv.getBoundingClientRect(); freeCam = { x: Math.max(0, W * T - r.width), y: cam.y }; panned = Date.now(); },
     sel: function () { return sel; },
     selName: function () { if (!sel) return ''; if (sel.d) return ((M.decoInfo(sel.d.id) || {}).name) || '장식'; var e = movOf(sel.key); if (!e) return ''; if (e.k !== undefined) { var c = residentAt(e.k); return c ? c.name + '네 집' : '새 집터'; } return e.name || ''; },
-    layDefault: function (key) { if (key.indexOf('b:') === 0) { var n = BUILD.map(function (b) { return 'b:' + b.id; }).indexOf(key); return n >= 0 ? DEF_B[n].slice() : null; } if (key.indexOf('l:') === 0) { var l = DEF_L[+key.slice(2)]; return l ? l.slice() : null; } if (key === 'o:board') return DEF_BOARD.slice(); var o = SCAT.filter(function (q) { return q.key === key; })[0]; if (o) return [o.tx0, o.ty0]; return DEFPOS[key] ? DEFPOS[key].slice() : null; },
+    layDefault: function (key) { if (key.indexOf('b:') === 0) { var n = BUILD.map(function (b) { return 'b:' + b.id; }).indexOf(key); return n >= 0 ? DEF_B[n].slice() : null; } if (key.indexOf('l:') === 0) { var l = DEF_L[+key.slice(2)]; return l ? l.slice() : null; } if (key === 'o:board') return DEF_BOARD.slice(); var o = SCAT.concat(extList()).filter(function (q) { return q.key === key; })[0]; if (o) return [o.tx0, o.ty0]; return DEFPOS[key] ? DEFPOS[key].slice() : null; },
     canMove: function (key, x, y) { return canMove(key, x, y); },
     moveHome: function () { if (!ghost || !ghost.mv) return; var d = this.layDefault(ghost.mv); if (d) ghostMv(ghost.mv, d[0], d[1]); },
     relayout: function () { ghost = null; sel = null; LIFT = null; relayout(); },

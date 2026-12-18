@@ -3137,4 +3137,43 @@ body.mtest #bFsTop { display: none !important; }
 .dcsize button.on { background: #6b4e3d; border-color: #6b4e3d; color: #fff; }
 .dcquick { width: 100%; margin: 4px 0 8px; display: flex; flex-direction: column; align-items: center; gap: 1px; }
 .dcquick small { font-weight: 600; font-size: .76rem; color: #8a7560; }
+.dcqrow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 8px; }
+.dcqrow .dcquick { margin: 0; white-space: nowrap; }
+.exdots { display: flex; justify-content: center; gap: 8px; margin: 2px 0 12px; }
+.exdots i { width: 34px; height: 8px; border-radius: 4px; background: #eadfcd; }
+.exdots i.on { background: #7fb069; }
+.exnext { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: 0 0 12px; }
+.exnext > div { background: #fbf6ec; border: 1.5px solid #eadfcd; border-radius: 14px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.exnext > div.on { background: #eef7e6; border-color: #a8d08d; }
+.exnext b { font-size: 1.05rem; white-space: nowrap; }
+.exnext small { color: #8a7560; font-size: .76rem; white-space: nowrap; }
+.exnext > span { font-size: 1.2rem; color: #a8977f; }
+.exc { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; font-weight: 800; }
+.exc img { width: 18px; height: 18px; }
+.exdone { text-align: center; font-weight: 700; margin: 6px 0 14px; }
 .rpshotbox { min-height: 64px; display: flex; align-items: center; justify-content: center; }
+
+/* 정원 가게: 생산기 강화·축제 큰 주문 */
+.ge.gen .gupb { position: absolute; right: -4px; top: -4px; font-style: normal; font-size: 9px; font-weight: 900; color: #fff; background: #f0a020; border-radius: 8px; padding: 0 4px; line-height: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.upstars { display: flex; justify-content: center; gap: 4px; margin: 0 0 12px; font-size: 1.4rem; color: #e3d8c4; }
+.upstars i { font-style: normal; }
+.upstars i.on { color: #f0a020; }
+.stallwrap .shophead .helpbtn.hot { background: #ffe08a; box-shadow: 0 0 0 2px #ffb02e; }
+.festprog { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.festprog .mbar { flex: 1; }
+.festlist { display: flex; flex-direction: column; gap: 8px; }
+.festrow { display: flex; align-items: center; gap: 10px; background: #fff; border: 1.5px solid #eee3d2; border-radius: 14px; padding: 8px 10px; }
+.festrow.ok { border-color: #a8d08d; background: #f3faec; }
+.festrow.got { opacity: .65; }
+.festrow .needs { flex: none; }
+.festrow .fname { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.festrow .fname b { font-size: .92rem; word-break: keep-all; }
+.festrow .btn { flex: none; padding: 8px 12px; }
+.festrow .fdone { flex: none; font-weight: 800; color: #5d9b45; font-size: .85rem; white-space: nowrap; }
+.festbox { display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 12px; border-radius: 16px; background: #fbf6ec; border: 1.5px dashed #e0c89a; }
+.festbox.ready { background: #fff6d6; border-style: solid; border-color: #ffb02e; }
+.festbox .fbic { font-size: 1.8rem; flex: none; }
+.festbox > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.festbox .mini { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.festbox .btn { flex: none; }
+.hstar { white-space: nowrap; }
