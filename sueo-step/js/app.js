@@ -121,6 +121,7 @@ function wordSheet(it) {
   let pl = null;
   Sheet.open(it.w, `<div class="pv"></div>
     <p class="dim">${it.g === 'letter' ? '지문자' : it.g === 'number' ? '지숫자' : '낱말'}${it.t.some(x => x !== it.w) ? ' · 같은 수어로 쓰는 말: ' + esc(it.t.filter(x => x !== it.w).join(', ')) : ''}</p>
+    ${shapeDescHTML(it)}
     <button class="btn wide" id="wsMir">${ic('eye')}<span>거울 연습하기</span></button>`, box => {
     pl = makePlayer($('.pv', box)); pl.play([it]);
     $('#wsMir', box).onclick = () => { Sheet.close(); CamPage.open('mirror', it); };

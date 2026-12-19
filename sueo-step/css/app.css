@@ -229,3 +229,9 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .cp-ref .pl-box { width: 100%; }
   .cp-cam { max-height: none; }
 }
+/* 수형 설명(사전 글 그대로) */
+.sd { display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--r2); background: var(--s2); }
+.sd p { margin: 0; }
+.sd-t { font-size: 15px; line-height: 1.55; word-break: keep-all; text-wrap: pretty; }
+.sd-k { font-size: 12px; color: var(--tx3); word-break: keep-all; }
+.sd-s { font-size: 12px; color: var(--tx3); }
