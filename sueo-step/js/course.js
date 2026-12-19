@@ -1,7 +1,7 @@
 'use strict';
 /* 과정과 단원. 단원의 낱말은 items.js 의 w(보이는 글자)로 적습니다. 순서를 바꾸거나 단원을 더해도 됩니다. */
 /* 주제 그림(사용자가 만들어 준 그림, img/). 표에 없는 주제는 그림 없이 보입니다. */
-const THEME_IC = { '인사': 'greet', '사람': 'people', '가족': 'family', '마음': 'mind', '때': 'time', '음식': 'food', '곳': 'place', '움직임': 'move', '묻기': 'ask', '문장': 'sent', '날씨와 색': 'weather', '생활': 'life', '모양과 빠르기': 'shape', '신앙': 'faith', '요일': 'week', '대화': 'talk', '이웃과 몸': 'neighbor', '하루 생활': 'daily', '느낌과 값': 'value', '곳과 물건': 'things', '생활 문장': 'sent2' };
+const THEME_IC = { '인사': 'greet', '사람': 'people', '가족': 'family', '마음': 'mind', '때': 'time', '음식': 'food', '곳': 'place', '움직임': 'move', '묻기': 'ask', '문장': 'sent', '날씨와 색': 'weather', '생활': 'life', '모양과 빠르기': 'shape', '신앙': 'faith', '요일': 'week', '대화': 'talk', '이웃과 몸': 'neighbor', '하루 생활': 'daily', '느낌과 값': 'value', '곳과 물건': 'things', '생활 문장': 'sent2', '달': 'week', '계절과 쉬는 날': 'weather', '아플 때': 'neighbor', '수와 날 문장': 'sent' };
 function themeImg(theme, cls) { const k = THEME_IC[theme]; return k ? `<img class="${cls || 'th-ic'}" src="img/g-${k}.png" alt="" width="128" height="128" loading="lazy" decoding="async">` : ''; }
 const COURSES = [
   { id: 'letter', name: '지문자', desc: '한글 자음과 모음을 손 모양으로', units: [
