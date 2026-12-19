@@ -22,7 +22,7 @@ if (S.flipFix !== 3) { S.camFlip = false; S.flipFix = 3; saveS(); }
 function fitNoScroll(box) {
   if (!box || !box.isConnected) return;
   box.classList.remove('fit-clamp'); box.style.setProperty('--fit', '1');
-  const over = () => box.scrollHeight > box.clientHeight + 1;
+  const over = () => box.scrollHeight > box.clientHeight;
   if (over()) {
     for (let k = 19; k >= 8; k--) {
       const s = k / 20;
@@ -33,8 +33,17 @@ function fitNoScroll(box) {
   }
   $$('.sd-more', box).forEach(b => { const t = b.parentNode.querySelector('.sd-t'); b.hidden = !(t && t.scrollHeight > t.clientHeight + 1); });
 }
-let fitRaf = 0;
-function fitLater(box) { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => fitNoScroll(box)); }
+let fitRaf = 0, fitBox = null, fitRO = null;
+/* 글꼴이 늦게 오거나 글이 바뀌어 높이가 달라져도 다시 맞춥니다. */
+function fitLater(box) {
+  fitBox = box;
+  cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => fitNoScroll(box));
+  try {
+    if (!fitRO && window.ResizeObserver) fitRO = new ResizeObserver(() => { if (fitBox) { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => fitNoScroll(fitBox)); } });
+    if (fitRO && box) { fitRO.disconnect(); fitRO.observe(box); Array.from(box.children).forEach(c => fitRO.observe(c)); }
+  } catch (e) {}
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (fitBox === box) fitNoScroll(box); });
+}
 
 /* 맞고 틀릴 때 짧게 떨림(안 되는 기기에서는 조용히 넘어감) */
 function buzz(ok) { try { if (S.vibe !== false && navigator.vibrate) navigator.vibrate(ok ? 25 : [40, 60, 40]); } catch (e) {} }

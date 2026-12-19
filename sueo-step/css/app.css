@@ -325,3 +325,5 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .gs-words { flex: 1; min-width: 0; display: flex; justify-content: flex-end; gap: 6px; overflow: hidden; white-space: nowrap; }
 .gs-w { flex: none; padding: 4px 10px; border-radius: var(--rr); background: var(--tint); color: var(--ac); font-weight: 700; }
 #gSay { max-width: 100%; }
+.ls-body, .cp-main { scrollbar-width: none; }
+.ls-body::-webkit-scrollbar, .cp-main::-webkit-scrollbar { display: none; }
