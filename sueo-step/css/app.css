@@ -321,7 +321,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .cam .fg-face { width: auto; height: 24%; }
 .cp-cam .fg-face { width: auto; height: 24%; }
 /* 수어 알아맞히기 */
-.gs-ph { display: grid; place-items: center; padding: 16px; color: rgba(255, 255, 255, .7); text-align: center; word-break: keep-all; }
+.gs-ph { display: grid; place-items: center; padding: 8px; font-size: 14px; color: rgba(255, 255, 255, .7); text-align: center; word-break: keep-all; }
 .gs-sp { visibility: hidden; }
 .gs-top { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; min-height: 56px; align-items: stretch; }
 .gs-top .gs-c { min-height: 56px; font-size: 17px; }

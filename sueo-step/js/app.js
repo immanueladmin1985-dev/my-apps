@@ -193,7 +193,7 @@ const CamPage = {
     const it = CamPage.it, mode = CamPage.mode;
     if (CamPage.player) { CamPage.player.destroy(); CamPage.player = null; }
     if (it) { CamPage.player = makePlayer($('#cRef')); CamPage.player.play([it]); }
-    else $('#cRef').innerHTML = '<div class="pl-box gs-ph"><span>알아맞힌 낱말의 사전 영상이 여기 나와요</span></div><div class="pl-bar"><span class="btn sm gs-sp" aria-hidden="true">다시 보기</span></div>';
+    else $('#cRef').innerHTML = '<div class="pl-box gs-ph"><span>사전 영상이 여기 나와요</span></div><div class="pl-bar"><span class="btn sm gs-sp" aria-hidden="true">다시 보기</span></div>';
     const ov = $('.cam-ov', $('#cam')); if (ov) ov.remove();
     const p = $('#cPanel');
     if (mode === 'quiz') {
