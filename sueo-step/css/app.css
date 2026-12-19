@@ -418,3 +418,6 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .vid-flip .pl-v { transform: scaleX(-1); }
 .wrow .wr-star { margin-left: auto; }
 .wrow .wr-star + .badge { margin-left: 4px; }
+/* 설정 줄: 제목 아래에 설명 */
+.row-set > .grow { display: flex; flex-direction: column; gap: 2px; }
+.row-set > .grow .dim { font-size: 13px; line-height: 1.4; }
