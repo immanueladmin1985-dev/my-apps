@@ -43,6 +43,18 @@ function unitPreview(u) {
   if (u.sentences) return u.sentences.map(i => SENTENCES[i].ko).slice(0, 2).join(' ');
   return (u.words || []).join(' · ');
 }
+/* 오늘의 수어: 날마다 낱말 하나를 골라 그날은 바꾸지 않습니다. 아직 배우지 않은 낱말을 먼저 고릅니다. */
+function todayWord() {
+  const d = dayStr(), t = P.todayWord;
+  if (t && t.d === d && BY_ID[t.id]) return BY_ID[t.id];
+  const words = ITEMS.filter(it => it.g === 'word'), fresh = words.filter(it => !learned(it));
+  const src = fresh.length ? fresh : words;
+  let h = 0;
+  for (const ch of d) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const it = src[h % src.length];
+  P.todayWord = { d, id: it.id }; saveP();
+  return it;
+}
 function renderLearn(m) {
   const nx = nextUnit(), st = streak(), done = P.days.includes(dayStr());
   const nc = nx && COURSES.find(c => c.units.includes(nx));
@@ -58,6 +70,7 @@ function renderLearn(m) {
       <div class="goal-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round((todayCount() / goal()) * 100))}%"></i></div>
       <div class="week">${weekDots()}</div>
     </div>
+    <button class="card act" id="goToday"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><span class="dim one">오늘의 수어</span><b class="one">${esc(todayWord().w)}</b></span><span class="tw-go one">영상 보기</span>${ic('chevron-right')}</button>
     <div class="seg" id="cSeg">${COURSES.map(c => `<button class="${(S.course || 'letter') === c.id ? 'on' : ''}" data-c="${c.id}">${c.name}</button>`).join('')}</div>
     <div id="units"></div>`;
   const draw = () => {
@@ -82,6 +95,7 @@ function renderLearn(m) {
   $('#units').onclick = e => { const b = e.target.closest('.unit'); if (b) Lesson.start(ALL_UNITS.find(u => u.id === b.dataset.u)); };
   if (nx) $('#goNext').onclick = () => Lesson.start(nx);
   $('#goRec').onclick = () => show('rec');
+  $('#goToday').onclick = () => wordSheet(todayWord());
 }
 function renderReview(m) {
   const due = dueItems(), stars = starList(), all = ITEMS.filter(learned), miss = all.filter(it => P.items[it.id].bad > 0).sort((a, b) => P.items[b.id].bad - P.items[a.id].bad);
