@@ -18,7 +18,7 @@ function spellOptions(word, pool) {
 }
 
 const Lesson = {
-  unit: null, q: [], i: 0, player: null, cur: null, again: new Set(), stats: null, busy: false,
+  unit: null, q: [], i: 0, player: null, cur: null, again: new Set(), stats: null, busy: false, auto: 0,
 
   build(u) {
     const q = [], its = (u.words || []).map(w => BY_W[w]).filter(Boolean), rev = (u.review || []).map(w => BY_W[w]).filter(Boolean);
@@ -67,16 +67,40 @@ const Lesson = {
     }
     Lesson.cleanup(); show('home');
   },
-  cleanup() { if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; } Grader.stop(); Cam.stop(); Wake.off(); },
+  cleanup() { clearTimeout(Lesson.auto); Lesson.auto = 0; if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; } Grader.stop(); Cam.stop(); Wake.off(); },
 
   bar() { $('#lBar').style.width = Math.round((Lesson.i / Math.max(1, Lesson.q.length)) * 100) + '%'; },
   foot(state, text, btn) {
     const f = $('#lFoot'); f.className = 'ls-foot' + (state ? ' ' + state : '');
     $('#lMsg').innerHTML = text || ''; $('#lMsg').hidden = !text;
-    const b = $('#lBtn'); b.textContent = btn || '확인'; b.disabled = state === 'wait';
+    const b = $('#lBtn'); b.textContent = btn || ''; b.hidden = !btn; b.disabled = false;
     $('#lSkip').hidden = true;
+    f.hidden = !text && !btn;
+  },
+  /* 보기를 누르면 바로 채점하고, 맞으면 짧게, 틀리면 조금 길게 보여 준 뒤 넘어갑니다. 화면을 누르면 바로 넘어갑니다. */
+  answer(r) {
+    const c = Lesson.cur; if (!c || c.done || !r) return;
+    c.done = true;
+    const s = Lesson.q[Lesson.i];
+    const note = r.note ? `<span>${r.note}</span>` : '';
+    if (r.ok) { Lesson.stats.ok++; Lesson.foot('ok', `<b>${r.title || '맞았어요'}</b>${note}`); }
+    else {
+      Lesson.stats.bad++;
+      Lesson.foot('bad', `<b>${r.title || '정답: ' + esc(r.answer)}</b>${note}`);
+      if (s.it && !Lesson.again.has(s.it.id)) { Lesson.again.add(s.it.id); Lesson.q.push({ k: 'pick', it: s.it, opts: optionsFor(s.it, unitItems(Lesson.unit)) }); }
+    }
+    buzz(r.ok);
+    requestAnimationFrame(() => { const okEl = $('#lBody .ok'); if (okEl && okEl.scrollIntoView) okEl.scrollIntoView({ block: 'nearest' }); });
+    clearTimeout(Lesson.auto);
+    Lesson.auto = setTimeout(Lesson.next, r.wait || (r.ok ? 600 : 1500));
+  },
+  next() {
+    clearTimeout(Lesson.auto); Lesson.auto = 0;
+    const c = Lesson.cur; if (!c || !c.done || c.finish) return;
+    Lesson.i++; Lesson.step();
   },
   step() {
+    clearTimeout(Lesson.auto); Lesson.auto = 0;
     if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; }
     Grader.stop();
     Cam.stop();
@@ -90,19 +114,7 @@ const Lesson = {
   press() {
     const c = Lesson.cur; if (!c || Lesson.busy) return;
     if (c.finish) { show('home'); return; }
-    if (c.done) { Lesson.i++; Lesson.step(); return; }
-    if (c.check) {
-      const r = c.check(); if (!r) return;
-      c.done = true;
-      const s = Lesson.q[Lesson.i];
-      if (r.ok) { Lesson.stats.ok++; Lesson.foot('ok', `<b>맞았어요</b>${r.note ? `<span>${r.note}</span>` : ''}`, '계속'); }
-      else {
-        Lesson.stats.bad++;
-        Lesson.foot('bad', `<b>정답: ${esc(r.answer)}</b>${r.note ? `<span>${r.note}</span>` : ''}`, '계속');
-        if (s.it && !Lesson.again.has(s.it.id)) { Lesson.again.add(s.it.id); Lesson.q.push({ k: 'pick', it: s.it, opts: optionsFor(s.it, unitItems(Lesson.unit)) }); }
-      }
-      $('#lBtn').focus();
-    }
+    if (c.done) Lesson.next();
   },
   finish() {
     Lesson.cleanup();
@@ -114,10 +126,11 @@ const Lesson = {
       <div class="fin-ic">${ic('circle-check')}</div>
       <h2 class="one">레슨을 마쳤어요</h2><p class="fin-name one">${esc(Lesson.unit.name)}</p>
       <div class="fin-stats">
-        <div><b class="num">${rate}%</b><span class="one">맞힌 비율</span></div>
-        <div><b class="num">${st.fresh}</b><span class="one">새로 본 낱말</span></div>
-        <div><b class="num">${streak()}일</b><span class="one">연속 공부</span></div>
+        <div><b class="num">${st.ok}<small>/${all}</small></b><span class="one">맞힌 문제</span></div>
+        <div><b class="num">${st.fresh}</b><span class="one">새로 배운 낱말</span></div>
+        <div><b class="num">${streak()}<small>일</small></b><span class="one">연속 공부</span></div>
       </div>
+      <p class="fin-msg">${rate >= 90 ? '거의 다 맞혔어요. 아주 잘했어요.' : rate >= 60 ? '잘하고 있어요. 틀린 것만 한 번 더 보면 돼요.' : '처음엔 헷갈려요. 복습으로 한 번 더 보면 금방 익숙해져요.'}</p>
       ${st.bad ? '<p class="dim">틀린 낱말은 복습에 넣어 두었어요.</p>' : ''}
     </div>`;
     Lesson.cur = { finish: true };
@@ -141,22 +154,15 @@ const STEP = {
     body.innerHTML = `<p class="ls-kind one">뜻 고르기</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
       <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt${o.g !== 'word' ? ' big' : ''}" data-k="${k}"><span class="one">${esc(o.w)}</span></button>`).join('')}</div></div>`;
     Lesson.player = makePlayer($('.pv', body)); Lesson.player.play([s.it]);
-    let sel = -1;
     body.querySelector('.opts').onclick = e => {
       const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
-      sel = +b.dataset.k; $$('.opt', body).forEach(x => x.classList.toggle('sel', x === b));
-      $('#lBtn').disabled = false;
+      const sel = +b.dataset.k, ok = s.opts[sel].id === s.it.id;
+      $$('.opt', body).forEach((x, k) => { x.disabled = true; if (s.opts[k].id === s.it.id) x.classList.add('ok'); else if (k === sel) x.classList.add('bad'); });
+      mark(s.it, ok);
+      Lesson.answer({ ok, answer: s.it.w });
     };
-    Lesson.foot('wait', '', '확인');
-    return {
-      check() {
-        if (sel < 0) return null;
-        const ok = s.opts[sel].id === s.it.id;
-        $$('.opt', body).forEach((x, k) => { x.disabled = true; if (s.opts[k].id === s.it.id) x.classList.add('ok'); else if (k === sel) x.classList.add('bad'); });
-        mark(s.it, ok);
-        return { ok, answer: s.it.w };
-      }
-    };
+    Lesson.foot('wait');
+    return {};
   },
   match(s, body) {
     const ws = shuffle(s.its);
@@ -180,9 +186,7 @@ const STEP = {
         vb.querySelector('span').textContent = it.w;
         mark(it, !missed.has(it.id)); left--; selV = -1;
         if (!left) {
-          Lesson.cur.done = true;
-          if (missed.size) { Lesson.stats.bad++; Lesson.foot('bad', '<b>모두 맞췄어요</b><span>헷갈린 낱말은 복습에 넣었어요.</span>', '계속'); }
-          else { Lesson.stats.ok++; Lesson.foot('ok', '<b>모두 맞췄어요</b>', '계속'); }
+          Lesson.answer(missed.size ? { ok: false, title: '모두 맞췄어요', note: '헷갈린 낱말은 복습에 넣었어요.', wait: 1500 } : { ok: true, title: '모두 맞췄어요', wait: 900 });
         } else {
           const nx = $$('.mt-v', body).find(x => !x.disabled); if (nx) chooseV(+nx.dataset.k);
         }
@@ -191,7 +195,7 @@ const STEP = {
       }
     };
     chooseV(0);
-    Lesson.foot('wait', '', '확인');
+    Lesson.foot('wait');
     return {};
   },
   spell(s, body) {
@@ -199,21 +203,15 @@ const STEP = {
     body.innerHTML = `<p class="ls-kind one">지문자 읽기</p><h2 class="ls-q">지문자로 쓴 낱말을 고르세요</h2>
       <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
     Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(js, { seq: true });
-    let sel = -1;
     body.querySelector('.opts').onclick = e => {
       const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
-      sel = +b.dataset.k; $$('.opt', body).forEach(x => x.classList.toggle('sel', x === b)); $('#lBtn').disabled = false;
+      const sel = +b.dataset.k, ok = s.opts[sel] === s.word;
+      $$('.opt', body).forEach((x, k) => { x.disabled = true; if (s.opts[k] === s.word) x.classList.add('ok'); else if (k === sel) x.classList.add('bad'); });
+      js.forEach(it => mark(it, ok));
+      Lesson.answer({ ok, answer: s.word, note: esc(toJamo(s.word).join(' ')) });
     };
-    Lesson.foot('wait', '', '확인');
-    return {
-      check() {
-        if (sel < 0) return null;
-        const ok = s.opts[sel] === s.word;
-        $$('.opt', body).forEach((x, k) => { x.disabled = true; if (s.opts[k] === s.word) x.classList.add('ok'); else if (k === sel) x.classList.add('bad'); });
-        js.forEach(it => mark(it, ok));
-        return { ok, answer: s.word, note: esc(toJamo(s.word).join(' ')) };
-      }
-    };
+    Lesson.foot('wait');
+    return {};
   },
   order(st, body) {
     const s = st.s || st;
@@ -223,24 +221,19 @@ const STEP = {
       <div class="ls-stage"><div class="pv"></div><div class="od"><div class="od-slots" aria-label="고른 차례"></div><div class="od-bank">${bank.map(b => `<button class="tile" data-k="${b.k}"><span class="one">${esc(b.it.w)}</span></button>`).join('')}</div></div></div>`;
     Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(its, { seq: true });
     const slots = $('.od-slots', body), picked = [];
-    const paint = () => { $('#lBtn').disabled = picked.length !== its.length; };
     body.querySelector('.od').onclick = e => {
       const t = e.target.closest('.tile'); if (!t || Lesson.cur.done) return;
-      if (t.parentNode === slots) { picked.splice(picked.indexOf(+t.dataset.k), 1); $('.od-bank', body).appendChild(t); }
-      else { picked.push(+t.dataset.k); slots.appendChild(t); }
-      paint();
+      if (t.parentNode === slots) { picked.splice(picked.indexOf(+t.dataset.k), 1); $('.od-bank', body).appendChild(t); return; }
+      picked.push(+t.dataset.k); slots.appendChild(t);
+      if (picked.length !== its.length) return;
+      const ok = picked.every((k, i) => its[k].w === its[i].w);
+      $$('.tile', body).forEach(x => { x.disabled = true; });
+      $$('.tile', slots).forEach((x, i) => x.classList.add(its[+x.dataset.k].w === its[i].w ? 'ok' : 'bad'));
+      its.forEach(it => mark(it, ok));
+      Lesson.answer({ ok, answer: s.signs.join(' · '), note: '뜻: ' + esc(s.ko), wait: ok ? 1500 : 2500 });
     };
-    Lesson.foot('wait', '', '확인');
-    return {
-      check() {
-        if (picked.length !== its.length) return null;
-        const ok = picked.every((k, i) => its[k].w === its[i].w);
-        $$('.tile', body).forEach(x => { x.disabled = true; });
-        $$('.tile', slots).forEach((x, i) => x.classList.add(its[+x.dataset.k].w === its[i].w ? 'ok' : 'bad'));
-        its.forEach(it => mark(it, ok));
-        return { ok, answer: s.signs.join(' · '), note: '뜻: ' + esc(s.ko) };
-      }
-    };
+    Lesson.foot('wait');
+    return {};
   },
   mirror(s, body) {
     body.innerHTML = `<p class="ls-kind one">거울 연습</p><h2 class="ls-q">영상을 보며 따라 해 보세요 <span class="chip">${esc(s.it.w)}</span></h2>

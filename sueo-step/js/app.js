@@ -17,11 +17,11 @@ window.addEventListener('popstate', () => {
 
 /* ---------- 첫 화면 ---------- */
 let tab = 'learn';
-const TABS = [['learn', '배우기', 'book-open'], ['review', '복습', 'refresh-cw'], ['camera', '카메라', 'camera'], ['words', '낱말장', 'library']];
+const TABS = [['learn', '배우기'], ['review', '복습'], ['camera', '카메라'], ['words', '낱말장']];
 function renderHome() {
   $('#hStreak').innerHTML = `${ic('flame')}<span class="num">${streak()}</span>`;
   $('#hStreak').classList.toggle('on', P.days.includes(dayStr()));
-  $('#nav').innerHTML = TABS.map(([id, label, icn]) => `<button class="nav-b${tab === id ? ' on' : ''}" data-t="${id}">${ic(icn)}<span class="one">${label}</span>${id === 'review' && dueItems().length ? `<i class="nav-dot num">${Math.min(99, dueItems().length)}</i>` : ''}</button>`).join('');
+  $('#nav').innerHTML = TABS.map(([id, label]) => `<button class="nav-b${tab === id ? ' on' : ''}" data-t="${id}"><i class="nav-ic t-${id}" aria-hidden="true"></i><span class="one">${label}</span>${id === 'review' && dueItems().length ? `<i class="nav-dot num">${Math.min(99, dueItems().length)}</i>` : ''}</button>`).join('');
   const m = $('#main');
   m.innerHTML = ''; m.onclick = null;
   ({ learn: renderLearn, review: renderReview, camera: renderCamera, words: renderWords })[tab](m);
@@ -43,11 +43,16 @@ function unitPreview(u) {
 }
 function renderLearn(m) {
   const nx = nextUnit(), st = streak(), done = P.days.includes(dayStr());
-  m.innerHTML = `<div class="today card">
+  const nc = nx && COURSES.find(c => c.units.includes(nx));
+  const nIc = nx && (themeImg(nx.theme, 'hero-ic') || `<span class="hero-ic hero-gl">${esc(nx.spell ? nx.spell[0].slice(0, 1) : (nx.words || [''])[0])}</span>`);
+  m.innerHTML = `${nx ? `<div class="card hero">
+      <div class="hero-h">${nIc}<div class="grow"><span class="hero-k one">이어서 배우기 · ${esc(nc ? nc.name : '')} ${nc ? nc.units.indexOf(nx) + 1 : ''}단원</span><b class="hero-t one">${esc(nx.name)}</b><span class="dim one">${esc(unitPreview(nx))}</span></div></div>
+      <button class="btn pri wide lg" id="goNext">${ic('play')}<span class="one">시작하기</span></button>
+    </div>` : '<div class="card hero"><b class="hero-t one">모든 단원을 마쳤어요</b><p class="dim">복습으로 익혀 두세요.</p></div>'}
+    <div class="today card">
       <div class="today-h"><div class="grow"><b class="one">${done ? `오늘 공부를 마쳤어요` : st ? `연속 ${st}일째 공부하고 있어요` : '오늘 첫 레슨을 해 보세요'}</b>
       <span class="dim one">${done ? `연속 ${st}일째예요` : '레슨이나 복습을 하나 마치면 오늘이 채워져요'}</span></div></div>
       <div class="week">${weekDots()}</div>
-      ${nx ? `<button class="btn pri wide lg" id="goNext">${ic('play')}<span class="one">이어서 배우기 · ${esc(nx.name)}</span></button>` : '<p class="dim">모든 단원을 한 번씩 마쳤어요. 복습으로 익혀 두세요.</p>'}
     </div>
     <div class="seg" id="cSeg">${COURSES.map(c => `<button class="${(S.course || 'letter') === c.id ? 'on' : ''}" data-c="${c.id}">${c.name}</button>`).join('')}</div>
     <div id="units"></div>`;
@@ -56,7 +61,11 @@ function renderLearn(m) {
     let h = `<p class="dim c-desc">${esc(c.desc)} · ${c.units.filter(unitDone).length}/${c.units.length}단원 마침</p>`;
     let theme = '';
     c.units.forEach((u, k) => {
-      if (u.theme && u.theme !== theme) { theme = u.theme; h += `<h3 class="sec-h one">${esc(theme)}</h3>`; }
+      if (u.theme && u.theme !== theme) {
+        theme = u.theme;
+        const tu = c.units.filter(x => x.theme === theme), td = tu.filter(unitDone).length;
+        h += `<h3 class="sec-h th">${themeImg(theme)}<span class="one">${esc(theme)}</span><small class="num${td === tu.length ? ' all' : ''}">${td === tu.length ? ic('check') : ''}${td}/${tu.length}</small></h3>`;
+      }
       const d = unitDone(u);
       h += `<button class="unit${d ? ' done' : ''}${nx === u ? ' next' : ''}" data-u="${u.id}">
         <span class="unit-n num">${d ? ic('check') : k + 1}</span>
@@ -327,10 +336,16 @@ $('#bLater').onclick = () => { S.installDismissed = true; saveS(); paintInstall(
 $('#lClose').onclick = () => Lesson.close(true);
 $('#lBtn').onclick = () => Lesson.press();
 $('#lSkip').onclick = () => { Lesson.i++; Lesson.step(); };
+/* 채점 뒤 넘어가기를 기다리는 동안 화면 어디를 눌러도 바로 다음 문제로 갑니다(그만하기 단추는 빼고). */
+$('#lesson').addEventListener('click', e => {
+  if (!Lesson.auto || e.target.closest('#lClose')) return;
+  e.stopPropagation(); e.preventDefault(); Lesson.next();
+}, true);
 $('#cBack').onclick = () => CamPage.close();
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || curScreen !== 'lesson' || $('#layer').children.length) return;
   if (e.target.closest && e.target.closest('button,input')) return;
-  const b = $('#lBtn'); if (!b.disabled) { e.preventDefault(); Lesson.press(); }
+  if (Lesson.auto) { e.preventDefault(); Lesson.next(); return; }
+  const b = $('#lBtn'); if (!b.hidden && !b.disabled) { e.preventDefault(); Lesson.press(); }
 });
 show('home');

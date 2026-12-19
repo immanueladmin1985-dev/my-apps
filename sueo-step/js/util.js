@@ -18,6 +18,9 @@ function saveS() { try { localStorage.setItem(SK, JSON.stringify(S)); } catch (e
 /* 2026-12-19 좌우 기준을 바로잡으면서, 임시로 켰을 수 있는 카메라 좌우 바꾸기를 한 번 끕니다. */
 if (S.flipFix !== 3) { S.camFlip = false; S.flipFix = 3; saveS(); }
 
+/* 맞고 틀릴 때 짧게 떨림(안 되는 기기에서는 조용히 넘어감) */
+function buzz(ok) { try { if (S.vibe !== false && navigator.vibrate) navigator.vibrate(ok ? 25 : [40, 60, 40]); } catch (e) {} }
+
 /* 짧은 알림 */
 function toast(msg, kind) {
   const w = $('#toasts'); if (!w) return;

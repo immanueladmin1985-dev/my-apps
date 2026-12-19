@@ -1,6 +1,6 @@
 'use strict';
 /* 거울 연습 채점.
-   3초 동안 내 손과 얼굴 위치를 찍어, 사전 영상에서 뽑은 움직임 견본(WORD_TPL, words-default.js)과 비교합니다.
+   손을 들면 찍기 시작해 내리면(최대 5초) 멈추고, 내 손과 얼굴 위치를 사전 영상에서 뽑은 움직임 견본(WORD_TPL, words-default.js)과 비교합니다.
    카메라 화면은 이 기기 안에서만 쓰고 어디로도 보내지 않습니다.
    얼굴 위치 찾기: MediaPipe 얼굴 찾기(blaze_face_short_range, Apache 2.0). 표정은 채점하지 않습니다. */
 
@@ -115,9 +115,11 @@ function sgScore(frames, id) {
   });
   const order = Object.keys(best).sort((a, b) => best[a].d - best[b].d);
   const rank = order.indexOf(id) + 1;
-  const grade = rank === 1 ? 0 : rank <= 3 ? 1 : 2;
-  const me = best[id];
-  return Object.assign({ grade, rank, dist: me.d }, sgTips(q, me.t, me.path, grade));
+  const me = best[id], top = best[order[0]].d || 1e-6, ratio = me.d / top;
+  /* 1등이거나, 3등 안이면서 1등과 거리가 15% 안이면 잘했어요. 8등 안이거나 35% 안이면 거의 맞아요. */
+  const grade = rank === 1 || (rank <= 3 && ratio <= 1.15) ? 0 : rank <= 8 || ratio <= 1.35 ? 1 : 2;
+  const topList = order.slice(0, 5).map(k => [k, Math.round(best[k].d * 1000) / 1000]);
+  return Object.assign({ grade, rank, dist: me.d, top: topList }, sgTips(q, me.t, me.path, grade));
 }
 
 /* 어디가 다른지: 두 손, 손 모양, 위치, 움직임 */
@@ -155,10 +157,33 @@ function sgTips(q, t, path) {
 }
 
 const SG_LABEL = ['잘했어요', '거의 맞아요', '다시 해 봐요'];
+/* 앞뒤로 손이 거의 멈춰 있던 장면을 덜어 냅니다(한쪽에서 30%까지, 적어도 6장면은 남김). */
+function sgTrim(act) {
+  if (act.length <= 8) return act;
+  const mv = (a, b) => (a[0] && b[0] ? Math.hypot(a[0][0] - b[0][0], a[0][1] - b[0][1]) : 1);
+  const cut = Math.floor(act.length * 0.3);
+  let s = 0, e = act.length - 1;
+  while (s < cut && e - s > 6 && mv(act[s], act[s + 1]) < 0.05) s++;
+  while (act.length - 1 - e < cut && e - s > 6 && mv(act[e], act[e - 1]) < 0.05) e--;
+  return act.slice(s, e + 1);
+}
+const r3 = x => Math.round(x * 1000) / 1000;
 const Grader = {
-  gen: 0,
+  gen: 0, diag: null,
   stop() { Grader.gen++; },
   can(it) { return !!(it && typeof WORD_TPL !== 'undefined' && WORD_TPL[it.id]); },
+  /* 진단 파일: 손 점 좌표와 채점 결과만 담습니다(영상은 담지 않음). */
+  saveDiag() {
+    const d = Grader.diag; if (!d) return;
+    try {
+      const blob = new Blob([JSON.stringify(d)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `수어채점-${d.word}-${d.at.slice(0, 16).replace(/[-:T]/g, '')}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (e) { toast('진단 파일을 만들지 못했어요', 'err'); }
+  },
   async run(o) {
     const g = ++Grader.gen, box = o.box, btn = o.btn;
     const alive = () => g === Grader.gen && o.video.isConnected;
@@ -169,46 +194,83 @@ const Grader = {
     try { await Promise.all([Hands.load(), Face.load()]); }
     catch (e) { say('<span class="dim">채점 기능을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</span>'); if (btn) btn.disabled = false; return; }
     if (!alive()) return;
+    const v = o.video, W = () => v.videoWidth || 640, H = () => v.videoHeight || 480;
+    let face = null, faceAt = -1e9;
+    /* 한 장면 읽기: 얼굴과 손을 찾고, 든 손이 있으면 장면 하나를 돌려줌 */
+    const read = t => {
+      const r = Hands.lm.detectForVideo(v, t), fr = Face.fd.detectForVideo(v, t);
+      const d = fr && fr.detections && fr.detections[0];
+      if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; faceAt = t; }
+      const lms = (r && r.landmarks) || [];
+      if (o.canvas) Hands.draw(o.canvas, v, lms.length ? { raw: lms } : null);
+      const seen = t - faceAt < 600;
+      const f = face && lms.length ? sgFrame(lms, face, W(), H(), Hands.flip()) : null;
+      return { lms, seen, f };
+    };
+    const live = (el, x) => {
+      if (!el) return;
+      const hn = x.lms.length;
+      el.className = 'sg-live' + (x.seen && hn ? ' on' : ' warn');
+      el.textContent = (x.seen ? '얼굴 보임' : '얼굴이 안 보여요') + ' · ' + (hn ? `손 ${hn}개 보임` : '손이 안 보여요');
+    };
+    /* 1) 3, 2, 1 */
     for (let n = 3; n > 0; n--) {
-      say(`<b class="cp-mid num">${n}</b><span class="dim">영상처럼 따라 할 준비를 하세요</span>`);
-      await new Promise(r => setTimeout(r, 700));
-      if (!alive()) return;
+      say(`<b class="cp-mid num">${n}</b><span class="dim">얼굴과 손이 함께 보이게 서 주세요</span><span class="sg-live"></span>`);
+      const el = box.querySelector('.sg-live'), until = performance.now() + 700;
+      while (performance.now() < until) {
+        if (!alive()) return;
+        if (v.readyState >= 2) { try { live(el, read(performance.now())); } catch (e) { /* 계속 */ } }
+        await new Promise(r => setTimeout(r, 120));
+      }
     }
-    const frames = [], v = o.video, end = performance.now() + 3000;
-    let last = 0, face = null;
-    say('<b class="cp-mid">따라 하는 중</b><span class="sg-bar"><i></i></span>');
-    const bar = box.querySelector('.sg-bar i');
+    /* 2) 손을 들면 시작, 내리면 끝(최대 5초). 4초 안에 손을 들지 않으면 그만 */
+    say('<b class="cp-mid">손을 들고 시작하세요</b><span class="sg-bar"><i></i></span><span class="sg-live"></span>');
+    const bar = box.querySelector('.sg-bar i'), el = box.querySelector('.sg-live'), title = box.querySelector('.cp-mid');
+    const frames = [], ticks = [], t0 = performance.now();
+    let start = 0, last = 0, down = 0, sawFace = false;
     await new Promise(res => {
       const tick = () => {
         if (!alive()) { res(); return; }
         const t = performance.now();
-        if (bar) bar.style.width = Math.min(100, 100 - ((end - t) / 3000) * 100) + '%';
         if (t - last >= 90 && v.readyState >= 2) {
           last = t;
           try {
-            const r = Hands.lm.detectForVideo(v, t), fr = Face.fd.detectForVideo(v, t);
-            const d = fr && fr.detections && fr.detections[0];
-            if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; }
-            const W = v.videoWidth || 640, H = v.videoHeight || 480;
-            if (o.canvas) Hands.draw(o.canvas, v, r && r.landmarks && r.landmarks.length ? { raw: r.landmarks } : null);
-            if (face && r && r.landmarks) frames.push(r.landmarks.length ? sgFrame(r.landmarks, face, W, H, Hands.flip()) : null);
+            const x = read(t);
+            live(el, x);
+            if (x.seen) sawFace = true;
+            if (!start && x.f) { start = t; if (title) title.textContent = '따라 하는 중'; }
+            if (start) {
+              frames.push(x.f);
+              ticks.push({ t: Math.round(t - start), face: face ? face.map(r3) : null, hands: x.lms.map(P => P.map(p => [r3(p.x), r3(p.y), r3(p.z || 0)])) });
+              down = x.f ? 0 : down + 1;
+            }
           } catch (e) { /* 한 장면을 못 읽어도 계속 */ }
         }
-        if (t >= end) { res(); return; }
+        if (start && bar) bar.style.width = Math.min(100, ((t - start) / 5000) * 100) + '%';
+        if (!start && t - t0 > 4000) { res(); return; }
+        if (start && (t - start >= 5000 || (down >= 6 && frames.length - down >= 8))) { res(); return; }
         requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
     });
     if (!alive()) return;
     if (o.canvas) Hands.draw(o.canvas, v, null);
-    const r = sgScore(frames, o.it.id);
+    const act = sgTrim(frames.filter(Boolean));
+    const r = start ? sgScore(act, o.it.id) : { none: 'nohand' };
+    Grader.diag = {
+      app: 'sueo-step', kind: 'grade', word: o.it.w, id: o.it.id, at: new Date().toISOString(),
+      size: [W(), H()], flip: !!Hands.flip(), hand: (typeof S !== 'undefined' && S.hand) || '',
+      result: r.none ? { none: r.none } : { grade: r.grade, rank: r.rank, dist: r3(r.dist), top: r.top },
+      frames: ticks
+    };
+    const diagBtn = `<button class="btn sm quiet sg-diag" type="button">${ic('download')}<span>진단 파일 받기</span></button>`;
     if (r.none) {
-      say(`<span class="dim">${r.none === 'nohand' ? (face ? '손이 잘 보이지 않았어요. 손을 가슴 높이까지 들고 해 보세요.' : '얼굴이 화면에 보이지 않았어요. 얼굴과 손이 함께 보이게 해 주세요.') : '이 표현은 아직 채점할 수 없어요.'}</span>`);
-      done();
-      return;
+      say(`<span class="dim">${r.none === 'nohand' ? (sawFace ? '손이 잘 보이지 않았어요. 손을 가슴 높이까지 들고 해 보세요.' : '얼굴이 화면에 보이지 않았어요. 얼굴과 손이 함께 보이게 해 주세요.') : '이 표현은 아직 채점할 수 없어요.'}</span>${r.none === 'nohand' ? diagBtn : ''}`);
+    } else {
+      const tip = r.tips.length ? r.tips.map(x => `<span class="dim">${esc(x)}</span>`).join('') : `<span class="dim">${r.grade === 0 ? '손 모양, 위치, 움직임이 영상과 비슷해요.' : '영상을 한 번 더 보고 따라 해 보세요.'}</span>`;
+      say(`<b class="cp-mid">${SG_LABEL[r.grade]}</b>${r.parts.length ? `<span class="sg-parts">다른 곳: ${esc(r.parts.join(', '))}</span>` : ''}${tip}${diagBtn}`, r.grade === 0 ? 'ok' : '');
     }
-    const tip = r.tips.length ? r.tips.map(x => `<span class="dim">${esc(x)}</span>`).join('') : `<span class="dim">${r.grade === 0 ? '손 모양, 위치, 움직임이 영상과 비슷해요.' : '영상을 한 번 더 보고 따라 해 보세요.'}</span>`;
-    say(`<b class="cp-mid">${SG_LABEL[r.grade]}</b>${r.parts.length ? `<span class="sg-parts">다른 곳: ${esc(r.parts.join(', '))}</span>` : ''}${tip}`, r.grade === 0 ? 'ok' : '');
+    const db = box.querySelector('.sg-diag'); if (db) db.onclick = Grader.saveDiag;
     done();
   }
 };

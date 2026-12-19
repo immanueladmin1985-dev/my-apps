@@ -1,10 +1,11 @@
-const CACHE = 'sueo-step-v18';
+const CACHE = 'sueo-step-v19';
 const MP = 'sueo-step-hands-1';
 /* 손 인식 파일(vendor/mediapipe)은 크기가 커서 처음 카메라 연습을 열 때 내려받아 저장합니다. */
 const CORE = ['./', './index.html', './css/app.css', '../ui/base.css',
   './js/icons.js', './js/items.js', './js/course.js', './js/center-videos.js', './js/samples-default.js', './js/util.js', './js/store.js',
   './js/video.js', './js/hands.js', './js/words-default.js', './js/shape-desc.js', './js/grade.js', './js/lesson.js', './js/app.js',
-  './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+  './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
+  './img/g-ask.png', './img/g-daily.png', './img/g-faith.png', './img/g-family.png', './img/g-food.png', './img/g-greet.png', './img/g-life.png', './img/g-mind.png', './img/g-move.png', './img/g-neighbor.png', './img/g-people.png', './img/g-place.png', './img/g-sent.png', './img/g-sent2.png', './img/g-shape.png', './img/g-talk.png', './img/g-things.png', './img/g-time.png', './img/g-value.png', './img/g-weather.png', './img/g-week.png', './img/t-camera.png', './img/t-learn.png', './img/t-review.png', './img/t-words.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sueo-step-') && k !== CACHE && k !== MP).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
