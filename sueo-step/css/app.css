@@ -201,6 +201,13 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .cp-acts { display: flex; align-items: center; gap: 8px; }
 .cp-acts > .dim { flex: 1; }
 .cp-acts .btn { gap: 8px; white-space: nowrap; }
+.cp-res.col { flex-direction: column; gap: 4px; }
+.sg-bar { width: 160px; height: 6px; border-radius: 3px; background: var(--s3); overflow: hidden; }
+.sg-bar i { display: block; width: 0; height: 100%; background: var(--ac); }
+.sg-parts { font-weight: 600; }
+.mir-grade { display: grid; gap: 8px; margin-top: 12px; }
+.mir-grade[hidden] { display: none; }
+.mir-grade .btn { gap: 8px; justify-self: center; white-space: nowrap; }
 
 /* 시트 안 */
 .sheet .pl-box { width: min(100%, calc(40vh * 700 / 466)); margin: 0 auto; }

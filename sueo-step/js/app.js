@@ -161,7 +161,7 @@ const CamPage = {
     CamPage.startCam();
   },
   close(fromPop) {
-    CamPage.run = false; cancelAnimationFrame(CamPage.raf);
+    CamPage.run = false; cancelAnimationFrame(CamPage.raf); Grader.stop();
     if (CamPage.player) { CamPage.player.destroy(); CamPage.player = null; }
     Cam.stop(); Wake.off();
     if (fromPop) { $('#cam').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); } else show('home');
@@ -205,8 +205,11 @@ const CamPage = {
         if (v) { Samples.clear(it.w); toast('견본을 지웠어요'); CamPage.paint(); }
       };
     } else {
+      const can = Grader.can(it);
       p.innerHTML = `<div class="cp-target"><span class="dim one">따라 할 낱말</span><b class="cp-big">${esc(it.w)}</b></div>
-        <div class="cp-res"><span class="dim">영상과 내 모습을 번갈아 보며 손 모양, 위치, 움직임을 맞춰 보세요.</span></div>`;
+        <div class="cp-res" id="cRes"><span class="dim">영상과 내 모습을 번갈아 보며 손 모양, 위치, 움직임을 맞춰 보세요.${can ? ' 다 익혔으면 채점을 받아 보세요.' : ''}</span></div>
+        ${can ? `<div class="cp-acts"><button class="btn pri grow" id="cGrade">${ic('circle-check')}<span>채점 받기</span></button></div>` : ''}`;
+      if (can) $('#cGrade').onclick = () => Grader.run({ video: $('#cVid'), it, box: $('#cRes'), btn: $('#cGrade'), canvas: $('#cCv') });
     }
   },
   async startCam() {
