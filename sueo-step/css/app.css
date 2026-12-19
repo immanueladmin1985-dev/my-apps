@@ -284,10 +284,10 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 
 /* 스크롤 없이 한 화면에: 영상·카메라 칸을 --fit 만큼 줄임(fitNoScroll) */
 .ls-body { overflow-y: auto; }
-.ls-body .pv > .pl, .ls-body .cam { width: calc(var(--fit, 1) * 100%); margin-left: auto; margin-right: auto; }
+.ls-body .pl, .ls-body .cam { width: calc(var(--fit, 1) * 100%); margin-left: auto; margin-right: auto; }
 .cp { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; }
 .cp-main { min-height: 0; overflow-y: auto; }
-.cp-ref .pl, .cp-cam { width: calc(var(--fit, 1) * 100%); margin-left: auto; margin-right: auto; }
+.cp-ref, .cp-cam { width: calc(var(--fit, 1) * 100%); margin-left: auto; margin-right: auto; }
 .fit-clamp .sd-t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .sd-more { justify-self: start; padding: 0; border: 0; background: none; color: var(--ac); font-size: 13px; font-weight: 700; cursor: pointer; }
 .ls-foot { min-height: calc(76px + var(--sab)); align-content: center; }
