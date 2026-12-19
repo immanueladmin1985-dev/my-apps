@@ -106,6 +106,7 @@ function renderReview(m) {
       ${all.length >= 4 ? `<button class="btn wide" id="rvMix">${ic('shuffle')}<span>배운 낱말 섞어 풀기</span></button>` : ''}
     </div>
     <button class="card act" id="rvFast"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><b class="one">빨리 읽기 놀이</b><span class="dim">지문자·지숫자 영상이 점점 빨라져요</span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="rvTheme"><span class="act-ic">${ic('library')}</span><span class="act-t"><b class="one">주제 골라 풀기</b><span class="dim">가족, 음식처럼 한 주제만 골라서 풀어요</span></span>${ic('chevron-right')}</button>
     ${stars.length ? `<button class="card act" id="rvStar"><span class="act-ic">${ic('star')}</span><span class="act-t"><b class="one">별표 낱말 풀기</b><span class="dim">별표 해 둔 낱말 <span class="num">${stars.length}</span>개를 섞어서 풀어요</span></span>${ic('chevron-right')}</button>` : ''}
     ${due.length ? `<h3 class="sec-h one">복습할 낱말</h3><div class="chips">${due.slice(0, 40).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}</button>`).join('')}</div>` : ''}
     ${miss.length ? `<h3 class="sec-h one">자주 틀린 낱말</h3><div class="chips">${miss.slice(0, 20).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}<small class="num">${P.items[it.id].bad}</small></button>`).join('')}</div>` : ''}
@@ -114,6 +115,7 @@ function renderReview(m) {
   if ($('#rvMix')) $('#rvMix').onclick = () => Lesson.startReview(shuffle(all).slice(0, 10), '섞어 풀기');
   m.onclick = e => { const c = e.target.closest('.chip[data-id]'); if (c) wordSheet(BY_ID[c.dataset.id]); };
   $('#rvFast').onclick = () => gameSheet();
+  $('#rvTheme').onclick = () => themePracticeSheet();
   if ($('#rvStar')) $('#rvStar').onclick = () => Lesson.startReview(shuffle(stars).slice(0, 12), '별표 낱말');
 }
 function renderCamera(m) {

@@ -232,3 +232,29 @@ function finSeen() {
   (Lesson.q || []).forEach(s => [s.it].concat(s.its || []).forEach(it => { if (it && it.id && !seen.includes(it)) seen.push(it); }));
   return seen.slice(0, 10);
 }
+
+/* 주제 골라 풀기: 한 주제의 낱말만 섞어서 풀어요 */
+function practiceThemes() {
+  const out = [{ key: 'letter', name: '지문자', items: ITEMS.filter(it => it.g === 'letter') }, { key: 'number', name: '지숫자', items: ITEMS.filter(it => it.g === 'number') }];
+  const c = COURSES.find(x => x.id === 'word');
+  (c ? c.units : []).forEach(u => {
+    if (!u.theme || !u.words) return;
+    let t = out.find(x => x.name === u.theme);
+    if (!t) { t = { key: 't:' + u.theme, name: u.theme, items: [] }; out.push(t); }
+    u.words.forEach(w => { const it = BY_W[w]; if (it && !t.items.includes(it)) t.items.push(it); });
+  });
+  return out.filter(t => t.items.length >= 3);
+}
+function themePracticeSheet() {
+  const ts = practiceThemes();
+  const cell = t => { const n = t.items.filter(learned).length; return `<button class="tp-b" data-k="${esc(t.key)}">${themeImg(t.name, 'tp-ic') || `<span class="tp-ic tp-gl">${ic(t.key === 'number' ? 'hash' : 'list-checks')}</span>`}<span class="tp-t"><b class="one">${esc(t.name)}</b><small class="dim one">배운 낱말 <span class="num">${n}/${t.items.length}</span></small></span></button>`; };
+  Sheet.open('주제 골라 풀기', `<p class="dim">고른 주제의 낱말을 섞어서 10문제까지 풀어요. 배운 낱말을 먼저 넣어요.</p>
+    <div class="tp-grid">${ts.map(cell).join('')}</div>`, box => {
+    $('.tp-grid', box).onclick = e => {
+      const b = e.target.closest('.tp-b'); if (!b) return;
+      const t = ts.find(x => x.key === b.dataset.k); if (!t) return;
+      const done = shuffle(t.items.filter(learned)), rest = shuffle(t.items.filter(it => !learned(it)));
+      Sheet.close(); Lesson.startReview(done.concat(rest).slice(0, 10), t.name + ' 연습');
+    };
+  });
+}

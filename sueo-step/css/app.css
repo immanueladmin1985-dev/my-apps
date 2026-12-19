@@ -435,3 +435,13 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 #wList .wlist + .sec-h { margin-top: 18px; }
 #wList .sec-h.th { margin-bottom: 8px; }
 .so-jamo .chip { min-height: 32px; height: 32px; min-width: 32px; padding: 0 8px; font-size: 15px; cursor: default; justify-content: center; }
+/* 주제 골라 풀기 */
+.tp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.tp-b { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r2); background: var(--s1); text-align: left; cursor: pointer; color: var(--tx); }
+.tp-b:active { background: var(--s2); }
+.tp-ic { flex: none; width: 40px; height: 40px; object-fit: contain; }
+.tp-gl { display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--tint); color: var(--ac); }
+.tp-gl .ic { width: 22px; height: 22px; }
+.tp-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.tp-t b { font-size: 15px; }
+.tp-t small { font-size: 12px; }
