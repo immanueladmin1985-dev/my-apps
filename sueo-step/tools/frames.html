@@ -22,7 +22,7 @@
 <div id="box"></div>
 <!-- 캡처 그림에서 번호를 읽도록 번호를 검은 칸(1)과 흰 칸(0) 9개로 보여 줍니다. 위가 큰 자리. -->
 <div id="bits"></div>
-<script src="../js/items.js"></script>
+<script>/* 배포 직후에도 새 목록을 받도록 주소 뒤에 시각을 붙임 */ document.write('<script src="../js/items.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
 'use strict';
 const q = new URLSearchParams(location.search);

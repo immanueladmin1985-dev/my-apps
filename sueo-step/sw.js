@@ -1,4 +1,4 @@
-const CACHE = 'sueo-step-v40';
+const CACHE = 'sueo-step-v41';
 const MP = 'sueo-step-hands-1';
 /* 손 인식 파일(vendor/mediapipe)은 크기가 커서 처음 카메라 연습을 열 때 내려받아 저장합니다. */
 const CORE = ['./', './index.html', './css/app.css', '../ui/base.css',
@@ -13,7 +13,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => { const cp = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); return r; })
+    e.respondWith(fetch(req).then(r => { if (r && r.ok && /\/sueo-step\/(index\.html)?$/.test(url.pathname)) { const cp = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); } return r; })
       .catch(() => caches.match('./index.html').then(r => r || caches.match('./'))));
     return;
   }
