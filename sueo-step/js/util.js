@@ -45,6 +45,14 @@ function fitLater(box) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (fitBox === box) fitNoScroll(box); });
 }
 
+/* 카메라 칸을 실제 카메라 비율(휴대폰은 세로)에 맞춰 검은 칸이 생기지 않게 합니다. */
+function camAspect(v, box, fitBox) {
+  const set = () => { if (v.videoWidth && v.videoHeight && box) { box.style.aspectRatio = v.videoWidth + ' / ' + v.videoHeight; if (fitBox) fitLater(fitBox); } };
+  set();
+  v.addEventListener('loadedmetadata', set);
+  v.addEventListener('resize', set);
+}
+
 /* 맞고 틀릴 때 짧게 떨림(안 되는 기기에서는 조용히 넘어감) */
 function buzz(ok) { try { if (S.vibe !== false && navigator.vibrate) navigator.vibrate(ok ? 25 : [40, 60, 40]); } catch (e) {} }
 

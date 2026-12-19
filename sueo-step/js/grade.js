@@ -188,7 +188,8 @@ const Grader = {
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     } catch (e) { toast('진단 파일을 만들지 못했어요', 'err'); }
   },
-  async run(o) {
+  run(o) { Grader.busy = true; return Grader.go(o).finally(() => { Grader.busy = false; }); },
+  async go(o) {
     const g = ++Grader.gen, box = o.box, btn = o.btn;
     const alive = () => g === Grader.gen && o.video.isConnected;
     const say = (html, cls) => { if (alive()) { box.className = 'cp-res col' + (cls ? ' ' + cls : ''); box.innerHTML = html; } };
@@ -340,7 +341,7 @@ function frameCheck(face, W, H) {
   return { ok: true, msg: '좋아요. 이 구도로 해 주세요' };
 }
 const Framer = {
-  gen: 0,
+  gen: 0, hint: '',
   stop() { Framer.gen++; $$('.fg').forEach(x => x.remove()); },
   async start(video, host) {
     Framer.stop();
@@ -360,7 +361,8 @@ const Framer = {
           if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; at = t; }
           const r = frameCheck(t - at < 800 ? face : null, video.videoWidth || 640, video.videoHeight || 480);
           el.classList.toggle('ok', r.ok);
-          if (msg.textContent !== r.msg) msg.textContent = r.msg;
+          const m = r.ok && Framer.hint ? Framer.hint : r.msg;
+          if (msg.textContent !== m) msg.textContent = m;
         } catch (e) { /* 계속 */ }
       }
       setTimeout(tick, 250);

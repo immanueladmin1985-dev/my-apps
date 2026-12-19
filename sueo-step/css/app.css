@@ -334,3 +334,22 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 #gSay { max-width: 100%; }
 .ls-body, .cp-main { scrollbar-width: none; }
 .ls-body::-webkit-scrollbar, .cp-main::-webkit-scrollbar { display: none; }
+
+/* 손으로 답하기 */
+#lHand.on { background: var(--tint); color: var(--ac); }
+.hv { position: relative; flex: none; width: 64px; height: 48px; border-radius: var(--r1); overflow: hidden; background: #000; }
+.hv video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.hv span { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 2px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 10px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; }
+.hv span:empty { display: none; }
+.opt, .tile { position: relative; }
+.hn { display: none; position: absolute; left: 6px; top: 6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--rr); background: var(--s2); color: var(--tx2); font-style: normal; font-size: 12px; font-weight: 700; line-height: 20px; }
+.hand-on .hn { display: block; }
+.tile .hn { top: 50%; transform: translateY(-50%); }
+.hand-on .tile[data-hn] { padding-left: 32px; }
+.hn-hold::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--hp, 0) * 100%); background: var(--ac); border-radius: 0 0 0 var(--r2); }
+#lBtn.hn-hold::after { background: rgba(255, 255, 255, .8); }
+/* 알아맞히기 설명과 찾은 낱말 이름표 */
+.gs-about { margin: 0; padding: 12px 14px; border-radius: var(--r2); background: var(--tint); color: var(--tx); font-size: 14px; line-height: 1.55; word-break: keep-all; text-wrap: pretty; }
+.gs-lab { margin: 0 0 6px; text-align: center; font-size: 14px; color: var(--tx2); }
+.gs-lab b { color: var(--ac); font-size: 16px; }
+.gs-pl { display: grid; gap: 8px; }

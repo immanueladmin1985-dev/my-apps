@@ -58,6 +58,7 @@ const Lesson = {
     Lesson.unit = u; Lesson.q = q; Lesson.i = 0; Lesson.again = new Set(); Lesson.stats = { ok: 0, bad: 0, fresh: 0 };
     Lesson.player = null;
     show('lesson'); Wake.on();
+    if (S.handIn && !HandIn.on) HandIn.start(); else HandIn.paint();
     Lesson.step();
   },
   async close(ask1) {
@@ -67,7 +68,7 @@ const Lesson = {
     }
     Lesson.cleanup(); show('home');
   },
-  cleanup() { clearTimeout(Lesson.auto); Lesson.auto = 0; Framer.stop(); if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; } Grader.stop(); Cam.stop(); Wake.off(); },
+  cleanup() { clearTimeout(Lesson.auto); Lesson.auto = 0; Framer.stop(); if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; } Grader.stop(); HandIn.stop(); Cam.stop(); Wake.off(); },
 
   bar() { $('#lBar').style.width = Math.round((Lesson.i / Math.max(1, Lesson.q.length)) * 100) + '%'; },
   foot(state, text, btn) {
@@ -103,7 +104,7 @@ const Lesson = {
     clearTimeout(Lesson.auto); Lesson.auto = 0;
     if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; }
     Grader.stop(); Framer.stop();
-    Cam.stop();
+    if (!HandIn.on) Cam.stop();
     Lesson.bar();
     const s = Lesson.q[Lesson.i];
     if (!s) { Lesson.finish(); return; }
@@ -154,7 +155,7 @@ const STEP = {
   },
   pick(s, body) {
     body.innerHTML = `<p class="ls-kind one">뜻 고르기</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
-      <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt${o.g !== 'word' ? ' big' : ''}" data-k="${k}"><span class="one">${esc(o.w)}</span></button>`).join('')}</div></div>`;
+      <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt${o.g !== 'word' ? ' big' : ''}" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o.w)}</span></button>`).join('')}</div></div>`;
     Lesson.player = makePlayer($('.pv', body)); Lesson.player.play([s.it]);
     body.querySelector('.opts').onclick = e => {
       const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
@@ -170,8 +171,8 @@ const STEP = {
     const ws = shuffle(s.its);
     body.innerHTML = `<p class="ls-kind one">짝 맞추기</p><h2 class="ls-q">영상을 누른 뒤 맞는 낱말을 고르세요</h2>
       <div class="ls-stage"><div class="pv"></div><div class="mt">
-        <div class="mt-col">${s.its.map((it, k) => `<button class="opt mt-v" data-k="${k}">${ic('square-play')}<span class="one">영상 ${k + 1}</span></button>`).join('')}</div>
-        <div class="mt-col">${ws.map(it => `<button class="opt mt-w${it.g !== 'word' ? ' big' : ''}" data-id="${esc(it.id)}"><span class="one">${esc(it.w)}</span></button>`).join('')}</div>
+        <div class="mt-col">${s.its.map((it, k) => `<button class="opt mt-v" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}${ic('square-play')}<span class="one">영상 ${k + 1}</span></button>`).join('')}</div>
+        <div class="mt-col">${ws.map((it, k) => `<button class="opt mt-w${it.g !== 'word' ? ' big' : ''}" data-id="${esc(it.id)}" data-hn="${handNum(k + 4)}">${hnBadge(k + 4)}<span class="one">${esc(it.w)}</span></button>`).join('')}</div>
       </div></div>`;
     Lesson.player = makePlayer($('.pv', body));
     let selV = -1, left = s.its.length;
@@ -203,7 +204,7 @@ const STEP = {
   spell(s, body) {
     const js = toJamo(s.word).map(j => BY_W[j]);
     body.innerHTML = `<p class="ls-kind one">지문자 읽기</p><h2 class="ls-q">지문자로 쓴 낱말을 고르세요</h2>
-      <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt" data-k="${k}"><span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
+      <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
     Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(js, { seq: true });
     body.querySelector('.opts').onclick = e => {
       const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
@@ -223,10 +224,15 @@ const STEP = {
       <div class="ls-stage"><div class="pv"></div><div class="od"><div class="od-slots" aria-label="고른 차례"></div><div class="od-bank">${bank.map(b => `<button class="tile" data-k="${b.k}"><span class="one">${esc(b.it.w)}</span></button>`).join('')}</div></div></div>`;
     Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(its, { seq: true });
     const slots = $('.od-slots', body), picked = [];
+    const renum = () => {
+      $$('.tile', slots).forEach(x => { x.removeAttribute('data-hn'); const b = x.querySelector('.hn'); if (b) b.remove(); });
+      $$('.od-bank .tile', body).forEach((x, k) => { const n = handNum(k); x.dataset.hn = n; let b = x.querySelector('.hn'); if (!b) { x.insertAdjacentHTML('afterbegin', '<i class="hn" aria-hidden="true"></i>'); b = x.querySelector('.hn'); } b.textContent = n; });
+    };
+    renum();
     body.querySelector('.od').onclick = e => {
       const t = e.target.closest('.tile'); if (!t || Lesson.cur.done) return;
-      if (t.parentNode === slots) { picked.splice(picked.indexOf(+t.dataset.k), 1); $('.od-bank', body).appendChild(t); return; }
-      picked.push(+t.dataset.k); slots.appendChild(t);
+      if (t.parentNode === slots) { picked.splice(picked.indexOf(+t.dataset.k), 1); $('.od-bank', body).appendChild(t); renum(); return; }
+      picked.push(+t.dataset.k); slots.appendChild(t); renum();
       if (picked.length !== its.length) return;
       const ok = picked.every((k, i) => its[k].w === its[i].w);
       $$('.tile', body).forEach(x => { x.disabled = true; });
@@ -246,7 +252,7 @@ const STEP = {
     const off = $('.cam-off', body), v = $('.cam-v', body);
     const mg = $('.mir-grade', body);
     const cam = $('.cam', body);
-    const on = () => Cam.start(v).then(() => { off.hidden = true; S.camOn = true; saveS(); mg.hidden = false; Framer.start(v, cam); firstCameraGuide(); fitLater(body); }).catch(e => { S.camOn = false; saveS(); off.querySelector('p').textContent = Cam.why(e); });
+    const on = () => Cam.start(v).then(() => { off.hidden = true; S.camOn = true; saveS(); mg.hidden = false; camAspect(v, cam, body); Framer.start(v, cam); firstCameraGuide(); fitLater(body); }).catch(e => { S.camOn = false; saveS(); off.querySelector('p').textContent = Cam.why(e); });
     $('.mir-help', mg).onclick = cameraGuideSheet;
     const gb = $('.mir-go', mg);
     if (gb) {
