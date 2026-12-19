@@ -15,29 +15,38 @@ function makePlayer(host, opts) {
   opts = opts || {};
   host.classList.add('pl');
   host.innerHTML = `<div class="pl-box"><video class="pl-v" playsinline muted preload="auto"></video><video class="pl-v" playsinline muted preload="auto"></video>
-    <span class="pl-credit"></span><div class="pl-msg" hidden><span>영상을 불러오지 못했어요</span><button class="btn sm" type="button">다시 불러오기</button></div>
+    <span class="pl-load" hidden></span><span class="pl-credit"></span><div class="pl-msg" hidden><span>영상을 불러오지 못했어요</span><button class="btn sm" type="button">다시 불러오기</button></div>
     <div class="pl-steps" hidden></div></div>
     <div class="pl-bar"><button class="btn sm pl-again" type="button">${ic('rotate-ccw')}<span>다시 보기</span></button>
     <button class="btn sm pl-slow" type="button" aria-pressed="false">${ic('turtle')}<span>천천히</span></button></div>`;
   const vs = $$('video', host), msg = $('.pl-msg', host), steps = $('.pl-steps', host), credit = $('.pl-credit', host);
-  const slowBtn = $('.pl-slow', host);
+  const slowBtn = $('.pl-slow', host), spin = $('.pl-load', host);
   let list = [], seq = false, idx = 0, cur = 0, slow = !!S.slow, onEnd = null, dead = false;
   const rate = () => (slow ? 0.6 : 1);
   function paintSlow() { slowBtn.classList.toggle('on', slow); slowBtn.setAttribute('aria-pressed', String(slow)); vs.forEach(v => { v.playbackRate = rate(); }); }
-  function load(v, it) { v.poster = Video.poster(it); v.src = Video.src(it); v.load(); }
+  /* 미리보기 그림(비율이 다름)은 쓰지 않고, 첫 장면이 준비되면 영상을 보여 줍니다. */
+  function load(v, it) { v.classList.remove('rdy'); v.removeAttribute('poster'); v.src = Video.src(it); v.load(); }
+  function paintLoad() { spin.hidden = dead || vs[cur].classList.contains('rdy') || !msg.hidden; }
   function show(i) {
     const it = list[i]; if (!it) return;
     const v = vs[cur], other = vs[1 - cur];
     if (v.dataset.w !== it.w) { load(v, it); v.dataset.w = it.w; } else if (seq) { try { v.currentTime = 0; } catch (e) {} }
-    v.loop = !seq; v.playbackRate = rate(); v.classList.add('on'); other.classList.remove('on');
+    v.loop = !seq; v.playbackRate = rate(); v.classList.add('on');
+    /* 다음 영상이 아직 준비 중이면 앞 영상을 잠깐 그대로 둬서 검은 화면이 번쩍이지 않게 합니다. */
+    if (v.classList.contains('rdy')) other.classList.remove('on');
     credit.textContent = Video.credit(it);
     msg.hidden = true;
+    paintLoad();
     const p = v.play(); if (p && p.catch) p.catch(() => {});
     if (seq) {
       $$('i', steps).forEach((d, k) => { d.className = k < i ? 'done' : k === i ? 'cur' : ''; });
-      const nx = list[i + 1];
-      if (nx && other.dataset.w !== nx.w) { load(other, nx); other.dataset.w = nx.w; }
+      if (v.classList.contains('rdy')) preloadNext();
     }
+  }
+  /* 지금 영상이 준비된 뒤에 다음 영상을 미리 불러옵니다. */
+  function preloadNext() {
+    const nx = list[idx + 1], other = vs[1 - cur];
+    if (seq && nx && other.dataset.w !== nx.w) { load(other, nx); other.dataset.w = nx.w; }
   }
   vs.forEach((v, k) => {
     v.addEventListener('ended', () => {
@@ -45,7 +54,10 @@ function makePlayer(host, opts) {
       if (idx < list.length - 1) { idx++; cur = 1 - cur; show(idx); }
       else { $$('i', steps).forEach(d => { d.className = 'done'; }); if (onEnd) onEnd(); }
     });
-    v.addEventListener('error', () => { if (k === cur && !dead) msg.hidden = false; });
+    const ready = () => { if (v.readyState >= 2) { v.classList.add('rdy'); if (k === cur && !dead) { vs[1 - k].classList.remove('on'); preloadNext(); } paintLoad(); } };
+    v.addEventListener('loadeddata', ready);
+    v.addEventListener('playing', ready);
+    v.addEventListener('error', () => { if (k === cur && !dead) { msg.hidden = false; paintLoad(); } });
     v.addEventListener('ratechange', () => { if (Math.abs(v.playbackRate - rate()) > 0.01) v.playbackRate = rate(); });
   });
   $('.btn', msg).onclick = () => { vs.forEach(v => { v.dataset.w = ''; }); start(); };
