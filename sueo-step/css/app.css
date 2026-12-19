@@ -194,7 +194,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .cp-target { display: flex; align-items: center; gap: 12px; }
 .cp-target .dim:first-child { flex: 1; }
 .cp-big { font-size: 40px; font-weight: 700; line-height: 1; color: var(--ac); }
-.cp-res { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; padding: 8px 16px; border-radius: var(--r2); background: var(--s2); text-align: center; word-break: keep-all; }
+.cp-res { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; padding: 8px 16px; border-radius: var(--r2); background: var(--s2); text-align: center; word-break: keep-all; text-wrap: pretty; }
 .cp-res.ok { background: var(--ok-t); color: var(--ok); }
 .cp-res .ic { width: 28px; height: 28px; }
 .cp-mid { font-size: 24px; font-weight: 700; }
