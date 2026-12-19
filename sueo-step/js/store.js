@@ -11,6 +11,11 @@ const INTERVALS = [0, 1, 2, 4, 7, 14, 30];
 const PK = 'sueo.progress';
 const P = Object.assign({ items: {}, units: {}, days: [] },
   (() => { try { return JSON.parse(localStorage.getItem(PK) || '{}'); } catch (e) { return {}; } })());
+if (!P.log) P.log = {};
+/* 레슨을 하나 마칠 때마다 그날 수를 셉니다(하루 목표와 기록 화면). */
+function logLesson() { const t = dayStr(); P.log[t] = (P.log[t] || 0) + 1; P.lessons = (P.lessons || 0) + 1; const ks = Object.keys(P.log).sort(); if (ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete P.log[k]); saveP(); }
+function todayCount() { return (P.log && P.log[dayStr()]) || 0; }
+function goal() { return [1, 2, 3, 5].includes(S.goal) ? S.goal : 1; }
 function saveP() { try { localStorage.setItem(PK, JSON.stringify(P)); } catch (e) { toast('기록을 저장하지 못했어요', 'err'); } }
 
 /* 단원에 나오는 낱말 */

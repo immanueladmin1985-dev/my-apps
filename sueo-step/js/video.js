@@ -21,8 +21,9 @@ function makePlayer(host, opts) {
     <button class="btn sm pl-slow" type="button" aria-pressed="false">${ic('turtle')}<span>천천히</span></button></div>`;
   const vs = $$('video', host), msg = $('.pl-msg', host), steps = $('.pl-steps', host), credit = $('.pl-credit', host);
   const slowBtn = $('.pl-slow', host), spin = $('.pl-load', host);
-  let list = [], seq = false, idx = 0, cur = 0, slow = !!S.slow, onEnd = null, dead = false;
-  const rate = () => (slow ? 0.6 : 1);
+  let list = [], seq = false, idx = 0, cur = 0, slow = !opts.noSlow && !!S.slow, onEnd = null, dead = false, base = 1;
+  const rate = () => (slow ? 0.6 : 1) * base;
+  if (opts.noSlow) slowBtn.hidden = true;
   function paintSlow() { slowBtn.classList.toggle('on', slow); slowBtn.setAttribute('aria-pressed', String(slow)); vs.forEach(v => { v.playbackRate = rate(); }); }
   /* 미리보기 그림(비율이 다름)은 쓰지 않고, 첫 장면이 준비되면 영상을 보여 줍니다. */
   function load(v, it) { v.classList.remove('rdy'); v.removeAttribute('poster'); v.src = Video.src(it); v.load(); }
@@ -74,6 +75,7 @@ function makePlayer(host, opts) {
       if (list.length) start();
     },
     pause() { vs.forEach(v => { try { v.pause(); } catch (e) {} }); },
+    setRate(b) { base = b > 0 ? b : 1; paintSlow(); },
     destroy() { dead = true; vs.forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }); host.innerHTML = ''; }
   };
 }

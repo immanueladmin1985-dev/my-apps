@@ -32,6 +32,7 @@ const Lesson = {
     };
     if (u.spell) {
       u.spell.forEach(w => q.push({ k: 'spell', word: w, opts: spellOptions(w, u.spell) }));
+      if (S.handIn) shuffle(u.spell.filter(canSpell)).slice(0, 2).forEach(w => q.push({ k: 'write', word: w }));
     } else if (u.sentences) {
       const fresh = near.filter(it => !learned(it));
       introduce(fresh.slice(0, 4));
@@ -42,6 +43,8 @@ const Lesson = {
       if (m.length < 3) m = m.concat(rev).slice(0, 4);
       if (m.length >= 3) q.push({ k: 'match', its: shuffle(m) });
       shuffle(its.concat(rev)).forEach(it => q.push({ k: 'pick', it, opts: optionsFor(it, near) }));
+      /* 손으로 답하기를 켜 두면 수어로 답하는 문제를 두 개까지 섞습니다. */
+      if (S.handIn) shuffle(its.filter(it => it.g === 'word' && Grader.can(it))).slice(0, 2).forEach(it => q.push({ k: 'sign', it }));
       if (S.mirror) q.push({ k: 'mirror', it: pick(its) });
     }
     return q;
@@ -70,7 +73,10 @@ const Lesson = {
   },
   cleanup() { clearTimeout(Lesson.auto); Lesson.auto = 0; Framer.stop(); if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; } Grader.stop(); HandIn.stop(); Cam.stop(); Wake.off(); },
 
-  bar() { $('#lBar').style.width = Math.round((Lesson.i / Math.max(1, Lesson.q.length)) * 100) + '%'; },
+  bar() {
+    const G = Lesson.unit && Lesson.unit.game && Lesson.game;
+    $('#lBar').style.width = (G ? Math.min(100, Math.round((G.score / Math.max(10, G.best)) * 100)) : Math.round((Lesson.i / Math.max(1, Lesson.q.length)) * 100)) + '%';
+  },
   foot(state, text, btn) {
     const f = $('#lFoot'); f.className = 'ls-foot' + (state ? ' ' + state : '');
     $('#lMsg').innerHTML = text || ''; $('#lMsg').hidden = !text;
@@ -84,15 +90,17 @@ const Lesson = {
     c.done = true;
     const s = Lesson.q[Lesson.i];
     const note = r.note ? `<span>${r.note}</span>` : '';
-    if (r.ok) { Lesson.stats.ok++; Lesson.foot('ok', `<b>${r.title || '맞았어요'}</b>${note}`); }
+    const btn = r.stay ? '계속' : '';
+    if (r.ok) { Lesson.stats.ok++; Lesson.foot('ok', `<b>${r.title || '맞았어요'}</b>${note}`, btn); }
     else {
       Lesson.stats.bad++;
-      Lesson.foot('bad', `<b>${r.title || '정답: ' + esc(r.answer)}</b>${note}`);
+      Lesson.foot('bad', `<b>${r.title || '정답: ' + esc(r.answer)}</b>${note}`, btn);
       if (s.it && !Lesson.again.has(s.it.id)) { Lesson.again.add(s.it.id); Lesson.q.push({ k: 'pick', it: s.it, opts: optionsFor(s.it, unitItems(Lesson.unit)) }); }
     }
     buzz(r.ok);
     requestAnimationFrame(() => { const okEl = $('#lBody .ok'); if (okEl && okEl.scrollIntoView) okEl.scrollIntoView({ block: 'nearest' }); });
     clearTimeout(Lesson.auto);
+    if (r.stay) { Lesson.auto = 0; return; }
     Lesson.auto = setTimeout(Lesson.next, r.wait || (r.ok ? 600 : 1500));
   },
   next() {
@@ -101,7 +109,7 @@ const Lesson = {
     Lesson.i++; Lesson.step();
   },
   step() {
-    clearTimeout(Lesson.auto); Lesson.auto = 0;
+    clearTimeout(Lesson.auto); Lesson.auto = 0; HandIn.paused = false;
     if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; }
     Grader.stop(); Framer.stop();
     if (!HandIn.on) Cam.stop();
@@ -121,6 +129,8 @@ const Lesson = {
   finish() {
     Lesson.cleanup();
     studiedToday();
+    if (Lesson.unit && Lesson.unit.game) { fastFinish(); return; }
+    logLesson();
     if (Lesson.unit && Lesson.unit.id) finishUnit(Lesson.unit);
     const st = Lesson.stats, all = st.ok + st.bad, rate = all ? Math.round((st.ok / all) * 100) : 100;
     $('#lBar').style.width = '100%';

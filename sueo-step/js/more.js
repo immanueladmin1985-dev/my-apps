@@ -1,0 +1,179 @@
+'use strict';
+/* 더한 기능: 빨리 읽기 놀이, 지문자로 쓰기, 수어로 답하기, 내 기록 화면 */
+
+/* 지문자로 쓸 수 있는 낱말(모든 글자에 지문자 영상이 있는 낱말) */
+function canSpell(w) { const js = toJamo(w); return js.length >= 2 && js.length <= 7 && js.every(j => BY_W[j] && BY_W[j].g === 'letter'); }
+let SPELL_POOL = null;
+function spellPool() {
+  if (SPELL_POOL) return SPELL_POOL;
+  const set = new Set();
+  COURSES.forEach(c => c.units.forEach(u => (u.spell || []).forEach(w => set.add(w))));
+  ITEMS.filter(it => it.g === 'word' && /^[가-힣]{1,3}$/.test(it.w)).forEach(it => set.add(it.w));
+  SPELL_POOL = Array.from(set).filter(canSpell);
+  return SPELL_POOL;
+}
+function fastOptions(word) {
+  const n = toJamo(word).length, pool = spellPool().filter(w => w !== word);
+  const near = shuffle(pool.filter(w => Math.abs(toJamo(w).length - n) <= 1));
+  const out = [word];
+  near.concat(shuffle(pool)).forEach(w => { if (out.length < 4 && !out.includes(w)) out.push(w); });
+  return shuffle(out);
+}
+
+/* ---------- 빨리 읽기 놀이 ---------- */
+Lesson.startGame = function () {
+  Lesson.game = { score: 0, lives: 3, best: P.fastBest || 0, used: [] };
+  Lesson.open({ id: '', name: '빨리 읽기 놀이', game: true }, [{ k: 'fast', word: Lesson.nextFast() }]);
+};
+Lesson.nextFast = function () {
+  const G = Lesson.game, pool = spellPool().filter(w => !G.used.includes(w));
+  const w = pick(pool.length ? pool : spellPool());
+  G.used.push(w); if (G.used.length > 30) G.used.shift();
+  return w;
+};
+STEP.fast = function (s, body) {
+  const G = Lesson.game, speed = Math.min(2, 1 + G.score * 0.08), opts = fastOptions(s.word);
+  const js = toJamo(s.word).map(j => BY_W[j]);
+  body.innerHTML = `<div class="fs-top"><span class="fs-score">점수 <b class="num">${G.score}</b></span><span class="fs-speed num">빠르기 ${speed.toFixed(1)}배</span><span class="fs-lives" aria-label="남은 기회 ${G.lives}번">${[0, 1, 2].map(k => `<i class="${k < G.lives ? 'on' : ''}"></i>`).join('')}</span></div>
+    <h2 class="ls-q">지문자로 쓴 낱말을 고르세요</h2>
+    <div class="ls-stage"><div class="pv"></div><div class="opts">${opts.map((o, k) => `<button class="opt" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
+  Lesson.player = makePlayer($('.pv', body), { noSlow: true }); Lesson.player.setRate(speed); Lesson.player.play(js, { seq: true });
+  body.querySelector('.opts').onclick = e => {
+    const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
+    const sel = +b.dataset.k, ok = opts[sel] === s.word;
+    $$('.opt', body).forEach((x, k) => { x.disabled = true; if (opts[k] === s.word) x.classList.add('ok'); else if (k === sel) x.classList.add('bad'); });
+    if (ok) G.score++; else G.lives--;
+    if (G.lives > 0) Lesson.q.push({ k: 'fast', word: Lesson.nextFast() });
+    Lesson.answer({ ok, answer: s.word, note: ok ? '' : esc(toJamo(s.word).join(' ')), wait: ok ? 700 : 1600 });
+  };
+  Lesson.foot('wait');
+  return {};
+};
+function fastFinish() {
+  const G = Lesson.game, rec = G.score > (P.fastBest || 0);
+  if (rec) { P.fastBest = G.score; saveP(); }
+  $('#lBar').style.width = '100%';
+  $('#lBody').innerHTML = `<div class="fin">
+    <div class="fin-ic">${ic('sparkles')}</div>
+    <h2 class="one">${rec && G.score ? '새 기록이에요' : '놀이를 마쳤어요'}</h2><p class="fin-name one">빨리 읽기 놀이</p>
+    <div class="fin-stats fin-2">
+      <div><b class="num">${G.score}</b><span class="one">이번 점수</span></div>
+      <div><b class="num">${P.fastBest || 0}</b><span class="one">가장 높은 점수</span></div>
+    </div>
+    <button class="btn wide" id="fsAgain">${ic('rotate-ccw')}<span>다시 하기</span></button>
+  </div>`;
+  $('#fsAgain').onclick = () => Lesson.startGame();
+  Lesson.cur = { finish: true };
+  Lesson.foot('', '', '마치기');
+  fitLater($('#lBody'));
+}
+
+/* ---------- 지문자로 쓰기 ---------- */
+Lesson.startWrite = function () {
+  const ws = shuffle(spellPool().filter(w => toJamo(w).length <= 6)).slice(0, 6);
+  Lesson.open({ id: '', name: '지문자로 쓰기' }, ws.map(w => ({ k: 'write', word: w })));
+};
+STEP.write = function (s, body) {
+  const js = toJamo(s.word), letters = ITEMS.filter(x => x.g === 'letter').map(x => x.w);
+  let k = 0, hold = 0, lockJ = '', last = 0;
+  const hinted = new Set();
+  body.innerHTML = `<p class="ls-kind one">지문자로 쓰기</p><h2 class="ls-q">이 낱말을 지문자로 한 글자씩 해 보세요</h2>
+    <div class="ls-stage"><div class="cam wr-cam"><video class="cam-v" playsinline muted></video><div class="cam-off"><p class="dim">카메라를 켜고 있어요</p></div><span class="wr-now" hidden></span></div>
+    <div class="wr"><b class="wr-w">${esc(s.word)}</b>
+      <div class="wr-slots">${js.map((j, i) => `<span class="wr-s${i === 0 ? ' cur' : ''}">${esc(j)}</span>`).join('')}</div>
+      <p class="dim wr-tip">글자 손 모양을 잠깐 들고 있으면 한 칸씩 채워져요.</p>
+      <div class="wr-acts"><button class="btn" type="button" data-a="hint">${ic('eye')}<span>힌트</span></button><button class="btn quiet" type="button" data-a="skip"><span>건너뛰기</span></button></div></div></div>`;
+  const v = $('.cam-v', body), cam = $('.cam', body), off = $('.cam-off', body), now = $('.wr-now', body);
+  const slots = $$('.wr-s', body);
+  const me = {};
+  const alive = () => Lesson.cur === me && !me.done && curScreen === 'lesson' && v.isConnected;
+  const paint = () => slots.forEach((x, i) => { x.classList.toggle('ok', i < k); x.classList.toggle('cur', i === k); x.classList.toggle('hint', hinted.has(i)); });
+  const finish = () => {
+    js.forEach((j, i) => mark(BY_W[j], !hinted.has(i)));
+    Lesson.answer({ ok: !hinted.size, title: hinted.size ? '다 썼어요' : '잘 썼어요', note: hinted.size ? '힌트를 본 글자는 복습에 넣었어요.' : '', wait: 1200 });
+  };
+  const loop = () => {
+    if (!alive()) return;
+    const t = performance.now();
+    if (t - last >= 80 && v.readyState >= 2) {
+      last = t;
+      let res = null, r = null;
+      try { res = Hands.detect(v, t); r = res && classify(res.f, letters); } catch (e) { res = null; }
+      const j = r && r.loose ? r.j : '';
+      now.hidden = !j; if (j) now.textContent = '보이는 손 모양 ' + j;
+      if (!j) lockJ = '';
+      const want = js[k], good = j && (j === want || TWINS[want] === j) && j !== lockJ;
+      hold = good ? hold + 1 : 0;
+      if (hold >= 6) { hold = 0; lockJ = j; k++; buzz(true); paint(); if (k >= js.length) { finish(); return; } }
+    }
+    requestAnimationFrame(loop);
+  };
+  body.querySelector('.wr-acts').onclick = e => {
+    const b = e.target.closest('button'); if (!b || me.done) return;
+    if (b.dataset.a === 'skip') { js.forEach(j => mark(BY_W[j], false)); Lesson.answer({ ok: false, answer: s.word, note: esc(js.join(' ')) }); return; }
+    hinted.add(k); paint();
+    let pl = null;
+    Sheet.open(`${js[k]} 지문자`, '<div class="pv"></div>', box => { pl = makePlayer($('.pv', box)); pl.play([BY_W[js[k]]]); }, { onClose: () => { if (pl) pl.destroy(); } });
+  };
+  HandIn.paused = true;
+  Cam.start(v).then(() => { off.hidden = true; camAspect(v, cam, body); return Hands.load(); }).then(() => { if (alive()) loop(); })
+    .catch(e => { off.hidden = false; off.querySelector('p').textContent = e && e.name ? Cam.why(e) : '손 인식을 불러오지 못했어요. 건너뛰기를 눌러 주세요.'; });
+  Lesson.foot('wait');
+  return me;
+};
+
+/* ---------- 수어로 답하기 ---------- */
+STEP.sign = function (s, body) {
+  const it = s.it;
+  body.innerHTML = `<p class="ls-kind one">수어로 답하기</p><h2 class="ls-q">이 뜻을 수어로 해 보세요 <span class="chip">${esc(it.w)}</span></h2>
+    <div class="mir"><div class="pv" hidden></div><div class="cam"><video class="cam-v" playsinline muted></video><div class="cam-off"><p class="dim">카메라를 켜고 있어요</p></div></div></div>`;
+  const v = $('.cam-v', body), cam = $('.cam', body), off = $('.cam-off', body), pv = $('.pv', body);
+  const me = {};
+  const ov = document.createElement('div'); ov.className = 'cam-ov'; ov.innerHTML = '<div class="cp-res col"></div>'; cam.appendChild(ov);
+  HandIn.paused = true;
+  Cam.start(v).then(() => {
+    off.hidden = true; camAspect(v, cam, body); Framer.start(v, cam);
+    return Grader.run({ video: v, it, box: $('.cp-res', ov) });
+  }).then(r => {
+    if (Lesson.cur !== me || me.done) return;
+    Framer.stop();
+    const ok = !!(r && !r.none && r.grade <= 1);
+    mark(it, ok);
+    pv.hidden = false; Lesson.player = makePlayer(pv); Lesson.player.play([it]);
+    Lesson.answer({ ok, title: ok ? (r.grade === 0 ? '잘했어요' : '거의 맞아요') : (r && r.none ? '손이 잘 보이지 않았어요' : '다시 해 볼 만해요'), note: '사전 영상과 견주어 보세요.', stay: true });
+    fitLater(body);
+  }).catch(e => { off.hidden = false; off.querySelector('p').textContent = Cam.why(e); });
+  Lesson.foot('wait');
+  $('#lSkip').hidden = false;
+  return me;
+};
+
+/* ---------- 내 기록 ---------- */
+function renderRecord() {
+  const m = $('#rMain'), all = ITEMS.filter(learned), g = goal(), today = todayCount(), days = new Set(P.days);
+  const miss = all.filter(it => P.items[it.id].bad > 0).sort((a, b) => P.items[b.id].bad - P.items[a.id].bad).slice(0, 10);
+  const names = ['일', '월', '화', '수', '목', '금', '토'];
+  const start = addDays(dayStr(), -29), sp = start.split('-').map(Number), pad = new Date(sp[0], sp[1] - 1, sp[2]).getDay();
+  let cal = names.map(n => `<small>${n}</small>`).join('') + '<i></i>'.repeat(pad);
+  for (let k = 0; k < 30; k++) {
+    const d = addDays(start, k), n = (P.log && P.log[d]) || 0;
+    const lv = n >= g ? 2 : (n || days.has(d)) ? 1 : 0;
+    cal += `<span class="rc-d lv${lv}${k === 29 ? ' today' : ''}" title="${d}">${+d.slice(8)}</span>`;
+  }
+  m.innerHTML = `<div class="fin-stats rc-stats">
+      <div><b class="num">${all.length}</b><span class="one">배운 낱말</span></div>
+      <div><b class="num">${P.lessons || 0}</b><span class="one">마친 레슨</span></div>
+      <div><b class="num">${streak()}<small>일</small></b><span class="one">연속 공부</span></div>
+    </div>
+    <div class="card rc-goal"><div class="today-h"><div class="grow"><b class="one">오늘 ${today}/${g} 레슨</b><span class="dim one">하루 목표를 바꿀 수 있어요</span></div></div>
+      <div class="seg" id="rGoal">${[1, 2, 3, 5].map(n => `<button class="${n === g ? 'on' : ''}" data-n="${n}">${n}개</button>`).join('')}</div></div>
+    <h3 class="sec-h one">지난 30일</h3>
+    <div class="card rc-cal">${cal}</div>
+    <p class="dim rc-key"><i class="lv1"></i>공부한 날 <i class="lv2"></i>목표를 채운 날</p>
+    <h3 class="sec-h one">과정별 진도</h3>
+    <div class="card rc-prog">${COURSES.map(c => { const d = c.units.filter(unitDone).length; return `<div class="rc-p"><span class="one">${esc(c.name)}</span><div class="bar"><i style="width:${Math.round((d / c.units.length) * 100)}%"></i></div><span class="num dim">${d}/${c.units.length}</span></div>`; }).join('')}</div>
+    <h3 class="sec-h one">자주 틀린 낱말</h3>
+    ${miss.length ? `<div class="wlist">${miss.map(it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b><span class="dim one">틀림 ${P.items[it.id].bad}번 · 맞힘 ${P.items[it.id].ok}번</span>${ic('chevron-right')}</button>`).join('')}</div>` : '<p class="dim empty">아직 틀린 낱말이 없어요.</p>'}`;
+  $('#rGoal').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.goal = +b.dataset.n; saveS(); renderRecord(); };
+  const wl = $('.wlist', m); if (wl) wl.onclick = e => { const b = e.target.closest('.wrow'); if (b) wordSheet(BY_ID[b.dataset.id]); };
+}

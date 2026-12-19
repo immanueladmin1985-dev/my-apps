@@ -6,7 +6,7 @@ const HAND_NUMS = ['1', '2', '3', '4', '6', '7', '8', '9'];
 function handNum(k) { return HAND_NUMS[k] || ''; }
 function hnBadge(k) { const n = handNum(k); return n ? `<i class="hn" aria-hidden="true">${n}</i>` : ''; }
 const HandIn = {
-  on: false, run: false, gen: 0, hold: null, holdT: 0, lock: '', last: 0,
+  on: false, run: false, paused: false, gen: 0, hold: null, holdT: 0, lock: '', last: 0,
   video() { return $('#lHv'); },
   async start() {
     const g = ++HandIn.gen;
@@ -45,7 +45,7 @@ const HandIn = {
   loop(g) {
     if (g !== HandIn.gen || !HandIn.run) return;
     const t = performance.now(), v = HandIn.video();
-    if (t - HandIn.last >= 80 && curScreen === 'lesson' && v && v.readyState >= 2 && !Grader.busy) {
+    if (t - HandIn.last >= 80 && curScreen === 'lesson' && v && v.readyState >= 2 && !Grader.busy && !HandIn.paused) {
       HandIn.last = t;
       let n = '';
       try {

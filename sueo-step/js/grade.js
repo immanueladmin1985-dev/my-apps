@@ -277,6 +277,7 @@ const Grader = {
     }
     const db = box.querySelector('.sg-diag'); if (db) db.onclick = Grader.saveDiag;
     done();
+    return r;
   }
 };
 

@@ -2,7 +2,8 @@
 /* 화면 바꾸기, 첫 화면(배우기·복습·카메라·낱말장), 카메라 연습, 설정 */
 let curScreen = 'home';
 function show(name) {
-  ['home', 'lesson', 'cam'].forEach(n => { $('#' + n).hidden = n !== name; });
+  ['home', 'lesson', 'cam', 'rec'].forEach(n => { $('#' + n).hidden = n !== name; });
+  if (name === 'rec') renderRecord();
   if (name !== 'home' && curScreen === 'home') { try { history.pushState({ s: name }, ''); } catch (e) {} }
   if (name === 'home' && curScreen !== 'home' && history.state && history.state.s) { curScreen = 'home'; try { history.back(); } catch (e) {} }
   curScreen = name;
@@ -12,6 +13,7 @@ function show(name) {
 window.addEventListener('popstate', () => {
   if (curScreen === 'lesson') { Lesson.cleanup(); $('#lesson').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   else if (curScreen === 'cam') { CamPage.close(true); }
+  else if (curScreen === 'rec') { $('#rec').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   Sheet.close();
 });
 
@@ -50,8 +52,10 @@ function renderLearn(m) {
       <button class="btn pri wide lg" id="goNext">${ic('play')}<span class="one">시작하기</span></button>
     </div>` : '<div class="card hero"><b class="hero-t one">모든 단원을 마쳤어요</b><p class="dim">복습으로 익혀 두세요.</p></div>'}
     <div class="today card">
-      <div class="today-h"><div class="grow"><b class="one">${done ? `오늘 공부를 마쳤어요` : st ? `연속 ${st}일째 공부하고 있어요` : '오늘 첫 레슨을 해 보세요'}</b>
-      <span class="dim one">${done ? `연속 ${st}일째예요` : '레슨이나 복습을 하나 마치면 오늘이 채워져요'}</span></div></div>
+      <div class="today-h"><div class="grow"><b class="one">오늘 목표 ${Math.min(todayCount(), goal())}/${goal()} 레슨</b>
+      <span class="dim one">${todayCount() >= goal() ? `오늘 목표를 채웠어요 · 연속 ${st}일째` : done ? `연속 ${st}일째 공부하고 있어요` : st ? `연속 ${st}일째예요. 오늘도 이어 가요` : '레슨을 마치면 하나씩 채워져요'}</span></div>
+      <button class="btn sm" id="goRec">${ic('calendar-check')}<span class="one">내 기록</span></button></div>
+      <div class="goal-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round((todayCount() / goal()) * 100))}%"></i></div>
       <div class="week">${weekDots()}</div>
     </div>
     <div class="seg" id="cSeg">${COURSES.map(c => `<button class="${(S.course || 'letter') === c.id ? 'on' : ''}" data-c="${c.id}">${c.name}</button>`).join('')}</div>
@@ -77,6 +81,7 @@ function renderLearn(m) {
   $('#cSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.course = b.dataset.c; saveS(); $$('#cSeg button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
   $('#units').onclick = e => { const b = e.target.closest('.unit'); if (b) Lesson.start(ALL_UNITS.find(u => u.id === b.dataset.u)); };
   if (nx) $('#goNext').onclick = () => Lesson.start(nx);
+  $('#goRec').onclick = () => show('rec');
 }
 function renderReview(m) {
   const due = dueItems(), all = ITEMS.filter(learned), miss = all.filter(it => P.items[it.id].bad > 0).sort((a, b) => P.items[b.id].bad - P.items[a.id].bad);
@@ -86,16 +91,19 @@ function renderReview(m) {
       ${due.length ? `<button class="btn pri wide lg" id="rvGo">${ic('refresh-cw')}<span>복습 시작하기</span></button>` : `<p class="rv-none">오늘 복습할 낱말이 없어요.</p>`}
       ${all.length >= 4 ? `<button class="btn wide" id="rvMix">${ic('shuffle')}<span>배운 낱말 섞어 풀기</span></button>` : ''}
     </div>
+    <button class="card act" id="rvFast"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><b class="one">빨리 읽기 놀이</b><span class="dim">지문자 영상이 점점 빨라져요 · 가장 높은 점수 <span class="num">${P.fastBest || 0}</span></span></span>${ic('chevron-right')}</button>
     ${due.length ? `<h3 class="sec-h one">복습할 낱말</h3><div class="chips">${due.slice(0, 40).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}</button>`).join('')}</div>` : ''}
     ${miss.length ? `<h3 class="sec-h one">자주 틀린 낱말</h3><div class="chips">${miss.slice(0, 20).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}<small class="num">${P.items[it.id].bad}</small></button>`).join('')}</div>` : ''}
     ${!all.length ? '<p class="empty dim">아직 배운 낱말이 없어요. 배우기에서 첫 레슨을 해 보세요.</p>' : ''}`;
   if (due.length) $('#rvGo').onclick = () => Lesson.startReview(due.slice(0, 12), '오늘의 복습');
   if ($('#rvMix')) $('#rvMix').onclick = () => Lesson.startReview(shuffle(all).slice(0, 10), '섞어 풀기');
   m.onclick = e => { const c = e.target.closest('.chip[data-id]'); if (c) wordSheet(BY_ID[c.dataset.id]); };
+  $('#rvFast').onclick = () => Lesson.startGame();
 }
 function renderCamera(m) {
   const letters = ITEMS.filter(it => it.g === 'letter'), withS = letters.filter(it => Samples.mine(it.w) > 0).length;
   m.innerHTML = `<button class="card act" id="cGuess"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><b class="one">수어 알아맞히기</b><span class="dim">카메라 앞에서 수어를 하면 무슨 낱말인지 알려 줘요</span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="cWrite"><span class="act-ic">${ic('list-checks')}</span><span class="act-t"><b class="one">지문자로 쓰기</b><span class="dim">낱말을 지문자로 한 글자씩 해 보며 써요</span></span>${ic('chevron-right')}</button>
     <button class="card act" id="cQuiz"><span class="act-ic">${ic('scan-eye')}</span><span class="act-t"><b class="one">지문자 맞히기</b><span class="dim">카메라 앞에서 지문자를 하면 맞는지 알려 줘요</span></span>${ic('chevron-right')}</button>
     <button class="card act" id="cRec"><span class="act-ic">${ic('hand')}</span><span class="act-t"><b class="one">견본 찍기</b><span class="dim">내 손을 찍어 두면 더 잘 알아봐요 · 찍은 글자 <span class="num">${withS}/${letters.length}</span></span></span>${ic('chevron-right')}</button>
     <button class="card act" id="cMir"><span class="act-ic">${ic('eye')}</span><span class="act-t"><b class="one">거울 연습</b><span class="dim">영상 옆에 내 모습을 띄워 놓고 따라 해요</span></span>${ic('chevron-right')}</button>
@@ -104,6 +112,7 @@ function renderCamera(m) {
   $('#cQuiz').onclick = () => { if (!Samples.all().length) { toast('먼저 견본을 찍어 주세요. 글자마다 몇 번씩 찍으면 돼요.'); letterSheet(); return; } CamPage.open('quiz'); };
   $('#cRec').onclick = () => letterSheet();
   $('#cGuess').onclick = () => CamPage.open('guess');
+  $('#cWrite').onclick = () => Lesson.startWrite();
   $('#cMir').onclick = () => mirrorPicker();
   $('#cExp').onclick = () => { if (!Object.keys(Samples.data).length) { toast('내보낼 견본이 없어요'); return; } Samples.exportFile(); };
   $('#cImp').onchange = e => {
@@ -369,6 +378,7 @@ function settingsSheet() {
   Sheet.open('설정', `${isPC() ? '' : sw('autoFS', '자동 전체화면', '화면을 누르면 전체화면으로 바꿔요')}
     ${sw('slow', '영상 천천히 보기', '영상을 처음부터 느리게 보여 줘요')}
     ${sw('mirror', '레슨에 거울 연습 넣기', '단원 끝에 카메라로 따라 해 봐요')}
+    <div class="field"><span>하루 목표</span><div class="seg" id="sGoal">${[1, 2, 3, 5].map(n => `<button class="${goal() === n ? 'on' : ''}" data-n="${n}">${n}개</button>`).join('')}</div></div>
     <div class="field"><span>주로 쓰는 손</span><div class="seg" id="sHand"><button class="${S.hand === 'left' ? '' : 'on'}" data-h="right">오른손</button><button class="${S.hand === 'left' ? 'on' : ''}" data-h="left">왼손</button></div></div>
     ${sw('camFlip', '카메라 좌우 바꾸기', '지문자가 계속 반대로 인식되면 켜 보세요')}
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
@@ -377,13 +387,14 @@ function settingsSheet() {
     <button class="btn wide danger" id="sReset">${ic('trash-2')}<span>공부 기록 지우기</span></button>`, box => {
     box.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; S[k] = e.target.checked; saveS(); paintInstall(); });
     $('#sHand', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hand = b.dataset.h; saveS(); $$('#sHand button', box).forEach(x => x.classList.toggle('on', x === b)); };
+    $('#sGoal', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.goal = +b.dataset.n; saveS(); $$('#sGoal button', box).forEach(x => x.classList.toggle('on', x === b)); renderHome(); };
     $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sInst', box).onclick = () => { Sheet.close(); installSheet(); };
     $('#sCred', box).onclick = creditsSheet;
     $('#sReset', box).onclick = async () => {
       const v = await ask('<h2 class="one">공부 기록을 지울까요?</h2><p class="dim">배운 낱말, 복습 날짜, 연속 공부 기록이 모두 지워져요. 견본은 그대로 남아요.</p>', [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
       if (!v) return;
-      P.items = {}; P.units = {}; P.days = []; saveP(); Sheet.close(); toast('공부 기록을 지웠어요'); renderHome();
+      P.items = {}; P.units = {}; P.days = []; P.log = {}; P.lessons = 0; P.fastBest = 0; saveP(); Sheet.close(); toast('공부 기록을 지웠어요'); renderHome();
     };
   });
 }
@@ -413,6 +424,7 @@ $('#lesson').addEventListener('click', e => {
 }, true);
 $('#cBack').onclick = () => CamPage.close();
 $('#cHelp').onclick = cameraGuideSheet;
+$('#rBack').onclick = () => show('home');
 $('#lHand').onclick = () => HandIn.toggle();
 /* 화면 크기가 바뀌면 다시 맞춤 */
 window.addEventListener('resize', () => { if (curScreen === 'lesson') fitLater($('#lBody')); else if (curScreen === 'cam') fitLater($('#cam .cp-main')); });
