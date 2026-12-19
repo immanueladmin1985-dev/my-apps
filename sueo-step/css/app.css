@@ -402,3 +402,8 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .wr-acts .btn { white-space: nowrap; }
 .wr-now { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); padding: 4px 12px; border-radius: var(--rr); background: rgba(0, 0, 0, .6); color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; }
 .wr-now[hidden] { display: none; }
+
+/* 레슨 끝 다시 보기, 놀이 고르기 */
+.fin-seen { display: grid; gap: 8px; justify-items: center; width: 100%; max-width: 420px; margin-top: 4px; }
+.fin-seen .chips { justify-content: center; }
+.gm-list { display: grid; gap: 10px; margin-top: 12px; }

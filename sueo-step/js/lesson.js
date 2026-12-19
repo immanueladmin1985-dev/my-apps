@@ -66,7 +66,8 @@ const Lesson = {
   },
   async close(ask1) {
     if (ask1 && Lesson.i < Lesson.q.length) {
-      const v = await ask('<h2 class="one">레슨을 그만할까요?</h2><p class="dim">지금까지 푼 문제의 기록은 남아요.</p>', [{ label: '계속하기', val: 0 }, { label: '그만하기', val: 1, cls: 'pri' }]);
+      const g = Lesson.unit && Lesson.unit.game;
+      const v = await ask(g ? '<h2 class="one">놀이를 그만할까요?</h2><p class="dim">이번 점수는 기록하지 않아요.</p>' : '<h2 class="one">레슨을 그만할까요?</h2><p class="dim">지금까지 푼 문제의 기록은 남아요.</p>', [{ label: '계속하기', val: 0 }, { label: '그만하기', val: 1, cls: 'pri' }]);
       if (!v) return;
     }
     Lesson.cleanup(); show('home');
@@ -95,7 +96,7 @@ const Lesson = {
     else {
       Lesson.stats.bad++;
       Lesson.foot('bad', `<b>${r.title || '정답: ' + esc(r.answer)}</b>${note}`, btn);
-      if (s.it && !Lesson.again.has(s.it.id)) { Lesson.again.add(s.it.id); Lesson.q.push({ k: 'pick', it: s.it, opts: optionsFor(s.it, unitItems(Lesson.unit)) }); }
+      if (s.it && !Lesson.unit.game && !Lesson.again.has(s.it.id)) { Lesson.again.add(s.it.id); Lesson.q.push({ k: 'pick', it: s.it, opts: optionsFor(s.it, unitItems(Lesson.unit)) }); }
     }
     buzz(r.ok);
     requestAnimationFrame(() => { const okEl = $('#lBody .ok'); if (okEl && okEl.scrollIntoView) okEl.scrollIntoView({ block: 'nearest' }); });
@@ -144,7 +145,10 @@ const Lesson = {
       </div>
       <p class="fin-msg">${rate >= 90 ? '거의 다 맞혔어요. 아주 잘했어요.' : rate >= 60 ? '잘하고 있어요. 틀린 것만 한 번 더 보면 돼요.' : '처음엔 헷갈려요. 복습으로 한 번 더 보면 금방 익숙해져요.'}</p>
       ${st.bad ? '<p class="dim">틀린 낱말은 복습에 넣어 두었어요.</p>' : ''}
+      ${finSeen().length ? `<div class="fin-seen"><p class="dim one">눌러서 영상을 다시 볼 수 있어요</p><div class="chips">${finSeen().map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}</button>`).join('')}</div></div>` : ''}
     </div>`;
+    const fs = $('.fin-seen', $('#lBody'));
+    if (fs) fs.onclick = e => { const c = e.target.closest('.chip[data-id]'); if (c) wordSheet(BY_ID[c.dataset.id]); };
     Lesson.cur = { finish: true };
     Lesson.foot('', '', '마치기');
     fitLater($('#lBody'));

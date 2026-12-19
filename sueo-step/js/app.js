@@ -91,14 +91,14 @@ function renderReview(m) {
       ${due.length ? `<button class="btn pri wide lg" id="rvGo">${ic('refresh-cw')}<span>복습 시작하기</span></button>` : `<p class="rv-none">오늘 복습할 낱말이 없어요.</p>`}
       ${all.length >= 4 ? `<button class="btn wide" id="rvMix">${ic('shuffle')}<span>배운 낱말 섞어 풀기</span></button>` : ''}
     </div>
-    <button class="card act" id="rvFast"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><b class="one">빨리 읽기 놀이</b><span class="dim">지문자 영상이 점점 빨라져요 · 가장 높은 점수 <span class="num">${P.fastBest || 0}</span></span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="rvFast"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><b class="one">빨리 읽기 놀이</b><span class="dim">지문자·지숫자 영상이 점점 빨라져요</span></span>${ic('chevron-right')}</button>
     ${due.length ? `<h3 class="sec-h one">복습할 낱말</h3><div class="chips">${due.slice(0, 40).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}</button>`).join('')}</div>` : ''}
     ${miss.length ? `<h3 class="sec-h one">자주 틀린 낱말</h3><div class="chips">${miss.slice(0, 20).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}<small class="num">${P.items[it.id].bad}</small></button>`).join('')}</div>` : ''}
     ${!all.length ? '<p class="empty dim">아직 배운 낱말이 없어요. 배우기에서 첫 레슨을 해 보세요.</p>' : ''}`;
   if (due.length) $('#rvGo').onclick = () => Lesson.startReview(due.slice(0, 12), '오늘의 복습');
   if ($('#rvMix')) $('#rvMix').onclick = () => Lesson.startReview(shuffle(all).slice(0, 10), '섞어 풀기');
   m.onclick = e => { const c = e.target.closest('.chip[data-id]'); if (c) wordSheet(BY_ID[c.dataset.id]); };
-  $('#rvFast').onclick = () => Lesson.startGame();
+  $('#rvFast').onclick = () => gameSheet();
 }
 function renderCamera(m) {
   const letters = ITEMS.filter(it => it.g === 'letter'), withS = letters.filter(it => Samples.mine(it.w) > 0).length;
@@ -394,7 +394,7 @@ function settingsSheet() {
     $('#sReset', box).onclick = async () => {
       const v = await ask('<h2 class="one">공부 기록을 지울까요?</h2><p class="dim">배운 낱말, 복습 날짜, 연속 공부 기록이 모두 지워져요. 견본은 그대로 남아요.</p>', [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
       if (!v) return;
-      P.items = {}; P.units = {}; P.days = []; P.log = {}; P.lessons = 0; P.fastBest = 0; saveP(); Sheet.close(); toast('공부 기록을 지웠어요'); renderHome();
+      P.items = {}; P.units = {}; P.days = []; P.log = {}; P.lessons = 0; P.fastBest = 0; P.fastBestNum = 0; saveP(); Sheet.close(); toast('공부 기록을 지웠어요'); renderHome();
     };
   });
 }

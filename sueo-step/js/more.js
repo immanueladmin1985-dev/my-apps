@@ -21,20 +21,65 @@ function fastOptions(word) {
 }
 
 /* ---------- 빨리 읽기 놀이 ---------- */
-Lesson.startGame = function () {
-  Lesson.game = { score: 0, lives: 3, best: P.fastBest || 0, used: [] };
-  Lesson.open({ id: '', name: '빨리 읽기 놀이', game: true }, [{ k: 'fast', word: Lesson.nextFast() }]);
+/* 놀이 종류: spell 지문자, num 지숫자 */
+function fastBest(mode) { return (mode === 'num' ? P.fastBestNum : P.fastBest) || 0; }
+function numPool() { return ITEMS.filter(it => it.g === 'number'); }
+function numOptions(it) {
+  const v = +it.w, pool = numPool().filter(x => x !== it);
+  const near = shuffle(pool.filter(x => Math.abs(+x.w - v) <= (v > 20 ? 30 : 5)));
+  const out = [it];
+  near.concat(shuffle(pool)).forEach(x => { if (out.length < 4 && !out.includes(x)) out.push(x); });
+  return shuffle(out);
+}
+function gameSheet() {
+  const row = (m, icn, t, d) => `<button class="card act" data-m="${m}"><span class="act-ic">${ic(icn)}</span><span class="act-t"><b class="one">${t}</b><span class="dim">${d} · 가장 높은 점수 <span class="num">${fastBest(m)}</span></span></span>${ic('chevron-right')}</button>`;
+  Sheet.open('빨리 읽기 놀이', `<p class="dim">맞힐수록 영상이 빨라지고, 세 번 틀리면 끝나요.</p>
+    <div class="gm-list">${row('spell', 'list-checks', '지문자', '지문자로 쓴 낱말 읽기')}${row('num', 'hash', '지숫자', '1부터 100까지 수 읽기')}</div>`, box => {
+    $('.gm-list', box).onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; Sheet.close(); Lesson.startGame(b.dataset.m); };
+  });
+}
+Lesson.startGame = function (mode) {
+  mode = mode === 'num' ? 'num' : 'spell';
+  Lesson.game = { mode, score: 0, lives: 3, best: fastBest(mode), used: [] };
+  Lesson.open({ id: '', name: '빨리 읽기 놀이', game: true }, [Lesson.nextFast()]);
 };
 Lesson.nextFast = function () {
-  const G = Lesson.game, pool = spellPool().filter(w => !G.used.includes(w));
+  const G = Lesson.game;
+  if (G.mode === 'num') {
+    const all = numPool(), pool = all.filter(x => !G.used.includes(x.id));
+    const it = pick(pool.length ? pool : all);
+    G.used.push(it.id); if (G.used.length > 12) G.used.shift();
+    return { k: 'fastn', it };
+  }
+  const pool = spellPool().filter(w => !G.used.includes(w));
   const w = pick(pool.length ? pool : spellPool());
   G.used.push(w); if (G.used.length > 30) G.used.shift();
-  return w;
+  return { k: 'fast', word: w };
+};
+function fastTop(G, speed) {
+  return `<div class="fs-top"><span class="fs-score">점수 <b class="num">${G.score}</b></span><span class="fs-speed num">빠르기 ${speed.toFixed(1)}배</span><span class="fs-lives" aria-label="남은 기회 ${G.lives}번">${[0, 1, 2].map(k => `<i class="${k < G.lives ? 'on' : ''}"></i>`).join('')}</span></div>`;
+}
+STEP.fastn = function (s, body) {
+  const G = Lesson.game, speed = Math.min(2, 1 + G.score * 0.08), opts = numOptions(s.it);
+  body.innerHTML = `${fastTop(G, speed)}
+    <h2 class="ls-q">이 지숫자는 몇일까요?</h2>
+    <div class="ls-stage"><div class="pv"></div><div class="opts">${opts.map((o, k) => `<button class="opt big" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o.w)}</span></button>`).join('')}</div></div>`;
+  Lesson.player = makePlayer($('.pv', body), { noSlow: true }); Lesson.player.setRate(speed); Lesson.player.play([s.it]);
+  body.querySelector('.opts').onclick = e => {
+    const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
+    const sel = +b.dataset.k, ok = opts[sel] === s.it;
+    $$('.opt', body).forEach((x, k) => { x.disabled = true; if (opts[k] === s.it) x.classList.add('ok'); else if (k === sel) x.classList.add('bad'); });
+    if (ok) G.score++; else G.lives--;
+    if (G.lives > 0) Lesson.q.push(Lesson.nextFast());
+    Lesson.answer({ ok, answer: s.it.w, wait: ok ? 700 : 1600 });
+  };
+  Lesson.foot('wait');
+  return {};
 };
 STEP.fast = function (s, body) {
   const G = Lesson.game, speed = Math.min(2, 1 + G.score * 0.08), opts = fastOptions(s.word);
   const js = toJamo(s.word).map(j => BY_W[j]);
-  body.innerHTML = `<div class="fs-top"><span class="fs-score">점수 <b class="num">${G.score}</b></span><span class="fs-speed num">빠르기 ${speed.toFixed(1)}배</span><span class="fs-lives" aria-label="남은 기회 ${G.lives}번">${[0, 1, 2].map(k => `<i class="${k < G.lives ? 'on' : ''}"></i>`).join('')}</span></div>
+  body.innerHTML = `${fastTop(G, speed)}
     <h2 class="ls-q">지문자로 쓴 낱말을 고르세요</h2>
     <div class="ls-stage"><div class="pv"></div><div class="opts">${opts.map((o, k) => `<button class="opt" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
   Lesson.player = makePlayer($('.pv', body), { noSlow: true }); Lesson.player.setRate(speed); Lesson.player.play(js, { seq: true });
@@ -43,26 +88,26 @@ STEP.fast = function (s, body) {
     const sel = +b.dataset.k, ok = opts[sel] === s.word;
     $$('.opt', body).forEach((x, k) => { x.disabled = true; if (opts[k] === s.word) x.classList.add('ok'); else if (k === sel) x.classList.add('bad'); });
     if (ok) G.score++; else G.lives--;
-    if (G.lives > 0) Lesson.q.push({ k: 'fast', word: Lesson.nextFast() });
+    if (G.lives > 0) Lesson.q.push(Lesson.nextFast());
     Lesson.answer({ ok, answer: s.word, note: ok ? '' : esc(toJamo(s.word).join(' ')), wait: ok ? 700 : 1600 });
   };
   Lesson.foot('wait');
   return {};
 };
 function fastFinish() {
-  const G = Lesson.game, rec = G.score > (P.fastBest || 0);
-  if (rec) { P.fastBest = G.score; saveP(); }
+  const G = Lesson.game, rec = G.score > fastBest(G.mode);
+  if (rec) { if (G.mode === 'num') P.fastBestNum = G.score; else P.fastBest = G.score; saveP(); }
   $('#lBar').style.width = '100%';
   $('#lBody').innerHTML = `<div class="fin">
     <div class="fin-ic">${ic('sparkles')}</div>
-    <h2 class="one">${rec && G.score ? '새 기록이에요' : '놀이를 마쳤어요'}</h2><p class="fin-name one">빨리 읽기 놀이</p>
+    <h2 class="one">${rec && G.score ? '새 기록이에요' : '놀이를 마쳤어요'}</h2><p class="fin-name one">빨리 읽기 놀이 · ${G.mode === 'num' ? '지숫자' : '지문자'}</p>
     <div class="fin-stats fin-2">
       <div><b class="num">${G.score}</b><span class="one">이번 점수</span></div>
-      <div><b class="num">${P.fastBest || 0}</b><span class="one">가장 높은 점수</span></div>
+      <div><b class="num">${fastBest(G.mode)}</b><span class="one">가장 높은 점수</span></div>
     </div>
     <button class="btn wide" id="fsAgain">${ic('rotate-ccw')}<span>다시 하기</span></button>
   </div>`;
-  $('#fsAgain').onclick = () => Lesson.startGame();
+  $('#fsAgain').onclick = () => Lesson.startGame(G.mode);
   Lesson.cur = { finish: true };
   Lesson.foot('', '', '마치기');
   fitLater($('#lBody'));
@@ -176,4 +221,14 @@ function renderRecord() {
     ${miss.length ? `<div class="wlist">${miss.map(it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b><span class="dim one">틀림 ${P.items[it.id].bad}번 · 맞힘 ${P.items[it.id].ok}번</span>${ic('chevron-right')}</button>`).join('')}</div>` : '<p class="dim empty">아직 틀린 낱말이 없어요.</p>'}`;
   $('#rGoal').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.goal = +b.dataset.n; saveS(); renderRecord(); };
   const wl = $('.wlist', m); if (wl) wl.onclick = e => { const b = e.target.closest('.wrow'); if (b) wordSheet(BY_ID[b.dataset.id]); };
+}
+
+/* 레슨을 마친 화면에 다시 볼 낱말 (최대 10개) */
+function finSeen() {
+  const u = Lesson.unit;
+  if (!u || u.game) return [];
+  if (u.id) return unitItems(u).slice(0, 10);
+  const seen = [];
+  (Lesson.q || []).forEach(s => [s.it].concat(s.its || []).forEach(it => { if (it && it.id && !seen.includes(it)) seen.push(it); }));
+  return seen.slice(0, 10);
 }
