@@ -137,19 +137,23 @@ function renderCamera(m) {
   };
 }
 function renderWords(m) {
-  m.innerHTML = `<input class="input" id="wQ" type="search" placeholder="낱말 찾기" autocomplete="off">
+  m.innerHTML = `<button class="card act" id="wSpell"><span class="act-ic">${ic('list-checks')}</span><span class="act-t"><b class="one">지문자로 풀어 보기</b><span class="dim">이름이나 낱말을 넣으면 지문자 영상으로 보여 줘요</span></span>${ic('chevron-right')}</button>
+    <input class="input" id="wQ" type="search" placeholder="낱말 찾기" autocomplete="off">
     <div class="seg" id="wSeg"><button class="on" data-g="">전체</button><button data-g="letter">지문자</button><button data-g="number">지숫자</button><button data-g="word">낱말</button><button data-g="star">별표</button></div>
-    <div id="wList" class="wlist"></div>`;
+    <div id="wList"></div>`;
   let g = '';
   const draw = () => {
     const q = $('#wQ').value.trim();
     const list = ITEMS.filter(it => (!g || (g === 'star' ? isStar(it) : it.g === g)) && (!q || it.w.includes(q) || it.t.some(x => x.includes(q))));
-    $('#wList').innerHTML = list.length ? list.map(it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b>${it.g === 'number' ? `<span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>` : ''}${isStar(it) ? `<span class="wr-star">${ic('star')}</span>` : ''}${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`).join('') : `<p class="empty dim">${g === 'star' && !q ? '별표 낱말이 아직 없어요. 낱말을 눌러 별표 하기를 누르면 여기에 모여요.' : '찾는 낱말이 없어요.'}</p>`;
+    const row = it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b>${it.g === 'number' ? `<span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>` : ''}${isStar(it) ? `<span class="wr-star">${ic('star')}</span>` : ''}${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`;
+    if (g === 'word' && !q) { $('#wList').innerHTML = wordGroups(list, row); return; }
+    $('#wList').innerHTML = list.length ? '<div class="wlist">' + list.map(it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b>${it.g === 'number' ? `<span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>` : ''}${isStar(it) ? `<span class="wr-star">${ic('star')}</span>` : ''}${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`).join('') + '</div>' : `<p class="empty dim">${g === 'star' && !q ? '별표 낱말이 아직 없어요. 낱말을 눌러 별표 하기를 누르면 여기에 모여요.' : '찾는 낱말이 없어요.'}</p>`;
   };
   draw();
   $('#wQ').oninput = draw;
   $('#wSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; g = b.dataset.g; $$('#wSeg button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
   $('#wList').onclick = e => { const r = e.target.closest('.wrow'); if (r) wordSheet(BY_ID[r.dataset.id]); };
+  $('#wSpell').onclick = () => spellOutSheet();
 }
 
 /* 별표 낱말: 다시 보고 싶은 낱말을 표시해 둡니다 */
@@ -161,6 +165,52 @@ function toggleStar(it) {
   if (k >= 0) P.stars.splice(k, 1); else P.stars.push(it.id);
   saveP();
   return k < 0;
+}
+/* 낱말장 낱말 칸: 배우기의 주제 차례대로 묶어 보여 줍니다 */
+function wordGroups(list, row) {
+  const ids = new Set(list.map(it => it.id)), used = new Set(), groups = [];
+  const c = COURSES.find(x => x.id === 'word');
+  (c ? c.units : []).forEach(u => {
+    if (!u.theme || !u.words) return;
+    let gr = groups.find(x => x.theme === u.theme);
+    if (!gr) { gr = { theme: u.theme, items: [] }; groups.push(gr); }
+    u.words.forEach(w => { const it = BY_W[w]; if (it && ids.has(it.id) && !used.has(it.id)) { used.add(it.id); gr.items.push(it); } });
+  });
+  const rest = list.filter(it => !used.has(it.id));
+  if (rest.length) groups.push({ theme: '그 밖의 낱말', items: rest });
+  return groups.filter(gr => gr.items.length).map(gr => `<h3 class="sec-h th">${themeImg(gr.theme)}<span class="one">${esc(gr.theme)}</span><small class="num">${gr.items.length}</small></h3><div class="wlist">${gr.items.map(row).join('')}</div>`).join('');
+}
+/* 지문자로 풀어 보기: 사전 영상이 없는 겹글자는 나눠서 보여 줍니다 */
+const JAMO_SPLIT = { 'ㄲ': 'ㄱㄱ', 'ㄸ': 'ㄷㄷ', 'ㅃ': 'ㅂㅂ', 'ㅆ': 'ㅅㅅ', 'ㅉ': 'ㅈㅈ', 'ㅘ': 'ㅗㅏ', 'ㅙ': 'ㅗㅐ', 'ㅝ': 'ㅜㅓ', 'ㅞ': 'ㅜㅔ', 'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ' };
+function spellOutJamo(text) {
+  const out = []; let split = false;
+  toJamo(text).forEach(j => {
+    const it = BY_W[j];
+    if (it && it.g === 'letter') { out.push(j); return; }
+    const sp = JAMO_SPLIT[j];
+    if (sp) { split = true; for (const x of sp) out.push(x); }
+  });
+  return { list: out, split };
+}
+function spellOutSheet() {
+  let pl = null;
+  Sheet.open('지문자로 풀어 보기', `<div class="so-in"><input class="input" id="soQ" type="text" maxlength="12" placeholder="예: 김수어" autocomplete="off"><button class="btn pri" id="soGo">${ic('play')}<span class="one">보기</span></button></div>
+    <div class="pv so-pv" hidden></div>
+    <div class="so-jamo" id="soJ"></div>
+    <p class="dim so-note" id="soN">한글로 이름이나 낱말을 넣어 보세요. 글자를 하나씩 지문자 영상으로 이어서 보여 줘요.</p>`, box => {
+    const go = () => {
+      const q = $('#soQ', box).value.trim(), r = spellOutJamo(q);
+      if (!r.list.length) { toast('한글로 넣어 주세요'); return; }
+      const pv = $('.so-pv', box); pv.hidden = false;
+      if (!pl) pl = makePlayer(pv);
+      pl.play(r.list.map(j => BY_W[j]), { seq: true });
+      $('#soJ', box).innerHTML = r.list.map(j => `<span class="chip">${esc(j)}</span>`).join('');
+      $('#soN', box).textContent = r.split ? 'ㄲ, ㅘ처럼 사전 영상이 따로 없는 글자는 두 글자로 나눠서 보여 줘요.' : '다시 보기를 누르면 처음부터 다시 나와요.';
+    };
+    $('#soGo', box).onclick = go;
+    $('#soQ', box).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    setTimeout(() => { try { $('#soQ', box).focus(); } catch (e) {} }, 50);
+  }, { onClose: () => { if (pl) pl.destroy(); } });
 }
 /* 낱말 하나 보기 */
 function wordSheet(it) {
