@@ -84,7 +84,7 @@ function renderLearn(m) {
   $('#goRec').onclick = () => show('rec');
 }
 function renderReview(m) {
-  const due = dueItems(), all = ITEMS.filter(learned), miss = all.filter(it => P.items[it.id].bad > 0).sort((a, b) => P.items[b.id].bad - P.items[a.id].bad);
+  const due = dueItems(), stars = starList(), all = ITEMS.filter(learned), miss = all.filter(it => P.items[it.id].bad > 0).sort((a, b) => P.items[b.id].bad - P.items[a.id].bad);
   m.innerHTML = `<div class="card rv">
       <div class="rv-n"><b class="num">${due.length}</b><span class="one">오늘 복습할 낱말</span></div>
       <p class="dim">틀린 낱말은 다음 날, 맞힌 낱말은 점점 긴 간격을 두고 다시 나와요.</p>
@@ -92,6 +92,7 @@ function renderReview(m) {
       ${all.length >= 4 ? `<button class="btn wide" id="rvMix">${ic('shuffle')}<span>배운 낱말 섞어 풀기</span></button>` : ''}
     </div>
     <button class="card act" id="rvFast"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><b class="one">빨리 읽기 놀이</b><span class="dim">지문자·지숫자 영상이 점점 빨라져요</span></span>${ic('chevron-right')}</button>
+    ${stars.length ? `<button class="card act" id="rvStar"><span class="act-ic">${ic('star')}</span><span class="act-t"><b class="one">별표 낱말 풀기</b><span class="dim">별표 해 둔 낱말 <span class="num">${stars.length}</span>개를 섞어서 풀어요</span></span>${ic('chevron-right')}</button>` : ''}
     ${due.length ? `<h3 class="sec-h one">복습할 낱말</h3><div class="chips">${due.slice(0, 40).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}</button>`).join('')}</div>` : ''}
     ${miss.length ? `<h3 class="sec-h one">자주 틀린 낱말</h3><div class="chips">${miss.slice(0, 20).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}<small class="num">${P.items[it.id].bad}</small></button>`).join('')}</div>` : ''}
     ${!all.length ? '<p class="empty dim">아직 배운 낱말이 없어요. 배우기에서 첫 레슨을 해 보세요.</p>' : ''}`;
@@ -99,6 +100,7 @@ function renderReview(m) {
   if ($('#rvMix')) $('#rvMix').onclick = () => Lesson.startReview(shuffle(all).slice(0, 10), '섞어 풀기');
   m.onclick = e => { const c = e.target.closest('.chip[data-id]'); if (c) wordSheet(BY_ID[c.dataset.id]); };
   $('#rvFast').onclick = () => gameSheet();
+  if ($('#rvStar')) $('#rvStar').onclick = () => Lesson.startReview(shuffle(stars).slice(0, 12), '별표 낱말');
 }
 function renderCamera(m) {
   const letters = ITEMS.filter(it => it.g === 'letter'), withS = letters.filter(it => Samples.mine(it.w) > 0).length;
@@ -122,13 +124,13 @@ function renderCamera(m) {
 }
 function renderWords(m) {
   m.innerHTML = `<input class="input" id="wQ" type="search" placeholder="낱말 찾기" autocomplete="off">
-    <div class="seg" id="wSeg"><button class="on" data-g="">전체</button><button data-g="letter">지문자</button><button data-g="number">지숫자</button><button data-g="word">낱말</button></div>
+    <div class="seg" id="wSeg"><button class="on" data-g="">전체</button><button data-g="letter">지문자</button><button data-g="number">지숫자</button><button data-g="word">낱말</button><button data-g="star">별표</button></div>
     <div id="wList" class="wlist"></div>`;
   let g = '';
   const draw = () => {
     const q = $('#wQ').value.trim();
-    const list = ITEMS.filter(it => (!g || it.g === g) && (!q || it.w.includes(q) || it.t.some(x => x.includes(q))));
-    $('#wList').innerHTML = list.length ? list.map(it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b>${it.g === 'number' ? `<span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>` : ''}${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`).join('') : '<p class="empty dim">찾는 낱말이 없어요.</p>';
+    const list = ITEMS.filter(it => (!g || (g === 'star' ? isStar(it) : it.g === g)) && (!q || it.w.includes(q) || it.t.some(x => x.includes(q))));
+    $('#wList').innerHTML = list.length ? list.map(it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b>${it.g === 'number' ? `<span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>` : ''}${isStar(it) ? `<span class="wr-star">${ic('star')}</span>` : ''}${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`).join('') : `<p class="empty dim">${g === 'star' && !q ? '별표 낱말이 아직 없어요. 낱말을 눌러 별표 하기를 누르면 여기에 모여요.' : '찾는 낱말이 없어요.'}</p>`;
   };
   draw();
   $('#wQ').oninput = draw;
@@ -136,14 +138,30 @@ function renderWords(m) {
   $('#wList').onclick = e => { const r = e.target.closest('.wrow'); if (r) wordSheet(BY_ID[r.dataset.id]); };
 }
 
+/* 별표 낱말: 다시 보고 싶은 낱말을 표시해 둡니다 */
+function starList() { return (Array.isArray(P.stars) ? P.stars : []).map(id => BY_ID[id]).filter(Boolean); }
+function isStar(it) { return Array.isArray(P.stars) && P.stars.includes(it.id); }
+function toggleStar(it) {
+  if (!Array.isArray(P.stars)) P.stars = [];
+  const k = P.stars.indexOf(it.id);
+  if (k >= 0) P.stars.splice(k, 1); else P.stars.push(it.id);
+  saveP();
+  return k < 0;
+}
 /* 낱말 하나 보기 */
 function wordSheet(it) {
   let pl = null;
   Sheet.open(it.w, `<div class="pv"></div>
     <p class="dim">${it.g === 'letter' ? '지문자' : it.g === 'number' ? '지숫자' : '낱말'}${it.t.some(x => x !== it.w) ? ' · 같은 수어로 쓰는 말: ' + esc(it.t.filter(x => x !== it.w).join(', ')) : ''}</p>
     ${shapeDescHTML(it)}
-    <button class="btn wide" id="wsMir">${ic('eye')}<span>거울 연습하기</span></button>`, box => {
+    <div class="row2"><button class="btn ws-star${isStar(it) ? ' on' : ''}" id="wsStar" aria-pressed="${isStar(it)}">${ic('star')}<span class="one">${isStar(it) ? '별표 빼기' : '별표 하기'}</span></button><button class="btn" id="wsMir">${ic('eye')}<span class="one">거울 연습하기</span></button></div>`, box => {
     pl = makePlayer($('.pv', box)); pl.play([it]);
+    $('#wsStar', box).onclick = e => {
+      const on = toggleStar(it), b = e.currentTarget;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); $('span', b).textContent = on ? '별표 빼기' : '별표 하기';
+      toast(on ? '별표 낱말에 넣었어요' : '별표를 뺐어요');
+      if (curScreen === 'home') renderHome();
+    };
     $('#wsMir', box).onclick = () => { Sheet.close(); CamPage.open('mirror', it); };
   }, { onClose: () => { if (pl) pl.destroy(); } });
 }
@@ -373,10 +391,12 @@ const CamPage = {
 };
 
 /* ---------- 설정과 출처 ---------- */
+function paintVidFlip() { document.body.classList.toggle('vid-flip', !!S.mirrorVid); }
 function settingsSheet() {
   const sw = (k, t, d) => `<label class="row-set"><span class="grow"><b class="one">${t}</b>${d ? `<span class="dim">${d}</span>` : ''}</span><span class="switch"><input type="checkbox" data-k="${k}"${S[k] ? ' checked' : ''}><i></i></span></label>`;
   Sheet.open('설정', `${isPC() ? '' : sw('autoFS', '자동 전체화면', '화면을 누르면 전체화면으로 바꿔요')}
     ${sw('slow', '영상 천천히 보기', '영상을 처음부터 느리게 보여 줘요')}
+    ${sw('mirrorVid', '영상 좌우 뒤집어 보기', '거울을 보듯 내 손과 같은 쪽으로 보여 줘요')}
     ${sw('mirror', '레슨에 거울 연습 넣기', '단원 끝에 카메라로 따라 해 봐요')}
     <div class="field"><span>하루 목표</span><div class="seg" id="sGoal">${[1, 2, 3, 5].map(n => `<button class="${goal() === n ? 'on' : ''}" data-n="${n}">${n}개</button>`).join('')}</div></div>
     <div class="field"><span>주로 쓰는 손</span><div class="seg" id="sHand"><button class="${S.hand === 'left' ? '' : 'on'}" data-h="right">오른손</button><button class="${S.hand === 'left' ? 'on' : ''}" data-h="left">왼손</button></div></div>
@@ -385,7 +405,7 @@ function settingsSheet() {
     <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
     <button class="btn wide" id="sCred">${ic('info')}<span>영상 출처와 저작권</span></button>
     <button class="btn wide danger" id="sReset">${ic('trash-2')}<span>공부 기록 지우기</span></button>`, box => {
-    box.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; S[k] = e.target.checked; saveS(); paintInstall(); });
+    box.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; S[k] = e.target.checked; saveS(); paintInstall(); paintVidFlip(); });
     $('#sHand', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hand = b.dataset.h; saveS(); $$('#sHand button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sGoal', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.goal = +b.dataset.n; saveS(); $$('#sGoal button', box).forEach(x => x.classList.toggle('on', x === b)); renderHome(); };
     $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
@@ -394,7 +414,7 @@ function settingsSheet() {
     $('#sReset', box).onclick = async () => {
       const v = await ask('<h2 class="one">공부 기록을 지울까요?</h2><p class="dim">배운 낱말, 복습 날짜, 연속 공부 기록이 모두 지워져요. 견본은 그대로 남아요.</p>', [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
       if (!v) return;
-      P.items = {}; P.units = {}; P.days = []; P.log = {}; P.lessons = 0; P.fastBest = 0; P.fastBestNum = 0; saveP(); Sheet.close(); toast('공부 기록을 지웠어요'); renderHome();
+      P.items = {}; P.units = {}; P.days = []; P.log = {}; P.lessons = 0; P.fastBest = 0; P.fastBestNum = 0; P.stars = []; saveP(); Sheet.close(); toast('공부 기록을 지웠어요'); renderHome();
     };
   });
 }
@@ -436,4 +456,5 @@ document.addEventListener('keydown', e => {
   if (Lesson.auto) { e.preventDefault(); Lesson.next(); return; }
   const b = $('#lBtn'); if (!b.hidden && !b.disabled) { e.preventDefault(); Lesson.press(); }
 });
+paintVidFlip();
 show('home');

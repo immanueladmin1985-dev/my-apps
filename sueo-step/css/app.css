@@ -407,3 +407,14 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .fin-seen { display: grid; gap: 8px; justify-items: center; width: 100%; max-width: 420px; margin-top: 4px; }
 .fin-seen .chips { justify-content: center; }
 .gm-list { display: grid; gap: 10px; margin-top: 12px; }
+
+/* 별표 낱말 */
+.ws-star svg { transition: fill .15s; }
+.ws-star.on { color: var(--ac); border-color: var(--ac); }
+.ws-star.on svg { fill: currentColor; }
+.wr-star { flex: none; display: inline-flex; color: var(--ac); }
+.wr-star svg { width: 18px; height: 18px; fill: currentColor; }
+/* 영상 좌우 뒤집어 보기 */
+.vid-flip .pl-v { transform: scaleX(-1); }
+.wrow .wr-star { margin-left: auto; }
+.wrow .wr-star + .badge { margin-left: 4px; }
