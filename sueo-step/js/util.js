@@ -18,6 +18,24 @@ function saveS() { try { localStorage.setItem(SK, JSON.stringify(S)); } catch (e
 /* 2026-12-19 좌우 기준을 바로잡으면서, 임시로 켰을 수 있는 카메라 좌우 바꾸기를 한 번 끕니다. */
 if (S.flipFix !== 3) { S.camFlip = false; S.flipFix = 3; saveS(); }
 
+/* 스크롤이 생기지 않게 영상·카메라 칸을 줄입니다. 그래도 넘치면 긴 설명을 두 줄로 줄이고 '더 보기'를 보여 줍니다. */
+function fitNoScroll(box) {
+  if (!box || !box.isConnected) return;
+  box.classList.remove('fit-clamp'); box.style.setProperty('--fit', '1');
+  const over = () => box.scrollHeight > box.clientHeight + 1;
+  if (over()) {
+    for (let k = 19; k >= 8; k--) {
+      const s = k / 20;
+      if (s < 0.65 && box.querySelector('.sd-t')) box.classList.add('fit-clamp');
+      box.style.setProperty('--fit', String(s));
+      if (!over()) break;
+    }
+  }
+  $$('.sd-more', box).forEach(b => { const t = b.parentNode.querySelector('.sd-t'); b.hidden = !(t && t.scrollHeight > t.clientHeight + 1); });
+}
+let fitRaf = 0;
+function fitLater(box) { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => fitNoScroll(box)); }
+
 /* 맞고 틀릴 때 짧게 떨림(안 되는 기기에서는 조용히 넘어감) */
 function buzz(ok) { try { if (S.vibe !== false && navigator.vibrate) navigator.vibrate(ok ? 25 : [40, 60, 40]); } catch (e) {} }
 

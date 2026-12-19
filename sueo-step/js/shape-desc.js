@@ -217,8 +217,8 @@ const SHAPE_DESC = {
 };
 
 /* 레슨과 낱말장에서 영상 아래에 보여 주는 칸. 설명이 없는 항목(지문자·지숫자)은 빈 글자를 돌려줍니다. */
-function shapeDescHTML(it) {
+function shapeDescHTML(it, full) {
   const t = it && SHAPE_DESC[it.id];
   if (!t) return '';
-  return `<div class="sd"><p class="sd-t">${esc(t)}</p><p class="sd-k">1지 검지 · 2지 중지 · 3지 약지 · 4지 새끼 · 5지 엄지</p><p class="sd-s">출처: 국립국어원 한국수어사전</p></div>`;
+  return `<div class="sd"><p class="sd-t">${esc(t)}</p>${full ? '' : `<button class="sd-more" type="button" data-id="${esc(it.id)}" hidden>더 보기</button>`}<p class="sd-k">1지 검지 · 2지 중지 · 3지 약지 · 4지 새끼 · 5지 엄지</p><p class="sd-s">출처: 국립국어원 한국수어사전</p></div>`;
 }

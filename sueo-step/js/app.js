@@ -95,13 +95,15 @@ function renderReview(m) {
 }
 function renderCamera(m) {
   const letters = ITEMS.filter(it => it.g === 'letter'), withS = letters.filter(it => Samples.mine(it.w) > 0).length;
-  m.innerHTML = `<button class="card act" id="cQuiz"><span class="act-ic">${ic('scan-eye')}</span><span class="act-t"><b class="one">지문자 맞히기</b><span class="dim">카메라 앞에서 지문자를 하면 맞는지 알려 줘요</span></span>${ic('chevron-right')}</button>
+  m.innerHTML = `<button class="card act" id="cGuess"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><b class="one">수어 알아맞히기</b><span class="dim">카메라 앞에서 수어를 하면 무슨 낱말인지 알려 줘요</span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="cQuiz"><span class="act-ic">${ic('scan-eye')}</span><span class="act-t"><b class="one">지문자 맞히기</b><span class="dim">카메라 앞에서 지문자를 하면 맞는지 알려 줘요</span></span>${ic('chevron-right')}</button>
     <button class="card act" id="cRec"><span class="act-ic">${ic('hand')}</span><span class="act-t"><b class="one">견본 찍기</b><span class="dim">내 손을 찍어 두면 더 잘 알아봐요 · 찍은 글자 <span class="num">${withS}/${letters.length}</span></span></span>${ic('chevron-right')}</button>
     <button class="card act" id="cMir"><span class="act-ic">${ic('eye')}</span><span class="act-t"><b class="one">거울 연습</b><span class="dim">영상 옆에 내 모습을 띄워 놓고 따라 해요</span></span>${ic('chevron-right')}</button>
     <div class="card note">${ic('info')}<p>카메라 화면은 이 기기 안에서만 쓰고 어디로도 보내지 않아요. 견본도 이 기기에만 저장돼요.</p></div>
     <div class="row2"><button class="btn" id="cExp">${ic('download')}<span class="one">견본 내보내기</span></button><label class="btn" id="cImpL">${ic('upload')}<span class="one">견본 가져오기</span><input type="file" id="cImp" accept=".json,application/json" hidden></label></div>`;
   $('#cQuiz').onclick = () => { if (!Samples.all().length) { toast('먼저 견본을 찍어 주세요. 글자마다 몇 번씩 찍으면 돼요.'); letterSheet(); return; } CamPage.open('quiz'); };
   $('#cRec').onclick = () => letterSheet();
+  $('#cGuess').onclick = () => CamPage.open('guess');
   $('#cMir').onclick = () => mirrorPicker();
   $('#cExp').onclick = () => { if (!Object.keys(Samples.data).length) { toast('내보낼 견본이 없어요'); return; } Samples.exportFile(); };
   $('#cImp').onchange = e => {
@@ -164,6 +166,7 @@ const CamPage = {
   mode: '', it: null, raf: 0, player: null, run: false, hit: 0, score: 0, capture: null, lastRes: null, group: 'letter',
   open(mode, it) {
     CamPage.mode = mode; CamPage.it = it || null; CamPage.wait = false; CamPage.hit = 0; CamPage.score = 0; CamPage.capture = null;
+    CamPage.words = []; CamPage.top = null; CamPage.pickK = 0;
     CamPage.title();
     show('cam'); Wake.on();
     if (mode === 'quiz') CamPage.nextTarget();
@@ -171,14 +174,14 @@ const CamPage = {
     CamPage.startCam();
   },
   close(fromPop) {
-    CamPage.run = false; cancelAnimationFrame(CamPage.raf); Grader.stop();
+    CamPage.run = false; cancelAnimationFrame(CamPage.raf); Grader.stop(); Guesser.stop(); Framer.stop();
     if (CamPage.player) { CamPage.player.destroy(); CamPage.player = null; }
     Cam.stop(); Wake.off();
     if (fromPop) { $('#cam').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); } else show('home');
   },
   title() {
     const m = CamPage.mode;
-    $('#cTitle').textContent = m === 'quiz' ? (CamPage.group === 'number' ? '지숫자 맞히기' : '지문자 맞히기') : m === 'record' ? '견본 찍기' : '거울 연습';
+    $('#cTitle').textContent = m === 'quiz' ? (CamPage.group === 'number' ? '지숫자 맞히기' : '지문자 맞히기') : m === 'record' ? '견본 찍기' : m === 'guess' ? '수어 알아맞히기' : '거울 연습';
   },
   nextTarget() {
     const have = ITEMS.filter(x => x.g === CamPage.group && Samples.count(x.w) > 0);
@@ -189,7 +192,9 @@ const CamPage = {
   paint() {
     const it = CamPage.it, mode = CamPage.mode;
     if (CamPage.player) { CamPage.player.destroy(); CamPage.player = null; }
-    CamPage.player = makePlayer($('#cRef')); CamPage.player.play([it]);
+    if (it) { CamPage.player = makePlayer($('#cRef')); CamPage.player.play([it]); }
+    else $('#cRef').innerHTML = '<div class="pl-box gs-ph"><span>알아맞힌 낱말의 사전 영상이 여기 나와요</span></div><div class="pl-bar"><span class="btn sm gs-sp" aria-hidden="true">다시 보기</span></div>';
+    const ov = $('.cam-ov', $('#cam')); if (ov) ov.remove();
     const p = $('#cPanel');
     if (mode === 'quiz') {
       const nums = ITEMS.some(x => x.g === 'number' && Samples.count(x.w) > 0);
@@ -214,12 +219,47 @@ const CamPage = {
         const v = await ask(`<h2 class="one">${esc(it.w)} 견본을 지울까요?</h2><p class="dim">이 기기에 저장한 견본 ${Samples.mine(it.w)}개가 지워져요.</p>`, [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
         if (v) { Samples.clear(it.w); toast('견본을 지웠어요'); CamPage.paint(); }
       };
+    } else if (mode === 'guess') {
+      p.innerHTML = `<div class="cp-res col" id="cRes"><b class="cp-mid one" id="gSay">손을 들고 수어를 하세요</b><span class="dim" id="gHint">한 낱말을 하고 손을 내리면 알아맞혀요</span><span class="sg-live" id="gLive"></span></div>
+        <div class="gs-top" id="gTop"></div>
+        <div class="gs-sent"><span class="gs-k one">알아맞힌 낱말</span><div class="gs-words" id="gWords"></div></div>
+        <div class="cp-acts"><button class="btn grow" id="gBack">${ic('rotate-ccw')}<span class="one">한 낱말 지우기</span></button><button class="btn grow" id="gClear">${ic('x')}<span class="one">모두 지우기</span></button></div>`;
+      $('#gTop').onclick = e => {
+        const b = e.target.closest('.gs-c'); if (!b || !CamPage.top) return;
+        CamPage.pickK = +b.dataset.k;
+        const id = CamPage.top[CamPage.pickK].id;
+        if (CamPage.words.length) CamPage.words[CamPage.words.length - 1] = id;
+        CamPage.guessPaint(true);
+      };
+      $('#gBack').onclick = () => { CamPage.words.pop(); CamPage.top = null; CamPage.guessPaint(); };
+      $('#gClear').onclick = () => { CamPage.words = []; CamPage.top = null; CamPage.guessPaint(); };
+      CamPage.guessPaint();
     } else {
       const can = Grader.can(it);
       p.innerHTML = `<div class="cp-target"><span class="dim one">따라 할 낱말</span><b class="cp-big">${esc(it.w)}</b></div>
         <div class="cp-res" id="cRes"><span class="dim">영상과 내 모습을 번갈아 보며 손 모양, 위치, 움직임을 맞춰 보세요.${can ? ' 다 익혔으면 채점을 받아 보세요.' : ''}</span></div>
         ${can ? `<div class="cp-acts"><button class="btn pri grow" id="cGrade">${ic('circle-check')}<span>채점 받기</span></button></div>` : ''}`;
-      if (can) $('#cGrade').onclick = () => Grader.run({ video: $('#cVid'), it, box: $('#cRes'), btn: $('#cGrade'), canvas: $('#cCv') });
+      if (can) {
+        const ov = document.createElement('div'); ov.className = 'cam-ov'; ov.hidden = true; ov.innerHTML = '<div class="cp-res col"></div>';
+        $('#cam .cp-cam').appendChild(ov);
+        ov.onclick = () => { if (!$('#cGrade').disabled) ov.hidden = true; };
+        $('#cGrade').onclick = () => { ov.hidden = false; Grader.run({ video: $('#cVid'), it, box: $('.cp-res', ov), btn: $('#cGrade'), canvas: $('#cCv') }); };
+      }
+    }
+    fitLater($('#cam .cp-main'));
+  },
+  /* 알아맞히기: 비슷한 낱말 3개와 쌓인 낱말을 그림 */
+  guessPaint(play) {
+    const top = CamPage.top, tb = $('#gTop'), wb = $('#gWords'); if (!tb) return;
+    if (!(CamPage.pickK >= 0)) CamPage.pickK = 0;
+    tb.innerHTML = top ? top.map((x, k) => `<button class="opt gs-c${k === CamPage.pickK ? ' sel' : ''}" data-k="${k}"><span class="one">${esc(BY_ID[x.id].w)}</span></button>`).join('')
+      : '<span class="dim gs-none">가장 비슷한 낱말 3개가 여기 나와요</span>';
+    wb.innerHTML = CamPage.words.length ? CamPage.words.map(id => `<span class="gs-w">${esc(BY_ID[id].w)}</span>`).join('') : '<span class="dim">아직 없어요</span>';
+    $('#gBack').disabled = !CamPage.words.length; $('#gClear').disabled = !CamPage.words.length;
+    if (play && top) {
+      const it = BY_ID[top[CamPage.pickK].id];
+      if (CamPage.player) CamPage.player.destroy();
+      CamPage.player = makePlayer($('#cRef')); CamPage.player.play([it]);
     }
   },
   async startCam() {
@@ -227,13 +267,38 @@ const CamPage = {
     msg.hidden = false; msg.innerHTML = '<span>카메라를 켜는 중이에요</span>';
     try { await Cam.start(v); }
     catch (e) { msg.innerHTML = `<span>${esc(Cam.why(e))}</span><button class="btn sm" id="cRetry">다시 해 보기</button>`; $('#cRetry').onclick = () => CamPage.startCam(); return; }
-    if (CamPage.mode === 'mirror') { msg.hidden = true; return; }
+    if (CamPage.mode === 'mirror' || CamPage.mode === 'guess') {
+      msg.hidden = true;
+      Framer.start(v, $('#cam .cp-cam'));
+      firstCameraGuide();
+      if (CamPage.mode === 'guess') CamPage.guessStart();
+      return;
+    }
     msg.innerHTML = '<span>손 인식을 준비하고 있어요. 처음에는 조금 걸려요.</span>';
     try { await Hands.load(); }
     catch (e) { msg.innerHTML = '<span>손 인식을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</span><button class="btn sm" id="cRetry">다시 해 보기</button>'; $('#cRetry').onclick = () => CamPage.startCam(); return; }
     if (curScreen !== 'cam') return;
     msg.hidden = true;
     CamPage.run = true; CamPage.loop();
+  },
+  guessStart() {
+    const say = (a, b) => { const s = $('#gSay'), h = $('#gHint'); if (s) s.textContent = a; if (h) h.textContent = b; };
+    say('준비하고 있어요', '처음에는 조금 걸려요');
+    Guesser.start({
+      video: $('#cVid'), canvas: $('#cCv'),
+      onLive: x => { const el = $('#gLive'); if (!el) return; el.className = 'sg-live' + (x.seen && x.hands ? ' on' : ' warn'); el.textContent = (x.seen ? '얼굴 보임' : '얼굴이 안 보여요') + ' · ' + (x.hands ? `손 ${x.hands}개 보임` : '손이 안 보여요'); },
+      onState: s => {
+        if (s === 'rec') say('보고 있어요', '낱말 하나를 끝까지 하고 손을 내려 주세요');
+        else if (s === 'short') say('너무 짧았어요', '낱말 하나를 끝까지 하고 손을 내려 주세요');
+        else say('손을 들고 수어를 하세요', '한 낱말을 하고 손을 내리면 알아맞혀요');
+      },
+      onResult: r => {
+        CamPage.top = r.top; CamPage.pickK = 0; CamPage.words.push(r.top[0].id);
+        say(BY_ID[r.top[0].id].w, '다르면 아래에서 맞는 낱말을 눌러 주세요. 손을 다시 들면 다음 낱말을 봐요.');
+        buzz(true);
+        CamPage.guessPaint(true);
+      }
+    }).catch(() => say('불러오지 못했어요', '인터넷 연결을 확인해 주세요'));
   },
   loop() {
     if (!CamPage.run) return;
@@ -342,6 +407,11 @@ $('#lesson').addEventListener('click', e => {
   e.stopPropagation(); e.preventDefault(); Lesson.next();
 }, true);
 $('#cBack').onclick = () => CamPage.close();
+$('#cHelp').onclick = cameraGuideSheet;
+/* 화면 크기가 바뀌면 다시 맞춤 */
+window.addEventListener('resize', () => { if (curScreen === 'lesson') fitLater($('#lBody')); else if (curScreen === 'cam') fitLater($('#cam .cp-main')); });
+/* 수형 설명 더 보기 */
+document.addEventListener('click', e => { const b = e.target.closest('.sd-more'); if (!b) return; const t = SHAPE_DESC[b.dataset.id]; if (t) Sheet.open('수형 설명', shapeDescHTML(BY_ID[b.dataset.id], true)); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Enter' || curScreen !== 'lesson' || $('#layer').children.length) return;
   if (e.target.closest && e.target.closest('button,input')) return;

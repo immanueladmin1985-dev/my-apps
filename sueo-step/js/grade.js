@@ -102,10 +102,8 @@ function sgResample(seq, n) {
 }
 
 /* 채점. frames: 찍은 장면들(null 은 든 손 없음). 돌려줌: { grade: 0 잘했어요 / 1 거의 맞아요 / 2 다시 해 봐요, rank, tips, parts } 또는 { none: 까닭 } */
-function sgScore(frames, id) {
-  if (typeof WORD_TPL === 'undefined' || !WORD_TPL[id]) return { none: 'notpl' };
-  const act = frames.filter(Boolean);
-  if (act.length < 3) return { none: 'nohand' };
+/* 낱말 견본 전부와 견주어 가까운 차례로 늘어놓습니다. */
+function sgRank(act) {
   const q = sgResample(act, 12);
   const best = {};
   Object.keys(WORD_TPL).forEach(k => {
@@ -113,7 +111,13 @@ function sgScore(frames, id) {
     sgVariants(k).forEach(t => { const r = sgDtw(q, t); if (!b || r.d < b.d) b = { d: r.d, path: r.path, t }; });
     best[k] = b;
   });
-  const order = Object.keys(best).sort((a, b) => best[a].d - best[b].d);
+  return { q, best, order: Object.keys(best).sort((a, b) => best[a].d - best[b].d) };
+}
+function sgScore(frames, id) {
+  if (typeof WORD_TPL === 'undefined' || !WORD_TPL[id]) return { none: 'notpl' };
+  const act = frames.filter(Boolean);
+  if (act.length < 3) return { none: 'nohand' };
+  const { q, best, order } = sgRank(act);
   const rank = order.indexOf(id) + 1;
   const me = best[id], top = best[order[0]].d || 1e-6, ratio = me.d / top;
   /* 1등이거나, 3등 안이면서 1등과 거리가 15% 안이면 잘했어요. 8등 안이거나 35% 안이면 거의 맞아요. */
@@ -274,3 +278,103 @@ const Grader = {
     done();
   }
 };
+
+/* 수어 알아맞히기: 손을 들면 찍기 시작하고 내리면(최대 5초) 멈춰서, 낱말 견본 전부와 견주어 가장 비슷한 낱말을 알려 줍니다.
+   손을 내렸다가 다시 들 때마다 되풀이합니다. 카메라 화면은 이 기기 안에서만 씁니다. */
+const Guesser = {
+  gen: 0,
+  stop() { Guesser.gen++; },
+  async start(o) {
+    const g = ++Guesser.gen;
+    const alive = () => g === Guesser.gen && o.video.isConnected;
+    await Promise.all([Hands.load(), Face.load()]);
+    if (!alive()) return;
+    const v = o.video;
+    let face = null, faceAt = -1e9, last = 0, rec = null, down = 0, needDown = false;
+    const end = () => {
+      const act = sgTrim(rec.frames.filter(Boolean));
+      rec = null; down = 0;
+      if (act.length < 4) { o.onState('short'); return; }
+      const r = sgRank(act);
+      o.onResult({ top: r.order.slice(0, 3).map(k => ({ id: k, d: r.best[k].d })) });
+    };
+    const tick = () => {
+      if (!alive()) return;
+      const t = performance.now();
+      if (t - last >= 90 && v.readyState >= 2) {
+        last = t;
+        try {
+          const hr = Hands.lm.detectForVideo(v, t), fr = Face.fd.detectForVideo(v, t);
+          const d = fr && fr.detections && fr.detections[0];
+          if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; faceAt = t; }
+          const lms = (hr && hr.landmarks) || [];
+          if (o.canvas) Hands.draw(o.canvas, v, lms.length ? { raw: lms } : null);
+          const f = face && lms.length ? sgFrame(lms, face, v.videoWidth || 640, v.videoHeight || 480, Hands.flip()) : null;
+          o.onLive({ seen: t - faceAt < 600, hands: lms.length });
+          if (needDown) { down = f ? 0 : down + 1; if (down >= 3) { needDown = false; down = 0; } }
+          else if (!rec) { if (f) { rec = { frames: [f], t0: t }; down = 0; o.onState('rec'); } }
+          else {
+            rec.frames.push(f);
+            down = f ? 0 : down + 1;
+            if (down >= 6) end();
+            else if (t - rec.t0 >= 5000) { end(); needDown = true; down = 0; }
+          }
+        } catch (e) { /* 한 장면을 못 읽어도 계속 */ }
+      }
+      requestAnimationFrame(tick);
+    };
+    o.onState('idle');
+    requestAnimationFrame(tick);
+  }
+};
+
+/* 카메라 맞추기 안내: 얼굴 크기와 위치를 보고 "조금 더 가까이" 같은 말을 띄웁니다. 사전 영상처럼 허리 위가 다 나오는 구도가 기준입니다. */
+function frameCheck(face, W, H) {
+  if (!face) return { ok: false, msg: '얼굴이 화면에 보이게 해 주세요' };
+  const w = face[2] / H, x = face[0] / W, y = face[1] / H;
+  if (w > 0.24) return { ok: false, msg: '조금 뒤로 물러나 주세요' };
+  if (w < 0.08) return { ok: false, msg: '조금 더 가까이 와 주세요' };
+  if (x < 0.33 || x > 0.67) return { ok: false, msg: '화면 가운데로 와 주세요' };
+  if (y < 0.1) return { ok: false, msg: '머리 위에 조금 여유가 있게 해 주세요' };
+  if (y > 0.42) return { ok: false, msg: '얼굴이 화면 위쪽에 오게 해 주세요' };
+  return { ok: true, msg: '좋아요. 이 구도로 해 주세요' };
+}
+const Framer = {
+  gen: 0,
+  stop() { Framer.gen++; $$('.fg').forEach(x => x.remove()); },
+  async start(video, host) {
+    Framer.stop();
+    const g = Framer.gen;
+    const el = document.createElement('div');
+    el.className = 'fg';
+    el.innerHTML = '<i class="fg-body"></i><i class="fg-face"></i><span class="fg-msg">카메라 맞추기를 준비하고 있어요</span>';
+    host.appendChild(el);
+    const msg = el.querySelector('.fg-msg');
+    try { await Face.load(); } catch (e) { el.remove(); return; }
+    let face = null, at = -1e9;
+    const tick = () => {
+      if (g !== Framer.gen || !el.isConnected || !video.isConnected) { el.remove(); return; }
+      if (video.readyState >= 2) {
+        try {
+          const t = performance.now(), fr = Face.fd.detectForVideo(video, t), d = fr && fr.detections && fr.detections[0];
+          if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; at = t; }
+          const r = frameCheck(t - at < 800 ? face : null, video.videoWidth || 640, video.videoHeight || 480);
+          el.classList.toggle('ok', r.ok);
+          if (msg.textContent !== r.msg) msg.textContent = r.msg;
+        } catch (e) { /* 계속 */ }
+      }
+      setTimeout(tick, 250);
+    };
+    tick();
+  }
+};
+function cameraGuideSheet() {
+  Sheet.open('카메라 맞추는 법', `<div class="how"><ol>
+    <li>휴대폰을 가슴 높이에 세워 두세요. 손에 들지 말고 어딘가에 기대어 두면 좋아요.</li>
+    <li>허리 위가 다 나오게 물러서세요. 사전 영상의 선생님과 같은 구도예요.</li>
+    <li>얼굴이 화면 위쪽 가운데에 오게 하고, 팔을 옆으로 뻗어도 손이 화면 안에 있게 하세요.</li>
+    <li>밝은 곳에서 해 주세요. 뒤에 창문이 있으면 손이 어둡게 보여요.</li>
+    <li>화면의 얼굴 선과 상반신 칸에 맞추면 선이 초록색으로 바뀌어요.</li>
+  </ol></div>`);
+}
+function firstCameraGuide() { if (!S.camGuide) { S.camGuide = true; saveS(); cameraGuideSheet(); } }

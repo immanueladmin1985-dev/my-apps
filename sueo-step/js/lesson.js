@@ -67,7 +67,7 @@ const Lesson = {
     }
     Lesson.cleanup(); show('home');
   },
-  cleanup() { clearTimeout(Lesson.auto); Lesson.auto = 0; if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; } Grader.stop(); Cam.stop(); Wake.off(); },
+  cleanup() { clearTimeout(Lesson.auto); Lesson.auto = 0; Framer.stop(); if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; } Grader.stop(); Cam.stop(); Wake.off(); },
 
   bar() { $('#lBar').style.width = Math.round((Lesson.i / Math.max(1, Lesson.q.length)) * 100) + '%'; },
   foot(state, text, btn) {
@@ -75,7 +75,7 @@ const Lesson = {
     $('#lMsg').innerHTML = text || ''; $('#lMsg').hidden = !text;
     const b = $('#lBtn'); b.textContent = btn || ''; b.hidden = !btn; b.disabled = false;
     $('#lSkip').hidden = true;
-    f.hidden = !text && !btn;
+    f.classList.toggle('empty', !text && !btn);
   },
   /* 보기를 누르면 바로 채점하고, 맞으면 짧게, 틀리면 조금 길게 보여 준 뒤 넘어갑니다. 화면을 누르면 바로 넘어갑니다. */
   answer(r) {
@@ -102,13 +102,14 @@ const Lesson = {
   step() {
     clearTimeout(Lesson.auto); Lesson.auto = 0;
     if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; }
-    Grader.stop();
+    Grader.stop(); Framer.stop();
     Cam.stop();
     Lesson.bar();
     const s = Lesson.q[Lesson.i];
     if (!s) { Lesson.finish(); return; }
     const body = $('#lBody'); body.innerHTML = ''; body.scrollTop = 0;
     Lesson.cur = STEP[s.k](s, body);
+    fitLater(body);
   },
   /* 확인 또는 계속 */
   press() {
@@ -135,6 +136,7 @@ const Lesson = {
     </div>`;
     Lesson.cur = { finish: true };
     Lesson.foot('', '', '마치기');
+    fitLater($('#lBody'));
   }
 };
 
@@ -239,12 +241,20 @@ const STEP = {
     body.innerHTML = `<p class="ls-kind one">거울 연습</p><h2 class="ls-q">영상을 보며 따라 해 보세요 <span class="chip">${esc(s.it.w)}</span></h2>
       <div class="mir"><div class="pv"></div><div class="cam"><video class="cam-v" playsinline muted></video>
       <div class="cam-off"><p class="dim">내 모습을 거울처럼 보며 연습해요. 카메라 화면은 이 기기 밖으로 나가지 않아요.</p><button class="btn pri" type="button">${ic('camera')}<span>카메라 켜기</span></button></div></div></div>
-      ${Grader.can(s.it) ? `<div class="mir-grade" hidden><div class="cp-res col"><span class="dim">다 따라 했으면 채점을 받아 보세요</span></div><button class="btn" type="button">${ic('circle-check')}<span>채점 받기</span></button></div>` : ''}`;
+      <div class="mir-grade" hidden>${Grader.can(s.it) ? `<button class="btn mir-go" type="button">${ic('circle-check')}<span>채점 받기</span></button>` : ''}<button class="btn quiet mir-help" type="button">${ic('circle-help')}<span>카메라 맞추는 법</span></button></div>`;
     Lesson.player = makePlayer($('.pv', body)); Lesson.player.play([s.it]);
     const off = $('.cam-off', body), v = $('.cam-v', body);
     const mg = $('.mir-grade', body);
-    const on = () => Cam.start(v).then(() => { off.hidden = true; S.camOn = true; saveS(); if (mg) mg.hidden = false; }).catch(e => { S.camOn = false; saveS(); off.querySelector('p').textContent = Cam.why(e); });
-    if (mg) { const gb = $('.btn', mg); gb.onclick = () => Grader.run({ video: v, it: s.it, box: $('.cp-res', mg), btn: gb }); }
+    const cam = $('.cam', body);
+    const on = () => Cam.start(v).then(() => { off.hidden = true; S.camOn = true; saveS(); mg.hidden = false; Framer.start(v, cam); firstCameraGuide(); fitLater(body); }).catch(e => { S.camOn = false; saveS(); off.querySelector('p').textContent = Cam.why(e); });
+    $('.mir-help', mg).onclick = cameraGuideSheet;
+    const gb = $('.mir-go', mg);
+    if (gb) {
+      const ov = document.createElement('div'); ov.className = 'cam-ov'; ov.hidden = true; ov.innerHTML = '<div class="cp-res col"></div>';
+      cam.appendChild(ov);
+      ov.onclick = () => { if (!gb.disabled) ov.hidden = true; };
+      gb.onclick = () => { ov.hidden = false; Grader.run({ video: v, it: s.it, box: $('.cp-res', ov), btn: gb }); };
+    }
     off.querySelector('.btn').onclick = on;
     if (S.camOn) on();
     Lesson.foot('', '', '따라 했어요');
