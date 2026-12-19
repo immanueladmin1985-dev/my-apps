@@ -197,7 +197,7 @@ function spellOutSheet() {
   Sheet.open('지문자로 풀어 보기', `<div class="so-in"><input class="input" id="soQ" type="text" maxlength="12" placeholder="예: 김수어" autocomplete="off"><button class="btn pri" id="soGo">${ic('play')}<span class="one">보기</span></button></div>
     <div class="pv so-pv" hidden></div>
     <div class="so-jamo" id="soJ"></div>
-    <p class="dim so-note" id="soN">한글로 이름이나 낱말을 넣어 보세요. 글자를 하나씩 지문자 영상으로 이어서 보여 줘요.</p>`, box => {
+    <p class="dim so-note" id="soN">한글로 넣으면 한 글자씩 지문자 영상으로 이어서 보여 줘요.</p>`, box => {
     const go = () => {
       const q = $('#soQ', box).value.trim(), r = spellOutJamo(q);
       if (!r.list.length) { toast('한글로 넣어 주세요'); return; }

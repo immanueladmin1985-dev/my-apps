@@ -434,3 +434,4 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 #wList .sec-h.th:first-child { margin-top: 4px; }
 #wList .wlist + .sec-h { margin-top: 18px; }
 #wList .sec-h.th { margin-bottom: 8px; }
+.so-jamo .chip { min-height: 32px; height: 32px; min-width: 32px; padding: 0 8px; font-size: 15px; cursor: default; justify-content: center; }
