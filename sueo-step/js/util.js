@@ -15,6 +15,8 @@ const SK = 'sueo.settings';
 const S = Object.assign({ autoFS: true, installDismissed: false, slow: false, mirror: true, sens: 1, hand: 'right', camFlip: false },
   (() => { try { return JSON.parse(localStorage.getItem(SK) || '{}'); } catch (e) { return {}; } })());
 function saveS() { try { localStorage.setItem(SK, JSON.stringify(S)); } catch (e) {} }
+/* 2026-12-19 좌우 기준을 바로잡으면서, 임시로 켰을 수 있는 카메라 좌우 바꾸기를 한 번 끕니다. */
+if (S.flipFix !== 3) { S.camFlip = false; S.flipFix = 3; saveS(); }
 
 /* 짧은 알림 */
 function toast(msg, kind) {

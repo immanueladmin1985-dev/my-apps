@@ -240,10 +240,13 @@ const CamPage = {
     const r = classify(res.f, ITEMS.filter(x => x.g === CamPage.group).map(x => x.w));
     if (!r) return;
     const twin = TWINS[t] === r.j;
-    const good = r.ok && (r.j === t || twin);
+    const good = r.loose && (r.j === t || twin);
     CamPage.hit = good ? CamPage.hit + 1 : 0;
     box.className = 'cp-res' + (good ? ' ok' : '');
-    box.innerHTML = r.ok ? `<span>보이는 손 모양</span><b class="cp-mid">${esc(r.j)}</b>` : '<span class="dim">어떤 글자인지 아직 모르겠어요</span>';
+    if (good || r.ok) box.innerHTML = `<span>보이는 손 모양</span><b class="cp-mid">${esc(r.j)}</b>`;
+    else if (res.edge) box.innerHTML = '<span class="dim">손목이 화면 끝에 걸렸어요. 손목까지 화면에 들어오게 해 주세요.</span>';
+    else if (r.dist <= 1) box.innerHTML = `<span class="dim">가장 비슷한 글자</span><b class="cp-mid">${esc(r.j)}</b>`;
+    else box.innerHTML = '<span class="dim">어떤 글자인지 아직 모르겠어요. 손목까지 화면에 들어오게 해 주세요.</span>';
     if (CamPage.hit >= HOLD) {
       CamPage.score++; CamPage.wait = true;
       box.className = 'cp-res ok'; box.innerHTML = `${ic('circle-check')}<b class="cp-mid">맞았어요</b>${TWINS[t] ? `<span class="dim">${esc(t)}, ${esc(TWINS[t])} 두 글자는 손 모양이 비슷해서 둘 다 맞게 쳐요</span>` : ''}`;

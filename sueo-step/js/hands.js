@@ -45,9 +45,11 @@ const Hands = {
     });
     return Hands.loading;
   },
-  /* 좌우를 뒤집을지: 왼손으로 하면 뒤집고, 카메라 좌우 바꾸기를 켜면 한 번 더 뒤집습니다.
+  /* 좌우를 뒤집을지. 앞카메라가 보내는 화면은 거울처럼 뒤집혀 있지 않아 사전 영상과 방향이 같고,
+     기본 견본은 사전 장면을 뒤집어 만들었으므로 오른손이면 뒤집어서 견본과 맞춥니다.
+     왼손이면 그대로 두고, 카메라 좌우 바꾸기를 켜면 한 번 더 뒤집습니다.
      기기가 짐작한 왼손·오른손은 쓰지 않습니다(손 모양에 따라 짐작이 흔들림). */
-  flip() { return (S.hand === 'left') !== !!S.camFlip; },
+  flip() { return (S.hand !== 'left') !== !!S.camFlip; },
   /* 손 점 21개를 손목 기준, 손바닥 크기 1 로 맞춘 숫자 63개로 바꿉니다. pts 는 이미 좌우를 맞춘 점입니다. */
   feature(pts0, W, H) {
     const pts = pts0.map(p => ({ x: p.x * W, y: p.y * H, z: p.z * W }));
@@ -70,7 +72,9 @@ const Hands = {
     const hands = r.landmarks.map(raw => fl ? raw.map(p => ({ x: 1 - p.x, y: p.y, z: p.z })) : raw);
     let k = 0;
     hands.forEach((h, i) => { if (h[0].x > hands[k][0].x) k = i; });
-    return { raw: r.landmarks, pts: hands[k], hands, f: Hands.feature(hands[k], video.videoWidth || 640, video.videoHeight || 480) };
+    const wr = hands[k][0];
+    const edge = wr.x < 0.04 || wr.x > 0.96 || wr.y > 0.96;
+    return { raw: r.landmarks, pts: hands[k], hands, edge, f: Hands.feature(hands[k], video.videoWidth || 640, video.videoHeight || 480) };
   },
   draw(cv, video, res) {
     const w = video.videoWidth || 640, h = video.videoHeight || 480;
@@ -89,13 +93,28 @@ const Hands = {
 };
 
 /* 견본 (이 기기에만 저장). { 'ㄱ': [[63개], ...], ... }
-   2026-12-19 좌우 기준을 바꾸면서 저장 이름을 바꿨습니다. 예전 견본(sueo.samples)은 지우지 않고 쓰지만 않습니다. */
-const SMK = 'sueo.samples2';
+   2026-12-19 좌우 기준을 바꾸면서 저장 이름을 바꿨습니다. 예전 견본(sueo.samples)은 지우지 않고 쓰지만 않습니다.
+   같은 날 좌우 기준을 한 번 더 바로잡았습니다. 그 전에 찍은 견본(sueo.samples2)은 좌우를 뒤집어 sueo.samples3 으로 옮깁니다. */
+const SMK = 'sueo.samples3';
+const PREV_SMK = 'sueo.samples2';
+function flipX(f) { return f.map((v, i) => (i % 3 === 0 ? Math.round(-v * 1000) / 1000 : v)); }
+function flipSet(d) { const o = {}; Object.keys(d || {}).forEach(j => { if (Array.isArray(d[j])) o[j] = d[j].filter(f => Array.isArray(f) && f.length === 63).map(flipX); }); return o; }
+function loadSamples() {
+  try {
+    const cur = localStorage.getItem(SMK);
+    if (cur) return JSON.parse(cur);
+    const prev = localStorage.getItem(PREV_SMK);
+    if (!prev) return {};
+    const moved = flipSet(JSON.parse(prev));
+    localStorage.setItem(SMK, JSON.stringify(moved));
+    return moved;
+  } catch (e) { return {}; }
+}
 const OLD_SMK = 'sueo.samples';
 function hadOldSamples() { try { const o = JSON.parse(localStorage.getItem(OLD_SMK) || '{}'); return Object.keys(o).some(k => Array.isArray(o[k]) && o[k].length); } catch (e) { return false; } }
 const MAX_SAMPLES = 40;
 const Samples = {
-  data: (() => { try { return JSON.parse(localStorage.getItem(SMK) || '{}'); } catch (e) { return {}; } })(),
+  data: loadSamples(),
   save() { try { localStorage.setItem(SMK, JSON.stringify(Samples.data)); return true; } catch (e) { toast('견본을 저장하지 못했어요. 기기 저장 공간을 확인해 주세요.', 'err'); return false; } },
   count(j) { return (Samples.data[j] || []).length + ((typeof DEFAULT_SAMPLES !== 'undefined' && DEFAULT_SAMPLES[j]) || []).length; },
   mine(j) { return (Samples.data[j] || []).length; },
@@ -109,14 +128,15 @@ const Samples = {
     return out;
   },
   exportFile() {
-    const blob = new Blob([JSON.stringify({ app: 'sueo-step', kind: 'samples', v: 2, at: new Date().toISOString(), data: Samples.data })], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify({ app: 'sueo-step', kind: 'samples', v: 3, at: new Date().toISOString(), data: Samples.data })], { type: 'application/json' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `수어한걸음-견본-${dayStr()}.json`;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   },
   importText(txt) {
     let o; try { o = JSON.parse(txt); } catch (e) { return -1; }
-    const d = o && o.kind === 'samples' && o.data; if (!d || typeof d !== 'object') return -1;
-    if (o.v !== 2) return -2;
+    let d = o && o.kind === 'samples' && o.data; if (!d || typeof d !== 'object') return -1;
+    if (o.v !== 2 && o.v !== 3) return -2;
+    if (o.v === 2) d = flipSet(d);
     let n = 0;
     Object.keys(d).forEach(j => {
       if (!BY_W[j] || (BY_W[j].g !== 'letter' && BY_W[j].g !== 'number') || !Array.isArray(d[j])) return;
@@ -128,15 +148,19 @@ const Samples = {
   }
 };
 
-/* 가장 가까운 견본 찾기. 손 점 하나가 평균 얼마나 벗어났는지(손바닥 크기 기준)로 잽니다. */
-const SENS = [0.14, 0.2, 0.28];
+/* 가장 가까운 견본 찾기. 손 점 하나가 평균 얼마나 벗어났는지(손바닥 크기 기준)로 잽니다.
+   깊이(z)는 카메라마다 차이가 커서 반만 따집니다.
+   SENS: 어떤 글자인지 말할 때의 기준. LOOSE: 맞히기에서 문제 글자가 가장 비슷하게 나왔을 때 정답으로 치는 기준. */
+const SENS = [0.18, 0.26, 0.36];
+const LOOSE = [0.35, 0.5, 0.7];
 function classify(f, only) {
   const all = Samples.all().filter(s => !only || only.includes(s[0]));
   if (!all.length) return null;
-  const d = all.map(([j, g]) => { let s = 0; for (let i = 0; i < 63; i++) { const k = f[i] - g[i]; s += k * k; } return [j, Math.sqrt(s / 21)]; }).sort((a, b) => a[1] - b[1]);
+  const d = all.map(([j, g]) => { let s = 0; for (let i = 0; i < 63; i++) { const k = (f[i] - g[i]) * (i % 3 === 2 ? 0.5 : 1); s += k * k; } return [j, Math.sqrt(s / 21)]; }).sort((a, b) => a[1] - b[1]);
   const top = d.slice(0, 5), votes = {};
   top.forEach(([j, x]) => { votes[j] = (votes[j] || 0) + 1 / (x + 0.02); });
   const best = Object.keys(votes).sort((a, b) => votes[b] - votes[a])[0];
   const near = d.find(x => x[0] === best)[1];
-  return { j: best, dist: near, ok: near <= SENS[S.sens == null ? 1 : S.sens] };
+  const lv = S.sens == null ? 1 : S.sens;
+  return { j: best, dist: near, ok: near <= SENS[lv], loose: near <= LOOSE[lv] };
 }
