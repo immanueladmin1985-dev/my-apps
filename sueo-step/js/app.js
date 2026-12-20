@@ -470,7 +470,8 @@ function settingsSheet() {
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
     <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
     <button class="btn wide" id="sCred">${ic('info')}<span>영상 출처와 저작권</span></button>
-    <button class="btn wide" id="sMyTpl"${MyTpl.count() ? '' : ' disabled'}>${ic('hand')}<span>낱말 내 견본 지우기 · <span class="num">${MyTpl.count()}</span>개</span></button>
+    <button class="btn wide" id="sLogExp"${GradeLog.count() ? '' : ' disabled'}>${ic('download')}<span class="one">채점 기록 내보내기 · <span class="num">${GradeLog.count()}</span>번</span></button>
+    <div class="row2"><button class="btn" id="sLogDel"${GradeLog.count() ? '' : ' disabled'}>${ic('trash-2')}<span class="one">채점 기록 지우기</span></button><button class="btn" id="sMyTpl"${MyTpl.count() ? '' : ' disabled'}>${ic('hand')}<span class="one">내 견본 지우기</span></button></div>
     <button class="btn wide danger" id="sReset">${ic('trash-2')}<span>공부 기록 지우기</span></button>`, box => {
     box.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; S[k] = e.target.checked; saveS(); paintInstall(); paintVidFlip(); });
     $('#sHand', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hand = b.dataset.h; saveS(); $$('#sHand button', box).forEach(x => x.classList.toggle('on', x === b)); };
@@ -478,10 +479,16 @@ function settingsSheet() {
     $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sInst', box).onclick = () => { Sheet.close(); installSheet(); };
     $('#sCred', box).onclick = creditsSheet;
+    $('#sLogExp', box).onclick = () => { if (GradeLog.exportFile()) toast('채점 기록 파일을 받았어요. 이 파일을 채팅으로 보내 주시면 채점 기준을 맞춰 드려요.'); else toast('채점 기록 파일을 만들지 못했어요', 'err'); };
+    $('#sLogDel', box).onclick = async () => {
+      const v = await ask(`<h2 class="one">채점 기록을 지울까요?</h2><p class="dim">이 기기에 쌓인 채점 기록 ${GradeLog.count()}번이 지워져요. 내 견본과 공부 기록은 그대로 남아요.</p>`, [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
+      if (!v) return;
+      GradeLog.clear(); $('#sLogExp', box).disabled = true; $('#sLogDel', box).disabled = true; $('#sLogExp .num', box).textContent = '0'; toast('채점 기록을 지웠어요');
+    };
     $('#sMyTpl', box).onclick = async () => {
       const v = await ask(`<h2 class="one">낱말 내 견본을 지울까요?</h2><p class="dim">거울 연습에서 저장한 내 견본 ${MyTpl.count()}개 낱말이 지워지고, 사전 견본으로만 채점해요.</p>`, [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
       if (!v) return;
-      MyTpl.clear(); const b = $('#sMyTpl', box); b.disabled = true; $('.num', b).textContent = '0'; toast('낱말 내 견본을 지웠어요');
+      MyTpl.clear(); $('#sMyTpl', box).disabled = true; toast('낱말 내 견본을 지웠어요');
     };
     $('#sReset', box).onclick = async () => {
       const v = await ask('<h2 class="one">공부 기록을 지울까요?</h2><p class="dim">배운 낱말, 복습 날짜, 연속 공부 기록이 모두 지워져요. 견본은 그대로 남아요.</p>', [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);

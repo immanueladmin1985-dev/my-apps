@@ -118,6 +118,36 @@ const MyTpl = {
   save() { try { localStorage.setItem(MYTPL_KEY, JSON.stringify(MyTpl.d)); return true; } catch (e) { return false; } }
 };
 
+/* 채점 기록: 거울 연습에서 채점할 때마다 낱말, 순위, 손 점 숫자(12장면)를 이 기기에 남깁니다(최근 300번).
+   설정의 "채점 기록 내보내기"로 파일을 받아 보내 주면, 그 기록으로 채점 기준 값을 다시 맞춥니다. 영상은 남기지 않습니다. */
+const GLOG_KEY = 'sueo.gradelog', GLOG_MAX = 300;
+const GradeLog = {
+  list: (() => { try { const v = JSON.parse(localStorage.getItem(GLOG_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
+  count() { return GradeLog.list.length; },
+  add(rec) { GradeLog.list.push(rec); if (GradeLog.list.length > GLOG_MAX) GradeLog.list.splice(0, GradeLog.list.length - GLOG_MAX); return GradeLog.save(); },
+  mark(at, key) { const r = GradeLog.list.find(x => x.at === at); if (r) { r[key] = 1; GradeLog.save(); } },
+  clear() { GradeLog.list = []; return GradeLog.save(); },
+  save() {
+    for (let i = 0; i < 3; i++) {
+      try { localStorage.setItem(GLOG_KEY, JSON.stringify(GradeLog.list)); return true; }
+      catch (e) { if (GradeLog.list.length < 20) return false; GradeLog.list.splice(0, Math.ceil(GradeLog.list.length / 3)); }
+    }
+    return false;
+  },
+  exportFile() {
+    try {
+      const d = { app: 'sueo-step', kind: 'gradelog', v: 1, at: new Date().toISOString(), words: Object.keys(WORD_TPL).length, sg: SG, list: GradeLog.list };
+      const blob = new Blob([JSON.stringify(d)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `수어채점기록-${d.at.slice(0, 10).replace(/-/g, '')}-${GradeLog.list.length}번.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      return true;
+    } catch (e) { return false; }
+  }
+};
+
 /* 채점 때 견줄 낱말: 이 낱말, 배운 낱말, 이 낱말과 같은 단원 낱말, 그리고 모자라면 첫 단원부터 채워 40개 넘게.
    낱말 수가 늘어도, 아직 배우지 않은 비슷한 낱말 때문에 맞게 한 동작이 밀려나지 않게 합니다. */
 const SG_POOL_MIN = 40;
@@ -149,13 +179,16 @@ function sgScore(frames, id) {
   if (typeof WORD_TPL === 'undefined' || !WORD_TPL[id]) return { none: 'notpl' };
   const act = frames.filter(Boolean);
   if (act.length < 3) return { none: 'nohand' };
-  const { q, best, order } = sgRank(act, sgPool(id));
+  /* 낱말 전부와 한 번 견주고, 그 순서에서 견줄 범위만 골라 냅니다(전체 순위는 채점 기록에 남김). */
+  const all = sgRank(act), pool = new Set(sgPool(id));
+  const q = all.q, best = all.best, order = all.order.filter(k => pool.has(k));
+  const rankAll = all.order.indexOf(id) + 1;
   const rank = order.indexOf(id) + 1;
   const me = best[id], top = best[order[0]].d || 1e-6, ratio = me.d / top;
   /* 1등이거나, 3등 안이면서 1등과 거리가 15% 안이면 잘했어요. 8등 안이거나 35% 안이면 거의 맞아요. */
   const grade = rank === 1 || (rank <= 3 && ratio <= 1.15) ? 0 : rank <= 8 || ratio <= 1.35 ? 1 : 2;
   const topList = order.slice(0, 5).map(k => [k, Math.round(best[k].d * 1000) / 1000]);
-  return Object.assign({ grade, rank, dist: me.d, top: topList, pool: order.length, mine: !!me.mine }, sgTips(q, me.t, me.path, grade));
+  return Object.assign({ grade, rank, rankAll, dist: me.d, top: topList, pool: order.length, mine: !!me.mine, q }, sgTips(q, me.t, me.path, grade));
 }
 
 /* 어디가 다른지: 두 손, 손 모양, 위치, 움직임 */
@@ -294,10 +327,15 @@ const Grader = {
     if (o.canvas) Hands.draw(o.canvas, v, null);
     const act = sgTrim(frames.filter(Boolean));
     const r = start ? sgScore(act, o.it.id) : { none: 'nohand' };
+    const logAt = new Date().toISOString();
+    if (!r.none) {
+      const rd = h => (h ? h.map(x => Math.round(x * 100) / 100) : 0);
+      GradeLog.add({ at: logAt, id: o.it.id, grade: r.grade, rank: r.rank, rankAll: r.rankAll, pool: r.pool, dist: r3(r.dist), mine: r.mine ? 1 : 0, top: r.top.slice(0, 3), hand: (typeof S !== 'undefined' && S.hand) || '', q: r.q.map(f => [rd(f[0]), rd(f[1])]) });
+    }
     Grader.diag = {
       app: 'sueo-step', kind: 'grade', word: o.it.w, id: o.it.id, at: new Date().toISOString(),
       size: [W(), H()], flip: !!Hands.flip(), hand: (typeof S !== 'undefined' && S.hand) || '',
-      result: r.none ? { none: r.none } : { grade: r.grade, rank: r.rank, dist: r3(r.dist), top: r.top, pool: r.pool, mine: r.mine },
+      result: r.none ? { none: r.none } : { grade: r.grade, rank: r.rank, rankAll: r.rankAll, dist: r3(r.dist), top: r.top, pool: r.pool, mine: r.mine },
       frames: ticks
     };
     const diagBtn = `<button class="btn sm quiet sg-diag" type="button">${ic('download')}<span>진단 파일 받기</span></button>`;
@@ -314,6 +352,7 @@ const Grader = {
     const mb = box.querySelector('.sg-mine');
     if (mb) mb.onclick = () => {
       if (!MyTpl.add(o.it.id, act)) { toast('내 견본을 저장하지 못했어요', 'err'); return; }
+      GradeLog.mark(logAt, 'saved');
       mb.disabled = true; mb.querySelector('span').textContent = '내 견본으로 저장함';
       toast(`${o.it.w} 내 견본을 저장했어요. 다음 채점부터 함께 써요.`);
     };
