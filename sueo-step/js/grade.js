@@ -101,14 +101,46 @@ function sgResample(seq, n) {
   return out;
 }
 
+/* 내 손 견본: 거울 연습에서 "내 견본으로 저장"을 누른 동작을 낱말마다 2개까지 이 기기에 둡니다.
+   사전 견본과 함께 견주어서, 사전 영상과 내 몸·카메라가 달라 생기는 차이를 줄입니다. */
+const MYTPL_KEY = 'sueo.mytpl', MYTPL_MAX = 2;
+const MyTpl = {
+  d: (() => { try { const v = JSON.parse(localStorage.getItem(MYTPL_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })(),
+  get(id) { const a = MyTpl.d[id]; return Array.isArray(a) ? a : []; },
+  count() { return Object.keys(MyTpl.d).filter(k => MyTpl.get(k).length).length; },
+  add(id, act) {
+    const rd = h => (h ? h.map(v => Math.round(v * 100) / 100) : 0);
+    const seq = sgResample(act, 12).map(f => [rd(f[0]), rd(f[1])]);
+    MyTpl.d[id] = MyTpl.get(id).concat([seq]).slice(-MYTPL_MAX);
+    return MyTpl.save();
+  },
+  clear(id) { if (id) delete MyTpl.d[id]; else MyTpl.d = {}; return MyTpl.save(); },
+  save() { try { localStorage.setItem(MYTPL_KEY, JSON.stringify(MyTpl.d)); return true; } catch (e) { return false; } }
+};
+
+/* 채점 때 견줄 낱말: 이 낱말, 배운 낱말, 이 낱말과 같은 단원 낱말, 그리고 모자라면 첫 단원부터 채워 40개 넘게.
+   낱말 수가 늘어도, 아직 배우지 않은 비슷한 낱말 때문에 맞게 한 동작이 밀려나지 않게 합니다. */
+const SG_POOL_MIN = 40;
+function sgPool(id) {
+  const has = k => !!WORD_TPL[k];
+  const set = new Set([id]);
+  const addW = w => { const it = typeof BY_W !== 'undefined' && BY_W[w]; if (it && has(it.id)) set.add(it.id); };
+  try { Object.keys(P.items).forEach(k => { if (has(k)) set.add(k); }); } catch (e) { /* 기록 없음 */ }
+  const units = typeof ALL_UNITS !== 'undefined' ? ALL_UNITS : [];
+  units.forEach(u => { if (u.words && u.words.some(w => BY_W[w] && BY_W[w].id === id)) u.words.forEach(addW); });
+  for (let i = 0; i < units.length && set.size < SG_POOL_MIN; i++) (units[i].words || []).forEach(w => { if (set.size < SG_POOL_MIN) addW(w); });
+  return [...set];
+}
+
 /* 채점. frames: 찍은 장면들(null 은 든 손 없음). 돌려줌: { grade: 0 잘했어요 / 1 거의 맞아요 / 2 다시 해 봐요, rank, tips, parts } 또는 { none: 까닭 } */
-/* 낱말 견본 전부와 견주어 가까운 차례로 늘어놓습니다. */
-function sgRank(act) {
+/* 낱말 견본(사전 견본과 내 견본)과 견주어 가까운 차례로 늘어놓습니다. pool 이 없으면 낱말 전부와 견줍니다. */
+function sgRank(act, pool) {
   const q = sgResample(act, 12);
   const best = {};
-  Object.keys(WORD_TPL).forEach(k => {
+  (pool || Object.keys(WORD_TPL)).forEach(k => {
     let b = null;
     sgVariants(k).forEach(t => { const r = sgDtw(q, t); if (!b || r.d < b.d) b = { d: r.d, path: r.path, t }; });
+    MyTpl.get(k).forEach(t => { const r = sgDtw(q, t); if (r.d < b.d) b = { d: r.d, path: r.path, t, mine: true }; });
     best[k] = b;
   });
   return { q, best, order: Object.keys(best).sort((a, b) => best[a].d - best[b].d) };
@@ -117,13 +149,13 @@ function sgScore(frames, id) {
   if (typeof WORD_TPL === 'undefined' || !WORD_TPL[id]) return { none: 'notpl' };
   const act = frames.filter(Boolean);
   if (act.length < 3) return { none: 'nohand' };
-  const { q, best, order } = sgRank(act);
+  const { q, best, order } = sgRank(act, sgPool(id));
   const rank = order.indexOf(id) + 1;
   const me = best[id], top = best[order[0]].d || 1e-6, ratio = me.d / top;
   /* 1등이거나, 3등 안이면서 1등과 거리가 15% 안이면 잘했어요. 8등 안이거나 35% 안이면 거의 맞아요. */
   const grade = rank === 1 || (rank <= 3 && ratio <= 1.15) ? 0 : rank <= 8 || ratio <= 1.35 ? 1 : 2;
   const topList = order.slice(0, 5).map(k => [k, Math.round(best[k].d * 1000) / 1000]);
-  return Object.assign({ grade, rank, dist: me.d, top: topList }, sgTips(q, me.t, me.path, grade));
+  return Object.assign({ grade, rank, dist: me.d, top: topList, pool: order.length, mine: !!me.mine }, sgTips(q, me.t, me.path, grade));
 }
 
 /* 어디가 다른지: 두 손, 손 모양, 위치, 움직임 */
@@ -265,7 +297,7 @@ const Grader = {
     Grader.diag = {
       app: 'sueo-step', kind: 'grade', word: o.it.w, id: o.it.id, at: new Date().toISOString(),
       size: [W(), H()], flip: !!Hands.flip(), hand: (typeof S !== 'undefined' && S.hand) || '',
-      result: r.none ? { none: r.none } : { grade: r.grade, rank: r.rank, dist: r3(r.dist), top: r.top },
+      result: r.none ? { none: r.none } : { grade: r.grade, rank: r.rank, dist: r3(r.dist), top: r.top, pool: r.pool, mine: r.mine },
       frames: ticks
     };
     const diagBtn = `<button class="btn sm quiet sg-diag" type="button">${ic('download')}<span>진단 파일 받기</span></button>`;
@@ -273,9 +305,18 @@ const Grader = {
       say(`<span class="dim">${r.none === 'nohand' ? (sawFace ? '손이 잘 보이지 않았어요. 손을 가슴 높이까지 들고 해 보세요.' : '얼굴이 화면에 보이지 않았어요. 얼굴과 손이 함께 보이게 해 주세요.') : '이 표현은 아직 채점할 수 없어요.'}</span>${r.none === 'nohand' ? diagBtn : ''}`);
     } else {
       const tip = r.tips.length ? r.tips.map(x => `<span class="dim">${esc(x)}</span>`).join('') : `<span class="dim">${r.grade === 0 ? '손 모양, 위치, 움직임이 영상과 비슷해요.' : '영상을 한 번 더 보고 따라 해 보세요.'}</span>`;
-      say(`<b class="cp-mid">${SG_LABEL[r.grade]}</b>${r.parts.length ? `<span class="sg-parts">다른 곳: ${esc(r.parts.join(', '))}</span>` : ''}${tip}${diagBtn}`, r.grade === 0 ? 'ok' : '');
+      const n = MyTpl.get(o.it.id).length;
+      const myBtn = `<button class="btn sm quiet sg-mine" type="button">${ic('hand')}<span>${n ? '내 견본 바꾸기' : '이 동작을 내 견본으로'}</span></button>`;
+      say(`<b class="cp-mid">${SG_LABEL[r.grade]}</b>${r.parts.length ? `<span class="sg-parts">다른 곳: ${esc(r.parts.join(', '))}</span>` : ''}${tip}<span class="sg-acts">${myBtn}${diagBtn}</span>`, r.grade === 0 ? 'ok' : '');
     }
     const db = box.querySelector('.sg-diag'); if (db) db.onclick = Grader.saveDiag;
+    /* 영상을 보고 제대로 했는데 점수가 낮을 때 누르면, 다음 채점부터 이 동작도 견본으로 씁니다. */
+    const mb = box.querySelector('.sg-mine');
+    if (mb) mb.onclick = () => {
+      if (!MyTpl.add(o.it.id, act)) { toast('내 견본을 저장하지 못했어요', 'err'); return; }
+      mb.disabled = true; mb.querySelector('span').textContent = '내 견본으로 저장함';
+      toast(`${o.it.w} 내 견본을 저장했어요. 다음 채점부터 함께 써요.`);
+    };
     done();
     return r;
   }

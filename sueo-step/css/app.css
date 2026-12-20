@@ -212,7 +212,8 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .sg-live { font-size: 13px; font-weight: 600; color: var(--tx3); }
 .sg-live.on { color: var(--ok); }
 .sg-live.warn { color: var(--err); }
-.sg-diag { margin-top: 4px; color: var(--tx2); }
+.sg-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+.sg-diag, .sg-mine { color: var(--tx2); white-space: nowrap; }
 .mir-grade { display: grid; gap: 8px; margin-top: 12px; }
 .mir-grade[hidden] { display: none; }
 .mir-grade .btn { gap: 8px; justify-self: center; white-space: nowrap; }
@@ -308,7 +309,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .cam-ov .sg-bar { background: rgba(255, 255, 255, .25); }
 .cam-ov .sg-live.on { color: #7ee2b0; }
 .cam-ov .sg-live.warn { color: #ffb4ab; }
-.cam-ov .sg-diag { color: #fff; background: rgba(255, 255, 255, .14); border-color: transparent; }
+.cam-ov .sg-diag, .cam-ov .sg-mine { color: #fff; background: rgba(255, 255, 255, .14); border-color: transparent; }
 .mir-grade { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 /* 카메라 맞추기 안내 선 */
 .fg { position: absolute; inset: 0; z-index: 2; pointer-events: none; }

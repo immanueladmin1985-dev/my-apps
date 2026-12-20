@@ -470,6 +470,7 @@ function settingsSheet() {
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
     <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
     <button class="btn wide" id="sCred">${ic('info')}<span>영상 출처와 저작권</span></button>
+    <button class="btn wide" id="sMyTpl"${MyTpl.count() ? '' : ' disabled'}>${ic('hand')}<span>낱말 내 견본 지우기 · <span class="num">${MyTpl.count()}</span>개</span></button>
     <button class="btn wide danger" id="sReset">${ic('trash-2')}<span>공부 기록 지우기</span></button>`, box => {
     box.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; S[k] = e.target.checked; saveS(); paintInstall(); paintVidFlip(); });
     $('#sHand', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hand = b.dataset.h; saveS(); $$('#sHand button', box).forEach(x => x.classList.toggle('on', x === b)); };
@@ -477,6 +478,11 @@ function settingsSheet() {
     $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sInst', box).onclick = () => { Sheet.close(); installSheet(); };
     $('#sCred', box).onclick = creditsSheet;
+    $('#sMyTpl', box).onclick = async () => {
+      const v = await ask(`<h2 class="one">낱말 내 견본을 지울까요?</h2><p class="dim">거울 연습에서 저장한 내 견본 ${MyTpl.count()}개 낱말이 지워지고, 사전 견본으로만 채점해요.</p>`, [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
+      if (!v) return;
+      MyTpl.clear(); const b = $('#sMyTpl', box); b.disabled = true; $('.num', b).textContent = '0'; toast('낱말 내 견본을 지웠어요');
+    };
     $('#sReset', box).onclick = async () => {
       const v = await ask('<h2 class="one">공부 기록을 지울까요?</h2><p class="dim">배운 낱말, 복습 날짜, 연속 공부 기록이 모두 지워져요. 견본은 그대로 남아요.</p>', [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
       if (!v) return;
