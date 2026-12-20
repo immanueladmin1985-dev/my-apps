@@ -32,9 +32,10 @@ object Alarms {
             var at = r.at
             // 매일 알림은 이미 울린 시각이면 다음 날로
             if (r.daily) while (at <= now && (key(r.id, at) in fired || at < now - STALE)) at += Snap.DAY
-            if (key(r.id, at) in fired || at < now - STALE) continue
-            val p = pending(ctx, r.id, r, at, PendingIntent.FLAG_UPDATE_CURRENT) ?: continue
-            val whenMs = maxOf(at, now + 1000)
+            // 알림 하나에 울릴 때가 여러 번(미리 알림 + 제시간)이어도 알람은 다음 한 번만 걸고, 울리면 다음 것을 건다
+            val fire = (r.alerts.filter { it < at } + at).sorted().firstOrNull { key(r.id, it) !in fired && it >= now - (if (it == at) STALE else 30 * Snap.MIN) } ?: continue
+            val p = pending(ctx, r.id, r, at, PendingIntent.FLAG_UPDATE_CURRENT, fire) ?: continue
+            val whenMs = maxOf(fire, now + 1000)
             if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMs, p)
             else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMs, p)
             ids += r.id
@@ -42,9 +43,9 @@ object Alarms {
         sp.edit().putStringSet("alarmIds", ids).apply()
     }
 
-    private fun pending(ctx: Context, id: String, r: Snap.Rem?, at: Long, flag: Int): PendingIntent? {
+    private fun pending(ctx: Context, id: String, r: Snap.Rem?, at: Long, flag: Int, fire: Long = at): PendingIntent? {
         val i = Intent(ctx, AlarmReceiver::class.java).setAction(ACTION).setData(Uri.parse("haru://rem/" + Uri.encode(id)))
-        if (r != null) i.putExtra("id", r.id).putExtra("text", r.text).putExtra("at", at)
+        if (r != null) i.putExtra("id", r.id).putExtra("text", r.text).putExtra("at", at).putExtra("fire", fire)
         return PendingIntent.getBroadcast(ctx, 0, i, flag or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -66,8 +67,9 @@ class AlarmReceiver : BroadcastReceiver() {
         val id = intent.getStringExtra("id") ?: return
         val text = intent.getStringExtra("text") ?: ""
         val at = intent.getLongExtra("at", System.currentTimeMillis())
-        Alarms.markFired(ctx, id, at)
-        Notifier.reminder(ctx, id, text, at)
+        val fire = intent.getLongExtra("fire", at)
+        Alarms.markFired(ctx, id, fire)
+        Notifier.reminder(ctx, id, text, at, fire)
         Alarms.schedule(ctx)
         HaruWidget.updateAll(ctx)
     }
@@ -86,6 +88,8 @@ class ActionReceiver : BroadcastReceiver() {
         val type = intent.getStringExtra("type") ?: return
         val id = intent.getStringExtra("id") ?: ""
         if (type == "ack") { RoutineAlarms.ack(ctx, id, true); return }
+        // 미리 알림의 ‘알겠어요’: 알림만 닫고 일정은 그대로 (제시간에 한 번 더 울림)
+        if (type == "remSeen") { ctx.getSystemService(NotificationManager::class.java)?.cancel(id.hashCode()); return }
         when (type) {
             "visitYes" -> {
                 MsgListener.visit(ctx, intent.getStringExtra("clinic") ?: id, intent.getLongExtra("payAt", System.currentTimeMillis()))
@@ -124,7 +128,8 @@ object Notifier {
         return nm
     }
 
-    fun reminder(ctx: Context, id: String, text: String, at: Long) {
+    fun reminder(ctx: Context, id: String, text: String, at: Long, fire: Long = at) {
+        val pre = fire < at
         val nm = ensure(ctx) ?: return
         val open = PendingIntent.getActivity(
             ctx, id.hashCode(),
@@ -140,14 +145,19 @@ object Notifier {
         )
         val n = android.app.Notification.Builder(ctx, CH)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("⏰ $text")
-            .setContentText("하루 도우미 · ${Fmt.hm(at)}")
+            .setContentTitle(if (pre) "${MsgParse.before(at, fire)} · $text" else if (text.startsWith("📅") || text.startsWith("🏥")) text else "⏰ $text")
+            .setContentText("하루 도우미 · ${Fmt.label(at, fire)}")
             .setCategory(android.app.Notification.CATEGORY_REMINDER)
             .setColor(0xFF6366F1.toInt())
             .setAutoCancel(true)
             .setContentIntent(open)
-            .addAction(android.app.Notification.Action.Builder(null, "했어요", action("remDone")).build())
-            .addAction(android.app.Notification.Action.Builder(null, "10분 뒤", action("remSnooze", 10)).build())
+            .apply {
+                if (pre) addAction(android.app.Notification.Action.Builder(null, "알겠어요", action("remSeen")).build())
+                else {
+                    addAction(android.app.Notification.Action.Builder(null, "했어요", action("remDone")).build())
+                    addAction(android.app.Notification.Action.Builder(null, "10분 뒤", action("remSnooze", 10)).build())
+                }
+            }
             .build()
         runCatching { nm.notify(id.hashCode(), n) }
     }

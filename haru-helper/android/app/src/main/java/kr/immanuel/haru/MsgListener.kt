@@ -33,6 +33,12 @@ class MsgListener : NotificationListenerService() {
         if (!snap.msgSource(src)) return
         val ex = sbn.notification?.extras ?: return
         val from = ex.getCharSequence(Notification.EXTRA_TITLE)?.toString() ?: ""
+        // 카톡 단체방은 공지·잡담이 많아서 기본으로 읽지 않음 (설정에서 켤 수 있음)
+        if (src == "kakao" && !snap.kakaoGroup) {
+            val group = ex.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION) ||
+                ex.getCharSequence(Notification.EXTRA_SUB_TEXT) != null || ex.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE) != null
+            if (group) return
+        }
         val text = textOf(ex) ?: return
         if (text.length < 4) return
         // 같은 글이 여러 번 알림으로 오면 한 번만
@@ -59,15 +65,35 @@ class MsgListener : NotificationListenerService() {
         private const val KAKAO = "com.kakao.talk"
         private val SMS_APPS = setOf("com.samsung.android.messaging", "com.google.android.apps.messaging", "com.android.mms", "com.android.messaging")
         private const val CH = "msg"
+        private const val CH_QUIET = "msgQuiet"
+        const val INBOX_NID = 7101
+
+        /** 앱에서 확인 목록을 열면 모아 둔 알림을 닫고 개수를 처음부터. */
+        fun inboxSeen(ctx: Context) {
+            Store.sp(ctx).edit().putInt("inboxN", 0).apply()
+            cancel(ctx, INBOX_NID)
+        }
 
         fun enabled(ctx: Context): Boolean =
             android.provider.Settings.Secure.getString(ctx.contentResolver, "enabled_notification_listeners")
                 ?.contains(ComponentName(ctx, MsgListener::class.java).flattenToString()) == true
 
+        /** 같은 일정(제목·시각)이나 같은 가게는 한 번만 처리. 처음이면 true. */
+        private fun once(ctx: Context, name: String, sig: String): Boolean {
+            val sp = Store.sp(ctx)
+            val seen = sp.getStringSet(name, emptySet())?.toMutableList() ?: mutableListOf()
+            if (sig in seen) return false
+            seen += sig
+            sp.edit().putStringSet(name, seen.takeLast(300).toSet()).apply()
+            return true
+        }
+
         fun handle(ctx: Context, text: String, src: String, from: String, snap: Snap) {
             val now = System.currentTimeMillis()
             val p = MsgParse.parse(text, now, snap.clinics)
             val id = "m" + java.lang.Long.toString(now, 36)
+            // 같은 예약 문자가 다시 오거나 알림이 여러 번 올라와도 일정은 하나만
+            if ((p.kind == "appt" || p.kind == "event") && !once(ctx, "evSeen", "${p.at}|${p.org.ifBlank { p.title }}")) return
             when (p.kind) {
                 "appt" -> {
                     if (!snap.feat("clinic") && !snap.feat("msg")) return
@@ -86,7 +112,7 @@ class MsgListener : NotificationListenerService() {
                         val next = if (c.every > 0) "다녀왔으면 다음 방문(${c.every}일 뒤) 알림을 넣을게요." else "다녀왔으면 기록해 둘게요."
                         notify(ctx, ("visit" + c.id).hashCode(), "🏥 ${c.name}에 다녀오셨나요?", "${Fmt.label(p.payAt, now)} 결제 문자를 봤어요. $next",
                             open(ctx, "clinics"), listOf("다녀왔어요" to action(ctx, "visitYes", c.id, extra), "아니에요" to action(ctx, "visitNo", c.id, extra)))
-                    } else if (p.merchant.isNotBlank()) {
+                    } else if (p.merchant.isNotBlank() && once(ctx, "merchSeen", p.merchant)) {
                         // 병원 같은 곳에서 결제 → 자주 가는 병원으로 등록할지 확인 목록에
                         Store.act(ctx, JSONObject().put("type", "inbox").put("id", id).put("src", src).put("from", from).put("raw", text.take(500)).put("p", p.toJson()))
                         notify(ctx, id.hashCode(), "🏥 ${p.merchant}에서 결제했어요", "자주 가는 병원이면 눌러서 등록해 두세요. 다음에 갈 때를 알려 줄게요.", open(ctx, "inbox"), emptyList())
@@ -95,9 +121,10 @@ class MsgListener : NotificationListenerService() {
                 "event" -> {
                     if (!snap.feat("msg")) return
                     Store.act(ctx, JSONObject().put("type", "inbox").put("id", id).put("src", src).put("from", from).put("raw", text.take(500)).put("p", p.toJson()))
-                    notify(ctx, id.hashCode(), "📩 " + (if (src == "kakao") "카톡" else "문자") + "에서 일정을 찾았어요",
-                        "${Fmt.label(p.at, now)} · ${p.title}" + (if (p.items.isNotEmpty()) " · 준비물 ${p.items.size}개" else "") + "\n눌러서 일정에 넣어요.",
-                        open(ctx, "inbox"), emptyList())
+                    // 확인할 일정은 조용한 알림 하나에 모아서 (소리·진동 없음, 개수만 바뀜)
+                    val n = Store.sp(ctx).getInt("inboxN", 0) + 1
+                    Store.sp(ctx).edit().putInt("inboxN", n).apply()
+                    notify(ctx, INBOX_NID, "📩 문자·카톡에서 찾은 일정 ${n}개", "${Fmt.label(p.at, now)} · ${p.title}\n눌러서 넣거나 버려요.", open(ctx, "inbox"), emptyList(), quiet = true)
                 }
             }
         }
@@ -114,14 +141,19 @@ class MsgListener : NotificationListenerService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        fun notify(ctx: Context, nid: Int, title: String, body: String, content: PendingIntent, actions: List<Pair<String, PendingIntent>>) {
+        fun notify(ctx: Context, nid: Int, title: String, body: String, content: PendingIntent, actions: List<Pair<String, PendingIntent>>, quiet: Boolean = false) {
             val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
             if (nm.getNotificationChannel(CH) == null) {
-                nm.createNotificationChannel(NotificationChannel(CH, "문자·카톡에서 찾은 일정", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "문자·카톡에서 일정이나 병원 결제를 찾았을 때"
+                nm.createNotificationChannel(NotificationChannel(CH, "예약을 일정에 넣었을 때", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "병원 예약 문자를 일정에 넣었거나, 병원에 다녀왔는지 물을 때"
                 })
             }
-            val b = Notification.Builder(ctx, CH)
+            if (nm.getNotificationChannel(CH_QUIET) == null) {
+                nm.createNotificationChannel(NotificationChannel(CH_QUIET, "확인할 일정 (조용히)", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "카톡·문자에서 찾은 일정을 소리 없이 모아서 보여 줘요"
+                })
+            }
+            val b = Notification.Builder(ctx, if (quiet) CH_QUIET else CH)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setContentTitle(title)
                 .setContentText(body)

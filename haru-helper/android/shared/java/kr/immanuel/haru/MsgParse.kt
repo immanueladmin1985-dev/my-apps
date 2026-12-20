@@ -39,7 +39,8 @@ object MsgParse {
     private val SKIP_ORG = Regex("Web발신|광고|국외발신|국제발신|알림|안내")
     private val APPT_WORDS = Regex("예약|진료|내원|검사|상담|접수|시술|수술|치료|방문 ?예정")
     private val EVENT_WORDS = Regex("약속|모임|만나|만날|보자|봐요|회의|미팅|예배|행사|면접|수업|레슨|출발|모이|오세요|와 ?주세요|까지|일정|시작")
-    private val MED_PLACE = Regex("(의원|병원|치과|한의원|약국|클리닉|정신과|내과|외과|센터)$")
+    private val RECORD = Regex("(이용|취소|사용|결제|승인|출금|입금|적립|배송|발송)\\s*(시간|시각|일시|내역|완료)|잔액|누적")
+    private val MED_PLACE = Regex("(의원|병원|치과|한의원|클리닉|정신과|내과|외과|소아과|안과|피부과)$")
 
     fun parse(text: String, now: Long, clinics: List<Clinic> = emptyList()): Result {
         val t = text.replace(' ', ' ').replace("\r", "")
@@ -66,7 +67,10 @@ object MsgParse {
         }
         val at = combine(day, time)
         // 이미 지난 일정(1시간 넘게)은 일정으로 보지 않음
-        if (at < now - Snap.HOUR) return Result("none", at, true, org, title(t, org), items, 0, "", "", 0)
+        // 일정은 앞으로의 일만: 이미 지났거나 지금 막 일어난 일(이용 내역, 결제·취소 시각 등)은 일정이 아님
+        if (at < now + 15 * Snap.MIN || RECORD.containsMatchIn(t)) return Result("none", at, true, org, title(t, org), items, 0, "", "", 0)
+        // 예약·약속 같은 말이 없으면 일정으로 보지 않음 (공지·잡담에 날짜만 섞인 글)
+        if (!APPT_WORDS.containsMatchIn(t) && !EVENT_WORDS.containsMatchIn(t)) return Result("none", at, true, org, title(t, org), items, 0, "", "", 0)
         val clinic = clinics.firstOrNull { c -> (c.keys + c.name).filter { it.isNotBlank() }.any { k -> t.contains(k) } }
         val kind = if (APPT_WORDS.containsMatchIn(t) && (org.isNotBlank() || clinic != null)) "appt" else "event"
         return Result(kind, at, true, org, title(t, if (org.isBlank() && clinic != null) clinic.name else org), items, 0, "", clinic?.id ?: "", 0)
@@ -177,20 +181,38 @@ object MsgParse {
             val w = m.groupValues[1].trim()
             if (w.isNotBlank() && !Regex("^(꼭|반드시|잊지|모두|다들|준비물)$").matches(w)) out += w.removePrefix("꼭 ").trim()
         }
-        t.lines().map { it.trim() }.filter { it.startsWith("- ") || it.startsWith("• ") || it.startsWith("* ") }.forEach { out += it.drop(2).trim() }
-        return out.map { it.replace(Regex("^(꼭|반드시)\\s*"), "").replace(Regex("\\s*(꼭|반드시)$"), "").replace(Regex("(을|를)$"), "").trim() }.filter { it.isNotBlank() && it.length <= 20 }.distinct().take(10)
+        // 줄머리표(- 신분증) 목록은 준비물이라는 말이 있을 때만
+        if (Regex("준비물|지참|챙겨|가져").containsMatchIn(t)) {
+            t.lines().map { it.trim() }.filter { it.startsWith("- ") || it.startsWith("• ") || it.startsWith("* ") }.forEach { out += it.drop(2).trim() }
+        }
+        return out.map { it.replace(Regex("^(꼭|반드시)\\s*"), "").replace(Regex("\\s*(꼭|반드시)$"), "").replace(Regex("(을|를)$"), "").trim() }.filter { it.isNotBlank() && it.length <= 20 && !it.contains(':') && !it.contains("원") && it.count { c -> c.isDigit() } < 3 }.distinct().take(10)
     }
 
-    /** 예약 일정에 넣을 알림들: 전날 저녁 8시, 1시간 전. */
+    /**
+     * 예약 일정 알림 하나: 일정 시각(at)에 울리고, 미리 알림(alerts)으로 전날 저녁 8시와 1시간 전에도 울린다.
+     * 보통 알람처럼 알림 목록에는 한 줄로만 보인다.
+     */
     fun apptRems(id: String, title: String, at: Long, items: List<String>, now: Long): JSONArray {
         val out = JSONArray()
+        if (at <= now) return out
         val prep = if (items.isNotEmpty()) " · 준비물 ${items.size}개" else ""
+        val alerts = JSONArray()
         val eve = Routine.dayStart(at) - Snap.DAY + 20 * Snap.HOUR
-        if (eve > now && at - eve > 3 * Snap.HOUR) out.put(JSONObject().put("id", "$id-d1").put("text", "📅 내일 ${Fmt.hm(at)} $title$prep").put("at", eve))
+        if (eve > now && at - eve > 3 * Snap.HOUR) alerts.put(eve)
         val h1 = at - Snap.HOUR
-        if (h1 > now) out.put(JSONObject().put("id", "$id-h1").put("text", "📅 1시간 뒤 $title · 출발 준비해요$prep").put("at", h1))
-        else if (at > now) out.put(JSONObject().put("id", "$id-h0").put("text", "📅 곧 $title$prep").put("at", at))
+        if (h1 > now) alerts.put(h1)
+        out.put(JSONObject().put("id", id).put("text", "📅 $title$prep").put("at", at).put("alerts", alerts).put("kind", "appt"))
         return out
+    }
+
+    /** 미리 알림 문구: “내일 오후 6:30”, “1시간 뒤”, “30분 뒤”. */
+    fun before(at: Long, fire: Long): String {
+        val diff = at - fire
+        return when {
+            Routine.dayStart(at) != Routine.dayStart(fire) -> Fmt.label(at, fire)
+            diff >= Snap.HOUR -> "${diff / Snap.HOUR}시간" + (if (diff % Snap.HOUR >= Snap.MIN) " ${(diff % Snap.HOUR) / Snap.MIN}분" else "") + " 뒤"
+            else -> "${maxOf(1, diff / Snap.MIN)}분 뒤"
+        }
     }
 
     /** 병원 다녀온 날 → 다음에 갈 때 알림 (방문 + every - lead 일, 오전 10시). */

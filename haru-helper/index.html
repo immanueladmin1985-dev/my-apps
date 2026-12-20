@@ -388,12 +388,12 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
         v: 1, ts: Date.now(), talkSec: ui.talkSec, vib: ui.vib,
         focus: f ? { id: f.id, text: f.text } : null,
         tasks: state.tasks.filter(function(t){ return !t.done; }).slice(0, 30).map(function(t){ return { id: t.id, text: t.text }; }),
-        reminders: state.reminders.filter(function(r){ return !r.done; }).map(function(r){ return { id: r.id, text: r.text, at: r.at, daily: !!r.daily }; }),
+        reminders: state.reminders.filter(function(r){ return !r.done; }).map(function(r){ return { id: r.id, text: r.text, at: r.at, daily: !!r.daily, alerts: r.alerts || [] }; }),
         lists: state.lists.map(function(l){ return { id: l.id, name: l.name, items: l.items.map(function(i){ return { id: i.id, text: i.text, on: !!i.on }; }) }; }),
         notes: state.notes.length,
         feat: { routine: F('routine'), sos: F('sos'), urge: F('urge'), focus: F('focus'), checkin: F('checkin'), plans: F('plans'), meds: F('meds'), clinic: F('clinic'), msg: F('msg') },
         clinics: state.clinics.map(function(c){ return { id: c.id, name: c.name, keys: c.keys || [], purpose: c.purpose || '', every: +c.every || 0, lead: +c.lead || 7 }; }),
-        msgSrc: { sms: ui.msgSrc.sms !== false, kakao: ui.msgSrc.kakao !== false },
+        msgSrc: { sms: ui.msgSrc.sms !== false, kakao: ui.msgSrc.kakao !== false, kakaoGroup: ui.msgSrc.kakaoGroup === true },
         // 워치가 스스로 알람을 걸 수 있도록 일과 설정을 통째로 보냄
         routine: Object.assign({}, state.routine, { on: !!state.routine.on && F('routine'),
           meds: F('meds') ? state.meds.filter(function(md){ return md.on !== false; }) : [],
@@ -417,7 +417,7 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
       case 'appt': addAppt(a); break;
       case 'apptCancel': cancelAppt(a.id); break;
       case 'visit': { var vc = state.clinics.find(function(x){ return x.id === (a.clinicId || a.id); }); if(vc){ vc.last = a.at; vc.visits = (vc.visits || []).concat([a.at]).slice(-12); addRems(a.rems || [], 'visit'); } break; }
-      case 'inbox': if(!state.inbox.some(function(x){ return x.id === a.id; })){ state.inbox.push({ id: a.id, t: a.t || Date.now(), src: a.src, from: a.from || '', raw: a.raw || '', p: a.p || {} }); if(state.inbox.length > 50) state.inbox.shift(); } break;
+      case 'inbox': if(!state.inbox.some(function(x){ var p = x.p || {}, q = a.p || {}; return x.id === a.id || (q.kind === 'pay' ? p.merchant === q.merchant : p.at === q.at && p.title === q.title); })){ state.inbox.push({ id: a.id, t: a.t || Date.now(), src: a.src, from: a.from || '', raw: a.raw || '', p: a.p || {} }); if(state.inbox.length > 50) state.inbox.shift(); } break;
       case 'medTaken': if(a.key) medTaken(a.key, a.t); break;
       case 'flowDone': state.urges.push({ id: uid(), t: a.t || Date.now(), kind: a.kind === 'sos' ? 'anger' : 'food', outcome: a.outcome || 'passed', from: a.from || 'watch' }); break;
       case 'talkLog': if(a.dur > 15000){ state.talks.push({ id: uid(), t: a.t, dur: a.dur, me: a.me, longest: a.longest, alerts: a.alerts, from: 'watch' }); if(state.talks.length > 100) state.talks.shift(); } break;
@@ -429,6 +429,7 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
     try{ list = JSON.parse(NATIVE.takeActions() || '[]'); }catch(e){}
     if(!list.length) return;
     list.forEach(applyAction);
+    tidy();
     var notes = list.filter(function(a){ return a.type === 'note'; }).length;
     save(); refreshSoft();
     if(notes) toast('워치에서 메모 ' + notes + '개가 들어왔어요');
@@ -485,8 +486,9 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
   function fmtLeft(t){
     var g = t - Date.now();
     if(g <= 0) return '지금';
-    if(g < HOUR) return Math.ceil(g / MIN) + '분 뒤';
-    if(g < DAY) return Math.floor(g / HOUR) + '시간 ' + (Math.floor(g / MIN) % 60) + '분 뒤';
+    var mins = Math.max(1, Math.round(g / MIN));
+    if(mins < 60) return mins + '분 뒤';
+    if(g < DAY) return Math.floor(mins / 60) + '시간' + (mins % 60 ? ' ' + (mins % 60) + '분' : '') + ' 뒤';
     return fmtAt(t);
   }
   function mmss(ms){ var s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
@@ -644,10 +646,26 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
     return h;
   }
 
+  // 미리 알림 설명: “· 미리 알림 전날 오후 8:00, 1시간 전”
+  function alertsText(r){
+    var al = (r.alerts || []).filter(function(f){ return f < r.at; }).sort(function(a, b){ return a - b; });
+    if(!al.length) return '';
+    return ' · 미리 알림 ' + al.map(function(f){
+      if(dayStart(f) !== dayStart(r.at)) return '전날 ' + hm(new Date(f));
+      var d = r.at - f; return d >= HOUR ? Math.round(d / HOUR) + '시간 전' : Math.round(d / MIN) + '분 전';
+    }).join(', ');
+  }
+  // 미리 알림 문구: “내일 오후 6:30”, “1시간 뒤”, “30분 뒤” (MsgParse.before 와 같음)
+  function beforeText(at, fire){
+    var d = at - fire;
+    if(dayStart(at) !== dayStart(fire)) return fmtAt(at).replace(/^오늘 /, '');
+    if(d >= HOUR) return Math.floor(d / HOUR) + '시간' + (d % HOUR >= MIN ? ' ' + Math.floor((d % HOUR) / MIN) + '분' : '') + ' 뒤';
+    return Math.max(1, Math.floor(d / MIN)) + '분 뒤';
+  }
   function remItem(r){
     var due = r.at <= Date.now();
     return '<div class="item' + (due ? ' due' : '') + '"><div class="tx">' + esc(r.text) +
-      '<small>' + (due ? '⏰ ' + fmtAt(r.at) + ' · 시간이 됐어요' : fmtAt(r.at) + ' · ' + dLeft(r.at)) + (r.daily ? ' · 매일' : '') + '</small></div>' +
+      '<small>' + (due ? '⏰ ' + fmtAt(r.at) + ' · 시간이 됐어요' : fmtAt(r.at) + ' · ' + dLeft(r.at)) + (r.daily ? ' · 매일' : '') + alertsText(r) + '</small></div>' +
       (due ? '<button class="mini txt" data-a="remOk" data-id="' + r.id + '">확인</button>' : (NATIVE ? '' : '<button class="mini" data-a="remIcs" data-id="' + r.id + '" title="캘린더에 넣기">📅</button>')) +
       '<button class="mini" data-a="remDel" data-id="' + r.id + '" aria-label="지우기">✕</button></div>';
   }
@@ -880,7 +898,20 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
   // ===== 알림 확인 =====
   var remShown = {};
   function checkReminders(){
-    var n = Date.now(), fresh = userRems().filter(function(r){ return !r.done && r.at <= n && !r.fired; });
+    var n = Date.now();
+    // 웹으로만 쓸 때 미리 알림(전날 저녁, 1시간 전): 알려 주기만 하고 일정은 그대로
+    if(!NATIVE) userRems().forEach(function(r){
+      if(r.done || !r.alerts) return;
+      r.alertFired = r.alertFired || [];
+      r.alerts.forEach(function(f){
+        if(f > n || f < n - 15 * MIN || r.alertFired.indexOf(f) >= 0 || f >= r.at) return;
+        r.alertFired.push(f); save();
+        notify('⏰ ' + beforeText(r.at, f) + ' · ' + r.text, '하루 도우미');
+        buzz([300, 150, 300]); beep(2);
+        var mm = openModal('<h3>⏰ ' + esc(beforeText(r.at, f)) + '</h3><div class="remcard"><div class="t">' + esc(r.text) + '</div><div class="sub">' + fmtAt(r.at) + '</div></div><button class="btn primary block" data-close>알겠어요</button>');
+      });
+    });
+    var fresh = userRems().filter(function(r){ return !r.done && r.at <= n && !r.fired; });
     if(!fresh.length) return;
     // 안드로이드 앱에서는 알림을 앱이 따로 울리므로 여기서는 창만 띄움
     fresh.forEach(function(r){ r.fired = true; if(!NATIVE) notify('⏰ ' + r.text, '하루 도우미 알림 · ' + hm(new Date(r.at))); });
@@ -890,9 +921,13 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
     render();
   }
   function showDue(){
-    var due = dueReminders().filter(function(r){ return !remShown[r.id]; });
+    if(NATIVE) return;   // 앱에서는 휴대폰·워치 알림으로 이미 알렸고, 지난 알림은 목록에서 확인
+    // 같은 내용의 알림은 한 장만 (누르면 같은 내용 알림을 모두 처리)
+    var all = dueReminders(), seenText = {};
+    all.forEach(function(r){ if(remShown[r.id]) seenText[r.text] = 1; });
+    var due = all.filter(function(r){ if(remShown[r.id] || seenText[r.text]) return false; seenText[r.text] = 1; return true; });
     if(!due.length) return;
-    due.forEach(function(r){ remShown[r.id] = 1; });
+    all.forEach(function(r){ if(seenText[r.text]) remShown[r.id] = 1; });
     var m = openModal('<h3>⏰ 잊지 마세요</h3>' + due.map(function(r){
       return '<div class="remcard" data-rid="' + r.id + '"><div class="t">' + esc(r.text) + '</div><div class="sub">' + fmtAt(r.at) + (r.daily ? ' · 매일' : '') + '</div>' +
         '<div class="btns"><button class="btn good" data-r="ok">' + (r.daily ? '했어요 (내일 또)' : '했어요') + '</button><button class="btn" data-r="10">10분 뒤</button><button class="btn" data-r="60">1시간 뒤</button></div></div>';
@@ -900,7 +935,11 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
     m.addEventListener('click', function(e){
       var b = e.target.closest('[data-r]'); if(!b) return;
       var box = b.closest('[data-rid]'), r = state.reminders.find(function(x){ return x.id === box.getAttribute('data-rid'); });
-      if(r){ var v = b.getAttribute('data-r'); if(v === 'ok') remDone(r); else { r.at = Date.now() + Number(v) * MIN; r.fired = false; toast(v + '분 뒤에 다시 알려 줄게요'); } }
+      if(r){
+        var v = b.getAttribute('data-r'), same = dueReminders().filter(function(x){ return x.text === r.text; });
+        same.forEach(function(x){ if(v === 'ok') remDone(x); else { x.at = Date.now() + Number(v) * MIN; x.fired = false; } });
+        if(v !== 'ok') toast(v + '분 뒤에 다시 알려 줄게요');
+      }
       save(); box.remove(); render();
       if(!m.querySelector('[data-rid]')) m.close();
     });
@@ -910,7 +949,7 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
     else r.done = true;
   }
   setInterval(checkReminders, 10000);
-  setInterval(function(){ if(ui.tab !== 'talk') refreshSoft(); }, 60000);
+  setInterval(function(){ tidy(); if(ui.tab !== 'talk') refreshSoft(); }, 60000);
 
   // ===== 알림 만들기 창 =====
   function remSheet(text){
@@ -1922,7 +1961,7 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
   function addRems(rems, src){
     (rems || []).forEach(function(r){
       state.reminders = state.reminders.filter(function(x){ return x.id !== r.id; });
-      state.reminders.push({ id: r.id, text: r.text, at: r.at, daily: false, done: false, fired: false, src: src || '' });
+      state.reminders.push({ id: r.id, text: r.text, at: r.at, alerts: r.alerts || [], kind: r.kind || '', daily: false, done: false, fired: false, src: src || '' });
     });
   }
   function visitRem(c, visitAt){
@@ -1933,13 +1972,15 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
     var due = new Date(dayStart(visitAt + c.every * DAY));
     return { id: 'visit-' + c.id, text: '🏥 ' + c.name + ' 갈 때가 됐어요' + (c.purpose ? ' · ' + c.purpose : '') + ' (' + (due.getMonth() + 1) + '/' + due.getDate() + '쯤까지)', at: at };
   }
-  function apptRemsJs(id, title, at, items){
-    var out = [], now = Date.now(), prep = items && items.length ? ' · 준비물 ' + items.length + '개' : '';
+  // 예약 하나 = 알림 한 줄. 제시간에 울리고, 미리 알림(전날 저녁 8시, 1시간 전)에도 같은 알림이 울린다 (MsgParse.apptRems 와 같음)
+  function apptRemsJs(id, title, at, items, want){
+    var now = Date.now(), prep = items && items.length ? ' · 준비물 ' + items.length + '개' : '', alerts = [];
+    if(at <= now) return [];
+    want = want || ['d1', 'h1'];
     var eve = dayStart(at) - DAY + 20 * HOUR;
-    if(eve > now && at - eve > 3 * HOUR) out.push({ id: id + '-d1', text: '📅 내일 ' + hm(new Date(at)) + ' ' + title + prep, at: eve });
-    if(at - HOUR > now) out.push({ id: id + '-h1', text: '📅 1시간 뒤 ' + title + ' · 출발 준비해요' + prep, at: at - HOUR });
-    else if(at > now) out.push({ id: id + '-h0', text: '📅 곧 ' + title + prep, at: at });
-    return out;
+    if(want.indexOf('d1') >= 0 && eve > now && at - eve > 3 * HOUR) alerts.push(eve);
+    if(want.indexOf('h1') >= 0 && at - HOUR > now) alerts.push(at - HOUR);
+    return [{ id: id, text: '📅 ' + title + prep, at: at, alerts: alerts, kind: 'appt' }];
   }
   function clinicFor(text){
     return state.clinics.find(function(c){ return [c.name].concat(c.keys || []).some(function(k){ return k && String(text || '').indexOf(k) >= 0; }); });
@@ -1951,7 +1992,8 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
     if(r) addRems([r], 'visit');
   }
   function addAppt(a){
-    if(state.appts.some(function(x){ return x.id === a.id; })) return;
+    // 같은 예약(같은 시각·같은 곳)은 한 번만
+    if(state.appts.some(function(x){ return x.id === a.id || (x.at === a.at && (x.org || x.title) === (a.org || a.title)); })) return;
     var c = a.clinicId ? state.clinics.find(function(x){ return x.id === a.clinicId; }) : clinicFor(a.org || a.title);
     var ap = { id: a.id, at: a.at, title: a.title, org: a.org || '', items: a.items || [], clinicId: c ? c.id : '', src: a.src || '', raw: a.raw || '', t: Date.now(), done: '' };
     state.appts.push(ap);
@@ -1964,8 +2006,44 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
   }
   function cancelAppt(id){
     state.appts = state.appts.filter(function(x){ return x.id !== id; });
-    state.reminders = state.reminders.filter(function(r){ return r.id.indexOf(id + '-') !== 0; });
+    state.reminders = state.reminders.filter(function(r){ return r.id !== id && r.id.indexOf(id + '-') !== 0; });
     state.lists = state.lists.filter(function(l){ return l.id !== 'appt-' + id; });
+  }
+  // 정리: 중복 예약, 예전 방식(미리 알림이 따로 들어간) 예약 알림, 지난 예약 알림, 같은 알림 중복, 확인 목록의 지난 일정·관계없는 글
+  function tidy(){
+    var now = Date.now(), before = JSON.stringify([state.appts.length, state.reminders.length, state.inbox.length, state.lists.length]);
+    var seen = {};
+    state.appts.slice().forEach(function(a){ var k = a.at + '|' + (a.org || a.title); if(seen[k]) cancelAppt(a.id); else seen[k] = 1; });
+    state.appts.forEach(function(a){
+      var old = state.reminders.filter(function(r){ return r.id.indexOf(a.id + '-') === 0; });
+      if(!old.length) return;
+      state.reminders = state.reminders.filter(function(r){ return r.id.indexOf(a.id + '-') !== 0; });
+      if(a.at > now && !state.reminders.some(function(r){ return r.id === a.id; })){
+        state.reminders.push({ id: a.id, text: '📅 ' + a.title + (a.items && a.items.length ? ' · 준비물 ' + a.items.length + '개' : ''), at: a.at,
+          alerts: old.map(function(r){ return r.at; }).filter(function(t){ return t < a.at; }), kind: 'appt', daily: false, done: false, fired: false, src: 'appt' });
+      }
+    });
+    state.reminders = state.reminders.filter(function(r){
+      if(/^m[a-z0-9]+-(d1|h1|h0)$/.test(r.id)) return false;                          // 짝 잃은 예전 예약 알림
+      if((r.src === 'appt' || r.kind === 'appt') && r.at < now - 3 * HOUR) return false;  // 지난 예약 (다녀왔는지는 병원 카드에서 물어봄)
+      if(r.done && r.at < now - 30 * DAY) return false;
+      return true;
+    });
+    var rs = {};
+    state.reminders = state.reminders.filter(function(r){ if(r.done || r.daily) return true; var k = r.text + '|' + r.at; if(rs[k]) return false; rs[k] = 1; return true; });
+    var ib = {};
+    state.inbox = state.inbox.filter(function(x){
+      var p = x.p || {};
+      if(p.kind !== 'pay' && (!p.at || p.at < now)) return false;
+      if(x.raw && !x.rechecked && NATIVE && NATIVE.parseMsg){
+        x.rechecked = true;
+        var q = parseText(x.raw);
+        if(!q || q.kind === 'none' || (q.kind === 'pay' && !q.merchant)) return false;
+      }
+      var k = p.kind === 'pay' ? 'pay|' + p.merchant : p.at + '|' + (p.title || '');
+      if(ib[k]) return false; ib[k] = 1; return true;
+    }).slice(-15);
+    if(JSON.stringify([state.appts.length, state.reminders.length, state.inbox.length, state.lists.length]) !== before) save();
   }
   // 남은 때: 하루 안이면 ‘3시간 20분 뒤’, 그보다 멀면 ‘D-5’
   function dLeft(at){ var dd = Math.round((dayStart(at) - dayStart(Date.now())) / DAY); return dd >= 1 ? 'D-' + dd : fmtLeft(at); }
@@ -1994,6 +2072,7 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
   }
   function inboxCard(){
     if(!state.inbox.length) return '';
+    if(NATIVE && NATIVE.inboxSeen){ try{ NATIVE.inboxSeen(); }catch(e){} }
     return '<div class="card wide">' + head('📩', 'violet', '문자·카톡에서 찾은 것 <small>' + state.inbox.length + '개</small>') + '<div class="list">' + state.inbox.slice().reverse().map(function(x){
       var p = x.p || {}, srcName = { sms: '문자', kakao: '카톡', share: '공유' }[x.src] || '';
       var line = p.kind === 'pay' ? '🏥 ' + esc(p.merchant) + '에서 결제 (' + fmtAt(p.payAt) + ')' : esc(p.title || '') + '<small>' + (p.at ? fmtAt(p.at) : '') + (p.items && p.items.length ? ' · 준비물 ' + esc(p.items.join(', ')) : '') + '</small>';
@@ -2086,7 +2165,7 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
         '<label class="f">제목</label><input id="mgN" value="' + esc(p.title || t.slice(0, 24)) + '">' +
         '<label class="f">날짜와 시간</label><input type="datetime-local" id="mgD" value="' + (p.at ? localInput(p.at) : '') + '">' +
         '<label class="f">준비물 (한 줄에 하나, 있으면 ‘챙길 것’ 목록으로 만들어요)</label><textarea id="mgI" style="min-height:3.5rem">' + esc(items) + '</textarea>' +
-        '<label class="f">미리 알림</label><div class="chips" id="mgA"><button class="chip on" data-v="d1">전날 저녁 8시</button><button class="chip on" data-v="h1">1시간 전</button><button class="chip" data-v="h0">제시간</button></div>' +
+        '<label class="f">미리 알림 (제시간에는 항상 알려요)</label><div class="chips" id="mgA"><button class="chip on" data-v="d1">전날 저녁 8시</button><button class="chip on" data-v="h1">1시간 전</button></div>' +
         '<div class="btns"><button class="btn" data-x="task">할 일로</button><button class="btn" data-x="note">메모로</button><button class="btn primary" data-x="appt">일정으로 넣기</button></div>';
     }
     function done(msg){ if(inboxId) state.inbox = state.inbox.filter(function(x){ return x.id !== inboxId; }); save(); m.close(); render(); toast(msg); }
@@ -2108,8 +2187,7 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
       if(x === 'appt'){
         if(!dv){ toast('날짜와 시간을 골라 주세요'); return; }
         var at = new Date(dv).getTime(), id = 'm' + uid(), want = [].map.call(m.querySelectorAll('#mgA .on'), function(z){ return z.getAttribute('data-v'); });
-        var rems = apptRemsJs(id, title, at, items2).filter(function(r){ return want.indexOf(r.id.slice(id.length + 1)) >= 0; });
-        if(want.indexOf('h0') >= 0 && at > Date.now()) rems.push({ id: id + '-h0', text: '📅 지금 ' + title + (items2.length ? ' · 준비물 ' + items2.length + '개' : ''), at: at });
+        var rems = apptRemsJs(id, title, at, items2, want);
         addAppt({ id: id, at: at, title: title, org: p.org || '', items: items2, clinicId: p.clinicId || '', src: src || 'paste', raw: m._t, rems: rems });
         done('일정에 넣었어요' + (items2.length ? ' · 준비물 목록도 만들었어요' : ''));
         askNotifSoft();
@@ -2123,7 +2201,8 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
     var ok = false; try{ ok = NATIVE.msgAccess(); }catch(e){}
     var src = ui.msgSrc || {};
     return '<div class="srow"><span>📩 문자·카톡에서 일정 찾기<small>' + (ok ? '켜짐 · 알림으로 온 문자·카톡에서 예약·약속·병원 결제를 찾아요. 내용은 휴대폰 안에서만 읽어요.' : '휴대폰 설정에서 ‘하루 도우미 일정 찾기’의 알림 접근을 허용해야 해요') + '</small></span>' + (ok ? '' : '<button class="btn soft" data-x="msgAccess">허용하러 가기</button>') + '</div>' +
-      (ok ? '<div class="ckrow"><b>읽을 곳</b><button class="chip' + (src.sms !== false ? ' on' : '') + '" data-src="sms">문자</button><button class="chip' + (src.kakao !== false ? ' on' : '') + '" data-src="kakao">카톡</button></div>' : '');
+      (ok ? '<div class="ckrow"><b>읽을 곳</b><button class="chip' + (src.sms !== false ? ' on' : '') + '" data-src="sms">문자</button><button class="chip' + (src.kakao !== false ? ' on' : '') + '" data-src="kakao">카톡</button><button class="chip' + (src.kakaoGroup === true ? ' on' : '') + '" data-src="kakaoGroup">카톡 단체방</button></div>' +
+        '<p class="note">병원 예약 문자는 바로 일정에 넣고, 카톡 약속은 ‘찾은 것’ 목록에 조용히 모아요. 단체방은 공지·잡담이 많아서 기본으로 읽지 않아요.</p>' : '');
   }
 
   // ===== 챙길 것 목록 =====
@@ -2460,6 +2539,7 @@ details summary{list-style:none} details summary::-webkit-details-marker{display
     window.addEventListener('load', function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
   }
 
+  tidy();
   render();
   pullActions();
   nativeSync();

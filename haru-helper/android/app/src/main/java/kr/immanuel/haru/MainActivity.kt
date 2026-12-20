@@ -285,6 +285,7 @@ class Bridge(private val a: MainActivity) {
     }
 
     @JavascriptInterface fun msgAccess(): Boolean = MsgListener.enabled(ctx)
+    @JavascriptInterface fun inboxSeen() = MsgListener.inboxSeen(ctx)
     @JavascriptInterface fun openMsgAccess() = a.runOnUiThread {
         runCatching { a.startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")) }
     }

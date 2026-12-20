@@ -12,7 +12,7 @@ class Snap(val o: JSONObject) {
     constructor(s: String?) : this(parse(s))
 
     data class Task(val id: String, val text: String)
-    data class Rem(val id: String, val text: String, val at: Long, val daily: Boolean)
+    data class Rem(val id: String, val text: String, val at: Long, val daily: Boolean, val alerts: List<Long> = emptyList())
     data class Item(val id: String, val text: String, val on: Boolean)
     data class Lst(val id: String, val name: String, val items: List<Item>)
 
@@ -28,7 +28,10 @@ class Snap(val o: JSONObject) {
         get() = objs("tasks").map { Task(it.optString("id"), it.optString("text")) }
 
     val reminders: List<Rem>
-        get() = objs("reminders").map { Rem(it.optString("id"), it.optString("text"), it.optLong("at"), it.optBoolean("daily")) }
+        get() = objs("reminders").map {
+            val al = it.optJSONArray("alerts")
+            Rem(it.optString("id"), it.optString("text"), it.optLong("at"), it.optBoolean("daily"), if (al == null) emptyList() else (0 until al.length()).map { i -> al.optLong(i) }.filter { t -> t > 0 })
+        }
 
     val lists: List<Lst>
         get() = objs("lists").map { l ->
@@ -58,6 +61,9 @@ class Snap(val o: JSONObject) {
 
     /** 문자·카톡 알림에서 일정을 찾을지 (web: 설정 → 문자·카톡에서 일정 찾기). */
     fun msgSource(k: String): Boolean = feat("msg") && (o.optJSONObject("msgSrc")?.optBoolean(k, true) ?: true)
+
+    /** 카톡 단체방도 읽을지 (기본 끔: 단체방은 공지·잡담이 많아서). */
+    val kakaoGroup: Boolean get() = o.optJSONObject("msgSrc")?.optBoolean("kakaoGroup", false) ?: false
 
     /** 지금 보여 줄 할 일: 정해 둔 ‘지금 할 일’, 없으면 첫 할 일. */
     val current: Task? get() = focus ?: tasks.firstOrNull()
@@ -98,12 +104,16 @@ class Snap(val o: JSONObject) {
                 val arr = o.optJSONArray("reminders") ?: JSONArray().also { o.put("reminders", it) }
                 objs(a.optJSONArray("rems")).forEach { r ->
                     removeById(arr, r.optString("id"))
-                    arr.put(JSONObject().put("id", r.optString("id")).put("text", r.optString("text")).put("at", r.optLong("at")).put("daily", false))
+                    arr.put(JSONObject().put("id", r.optString("id")).put("text", r.optString("text")).put("at", r.optLong("at")).put("daily", false)
+                        .put("alerts", r.optJSONArray("alerts") ?: JSONArray()))
                 }
             }
             "apptCancel" -> {
                 val arr = o.optJSONArray("reminders") ?: return
-                for (i in arr.length() - 1 downTo 0) if (arr.optJSONObject(i)?.optString("id")?.startsWith("$id-") == true) arr.remove(i)
+                for (i in arr.length() - 1 downTo 0) {
+                    val rid = arr.optJSONObject(i)?.optString("id") ?: continue
+                    if (rid == id || rid.startsWith("$id-")) arr.remove(i)
+                }
             }
             "medTaken" -> {
                 val r = o.optJSONObject("routine") ?: return

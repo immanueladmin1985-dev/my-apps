@@ -61,9 +61,26 @@ class MsgParseTest {
         assertEquals("appt", r3.kind)
         assertEquals(at(2026, 12, 3, 15, 0), r3.at)
         assertEquals("튼튼치과 예약", r3.title)
-        val r4 = MsgParse.parse("11/20(금) 09:30 건강검진 예약되었습니다 - 신분증\n- 문진표", now, clinics)
+        val r4 = MsgParse.parse("11/20(금) 09:30 건강검진 예약되었습니다\n준비물\n- 신분증\n- 문진표", now, clinics)
         assertEquals(at(2026, 11, 20, 9, 30), r4.at)
         assertTrue(r4.items.contains("문진표"))
+    }
+
+    @Test fun recordsAndNoiseAreNotSchedules() {
+        // 멤버십 이용 내역: 줄머리표가 있어도 준비물이 아니고, 지금 막 일어난 일이라 일정이 아님
+        val kt = MsgParse.parse("[Web발신]\n[KT멤버십 이용 내역 안내]\n- 이용처: GS25 신림주공점\n- 이용 시간: 11/14 09:53\n- 할인 금액: 250원", now, clinics)
+        assertEquals("none", kt.kind)
+        assertTrue(kt.items.isEmpty())
+        // 30분 전 시각 (오늘 9:30 예약 안내가 늦게 읽힘)
+        assertEquals("none", MsgParse.parse("[닥터피부과] 오늘 9:30 예약입니다", now, clinics).kind)
+        // 예약·약속 같은 말이 없는 공지
+        assertEquals("none", MsgParse.parse("주말 공지 양해 바랍니다. 내일 오후 1시 이후 사무실 정리", now, clinics).kind)
+        // 예약 접수 완료 문자는 일정
+        val ok = MsgParse.parse("[튼튼치과] 12/3(목) 14:00 예약이 접수 완료되었습니다", now, clinics)
+        assertEquals("appt", ok.kind)
+        assertEquals(at(2026, 12, 3, 14, 0), ok.at)
+        // 약국 결제는 병원 등록 제안 대상이 아님
+        assertEquals("", MsgParse.parse("KB국민카드 승인 5,000원 11/13 17:54 종로늘푸른약국", now, clinics).merchant)
     }
 
     @Test fun noScheduleAndPast() {
@@ -78,10 +95,17 @@ class MsgParseTest {
     @Test fun reminderPlans() {
         val appt = at(2026, 11, 20, 18, 0)
         val rems = MsgParse.apptRems("a1", "안녕정신과 예약", appt, listOf("신분증"), now)
-        assertEquals(2, rems.length())
-        assertEquals(at(2026, 11, 19, 20, 0), rems.getJSONObject(0).getLong("at"))
-        assertEquals(at(2026, 11, 20, 17, 0), rems.getJSONObject(1).getLong("at"))
-        assertTrue(rems.getJSONObject(0).getString("text").contains("준비물 1개"))
+        // 예약 하나 = 알림 한 줄, 미리 알림은 그 안에 (전날 저녁 8시, 1시간 전)
+        assertEquals(1, rems.length())
+        val r = rems.getJSONObject(0)
+        assertEquals("a1", r.getString("id"))
+        assertEquals(appt, r.getLong("at"))
+        assertEquals(at(2026, 11, 19, 20, 0), r.getJSONArray("alerts").getLong(0))
+        assertEquals(at(2026, 11, 20, 17, 0), r.getJSONArray("alerts").getLong(1))
+        assertTrue(r.getString("text").contains("준비물 1개"))
+        assertEquals("내일 오후 6:00", MsgParse.before(appt, at(2026, 11, 19, 20, 0)))
+        assertEquals("1시간 뒤", MsgParse.before(appt, at(2026, 11, 20, 17, 0)))
+        assertEquals("1시간 30분 뒤", MsgParse.before(appt, at(2026, 11, 20, 16, 30)))
         val v = MsgParse.visitRem(clinics[0], at(2026, 10, 13, 9, 23), now)!!
         assertEquals("visit-in", v.getString("id"))
         assertEquals(at(2026, 12, 5, 10, 0), v.getLong("at"))   // 10/13 + 60일 - 7일
@@ -92,7 +116,8 @@ class MsgParseTest {
     @Test fun snapApplyActions() {
         val s = Snap("""{"ts":1,"reminders":[],"routine":{"on":true}}""")
         s.apply(org.json.JSONObject().put("type", "appt").put("id", "a1").put("rems", MsgParse.apptRems("a1", "치과", at(2026, 11, 20, 18, 0), emptyList(), now)), now)
-        assertEquals(2, s.reminders.size)
+        assertEquals(1, s.reminders.size)
+        assertEquals(2, s.reminders[0].alerts.size)
         s.apply(org.json.JSONObject().put("type", "apptCancel").put("id", "a1"), now)
         assertEquals(0, s.reminders.size)
         s.apply(org.json.JSONObject().put("type", "medTaken").put("key", "20261114:med-bp-0800"), now)
