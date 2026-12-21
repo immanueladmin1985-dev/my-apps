@@ -154,6 +154,7 @@
     migrate(M.P); migrate3(M.P); migrate4(M.P);
     // 숫자가 깨진 재화(NaN 등)는 0으로 되돌린다
     ['water', 'coins', 'fp', 'xp'].forEach(function (k) { if (typeof M.P[k] !== 'number' || !isFinite(M.P[k])) M.P[k] = 0; });
+    if (M.enPron) M.enPron();
     Object.keys(window.LANGS || {}).forEach(function (c) { if (!M.P.prog[c]) M.P.prog[c] = {}; });   // 새 과목(아이 모드 수학·국어·영어)도 기록 자리를 만든다
     if (M.applyFonts) M.applyFonts();
   };
@@ -214,7 +215,7 @@
   M.importData = function (text) {
     var o = JSON.parse(text);
     if (!o || o.app !== 'malssi-garden' || !o.data) throw new Error('bad');
-    M.P = merge(M.defaults(), o.data); M.save(); if (M.applyFonts) M.applyFonts();
+    M.P = merge(M.defaults(), o.data); M.save(); if (M.applyFonts) M.applyFonts(); if (M.enPron) M.enPron();
   };
   M.reset = function () {
     // 새로고침할 때 pagehide 저장이 지운 기록을 다시 써 넣지 않게 저장을 멈춘다
@@ -362,6 +363,11 @@
   M.itemKey = function (it) { return it.lang + ':' + it.t; };
   // 소리 비교용 열쇠: 보기·짝 맞추기에서 똑같이 들리는 낱말을 거른다.
   // 중국어는 한자가 달라도 병음이 같으면(他·她, 在·再) 같은 소리로 본다.
+  // 영어 발음 표시: 'ko' 한글 발음, 'ipa' 발음기호, 'both' 둘 다(기본). 낱말의 r(읽기)을 골라 둔다
+  M.enPron = function () {
+    var m = (M.P && M.P.set && M.P.set.enPron) || 'both', L = window.LANGS && window.LANGS.en; if (!L || !L.stages) return;
+    L.stages.forEach(function (s) { (s.items || []).forEach(function (it) { if (!it.ip) return; var ip = '/' + it.ip.replace(/ /g, '\u00a0') + '/'; it.r = m === 'ko' ? it.rk : m === 'ipa' ? ip : it.rk + ' · ' + ip; }); });
+  };
   M.sndKey = function (x) {
     var b = x.say || x.t || '';
     if (x.lang === 'zh' && x.r && !x.kana) { var r0 = String(x.r).split(' · ')[0]; if (/[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/i.test(r0)) b = r0; }

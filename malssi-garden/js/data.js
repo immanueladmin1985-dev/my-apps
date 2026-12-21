@@ -905,7 +905,9 @@ window.parseLangs = function () {
         }
         s.items = s.items.trim().split('\n').filter(Boolean).map(function (line) {
           var f = line.split('|');
-          return { t: f[0], r: f[1] || '', k: f[2] || '', e: f[3] || '', alt: f[4] ? f[4].split(',') : [], say: f[5] || f[0], lang: code, sid: s.id, kana: !!s.kana };
+          var o = { t: f[0], r: f[1] || '', k: f[2] || '', e: f[3] || '', alt: f[4] ? f[4].split(',') : [], say: f[5] || f[0], lang: code, sid: s.id, kana: !!s.kana };
+          if (code === 'en' && window.EN_IPA && window.EN_IPA[f[0]] && /[가-힣]/.test(o.r)) { o.rk = o.r; o.ip = window.EN_IPA[f[0]]; }   // 영어: 한글 발음과 발음기호 (M.enPron 이 r 을 고른다)
+          return o;
         });
         if (s.gram) s.xf.forEach(function (x, i) { x.item = s.items[i]; });
         if (s.conv) s.xf.forEach(function (x, i) { var ai = s.dli[i], pv = s.dlg[ai - 1]; x.di = ai; x.alts = s.dlg[ai].alts; x.pw = pv.who; x.aw = s.dlg[ai].who; x.pk = pv.k; x.pr = pv.r; x.item.r = s.dlg[ai].r || ''; });

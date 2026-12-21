@@ -374,6 +374,7 @@
       tg('autoAudio', '발음 자동으로 듣기') +
       tg('furi', '한자 위에 읽기(후리가나) 표시', '일본어 한자 위에 히라가나를 작게 달아요') +
       tg('speak', '따라 말하기 문제', M.speechOK() ? '마이크로 발음을 확인해요' : '이 브라우저는 음성 인식을 지원하지 않아요') +
+      '<label class="sel"><span>영어 발음 표시</span><select data-enpr><option value="both">한글 발음 · 발음기호</option><option value="ko">한글 발음만</option><option value="ipa">발음기호만</option></select></label>' +
       '<label class="sel"><span>발음 빠르기</span><select data-v="rate"><option value="0.7">느리게</option><option value="0.9">보통</option><option value="1.05">빠르게</option></select></label>' +
       '<label class="sel"><span>하루 목표</span><select data-v="goal"><option value="1">1판</option><option value="2">2판</option><option value="3">3판</option><option value="5">5판</option></select></label>' +
       '<label class="sel"><span>캐릭터 이름</span><input data-name maxlength="8" value="' + esc(P.petName) + '"></label>' +
@@ -401,6 +402,7 @@
     d.querySelector('[data-v="rate"]').value = String(P.set.rate);
     d.querySelector('[data-sfx]').value = M.sfxTheme();
     d.querySelector('[data-v="goal"]').value = String(P.set.goal);
+    d.querySelector('[data-enpr]').value = P.set.enPron || 'both';
     d.addEventListener('change', function (e) {
       var s = e.target.dataset.s, v = e.target.dataset.v;
       if (s) { P.set[s] = e.target.checked; if (s === 'autoFS' && P.set.autoFS) FS.userExit = false; }
@@ -408,6 +410,7 @@
       if (e.target.dataset.name !== undefined) P.petName = e.target.value.trim() || '말랑이';
       if (e.target.dataset.admstart !== undefined && M.Family) M.Family.pref('adminStart', e.target.checked);
       if (e.target.dataset.font) { P.set[e.target.dataset.font] = e.target.value; M.applyFonts(); }
+      if (e.target.dataset.enpr !== undefined) { P.set.enPron = e.target.value; M.enPron(); M.save(); M.toast(e.target.value === 'ko' ? '영어 낱말에 한글 발음만 보여요' : e.target.value === 'ipa' ? '영어 낱말에 발음기호만 보여요' : '영어 낱말에 한글 발음과 발음기호를 함께 보여요'); }
       if (e.target.dataset.fs !== undefined) { P.set.fontSize = e.target.value; M.applyFonts(); }
       if (e.target.dataset.sfx !== undefined) { P.set.sfx = e.target.value; M.save(); M.sfx('win'); setTimeout(function () { M.sfx('win'); }, 400); }   // 처음엔 불러오는 중이라 한 번 더 들려준다
       M.save();
