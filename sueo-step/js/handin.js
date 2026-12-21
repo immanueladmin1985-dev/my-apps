@@ -198,7 +198,7 @@ function cmdGuideSheet() {
     ? `<button class="chip hg-v" data-id="${esc(CMD_SIGN[c])}">${esc(BY_ID[CMD_SIGN[c]] ? BY_ID[CMD_SIGN[c]].w : '')} 수어 보기</button>`
     : `<span class="dim one">${CMD_SHAPE[c]}</span>`}</div>`).join('');
   let pl = null;
-  Sheet.open('손으로 조작하기', `<p class="dim">폰에서 떨어져서 손으로 답하고 넘길 수 있어요. 손이 카메라에 보이게 하고, 움직이지 말고 1초쯤 들고 있으면 돼요. 단추 아래쪽 줄이 다 차면 눌려요.</p>
+  Sheet.open('손으로 조작하기', `<p class="dim">폰에서 떨어져서 손으로 답하고 넘길 수 있어요. 손이 카메라에 보이게 하고, ${sign ? '보기 번호는' : '손 모양을'} 움직이지 말고 1초쯤 들고 있으면 돼요. 단추 아래쪽 줄이 다 차면 눌려요.</p>
     <div class="hg-row"><b class="one">보기 고르기</b><span class="dim one">보기 위 번호의 지숫자</span></div>
     ${rows}
     <p class="dim">이전은 카메라 탭 거울 연습에서만 써요. 채점이 손을 기다리거나 찍는 동안에는 명령을 읽지 않아요. 같은 명령을 또 하려면 손을 한 번 내렸다가 들어 주세요.</p>
@@ -213,6 +213,7 @@ function cmdGuideSheet() {
       const p = $('.hg-pv', box); p.hidden = false;
       if (!pl) pl = makePlayer(p);
       pl.play([BY_ID[c.dataset.id]]);
+      try { p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (err) { /* 그대로 */ }
     });
   }, { onClose: () => { if (pl) pl.destroy(); } });
 }
