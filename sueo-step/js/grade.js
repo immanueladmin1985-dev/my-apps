@@ -1,11 +1,22 @@
 'use strict';
 /* 거울 연습 채점.
-   손을 들면 찍기 시작해 내리면(최대 5초) 멈추고, 내 손과 얼굴 위치를 사전 영상에서 뽑은 움직임 견본(WORD_TPL, words-default.js)과 비교합니다.
+   손을 들면 찍기 시작해 내리면(최대 5초) 멈추고, 내 손 위치(두 어깨 가운데 기준)와 손 모양, 팔꿈치, 다른 팔에 닿았는지를
+   사전 영상에서 뽑은 움직임 견본(WORD_TPL 2판, words-default.js)과 비교합니다.
    카메라 화면은 이 기기 안에서만 쓰고 어디로도 보내지 않습니다.
-   얼굴 위치 찾기: MediaPipe 얼굴 찾기(blaze_face_short_range, Apache 2.0). 표정은 채점하지 않습니다. */
+   얼굴 위치 찾기: MediaPipe 얼굴 찾기(blaze_face_short_range), 어깨·팔꿈치 찾기: MediaPipe 몸 자세(pose_landmarker_lite), 둘 다 Apache 2.0.
+   얼굴은 손을 들었는지 가리는 데만 쓰고, 표정은 채점하지 않습니다. */
 
 const Face = {
-  fd: null, loading: null,
+  fd: null, pd: null, loading: null, pose: null, poseAt: -1e9, poseRun: -1e9,
+  /* 몸 자세(어깨·팔꿈치·손목)는 계산이 무거워 0.17초에 한 번만 찾고, 그 사이에는 앞서 찾은 값을 씁니다. */
+  body(v, t) {
+    if (Face.pd && t - Face.poseRun >= 170) {
+      Face.poseRun = t;
+      const r = Face.pd.detectForVideo(v, t), P = r && r.landmarks && r.landmarks[0];
+      if (P) { Face.pose = P; Face.poseAt = t; }
+    }
+    return t - Face.poseAt < 600 ? Face.pose : null;
+  },
   load() {
     if (Face.fd) return Promise.resolve(Face.fd);
     if (Face.loading) return Face.loading;
@@ -15,41 +26,72 @@ const Face = {
       const make = d => V.FaceDetector.createFromOptions(fs, { baseOptions: { modelAssetPath: 'vendor/mediapipe/blaze_face_short_range.tflite', delegate: d }, runningMode: 'VIDEO', minDetectionConfidence: 0.4 });
       let fd;
       try { fd = await make('GPU'); } catch (e) { fd = await make('CPU'); }
-      Face.fd = fd;
+      const makeP = d => V.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'vendor/mediapipe/pose_landmarker_lite.task', delegate: d }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4 });
+      let pd;
+      try { pd = await makeP('GPU'); } catch (e) { pd = await makeP('CPU'); }
+      Face.fd = fd; Face.pd = pd;
       return fd;
     }).catch(e => { Face.loading = null; throw e; });
     return Face.loading;
   }
 };
 
-/* 손 하나를 숫자 20개로: 손목 위치(얼굴 가운데 기준, 얼굴 폭 단위) 2개 + 손가락 점 9개(손목 기준, 손바닥 크기 단위) 18개 */
+/* 손 하나를 숫자 23개로(견본 2판):
+   손목 위치 2개(두 어깨 가운데 기준, 어깨 너비/1.7 단위 = 얼굴 폭쯤) + 손가락 점 9개 18개(손목 기준, 손바닥 크기 단위)
+   + 같은 쪽 팔꿈치 위치 2개 + 다른 팔(어깨-팔꿈치-손목)에 손끝이 얼마나 가까운지 1개(닿으면 0, 최대 2).
+   어깨 기준이라 고개를 돌리거나 숙여도 덜 흔들리고, 키와 팔 길이 차이도 덜 탑니다. */
 const SG_KEY = [4, 5, 8, 9, 12, 13, 16, 17, 20];
 const SG_ACT = 3.3;
-function sgHand(P, W, H, fl, f) {
+const SG_U = 1.7;
+/* 몸 자세 점(정규화 좌표)을 화면 픽셀로. 어깨가 너무 작게 잡히면 null */
+function sgBody(PL, W, H, fl) {
+  const pt = i => [(fl ? 1 - PL[i].x : PL[i].x) * W, PL[i].y * H];
+  const L = pt(11), R = pt(12), sw = Math.hypot(L[0] - R[0], L[1] - R[1]);
+  if (!(sw > 8)) return null;
+  return { s: [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2], u: sw / SG_U, a: [L, pt(13), pt(15)], b: [R, pt(14), pt(16)] };
+}
+/* 점 p 에서 선분 a-b 까지 거리 */
+function sgSeg(p, a, b) {
+  const vx = b[0] - a[0], vy = b[1] - a[1], L = vx * vx + vy * vy || 1e-9;
+  const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vy) / L));
+  return Math.hypot(p[0] - a[0] - t * vx, p[1] - a[1] - t * vy);
+}
+function sgHand(P, W, H, fl, B) {
   const pt = i => [(fl ? 1 - P[i].x : P[i].x) * W, P[i].y * H];
   const w = pt(0), m = pt(9);
   const s = Math.hypot(m[0] - w[0], m[1] - w[1]) || 1;
-  const v = [(w[0] - f[0]) / f[2], (w[1] - f[1]) / f[2]];
+  const v = [(w[0] - B.s[0]) / B.u, (w[1] - B.s[1]) / B.u];
   SG_KEY.forEach(i => { const p = pt(i); v.push((p[0] - w[0]) / s, (p[1] - w[1]) / s); });
+  /* 이 손이 어느 팔 손인지는 몸 자세의 손목과 가까운 쪽으로 정합니다. */
+  const da = Math.hypot(w[0] - B.a[2][0], w[1] - B.a[2][1]), db = Math.hypot(w[0] - B.b[2][0], w[1] - B.b[2][1]);
+  const me = da <= db ? B.a : B.b, ot = da <= db ? B.b : B.a;
+  let c = 1e9;
+  [4, 8, 12, 9].forEach(i => { const p = pt(i); c = Math.min(c, sgSeg(p, ot[1], ot[2]), sgSeg(p, ot[0], ot[1])); });
+  v.push((me[1][0] - B.s[0]) / B.u, (me[1][1] - B.s[1]) / B.u, Math.min(c / B.u, 2));
   return v;
 }
-/* 한 장면: [주로 쓰는 손, 다른 손]. 내린 손(얼굴 아래로 멀리)은 뺍니다. 든 손이 없으면 null */
-function sgFrame(hands, face, W, H, fl) {
-  const f = [fl ? W - face[0] : face[0], face[1], face[2]];
-  const hs = hands.map(P => ({ x: fl ? 1 - P[0].x : P[0].x, v: sgHand(P, W, H, fl, f) }))
-    .filter(h => h.v[1] < SG_ACT).sort((a, b) => b.x - a.x);
+/* 한 장면: [주로 쓰는 손, 다른 손]. 내린 손(얼굴 아래로 멀리)은 뺍니다. 든 손이 없거나 어깨가 안 보이면 null */
+function sgFrame(hands, face, PL, W, H, fl) {
+  const B = PL && sgBody(PL, W, H, fl);
+  if (!B) return null;
+  const hs = hands.filter(P => (P[0].y * H - face[1]) / face[2] < SG_ACT)
+    .map(P => ({ x: fl ? 1 - P[0].x : P[0].x, v: sgHand(P, W, H, fl, B) }))
+    .sort((a, b) => b.x - a.x);
   if (!hs.length) return null;
   return [hs[0].v, hs[1] ? hs[1].v : 0];
 }
 
-const SG = { WP: 0.5, WS: 1, P: 1.2, WN: 0.7 };
+const SG = { WP: 0.5, WS: 1, P: 1.2, WN: 0.7, WE: 0.35, WC: 0.6 };
 function sgHandDist(a, b) {
   if (!a && !b) return 0;
   if (!a || !b) return SG.P;
   const pos = Math.hypot(a[0] - b[0], a[1] - b[1]);
   let s = 0;
   for (let i = 2; i < 20; i++) { const k = a[i] - b[i]; s += k * k; }
-  return SG.WP * pos + SG.WS * Math.sqrt(s / 9);
+  let d = SG.WP * pos + SG.WS * Math.sqrt(s / 9);
+  /* 팔꿈치 위치와 다른 팔에 닿은 정도(2판 견본에만 있음) */
+  if (a.length > 22 && b.length > 22) d += SG.WE * Math.hypot(a[20] - b[20], a[21] - b[21]) + SG.WC * Math.abs(a[22] - b[22]);
+  return d;
 }
 function sgFrameDist(x, y) { return sgHandDist(x[0], y[0]) + SG.WN * sgHandDist(x[1], y[1]); }
 
@@ -79,11 +121,13 @@ function sgVariant(seq, kind) {
   const th = kind === 1 ? 0.035 : kind === 2 ? -0.035 : 0;
   const c = Math.cos(th), s = Math.sin(th);
   const clamp = v => Math.min(1, Math.max(0, v));
-  const wid = y => (kind === 3 ? 1 + 0.06 * clamp((3.1 - y) / 4.6) : kind === 4 ? 1 + 0.06 * clamp((y + 1.5) / 4.6) : 1);
+  /* y 는 어깨 가운데 기준(얼굴 가운데보다 1.1 아래) */
+  const wid = y => (kind === 3 ? 1 + 0.06 * clamp((2.0 - y) / 4.6) : kind === 4 ? 1 + 0.06 * clamp((y + 2.6) / 4.6) : 1);
   const tr = h => {
     if (!h) return 0;
-    const k = wid(h[1]), o = [];
-    for (let i = 0; i < 20; i += 2) { const x = h[i] * k, y = h[i + 1]; o.push(x * c - y * s, x * s + y * c); }
+    const k = wid(h[1]), o = [], n = Math.min(h.length, 22) & ~1;
+    for (let i = 0; i < n; i += 2) { const x = h[i] * k, y = h[i + 1]; o.push(x * c - y * s, x * s + y * c); }
+    for (let i = n; i < h.length; i++) o.push(h[i]);
     return o;
   };
   return seq.map(f => [tr(f[0]), tr(f[1])]);
@@ -103,7 +147,8 @@ function sgResample(seq, n) {
 
 /* 내 손 견본(add 는 저장한 12장면을 돌려주고, 못 하면 null): 거울 연습에서 "내 견본으로 저장"을 누른 동작을 낱말마다 2개까지 이 기기에 둡니다.
    사전 견본과 함께 견주어서, 사전 영상과 내 몸·카메라가 달라 생기는 차이를 줄입니다. */
-const MYTPL_KEY = 'sueo.mytpl', MYTPL_MAX = 2;
+/* 2판(어깨 기준)부터 새 열쇠에 둡니다. 1판 견본은 숫자 꼴이 달라 쓰지 않습니다. */
+const MYTPL_KEY = 'sueo.mytpl2', MYTPL_MAX = 2;
 const MyTpl = {
   d: (() => { try { const v = JSON.parse(localStorage.getItem(MYTPL_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })(),
   get(id) { const a = MyTpl.d[id]; return Array.isArray(a) ? a : []; },
@@ -123,7 +168,7 @@ const MyTpl = {
 
 /* 채점 기록: 거울 연습에서 채점할 때마다 낱말, 순위, 손 점 숫자(12장면)를 이 기기에 남깁니다(최근 300번).
    설정의 "채점 기록 내보내기"로 파일을 받아 보내 주면, 그 기록으로 채점 기준 값을 다시 맞춥니다. 영상은 남기지 않습니다. */
-const GLOG_KEY = 'sueo.gradelog', GLOG_MAX = 300;
+const GLOG_KEY = 'sueo.gradelog2', GLOG_MAX = 300;
 const GradeLog = {
   list: (() => { try { const v = JSON.parse(localStorage.getItem(GLOG_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
   count() { return GradeLog.list.length; },
@@ -139,7 +184,7 @@ const GradeLog = {
   },
   exportFile() {
     try {
-      const d = { app: 'sueo-step', kind: 'gradelog', v: 1, at: new Date().toISOString(), words: Object.keys(WORD_TPL).length, sg: SG, list: GradeLog.list };
+      const d = { app: 'sueo-step', kind: 'gradelog', v: 2, at: new Date().toISOString(), words: Object.keys(WORD_TPL).length, sg: SG, list: GradeLog.list };
       const blob = new Blob([JSON.stringify(d)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -306,15 +351,15 @@ const Grader = {
       const lms = (r && r.landmarks) || [];
       Framer.hands(lms, t);
       if (o.canvas) Hands.draw(o.canvas, v, lms.length ? { raw: lms } : null);
-      const seen = t - faceAt < 600;
-      const f = face && lms.length ? sgFrame(lms, face, W(), H(), Hands.flip()) : null;
-      return { lms, seen, f };
+      const seen = t - faceAt < 600, PL = Face.body(v, t);
+      const f = face && PL && lms.length ? sgFrame(lms, face, PL, W(), H(), Hands.flip()) : null;
+      return { lms, seen, body: !!PL, PL, f };
     };
     const live = (el, x) => {
       if (!el) return;
       const hn = x.lms.length;
       el.className = 'sg-live' + (x.seen && hn ? ' on' : ' warn');
-      el.textContent = (x.seen ? '얼굴 보임' : '얼굴이 안 보여요') + ' · ' + (hn ? `손 ${hn}개 보임` : '손이 안 보여요');
+      el.textContent = (!x.seen ? '얼굴이 안 보여요' : x.body ? '얼굴과 어깨 보임' : '어깨가 안 보여요') + ' · ' + (hn ? `손 ${hn}개 보임` : '손이 안 보여요');
     };
     /* 1) 3, 2, 1 */
     for (let n = 3; n > 0; n--) {
@@ -344,7 +389,7 @@ const Grader = {
             if (!start && x.f) { start = t; if (title) title.textContent = '따라 하는 중'; }
             if (start) {
               frames.push(x.f);
-              ticks.push({ t: Math.round(t - start), face: face ? face.map(r3) : null, hands: x.lms.map(P => P.map(p => [r3(p.x), r3(p.y), r3(p.z || 0)])) });
+              ticks.push({ t: Math.round(t - start), face: face ? face.map(r3) : null, pose: x.PL ? [11, 12, 13, 14, 15, 16].map(i => [r3(x.PL[i].x), r3(x.PL[i].y)]) : null, hands: x.lms.map(P => P.map(p => [r3(p.x), r3(p.y), r3(p.z || 0)])) });
               down = x.f ? 0 : down + 1;
             }
           } catch (e) { /* 한 장면을 못 읽어도 계속 */ }
@@ -430,7 +475,8 @@ const Guesser = {
           const lms = (hr && hr.landmarks) || [];
           Framer.hands(lms, t);
           if (o.canvas) Hands.draw(o.canvas, v, lms.length ? { raw: lms } : null);
-          const f = face && lms.length ? sgFrame(lms, face, v.videoWidth || 640, v.videoHeight || 480, Hands.flip()) : null;
+          const PL = Face.body(v, t);
+          const f = face && PL && lms.length ? sgFrame(lms, face, PL, v.videoWidth || 640, v.videoHeight || 480, Hands.flip()) : null;
           o.onLive({ seen: t - faceAt < 600, hands: lms.length });
           if (needDown) { down = f ? 0 : down + 1; if (down >= 3) { needDown = false; down = 0; } }
           else if (!rec) { if (f) { rec = { frames: [f], t0: t }; down = 0; o.onState('rec'); } }

@@ -9,6 +9,7 @@ const file = process.argv[2];
 if (!file) { console.log('쓰는 법: node tools/tune-grade.js <채점 기록 파일>'); process.exit(1); }
 const log = JSON.parse(fs.readFileSync(file, 'utf8'));
 if (log.kind !== 'gradelog' || !Array.isArray(log.list)) { console.log('채점 기록 파일이 아니에요'); process.exit(1); }
+if (log.v !== 2) { console.log('예전(1판, 얼굴 기준) 채점 기록이에요. 지금 견본(2판, 어깨 기준)과 맞지 않아 쓸 수 없어요'); process.exit(1); }
 global.window = {};
 const ctx = {};
 let src = fs.readFileSync(path.join(D, 'words-default.js'), 'utf8').replace(/const WORD_TPL/, 'global.WORD_TPL');

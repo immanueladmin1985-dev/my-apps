@@ -24,10 +24,10 @@ src += '\n' + fs.readFileSync(path.join(D, 'grade.js'), 'utf8')
 eval(src);
 const ids = Object.keys(WORD_TPL);
 
-/* 견본 하나가 맞는 꼴인지: 장면 3~12개, 장면마다 [숫자 20개, 숫자 20개 또는 0], 값은 -20~20 */
+/* 견본 하나가 맞는 꼴인지: 장면 3~12개, 장면마다 [숫자 23개, 숫자 23개 또는 0], 값은 -20~20. 2판(v: 2, 어깨 기준) 견본만 씁니다 */
 function okHand(h, need) {
   if (h === 0 || h === null) return !need;
-  return Array.isArray(h) && h.length === 20 && h.every(v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 20);
+  return Array.isArray(h) && h.length === 23 && h.every(v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 20);
 }
 function parseQ(s) {
   try {
@@ -50,7 +50,7 @@ Object.keys(C || {}).forEach(w => {
     const slots = byUid[uid] || {};
     Object.keys(slots).forEach(sl => {
       total++;
-      const q = parseQ(slots[sl] && slots[sl].q);
+      const q = slots[sl] && slots[sl].v === 2 ? parseQ(slots[sl].q) : null;
       if (!q) { bad++; return; }
       logList.push({ at: String(slots[sl].at || ''), id: w, q, saved: 1 });
       /* 사전 견본으로 봐서 다른 낱말에 훨씬 가까운 견본(0.8배 안)은 처음부터 뺍니다(장난이나 잘못 누른 것). */
@@ -87,11 +87,11 @@ Object.keys(C || {}).forEach(w => {
 console.log(`받은 견본 ${total}개(꼴이 틀린 것 ${bad}개, 다른 낱말에 더 가까워 뺀 것 ${far}개), 낱말 ${Object.keys(C || {}).length}개`);
 report.forEach(r => console.log(`${r[0]}  기기 ${r[1]}대, 비슷한 동작 ${r[2]}개 → ${r[3]}`));
 console.log(`반영할 낱말 ${Object.keys(out).length}개`);
-if (logOut) { fs.writeFileSync(logOut, JSON.stringify({ app: 'sueo-step', kind: 'gradelog', v: 1, at: new Date().toISOString(), list: logList })); console.log('채점 기록 꼴로 저장:', logOut); }
+if (logOut) { fs.writeFileSync(logOut, JSON.stringify({ app: 'sueo-step', kind: 'gradelog', v: 2, at: new Date().toISOString(), list: logList })); console.log('채점 기록 꼴로 저장:', logOut); }
 if (args.includes('--write')) {
   const body = `'use strict';
 /* 여러 사람이 보탠 손 견본에서 고른 대표 견본 (tools/crowd-build.js 가 만듭니다. 손으로 고치지 않음).
-   꼴: { 'w:낱말': [[장면, ...], ...] }. 장면 하나는 [주로 쓰는 손 숫자 20개, 다른 손 숫자 20개 또는 0].
+   꼴: { 'w:낱말': [[장면, ...], ...] }. 장면 하나는 [주로 쓰는 손 숫자 23개, 다른 손 숫자 23개 또는 0] (2판, 어깨 기준).
    낱말마다 서로 다른 기기 3대 이상의 동작이 서로 비슷할 때만 넣습니다. 영상이나 그림은 들어 있지 않습니다. */
 const CROWD_TPL = ${JSON.stringify(out)};
 const CROWD_INFO = ${JSON.stringify({ built: new Date().toISOString().slice(0, 10), words: Object.keys(out).length, samples: total })};

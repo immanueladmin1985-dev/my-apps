@@ -75,7 +75,7 @@ const Crowd = {
       /* 한 낱말에 이 기기에서 2개까지만 보냅니다. */
       if ((st.sent[id] || 0) >= 2) return false;
       const slot = st.sent[id] || 0;
-      const body = { q: JSON.stringify(seq), at: Date.now(), v: 1, rank: rank || 0, hand: (S.hand === 'left' ? 'left' : 'right') };
+      const body = { q: JSON.stringify(seq), at: Date.now(), v: 2, rank: rank || 0, hand: (S.hand === 'left' ? 'left' : 'right') };
       const r = await fetch(Crowd.url(`c/${id}/${st.uid}/${slot}`, tok), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (!r.ok) return false;
       st.sent[id] = (st.sent[id] || 0) + 1; Crowd.save();
