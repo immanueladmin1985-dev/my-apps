@@ -4,7 +4,7 @@
     ".write": false,
     "c": {
       "$w": {
-        ".validate": "$w.matches(/^w:[^.$#\\[\\]\\/]{1,30}$/)",
+        ".validate": "$w.matches(/^w:.{1,30}$/)",
         "$uid": {
           ".write": "auth != null && auth.uid === $uid",
           "$slot": {
