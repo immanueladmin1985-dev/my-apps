@@ -146,10 +146,19 @@ function renderWords(m) {
   let g = '';
   const draw = () => {
     const q = $('#wQ').value.trim();
-    const list = ITEMS.filter(it => (!g || (g === 'star' ? isStar(it) : it.g === g)) && (!q || it.w.includes(q) || it.t.some(x => x.includes(q))));
-    const row = it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b>${it.g === 'number' ? `<span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>` : ''}${isStar(it) ? `<span class="wr-star">${ic('star')}</span>` : ''}${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`;
+    const pool = ITEMS.filter(it => !g || (g === 'star' ? isStar(it) : it.g === g));
+    const hit = q ? wordSearch(pool, q) : null, list = hit ? hit.map(h => h.it) : pool, via = {};
+    if (hit) hit.forEach(h => { if (h.via) via[h.it.id] = h.via; });
+    const sub = it => (via[it.id] ? `<span class="one dim">${esc(via[it.id])}</span>` : it.g === 'number' ? `<span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>` : '');
+    const row = it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b>${sub(it)}${isStar(it) ? `<span class="wr-star">${ic('star')}</span>` : ''}${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`;
     if (g === 'word' && !q) { $('#wList').innerHTML = wordGroups(list, row); return; }
-    $('#wList').innerHTML = list.length ? '<div class="wlist">' + list.map(it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b>${it.g === 'number' ? `<span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>` : ''}${isStar(it) ? `<span class="wr-star">${ic('star')}</span>` : ''}${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`).join('') + '</div>' : `<p class="empty dim">${g === 'star' && !q ? '별표 낱말이 아직 없어요. 낱말을 눌러 별표 하기를 누르면 여기에 모여요.' : '찾는 낱말이 없어요.'}</p>`;
+    if (q && !list.length) {
+      const spell = spellOutJamo(q).list.length > 0;
+      $('#wList').innerHTML = `<div class="empty"><p class="dim">'${esc(q)}' 낱말은 아직 없어요.</p>${spell ? `<button class="btn" id="wSpellQ">${ic('list-checks')}<span class="one">지문자로 보기</span></button>` : ''}</div>`;
+      if (spell) $('#wSpellQ').onclick = () => spellOutSheet(q);
+      return;
+    }
+    $('#wList').innerHTML = list.length ? '<div class="wlist">' + list.map(row).join('') + '</div>' : '<p class="empty dim">아직 낱말이 없어요.</p>';
   };
   draw();
   $('#wQ').oninput = draw;
@@ -194,7 +203,7 @@ function spellOutJamo(text) {
   });
   return { list: out, split };
 }
-function spellOutSheet() {
+function spellOutSheet(pre) {
   let pl = null;
   Sheet.open('지문자로 풀어 보기', `<div class="so-in"><input class="input" id="soQ" type="text" maxlength="12" placeholder="예: 김수어" autocomplete="off"><button class="btn pri" id="soGo">${ic('play')}<span class="one">보기</span></button></div>
     <div class="pv so-pv" hidden></div>
@@ -211,7 +220,8 @@ function spellOutSheet() {
     };
     $('#soGo', box).onclick = go;
     $('#soQ', box).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
-    setTimeout(() => { try { $('#soQ', box).focus(); } catch (e) {} }, 50);
+    if (pre) { $('#soQ', box).value = String(pre).slice(0, 12); go(); }
+    else setTimeout(() => { try { $('#soQ', box).focus(); } catch (e) {} }, 50);
   }, { onClose: () => { if (pl) pl.destroy(); } });
 }
 /* 낱말 하나 보기 */

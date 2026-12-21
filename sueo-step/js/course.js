@@ -350,3 +350,34 @@ function toJamo(word) {
   }
   return out;
 }
+
+/* 낱말 찾기: 띄어쓰기를 무시하고, 낱말·비슷한 말·초성(ㅇㄴㅎㅅㅇ)으로 찾습니다.
+   정확히 같은 낱말, 앞이 같은 낱말, 들어 있는 낱말, 비슷한 말, 초성 차례로 늘어놓습니다.
+   돌려줌: [{ it, via }] (via 는 비슷한 말로 찾았을 때 그 말) */
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+function choOf(word) {
+  let o = '';
+  for (const ch of word) { const c = ch.charCodeAt(0) - 0xAC00; o += c >= 0 && c < 11172 ? CHO[Math.floor(c / 588)] : ch; }
+  return o;
+}
+function wordSearch(list, q) {
+  const n = x => String(x).replace(/\s+/g, '');
+  const k = n(q);
+  if (!k) return list.map(it => ({ it }));
+  const choOnly = /^[ㄱ-ㅎ]+$/.test(k);
+  const out = [];
+  list.forEach((it, i) => {
+    const w = n(it.w);
+    let r = -1, via = '';
+    if (w === k) r = 0;
+    else if (w.startsWith(k)) r = 1;
+    else if (w.includes(k)) r = 2;
+    else {
+      const t = (it.t || []).find(x => n(x) !== w && n(x).includes(k));
+      if (t) { r = n(t) === k ? 3 : 4; via = t; }
+      else if (choOnly && k.length >= 2 && choOf(w).startsWith(k)) r = 5;
+    }
+    if (r >= 0) out.push({ it, via, r, i });
+  });
+  return out.sort((a, b) => a.r - b.r || a.i - b.i);
+}
