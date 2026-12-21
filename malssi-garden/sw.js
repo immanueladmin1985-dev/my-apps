@@ -3,8 +3,8 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v204';
-const IMG = 'malssi-img-v19';
+const CODE = 'malssi-code-v205';
+const IMG = 'malssi-img-v20';
 const KEEP = [CODE, IMG];
 const FRESH = ['./img/ui/ic-coin.png', './img/ui/ic-water.png', './img/w/dc-trophy-gold.png', './img/w/dc-trophy-silver.png', './img/w/dc-trophy-bronze.png', './img/w/dc-starlamp.png', './img/w/dc-starstatue.png', './img/w/dc-telescope.png', './img/w/bug-treefrog.png', './img/w/bug-slug.png', './img/w/fish-rainbowfish.png', './img/cust-tortoise.png', './img/cust-tortoise-happy.png', './img/w/ch-tortoise-front.png', './img/w/ch-tortoise-side.png', './img/w/ch-tortoise-back.png', './img/w/ch-tortoise-happy.png', './img/w/h-tortoise.png', './img/cust-polar.png', './img/cust-polar-happy.png', './img/w/ch-polar-front.png', './img/w/ch-polar-side.png', './img/w/ch-polar-back.png', './img/w/ch-polar-happy.png', './img/w/h-polar.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
 const CORE = [
@@ -142,6 +142,7 @@ const CORE = [
   './sfx/soft/success.mp3'
 ];
 const IMGS = [
+  './img/ui/badge-rabbit.png',
   './img/mg-bg-sea.webp',
   './img/mg-bg-beach.webp',
   './img/mg-bg-track.webp',
@@ -1965,7 +1966,7 @@ self.addEventListener('push', e => {
   let d = {};
   try { const j = e.data ? e.data.json() : {}; d = j.data || j || {}; } catch (er) { try { d = { body: e.data.text() }; } catch (er2) {} }
   const title = d.title || '🌱 말씨정원';
-  e.waitUntil(self.registration.showNotification(title, { body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: d.tag || 'malssi', renotify: true, data: { url: d.url || './' } }));
+  e.waitUntil(self.registration.showNotification(title, { body: d.body || '', icon: 'icon-192.png', badge: 'img/ui/badge-rabbit.png', tag: d.tag || 'malssi', renotify: true, data: { url: d.url || './' } }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

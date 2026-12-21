@@ -108,7 +108,7 @@
     d.addEventListener('click', function (e) {
       if (!e.target.closest('[data-ptest]')) return;
       navigator.serviceWorker.ready.then(function (reg) {
-        return reg.showNotification('🌱 말씨정원', { body: '알림이 잘 와요! 이렇게 알려 드릴게요.', icon: 'icon-192.png', badge: 'icon-192.png', tag: 'malssi-test' });
+        return reg.showNotification('🌱 말씨정원', { body: '알림이 잘 와요! 이렇게 알려 드릴게요.', icon: 'icon-192.png', badge: 'img/ui/badge-rabbit.png', tag: 'malssi-test' });
       }).catch(function () { M.toast(errText({ code: 'unsupported' })); });
     });
   }
