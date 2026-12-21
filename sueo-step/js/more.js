@@ -258,3 +258,44 @@ function themePracticeSheet() {
     };
   });
 }
+
+/* ---------- 표정과 몸짓 알아 두기 ----------
+   한국수어는 손뿐 아니라 얼굴 표정과 고개 움직임(비수지 신호)으로도 뜻을 나타냅니다. 문장 단원을 처음 열 때 한 번 보여 주고, 낱말장에서 다시 열 수 있습니다.
+   내용 출처: 국립국어원 「새국어생활」 2013년 여름호 한국수어 문법 글, 한국수어 비수지 신호 연구(2009). 채점은 표정을 보지 않습니다. */
+const NMS_EX = [
+  { label: '이름이 뭐예요?', sent: '이름이 뭐예요?' },
+  { label: '화장실이 어디예요?', sent: '화장실이 어디예요?' },
+  { label: '반갑다', word: '반갑다' },
+  { label: '먹다', word: '먹다' }
+];
+function nmsSheet(after) {
+  let pl = null;
+  const ex = NMS_EX.filter(x => (x.sent ? SENTENCES.some(s => s.ko === x.sent) : BY_W[x.word]));
+  Sheet.open('표정과 몸짓 알아 두기', `<div class="how nms">
+    <p>수어는 손만으로 말하지 않아요. 얼굴 표정과 고개 움직임이 질문, 부정, 정도 같은 뜻을 더해요. 손 모양이 같아도 표정이 다르면 다른 낱말이 되기도 해요.</p>
+    <h3 class="sec-h one">예, 아니오로 묻기</h3>
+    <p>눈썹을 올리고 얼굴을 조금 앞으로 내밀며 해요. 같은 손동작도 이 표정을 하면 "오세요?"처럼 묻는 말이 돼요.</p>
+    <h3 class="sec-h one">무엇, 어디로 묻기</h3>
+    <p>무엇, 어디, 누구, 언제 같은 낱말을 할 때 묻는 표정을 함께 지어요. 표정 없이 손만 하면 묻는 말로 잘 전해지지 않아요.</p>
+    <h3 class="sec-h one">아니라고 하기</h3>
+    <p>낱말을 하면서 고개를 저으면 "안 ~해요"가 돼요. 예를 들어 '먹다'를 하며 고개를 저으면 '먹지 않다'예요. 이때 표정도 함께 어두워져요.</p>
+    <h3 class="sec-h one">정도와 느낌</h3>
+    <p>움직임의 빠르기와 표정으로 '빨리', '많이' 같은 정도를 나타내요. 반갑다, 기쁘다처럼 감정을 나타내는 낱말은 그 감정이 얼굴에도 드러나야 자연스러워요.</p>
+    <h3 class="sec-h one">연습할 때</h3>
+    <p>거울 연습에서 손뿐 아니라 얼굴도 사전 영상과 견주어 보세요. 앱의 채점은 표정을 보지 않으니, 표정은 영상을 보고 직접 맞춰 봐야 해요.</p>
+    ${ex.length ? `<h3 class="sec-h one">예시 영상</h3><div class="chips nms-ex">${ex.map((x, k) => `<button class="chip" data-k="${k}">${esc(x.label)}</button>`).join('')}</div><div class="pv nms-pv" hidden></div>
+    <p class="dim">예시는 사전의 낱말 영상을 이어 보여 줘요. 사전 영상에 담긴 표정을 눈여겨보세요.</p>` : ''}
+    <p class="dim nms-src">출처: 국립국어원 「새국어생활」(2013), 한국수어 비수지 신호 연구(2009)</p>
+  </div>`, box => {
+    const exBox = $('.nms-ex', box);
+    if (exBox) exBox.onclick = e => {
+      const b = e.target.closest('.chip'); if (!b) return;
+      const x = ex[+b.dataset.k], pv = $('.nms-pv', box);
+      const its = x.sent ? SENTENCES.find(s => s.ko === x.sent).signs.map(w => BY_W[w]).filter(Boolean) : [BY_W[x.word]];
+      pv.hidden = false;
+      if (!pl) pl = makePlayer(pv);
+      pl.play(its, its.length > 1 ? { seq: true } : undefined);
+      $$('.chip', exBox).forEach(c => c.classList.toggle('on', c === b));
+    };
+  }, { onClose: () => { if (pl) pl.destroy(); if (after) after(); } });
+}

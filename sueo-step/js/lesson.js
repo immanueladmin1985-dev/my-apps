@@ -55,7 +55,11 @@ const Lesson = {
     return q;
   },
 
-  start(u) { Lesson.open(u, Lesson.build(u)); },
+  /* 문장 단원을 처음 열 때는 표정과 몸짓 안내를 먼저 한 번 보여 줍니다. */
+  start(u) {
+    if (u.sentences && !S.nmsSeen && typeof nmsSheet === 'function') { S.nmsSeen = true; saveS(); nmsSheet(() => Lesson.open(u, Lesson.build(u))); return; }
+    Lesson.open(u, Lesson.build(u));
+  },
   startReview(list, title) { Lesson.open({ id: '', name: title || '복습' }, Lesson.buildReview(list)); },
   open(u, q) {
     Lesson.unit = u; Lesson.q = q; Lesson.i = 0; Lesson.again = new Set(); Lesson.stats = { ok: 0, bad: 0, fresh: 0 };

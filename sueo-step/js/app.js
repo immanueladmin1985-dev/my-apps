@@ -150,6 +150,7 @@ function renderCamera(m) {
 }
 function renderWords(m) {
   m.innerHTML = `<button class="card act" id="wSpell"><span class="act-ic">${ic('list-checks')}</span><span class="act-t"><b class="one">지문자로 풀어 보기</b><span class="dim">이름이나 낱말을 넣으면 지문자 영상으로 보여 줘요</span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="wNms"><span class="act-ic">${ic('eye')}</span><span class="act-t"><b class="one">표정과 몸짓 알아 두기</b><span class="dim">질문, 부정, 정도를 얼굴과 고개로 나타내는 법</span></span>${ic('chevron-right')}</button>
     <input class="input" id="wQ" type="search" placeholder="낱말 찾기" autocomplete="off">
     <div class="seg" id="wSeg"><button class="on" data-g="">전체</button><button data-g="letter">지문자</button><button data-g="number">지숫자</button><button data-g="word">낱말</button><button data-g="star">별표</button></div>
     <div id="wList"></div>`;
@@ -175,6 +176,7 @@ function renderWords(m) {
   $('#wSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; g = b.dataset.g; $$('#wSeg button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
   $('#wList').onclick = e => { const r = e.target.closest('.wrow'); if (r) wordSheet(BY_ID[r.dataset.id]); };
   $('#wSpell').onclick = () => spellOutSheet();
+  $('#wNms').onclick = () => nmsSheet();
 }
 
 /* 별표 낱말: 다시 보고 싶은 낱말을 표시해 둡니다 */

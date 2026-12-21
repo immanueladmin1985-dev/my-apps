@@ -224,6 +224,10 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .sheet p { margin: 0; }
 .cred p { margin: 0 0 12px; line-height: 1.6; word-break: keep-all; }
 .how ol { margin: 0; padding-left: 20px; line-height: 1.8; }
+.nms p { margin: 0 0 10px; line-height: 1.7; }
+.nms .sec-h { margin: 16px 0 6px; }
+.nms .nms-pv { margin-top: 10px; }
+.nms .nms-src { margin-top: 14px; font-size: 13px; }
 .btn .ic + span, .btn span + .ic { margin-left: 2px; }
 .btn { gap: 8px; }
 
