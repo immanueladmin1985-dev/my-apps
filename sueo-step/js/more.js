@@ -299,3 +299,47 @@ function nmsSheet(after) {
     };
   }, { onClose: () => { if (pl) pl.destroy(); if (after) after(); } });
 }
+
+/* ---------- 상황별 대화 ---------- */
+/* 보기 3개: 맞는 줄과, 다른 대화에서 고른 줄 2개(대답 고르기는 대답 줄에서만) */
+function dlgOptions(line, reply) {
+  const all = [];
+  DIALOGS.forEach(D => D.lines.forEach((l, i) => { if ((!reply || i % 2 === 1) && l.ko !== line.ko && l.signs.join() !== line.signs.join() && !all.includes(l.ko)) all.push(l.ko); }));
+  return shuffle([line.ko].concat(shuffle(all).slice(0, 2)));
+}
+function dlgItems(line) { return line.signs.map(w => BY_W[w]).filter(Boolean); }
+function dlgOpts(s, body, onPick) {
+  const box = body.querySelector('.opts');
+  box.onclick = e => {
+    const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
+    const sel = +b.dataset.k, right = s.d.lines[s.i].ko, ok = s.opts[sel] === right;
+    $$('.opt', body).forEach((x, k) => { x.disabled = true; if (s.opts[k] === right) x.classList.add('ok'); else if (k === sel) x.classList.add('bad'); });
+    onPick(ok, right);
+  };
+}
+STEP.dsay = function (s, body) {
+  const D = s.d, L = D.lines[s.i], prev = s.i > 0 ? D.lines[s.i - 1] : null;
+  body.innerHTML = `<p class="ls-kind one">${esc(D.name)} · ${s.i + 1}/${D.lines.length}</p><h2 class="ls-q">이 말은 무슨 뜻일까요?</h2>
+    ${prev ? `<p class="dl-prev one"><span class="dim">앞 말</span> ${esc(prev.ko)}</p>` : ''}
+    <div class="ls-stage"><div class="pv"></div><div class="opts dl-opts">${s.opts.map((o, k) => `<button class="opt" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
+  const its = dlgItems(L);
+  Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(its, its.length > 1 ? { seq: true } : undefined);
+  dlgOpts(s, body, (ok, right) => { its.forEach(it => mark(it, ok)); Lesson.answer({ ok, answer: right, note: '수어: ' + esc(L.signs.join(' · ')), wait: ok ? 1200 : 2500 }); });
+  Lesson.foot('wait');
+  return {};
+};
+STEP.dreply = function (s, body) {
+  const D = s.d, L = D.lines[s.i], Q = D.lines[s.i - 1];
+  body.innerHTML = `<p class="ls-kind one">${esc(D.name)} · 대답 고르기</p><h2 class="ls-q">알맞은 대답을 고르세요</h2>
+    <p class="dl-prev one"><span class="dim">상대</span> ${esc(Q.ko)}</p>
+    <div class="ls-stage"><div class="pv"></div><div class="opts dl-opts">${s.opts.map((o, k) => `<button class="opt" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
+  const qi = dlgItems(Q), ri = dlgItems(L);
+  Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(qi, qi.length > 1 ? { seq: true } : undefined);
+  dlgOpts(s, body, ok => {
+    /* 고른 뒤에는 대답 영상을 보여 줍니다 */
+    Lesson.player.play(ri, ri.length > 1 ? { seq: true } : undefined);
+    Lesson.answer({ ok, answer: L.ko, note: '대답 수어: ' + esc(L.signs.join(' · ')), stay: true });
+  });
+  Lesson.foot('wait');
+  return {};
+};

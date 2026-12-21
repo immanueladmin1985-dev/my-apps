@@ -41,6 +41,7 @@ function weekDots() {
 function unitPreview(u) {
   if (u.spell) return u.spell.slice(0, 4).join(' · ');
   if (u.sentences) return u.sentences.map(i => SENTENCES[i].ko).slice(0, 2).join(' ');
+  if (u.dialog !== undefined && DIALOGS[u.dialog]) return DIALOGS[u.dialog].lines.slice(0, 2).map(l => l.ko).join(' · ');
   return (u.words || []).join(' · ');
 }
 /* 오늘의 수어: 날마다 낱말 하나를 골라 그날은 바꾸지 않습니다. 아직 배우지 않은 낱말을 먼저 고릅니다. */
@@ -58,7 +59,7 @@ function todayWord() {
 function renderLearn(m) {
   const nx = nextUnit(), st = streak(), done = P.days.includes(dayStr());
   const nc = nx && COURSES.find(c => c.units.includes(nx));
-  const nIc = nx && (themeImg(nx.theme, 'hero-ic') || `<span class="hero-ic hero-gl">${esc(nx.spell ? nx.spell[0].slice(0, 1) : (nx.words || [''])[0])}</span>`);
+  const nIc = nx && (themeImg(nx.theme, 'hero-ic') || `<span class="hero-ic hero-gl">${esc(nx.spell ? nx.spell[0].slice(0, 1) : (nx.words || [nx.name.slice(0, 1)])[0])}</span>`);
   m.innerHTML = `${nx ? `<div class="card hero">
       <div class="hero-h">${nIc}<div class="grow"><span class="hero-k one">이어서 배우기 · ${esc(nc ? nc.name : '')} ${nc ? nc.units.indexOf(nx) + 1 : ''}단원</span><b class="hero-t one">${esc(nx.name)}</b><span class="dim one">${esc(unitPreview(nx))}</span></div></div>
       <button class="btn pri wide lg" id="goNext">${ic('play')}<span class="one">시작하기</span></button>

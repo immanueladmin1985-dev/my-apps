@@ -24,6 +24,7 @@ function unitItems(u) {
   if (u.words) ws = u.words.concat(u.review || []);
   if (u.spell) u.spell.forEach(w => toJamo(w).forEach(j => { if (!ws.includes(j)) ws.push(j); }));
   if (u.sentences) u.sentences.forEach(i => SENTENCES[i].signs.forEach(w => { if (!ws.includes(w)) ws.push(w); }));
+  if (u.dialog !== undefined && DIALOGS[u.dialog]) DIALOGS[u.dialog].lines.forEach(l => l.signs.forEach(w => { if (!ws.includes(w)) ws.push(w); }));
   return ws.map(w => BY_W[w]).filter(Boolean);
 }
 

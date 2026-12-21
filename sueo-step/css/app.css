@@ -272,6 +272,10 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .opts { gap: 12px; }
 .opts .opt { min-height: 76px; padding: 12px; font-size: 19px; border-width: 2px; border-bottom-width: 4px; transition: transform .08s, background-color .15s, border-color .15s; }
 .opts .opt.big { font-size: 30px; }
+.opts.dl-opts { grid-template-columns: 1fr; }
+.opts.dl-opts .opt { min-height: 60px; font-size: 18px; }
+.dl-prev { margin: 0 0 8px; font-size: 15px; }
+.dl-prev .dim { margin-right: 6px; }
 .opts .opt:active:not(:disabled) { transform: translateY(2px); }
 .opt.ok { animation: opt-pop .28s ease-out; }
 .opt.bad { animation: opt-shake .3s ease-out; }
