@@ -132,7 +132,7 @@
       admin: { pin: '', weekBonus: 30, rate: 10 },
       requests: [],
       gifts: [],
-      set: { sound: true, autoAudio: true, speak: true, furi: true, fontUI: 'jua', fontJa: 'mplus', fontZh: 'kuaile', fontSize: 'm', rate: 0.9, autoFS: true, wake: true, goal: 2 },
+      set: { sound: true, autoAudio: true, speak: true, furi: true, fontUI: 'jua', fontJa: 'mplus', fontZh: 'kuaile', fontSize: 'm', rate: 0.9, autoFS: true, wake: true, goal: 2, bgm: true, bgmVol: 0.2 },
       ui: { installDismissed: false, seenGarden: false, seenHome: false, seenShop: false },
       stats: { lessons: 0, perfect: 0, merges: 0, harvest: 0, golden: 0, speak: 0, correct: 0 }
     };
@@ -435,17 +435,20 @@
   // 아기자기(cute) 분위기에만 있는 소리 (fastmotion SFX Kit, CC0). 다른 분위기에서는 오른쪽 이름의 소리로 낸다
   var SFX_MORE = { cast: 'tap', splash: 'pop', reel: 'tap', catch: 'ok', sparkle: 'merge', whoosh: 'tap', poof: 'pop', bell: 'coin', page: 'tap', boing: 'pop', step: 'tap' };
   var SFX_CUTE = Object.keys(SFX_MORE);
-  M.SFX_THEMES = [['cute', '아기자기'], ['rubber', '말랑'], ['glass', '반짝'], ['arcade', '오락실'], ['soft', '포근'], ['beep', '예전 소리']];
+  // 정원(garden) 분위기: Stable Audio 3 로 만든 소리 (sfx/LICENSE-AUDIO.txt). 여기 없는 소리는 아기자기(cute) 소리를 쓴다
+  var GARDEN_HAS = { ok: 1, bad: 1, win: 1, coin: 1, tap: 1 };
+  M.SFX_THEMES = [['garden', '정원'], ['cute', '아기자기'], ['rubber', '말랑'], ['glass', '반짝'], ['arcade', '오락실'], ['soft', '포근'], ['beep', '예전 소리']];
   var bufs = {}, loading = {};
   function loadTheme(th) {
     var c = actx(); if (!c || loading[th] || th === 'beep') return; loading[th] = true; bufs[th] = bufs[th] || {};
-    Object.keys(SFX).concat(th === 'cute' ? SFX_CUTE : []).forEach(function (k) {
-      fetch('sfx/' + th + '/' + (SFX[k] || k) + '.mp3').then(function (r) { return r.arrayBuffer(); })
+    Object.keys(SFX).concat(th === 'cute' || th === 'garden' ? SFX_CUTE : []).forEach(function (k) {
+      var dir = th === 'garden' && !GARDEN_HAS[k] ? 'cute' : th;
+      fetch('sfx/' + dir + '/' + (SFX[k] || k) + '.mp3').then(function (r) { return r.arrayBuffer(); })
         .then(function (b) { return new Promise(function (ok, no) { c.decodeAudioData(b, ok, no); }); })
         .then(function (buf) { bufs[th][k] = buf; }).catch(function () {});
     });
   }
-  M.sfxTheme = function () { return (M.P && M.P.set.sfx) || 'cute'; };
+  M.sfxTheme = function () { return (M.P && M.P.set.sfx) || 'garden'; };
   M.sfx = function (name, vol) {
     if (!M.P || !M.P.set.sound) return;
     var th = M.sfxTheme(), b = bufs[th] && bufs[th][name];
@@ -462,6 +465,65 @@
       else if (name === 'tap') { tone(600, 0, 0.05, 'sine', 0.08); }
     } catch (e) {}
   };
+  // ---------- 배경음악 ----------
+  // sfx/garden/bgm.mp3 (Stable Audio 3, 끝과 처음이 이어지게 다듬은 50초). 배우기 지도와 마을에서만 작게 반복하고,
+  // 레슨·놀이·낚시·땅굴·곤충 배틀 중, 다른 화면, 앱을 내렸을 때는 서서히 끈다. 주민이 말할 때는 소리를 줄인다.
+  // mp3 앞뒤에 붙는 빈 표본은 소리가 처음·마지막으로 나는 곳을 찾아 반복 구간(loopStart·loopEnd)에서 뺀다
+  var BGM = { fails: 0, buf: null, loading: false, src: null, gain: null, at: 0, pos: 0, on: false, a: 0, b: 0, unlocked: false };
+  function bgmWanted() {
+    var P = M.P, bc = document.body.classList;
+    if (!P || P.set.bgm === false || M.adminOnly || document.visibilityState !== 'visible' || !BGM.unlocked) return false;
+    if (bc.contains('in-lesson') || bc.contains('in-mini') || bc.contains('admin-only')) return false;
+    if (document.getElementById('fishing') || document.getElementById('digGame') || document.getElementById('bbattle')) return false;
+    var t = M.curTab ? M.curTab() : 'learn';
+    return t === 'learn' || t === 'garden';
+  }
+  function bgmLevel() {
+    var v = M.P && typeof M.P.set.bgmVol === 'number' ? M.P.set.bgmVol : 0.2;
+    var talking = false; try { talking = !!(window.speechSynthesis && speechSynthesis.speaking); } catch (e) {}
+    return talking ? v * 0.35 : v;
+  }
+  function bgmLoad() {
+    var c = actx(); if (!c || BGM.loading || BGM.fails >= 3) return; BGM.loading = true;   // 세 번 못 받으면 그만둔다
+    fetch('sfx/garden/bgm.mp3').then(function (r) { return r.arrayBuffer(); })
+      .then(function (b) { return new Promise(function (ok, no) { c.decodeAudioData(b, ok, no); }); })
+      .then(function (buf) {
+        var d = buf.getChannelData(0), e = buf.numberOfChannels > 1 ? buf.getChannelData(1) : d, n = d.length, a = 0, z = n - 1, th = 0.0005;
+        while (a < n && Math.abs(d[a]) < th && Math.abs(e[a]) < th) a++;
+        while (z > a && Math.abs(d[z]) < th && Math.abs(e[z]) < th) z--;
+        BGM.buf = buf; BGM.a = a / buf.sampleRate; BGM.b = (z + 1) / buf.sampleRate; BGM.pos = BGM.a;
+      }).catch(function () { BGM.fails++; setTimeout(function () { BGM.loading = false; }, 5000); });
+  }
+  function bgmStart() {
+    var c = actx(); if (!c || !BGM.buf || BGM.src) return;
+    var g = c.createGain(), s = c.createBufferSource();
+    g.gain.value = 0.0001; g.connect(c.destination);
+    s.buffer = BGM.buf; s.loop = true; s.loopStart = BGM.a; s.loopEnd = BGM.b; s.connect(g);
+    var from = BGM.pos < BGM.a || BGM.pos >= BGM.b ? BGM.a : BGM.pos;
+    s.start(0, from); BGM.src = s; BGM.gain = g; BGM.at = c.currentTime - (from - BGM.a);
+  }
+  function bgmStop() {
+    var c = actx(), s = BGM.src, g = BGM.gain; if (!s || !c) return;
+    var len = BGM.b - BGM.a; BGM.pos = BGM.a + ((c.currentTime - BGM.at) % len);
+    BGM.src = null; BGM.gain = null;
+    try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.8); s.stop(c.currentTime + 0.85); } catch (e) {}
+  }
+  function bgmTick() {
+    var want = bgmWanted();
+    if (!want) { if (BGM.src) bgmStop(); return; }
+    if (!BGM.buf) { bgmLoad(); return; }
+    var c = actx(); if (!c) return;
+    if (!BGM.src) bgmStart();
+    var g = BGM.gain; if (!g) return;
+    var target = Math.max(bgmLevel(), 0.0001);
+    if (Math.abs(g.gain.value - target) > 0.005) { try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), c.currentTime); g.gain.exponentialRampToValueAtTime(target, c.currentTime + 0.7); } catch (e) {} }
+  }
+  // 브라우저는 화면을 한 번 누른 뒤에야 소리를 낼 수 있다
+  ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function () { if (!BGM.unlocked) { BGM.unlocked = true; bgmTick(); } }, { passive: true, capture: true }); });
+  document.addEventListener('visibilitychange', bgmTick);
+  setInterval(bgmTick, 400);
+  M.bgmTick = bgmTick;
+
   M.buzz = function (ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 
   // ---------- 발음 듣기 (기기 음성 합성) ----------

@@ -15,6 +15,7 @@
   M.load();
   if (M.testMode && M.mtestSetup) M.mtestSetup();
   var P = M.P, tab = 'learn';
+  M.curTab = function () { return tab; };   // 배경음악이 지금 화면을 본다 (core.js)
 
   // ---------- 그리기 ----------
   M.render = function () {
@@ -371,6 +372,8 @@
     var h = '<h3>⚙️ 설정</h3>' +
       tg('sound', '효과음') +
       '<label class="sel"><span>효과음 느낌</span><select data-sfx>' + M.SFX_THEMES.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('') + '</select></label>' +
+      tg('bgm', '배경음악', '배우기 화면과 마을에서 작게 흘러요') +
+      '<label class="sel"><span>배경음악 크기</span><select data-v="bgmVol"><option value="0.1">작게</option><option value="0.2">보통</option><option value="0.35">크게</option></select></label>' +
       tg('autoAudio', '발음 자동으로 듣기') +
       tg('furi', '한자 위에 읽기(후리가나) 표시', '일본어 한자 위에 히라가나를 작게 달아요') +
       tg('speak', '따라 말하기 문제', M.speechOK() ? '마이크로 발음을 확인해요' : '이 브라우저는 음성 인식을 지원하지 않아요') +
@@ -401,6 +404,7 @@
     var d = M.modal(h, { onClose: M.render });
     d.querySelector('[data-v="rate"]').value = String(P.set.rate);
     d.querySelector('[data-sfx]').value = M.sfxTheme();
+    d.querySelector('[data-v="bgmVol"]').value = String(typeof P.set.bgmVol === 'number' ? P.set.bgmVol : 0.2);
     d.querySelector('[data-v="goal"]').value = String(P.set.goal);
     d.querySelector('[data-enpr]').value = P.set.enPron || 'both';
     d.addEventListener('change', function (e) {
@@ -414,6 +418,7 @@
       if (e.target.dataset.fs !== undefined) { P.set.fontSize = e.target.value; M.applyFonts(); }
       if (e.target.dataset.sfx !== undefined) { P.set.sfx = e.target.value; M.save(); M.sfx('win'); setTimeout(function () { M.sfx('win'); }, 400); }   // 처음엔 불러오는 중이라 한 번 더 들려준다
       M.save();
+      if (s === 'bgm' || v === 'bgmVol') M.bgmTick();
     });
     d.addEventListener('click', function (e) {
       var b = e.target.closest('[data-a]'); if (!b) return;

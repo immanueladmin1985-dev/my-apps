@@ -11,3 +11,9 @@ SPDX identifier: CC0-1.0
 
 sfx/cute 폴더(설정의 "아기자기")는 fastmotion 의 "The Wyzowl SFX Kit" (npm @fastmotion/sfx, https://www.npmjs.com/package/@fastmotion/sfx) 소리를 쓴다.
 이 소리들도 CC0 1.0 으로 공개되어 있다. 말씨정원에서는 소리 크기를 맞추고 일부는 앞부분만 잘라 mp3 로 바꿨다.
+
+sfx/garden 폴더(설정의 "정원", 기본 분위기)와 배경음악(sfx/garden/bgm.mp3)은 Stability AI 의 Stable Audio 3
+(https://huggingface.co/stabilityai/stable-audio-3-small-sfx, https://huggingface.co/stabilityai/stable-audio-3-medium) 로 만든 소리다.
+모델 사용은 Stability AI Community License 를 따른다(연 매출 100만 달러 미만이면 상업적 사용 가능, 만든 결과물은 만든 사람 소유).
+"Powered by Stability AI". 말씨정원에서는 앞뒤 빈소리를 자르고 소리 크기를 맞췄고, 배경음악은 끝과 처음이 이어지게 다듬어 mp3 로 바꿨다.
+정원에 없는 소리(뽁·합치기 등)는 sfx/cute 소리를 쓴다.
