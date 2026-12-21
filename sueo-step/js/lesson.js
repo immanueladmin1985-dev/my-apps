@@ -66,6 +66,7 @@ const Lesson = {
 
   /* 문장 단원을 처음 열 때는 표정과 몸짓 안내를 먼저 한 번 보여 줍니다. */
   start(u) {
+    if (u.guide) { guideSheet(u); return; }
     if (u.sentences && !S.nmsSeen && typeof nmsSheet === 'function') { S.nmsSeen = true; saveS(); nmsSheet(() => Lesson.open(u, Lesson.build(u))); return; }
     Lesson.open(u, Lesson.build(u));
   },

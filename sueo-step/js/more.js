@@ -343,3 +343,20 @@ STEP.dreply = function (s, body) {
   Lesson.foot('wait');
   return {};
 };
+
+/* ---------- 읽는 단원(글 안내) ----------
+   끝까지 읽고 "다 읽었어요"를 누르면 단원을 마친 것으로 칩니다. 센터 영상이 있으면 항목 아래에 보여 줍니다. */
+function guideSheet(u) {
+  const G = GUIDES[u.guide]; if (!G) return;
+  const cv = k => (k && typeof CENTER_VIDEOS !== 'undefined' && CENTER_VIDEOS[k]) || '';
+  Sheet.open(G.title, `<div class="how gd">${G.items.map((x, i) => `<h3 class="sec-h one">${i + 1}. ${esc(x.h)}</h3><p>${esc(x.p)}</p>${cv(x.v) ? `<video class="gd-v" src="${esc(cv(x.v))}" controls playsinline preload="metadata"></video>` : ''}`).join('')}
+    <button class="btn pri wide gd-done" type="button">${ic('check')}<span class="one">다 읽었어요</span></button></div>`, box => {
+    $('.gd-done', box).onclick = () => {
+      const first = !unitDone(u);
+      finishUnit(u); logLesson(); studiedToday();
+      Sheet.close();
+      toast(first ? `${u.name} 단원을 마쳤어요` : '다시 읽었어요');
+      if (typeof curScreen !== 'undefined' && curScreen === 'home') show('home');
+    };
+  });
+}

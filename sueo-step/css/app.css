@@ -228,6 +228,11 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .nms .sec-h { margin: 16px 0 6px; }
 .nms .nms-pv { margin-top: 10px; }
 .nms .nms-src { margin-top: 14px; font-size: 13px; }
+.gd p { margin: 0 0 10px; line-height: 1.7; }
+.gd .sec-h { margin: 16px 0 6px; }
+.gd .sec-h:first-child { margin-top: 0; }
+.gd .gd-v { display: block; width: 100%; border-radius: var(--r2); background: #000; margin: 0 0 12px; }
+.gd .gd-done { margin-top: 18px; }
 .btn .ic + span, .btn span + .ic { margin-left: 2px; }
 .btn { gap: 8px; }
 

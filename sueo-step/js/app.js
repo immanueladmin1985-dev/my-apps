@@ -42,6 +42,7 @@ function unitPreview(u) {
   if (u.spell) return u.spell.slice(0, 4).join(' · ');
   if (u.sentences) return u.sentences.map(i => SENTENCES[i].ko).slice(0, 2).join(' ');
   if (u.dialog !== undefined && DIALOGS[u.dialog]) return DIALOGS[u.dialog].lines.slice(0, 2).map(l => l.ko).join(' · ');
+  if (u.guide && GUIDES[u.guide]) return GUIDES[u.guide].items.slice(1, 4).map(x => x.h).join(' · ');
   return (u.words || []).join(' · ');
 }
 /* 오늘의 수어: 날마다 낱말 하나를 골라 그날은 바꾸지 않습니다. 아직 배우지 않은 낱말을 먼저 고릅니다. */
