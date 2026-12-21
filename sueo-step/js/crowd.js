@@ -3,8 +3,13 @@
    그 동작의 손 점 숫자(12장면)만 Firebase 에 보냅니다. 영상, 사진, 얼굴, 이름은 보내지 않습니다.
    기기마다 익명 계정을 하나 만들고, 낱말 하나에 2개까지만 저장됩니다(보안 규칙: firebase-rules.json).
    모인 견본은 바로 쓰지 않고 tools/crowd-build.js 로 걸러서 words-crowd.js 에 넣습니다.
-   CROWD_CFG 가 비어 있으면 이 기능은 화면에 나오지 않습니다. */
-const CROWD_CFG = null;
+   CROWD_CFG 가 비어 있으면 이 기능은 화면에 나오지 않습니다(2026-12-21 sueo-step 프로젝트 설정을 넣음). */
+/* Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹)의 firebaseConfig 중 필요한 값. 공개되어도 되는 식별자이고, 보안은 firebase-rules.json 이 맡습니다. */
+const CROWD_CFG = {
+  apiKey: 'AIzaSyBsgM35naixSpbEQ5EDG2uGf__2Lm_wXzY',
+  databaseURL: 'https://sueo-step-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'sueo-step'
+};
 const CROWD_KEY = 'sueo.crowd';
 const Crowd = {
   st: (() => { try { const v = JSON.parse(localStorage.getItem(CROWD_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })(),
