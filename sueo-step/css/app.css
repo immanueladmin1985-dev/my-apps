@@ -313,14 +313,8 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .mir-grade { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 12px; }
 /* 카메라 맞추기 안내 선 */
 .fg { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.fg i { position: absolute; border: 2px dashed rgba(255, 255, 255, .8); transition: border-color .2s, opacity .2s; }
-.fg-face { left: 50%; top: 22%; width: 18%; aspect-ratio: 4 / 5; transform: translate(-50%, -50%); border-radius: 50%; }
-.fg-body { left: 14%; right: 14%; top: 36%; bottom: -4px; border-radius: 40% 40% 0 0 / 22% 22% 0 0; }
-.fg.ok i { border-style: solid; border-color: #3ccf7e; opacity: .55; }
 .fg-msg { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); max-width: calc(100% - 16px); padding: 4px 12px; border-radius: var(--rr); background: rgba(0, 0, 0, .6); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fg.ok .fg-msg { background: color-mix(in srgb, var(--ok) 85%, #000); }
-.cam .fg-face { width: auto; height: 24%; }
-.cp-cam .fg-face { width: auto; height: 24%; }
 /* 수어 알아맞히기 */
 .gs-ph { display: grid; place-items: center; padding: 8px; font-size: 14px; color: rgba(255, 255, 255, .7); text-align: center; word-break: keep-all; }
 .gs-sp { visibility: hidden; }

@@ -195,9 +195,37 @@ function sgScore(frames, id) {
   return Object.assign({ grade, rank, rankAll, dist: me.d, top: topList, pool: order.length, mine: !!me.mine, q }, sgTips(q, me.t, me.path, grade));
 }
 
+/* 앞 동작·뒤 동작 중 어느 쪽이 영상과 더 다른지. 견본이 4장면보다 짧거나 두 쪽 차이가 작으면 null */
+function sgPhase(q, t, path) {
+  const m = t.length;
+  if (m < 4 || !path || !path.length) return null;
+  const half = [{ d: 0, sh: 0, pos: 0, n: 0, k: 0 }, { d: 0, sh: 0, pos: 0, n: 0, k: 0 }];
+  path.forEach(([i, j]) => {
+    const h = half[j < m / 2 ? 0 : 1];
+    h.d += sgFrameDist(q[i], t[j]); h.n++;
+    const a = q[i][0], b = t[j][0];
+    if (a && b) {
+      let s2 = 0;
+      for (let k = 2; k < 20; k++) { const d = a[k] - b[k]; s2 += d * d; }
+      h.sh += Math.sqrt(s2 / 9); h.pos += Math.hypot(a[0] - b[0], a[1] - b[1]); h.k++;
+    }
+  });
+  if (!half[0].n || !half[1].n) return null;
+  const A = half[0].d / half[0].n, B = half[1].d / half[1].n;
+  const hi = Math.max(A, B), lo = Math.min(A, B);
+  if (hi < 0.6 || hi < lo * 1.4) return null;
+  const w = A > B ? 0 : 1, h = half[w], name = w ? '뒤 동작' : '앞 동작', other = w ? '앞 동작' : '뒤 동작';
+  const sh = h.k ? h.sh / h.k : 0, pos = h.k ? h.pos / h.k : 0;
+  const what = !h.k ? '손이' : sh * 1.6 >= pos ? '손 모양이' : '손 위치가';
+  return { part: name, tip: `${other}은 비슷해요. ${name}의 ${what} 영상과 달라요.` };
+}
+
 /* 어디가 다른지: 두 손, 손 모양, 위치, 움직임 */
-function sgTips(q, t, path) {
+function sgTips(q, t, path, grade) {
   const tips = [], parts = [];
+  /* 앞 동작과 뒤 동작: 견본을 시간으로 반씩 나눠, 한쪽이 훨씬 다르면 그쪽을 짚어 줍니다. */
+  const ph = sgPhase(q, t, path);
+  if (grade && ph) { parts.push(ph.part); tips.push(ph.tip); }
   const two = s => s.filter(f => f[1]).length / s.length;
   const tq = two(q), tt = two(t);
   if (tt >= 0.5 && tq < 0.2) { parts.push('두 손'); tips.push('두 손을 함께 쓰는 수어예요. 다른 손도 화면에 보이게 해 보세요.'); }
@@ -276,6 +304,7 @@ const Grader = {
       const d = fr && fr.detections && fr.detections[0];
       if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; faceAt = t; }
       const lms = (r && r.landmarks) || [];
+      Framer.hands(lms, t);
       if (o.canvas) Hands.draw(o.canvas, v, lms.length ? { raw: lms } : null);
       const seen = t - faceAt < 600;
       const f = face && lms.length ? sgFrame(lms, face, W(), H(), Hands.flip()) : null;
@@ -399,6 +428,7 @@ const Guesser = {
           const d = fr && fr.detections && fr.detections[0];
           if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; faceAt = t; }
           const lms = (hr && hr.landmarks) || [];
+          Framer.hands(lms, t);
           if (o.canvas) Hands.draw(o.canvas, v, lms.length ? { raw: lms } : null);
           const f = face && lms.length ? sgFrame(lms, face, v.videoWidth || 640, v.videoHeight || 480, Hands.flip()) : null;
           o.onLive({ seen: t - faceAt < 600, hands: lms.length });
@@ -419,26 +449,34 @@ const Guesser = {
   }
 };
 
-/* 카메라 맞추기 안내: 얼굴 크기와 위치를 보고 "조금 더 가까이" 같은 말을 띄웁니다. 사전 영상처럼 허리 위가 다 나오는 구도가 기준입니다. */
+/* 카메라 맞추기 안내: 몸을 틀에 맞추지 않아도 됩니다. 채점은 얼굴을 기준으로 손 위치를 재므로,
+   얼굴이 안 보이거나 너무 멀고 가까울 때, 손이 화면 끝에 걸렸을 때만 짧게 알려 줍니다. */
 function frameCheck(face, W, H) {
   if (!face) return { ok: false, msg: '얼굴이 화면에 보이게 해 주세요' };
   const w = face[2] / H, x = face[0] / W, y = face[1] / H;
-  if (w > 0.24) return { ok: false, msg: '조금 뒤로 물러나 주세요' };
-  if (w < 0.08) return { ok: false, msg: '조금 더 가까이 와 주세요' };
-  if (x < 0.33 || x > 0.67) return { ok: false, msg: '화면 가운데로 와 주세요' };
-  if (y < 0.1) return { ok: false, msg: '머리 위에 조금 여유가 있게 해 주세요' };
-  if (y > 0.42) return { ok: false, msg: '얼굴이 화면 위쪽에 오게 해 주세요' };
-  return { ok: true, msg: '좋아요. 이 구도로 해 주세요' };
+  if (w > 0.3) return { ok: false, msg: '조금 뒤로 물러나 주세요' };
+  if (w < 0.06) return { ok: false, msg: '조금 더 가까이 와 주세요' };
+  if (x < 0.15 || x > 0.85) return { ok: false, msg: '화면 가운데 쪽으로 와 주세요' };
+  if (y > 0.6) return { ok: false, msg: '얼굴이 화면 위쪽에 오게 해 주세요' };
+  return { ok: true, msg: '얼굴이 보여요. 손을 들고 해 보세요' };
+}
+/* 손 점이 화면 끝에 닿았는지(손가락이 잘려 보이는지) */
+function handsAtEdge(lms) {
+  const m = 0.012;
+  return (lms || []).some(P => P.some(p => p.x < m || p.x > 1 - m || p.y < m || p.y > 1 - m));
 }
 const Framer = {
-  gen: 0, hint: '',
+  gen: 0, hint: '', edgeAt: -1e9,
   stop() { Framer.gen++; $$('.fg').forEach(x => x.remove()); },
+  /* 채점·알아맞히기 쪽에서 찾은 손 점을 알려 주면, 손이 화면 끝에 걸렸을 때 안내합니다. */
+  hands(lms, t) { if (handsAtEdge(lms)) Framer.edgeAt = t; },
   async start(video, host) {
     Framer.stop();
     const g = Framer.gen;
+    Framer.edgeAt = -1e9;
     const el = document.createElement('div');
     el.className = 'fg';
-    el.innerHTML = '<i class="fg-body"></i><i class="fg-face"></i><span class="fg-msg">카메라 맞추기를 준비하고 있어요</span>';
+    el.innerHTML = '<span class="fg-msg">카메라를 준비하고 있어요</span>';
     host.appendChild(el);
     const msg = el.querySelector('.fg-msg');
     try { await Face.load(); } catch (e) { el.remove(); return; }
@@ -449,7 +487,8 @@ const Framer = {
         try {
           const t = performance.now(), fr = Face.fd.detectForVideo(video, t), d = fr && fr.detections && fr.detections[0];
           if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; at = t; }
-          const r = frameCheck(t - at < 800 ? face : null, video.videoWidth || 640, video.videoHeight || 480);
+          let r = frameCheck(t - at < 800 ? face : null, video.videoWidth || 640, video.videoHeight || 480);
+          if (r.ok && t - Framer.edgeAt < 1200) r = { ok: false, msg: '손이 화면 밖으로 나갔어요' };
           el.classList.toggle('ok', r.ok);
           const m = r.ok && Framer.hint ? Framer.hint : r.msg;
           if (msg.textContent !== m) msg.textContent = m;
@@ -463,10 +502,10 @@ const Framer = {
 function cameraGuideSheet() {
   Sheet.open('카메라 맞추는 법', `<div class="how"><ol>
     <li>휴대폰을 가슴 높이에 세워 두세요. 손에 들지 말고 어딘가에 기대어 두면 좋아요.</li>
-    <li>허리 위가 다 나오게 물러서세요. 사전 영상의 선생님과 같은 구도예요.</li>
-    <li>얼굴이 화면 위쪽 가운데에 오게 하고, 팔을 옆으로 뻗어도 손이 화면 안에 있게 하세요.</li>
+    <li>얼굴과 두 손이 함께 보이게 서세요. 팔을 옆으로 뻗어도 손이 화면 안에 있으면 충분해요.</li>
+    <li>몸을 정해진 자리에 맞출 필요는 없어요. 채점은 얼굴을 기준으로 손 위치를 재요.</li>
     <li>밝은 곳에서 해 주세요. 뒤에 창문이 있으면 손이 어둡게 보여요.</li>
-    <li>화면의 얼굴 선과 상반신 칸에 맞추면 선이 초록색으로 바뀌어요.</li>
+    <li>손이 화면 밖으로 나가거나 얼굴이 안 보이면 화면 위쪽에 알려 드려요.</li>
   </ol></div>`);
 }
 function firstCameraGuide() { if (!S.camGuide) { S.camGuide = true; saveS(); cameraGuideSheet(); } }
