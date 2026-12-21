@@ -40,10 +40,28 @@ async function friendNews(db, uid, p, since) {
   return items.sort((a, b) => b.at - a.at);
 }
 
+// 키 파일을 붙여 넣을 때 문자열 속 줄바꿈(\n)이 진짜 줄바꿈으로 바뀌는 일이 있어서, 문자열 안의 제어 문자만 되돌린 뒤 읽는다
+function parseKey(raw) {
+  try { return JSON.parse(raw); } catch (e) {}
+  let out = '', inStr = false, esc = false;
+  for (const ch of String(raw).trim()) {
+    if (inStr) {
+      if (esc) { esc = false; out += ch; continue; }
+      if (ch === '\\') { esc = true; out += ch; continue; }
+      if (ch === '"') { inStr = false; out += ch; continue; }
+      if (ch === '\n') { out += '\\n'; continue; }
+      if (ch === '\r') continue;
+      if (ch < ' ') { out += ' '; continue; }
+      out += ch;
+    } else { if (ch === '"') inStr = true; out += ch; }
+  }
+  return JSON.parse(out);
+}
+
 async function main() {
   const sa = process.env.MALSSI_FIREBASE_SA;
   if (!sa) { console.log('MALSSI_FIREBASE_SA 비밀값이 없어서 건너뜀'); return; }
-  admin.initializeApp({ credential: admin.credential.cert(JSON.parse(sa)), databaseURL: DB_URL });
+  admin.initializeApp({ credential: admin.credential.cert(parseKey(sa)), databaseURL: DB_URL });
   const db = admin.database(), msg = admin.messaging();
   const all = (await db.ref('push').once('value')).val() || {};
   let sent = 0, dropped = 0;
