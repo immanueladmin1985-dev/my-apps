@@ -182,7 +182,9 @@ const GradeLog = {
   list: (() => { try { const v = JSON.parse(localStorage.getItem(GLOG_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })(),
   count() { return GradeLog.list.length; },
   add(rec) { GradeLog.list.push(rec); if (GradeLog.list.length > GLOG_MAX) GradeLog.list.splice(0, GradeLog.list.length - GLOG_MAX); return GradeLog.save(); },
-  mark(at, key) { const r = GradeLog.list.find(x => x.at === at); if (r) { r[key] = 1; GradeLog.save(); } },
+  mark(at, key, val) { const r = GradeLog.list.find(x => x.at === at); if (r) { r[key] = val === undefined ? 1 : val; GradeLog.save(); } },
+  /* "채점이 틀렸어요"로 고른 것을 셉니다(설정의 채점 기록 칸에 보여 줌). */
+  wrongCount() { return GradeLog.list.filter(x => x.fb).length; },
   clear() { GradeLog.list = []; return GradeLog.save(); },
   save() {
     for (let i = 0; i < 3; i++) {
@@ -426,19 +428,45 @@ const Grader = {
       frames: ticks
     };
     const diagBtn = `<button class="btn sm quiet sg-diag" type="button">${ic('download')}<span>진단 파일 받기</span></button>`;
+    const wrongBtn = `<button class="btn sm quiet sg-wrong" type="button">${ic('circle-help')}<span>채점이 틀렸어요</span></button>`;
     if (r.none) {
       say(`<span class="dim">${r.none === 'nohand' ? (sawFace ? '손이 잘 보이지 않았어요. 손을 가슴 높이까지 들고 해 보세요.' : '얼굴이 화면에 보이지 않았어요. 얼굴과 손이 함께 보이게 해 주세요.') : '이 표현은 아직 채점할 수 없어요.'}</span>${r.none === 'nohand' ? diagBtn : ''}`);
     } else {
       const tip = r.tips.length ? r.tips.map(x => `<span class="dim">${esc(x)}</span>`).join('') : `<span class="dim">${r.grade === 0 ? '손 모양, 위치, 움직임이 영상과 비슷해요.' : '영상을 한 번 더 보고 따라 해 보세요.'}</span>`;
       const n = MyTpl.get(o.it.id).length;
       const myBtn = `<button class="btn sm quiet sg-mine" type="button">${ic('hand')}<span>${n ? '내 견본 바꾸기' : '이 동작을 내 견본으로'}</span></button>`;
-      say(`<b class="cp-mid">${SG_LABEL[r.grade]}</b>${r.parts.length ? `<span class="sg-parts">다른 곳: ${esc(r.parts.join(', '))}</span>` : ''}${tip}<span class="sg-acts">${myBtn}${diagBtn}</span>`, r.grade === 0 ? 'ok' : '');
+      say(`<b class="cp-mid">${SG_LABEL[r.grade]}</b>${r.parts.length ? `<span class="sg-parts">다른 곳: ${esc(r.parts.join(', '))}</span>` : ''}${tip}<span class="sg-acts">${wrongBtn}${myBtn}${diagBtn}</span>`, r.grade === 0 ? 'ok' : '');
     }
     const db = box.querySelector('.sg-diag'); if (db) db.onclick = Grader.saveDiag;
     /* 함께 모으기: 동의한 사람의 동작 중 1~3위로 잘 맞은 것만 자동으로 보냅니다(한 낱말에 기기당 2개까지). */
+    let shared = null, wrongFalse = false;
     if (!r.none && r.rank <= 3 && typeof Crowd !== 'undefined' && Crowd.on()) {
-      Crowd.send(o.it.id, MyTpl.pack(act), r.rank).then(ok => { if (ok) GradeLog.mark(logAt, 'shared'); });
+      shared = Crowd.send(o.it.id, MyTpl.pack(act), r.rank).then(slot => {
+        if (!slot) return 0;
+        /* 보내는 사이에 "틀리게 했는데 맞았대요"를 눌렀으면 바로 지웁니다. */
+        if (wrongFalse) { Crowd.unsend(o.it.id, slot - 1); return 0; }
+        GradeLog.mark(logAt, 'shared'); return slot;
+      });
     }
+    /* 채점이 틀렸어요: 두 가지 중 하나를 고르면 채점 기록에 남깁니다(이 기기에만). 내보낸 기록으로 채점 기준을 맞춥니다.
+       잘못 맞았다고 한 동작이 견본 모으기로 이미 보내졌다면 서버에서 지웁니다. */
+    const wb = box.querySelector('.sg-wrong');
+    if (wb) wb.onclick = () => {
+      const acts = wb.parentNode;
+      acts.innerHTML = `<span class="sg-ask one">어떻게 틀렸나요?</span>
+        <button class="btn sm sg-fb" type="button" data-fb="miss"><span>맞게 했는데 틀렸대요</span></button>
+        <button class="btn sm sg-fb" type="button" data-fb="false"><span>틀리게 했는데 맞았대요</span></button>`;
+      acts.onclick = e => {
+        const b = e.target.closest('.sg-fb'); if (!b) return;
+        GradeLog.mark(logAt, 'fb', b.dataset.fb);
+        if (b.dataset.fb === 'false') {
+          wrongFalse = true;
+          if (shared) shared.then(slot => { if (slot) { Crowd.unsend(o.it.id, slot - 1); GradeLog.mark(logAt, 'shared', 0); } });
+        }
+        acts.onclick = null;
+        acts.innerHTML = '<span class="sg-ask">알려 주셔서 고마워요. 채점 기록에 남겼어요.</span>';
+      };
+    };
     /* 영상을 보고 제대로 했는데 점수가 낮을 때 누르면, 다음 채점부터 이 동작도 견본으로 씁니다. */
     const mb = box.querySelector('.sg-mine');
     if (mb) mb.onclick = () => {

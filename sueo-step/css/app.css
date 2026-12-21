@@ -213,6 +213,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .sg-live.on { color: var(--ok); }
 .sg-live.warn { color: var(--err); }
 .sg-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+.sg-ask { align-self: center; font-size: 13px; color: var(--tx2); }
 .sg-diag, .sg-mine { color: var(--tx2); white-space: nowrap; }
 .mir-grade { display: grid; gap: 8px; margin-top: 12px; }
 .mir-grade[hidden] { display: none; }

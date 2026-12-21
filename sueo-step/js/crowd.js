@@ -79,7 +79,16 @@ const Crowd = {
       const r = await fetch(Crowd.url(`c/${id}/${st.uid}/${slot}`, tok), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (!r.ok) return false;
       st.sent[id] = (st.sent[id] || 0) + 1; Crowd.save();
-      return true;
+      /* 보낸 자리 번호 + 1 (지울 때 씀) */
+      return slot + 1;
+    } catch (e) { return false; }
+  },
+  /* 보낸 견본 하나를 지웁니다("틀리게 했는데 맞았대요"를 골랐을 때). 자리는 다시 쓰지 않습니다. */
+  async unsend(id, slot) {
+    try {
+      const tok = await Crowd.token(), st = Crowd.st;
+      const r = await fetch(Crowd.url(`c/${id}/${st.uid}/${slot}`, tok), { method: 'DELETE' });
+      return r.ok;
     } catch (e) { return false; }
   },
   /* 내가 보탠 견본을 서버에서 모두 지웁니다. 돌려줌: 지운 낱말 수, 실패하면 -1 */
