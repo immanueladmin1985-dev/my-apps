@@ -101,7 +101,7 @@ function sgResample(seq, n) {
   return out;
 }
 
-/* 내 손 견본: 거울 연습에서 "내 견본으로 저장"을 누른 동작을 낱말마다 2개까지 이 기기에 둡니다.
+/* 내 손 견본(add 는 저장한 12장면을 돌려주고, 못 하면 null): 거울 연습에서 "내 견본으로 저장"을 누른 동작을 낱말마다 2개까지 이 기기에 둡니다.
    사전 견본과 함께 견주어서, 사전 영상과 내 몸·카메라가 달라 생기는 차이를 줄입니다. */
 const MYTPL_KEY = 'sueo.mytpl', MYTPL_MAX = 2;
 const MyTpl = {
@@ -112,7 +112,7 @@ const MyTpl = {
     const rd = h => (h ? h.map(v => Math.round(v * 100) / 100) : 0);
     const seq = sgResample(act, 12).map(f => [rd(f[0]), rd(f[1])]);
     MyTpl.d[id] = MyTpl.get(id).concat([seq]).slice(-MYTPL_MAX);
-    return MyTpl.save();
+    return MyTpl.save() ? seq : null;
   },
   clear(id) { if (id) delete MyTpl.d[id]; else MyTpl.d = {}; return MyTpl.save(); },
   save() { try { localStorage.setItem(MYTPL_KEY, JSON.stringify(MyTpl.d)); return true; } catch (e) { return false; } }
@@ -163,7 +163,7 @@ function sgPool(id) {
 }
 
 /* 채점. frames: 찍은 장면들(null 은 든 손 없음). 돌려줌: { grade: 0 잘했어요 / 1 거의 맞아요 / 2 다시 해 봐요, rank, tips, parts } 또는 { none: 까닭 } */
-/* 낱말 견본(사전 견본과 내 견본)과 견주어 가까운 차례로 늘어놓습니다. pool 이 없으면 낱말 전부와 견줍니다. */
+/* 낱말 견본(사전 견본, 내 견본, 여러 사람이 보탠 대표 견본)과 견주어 가까운 차례로 늘어놓습니다. pool 이 없으면 낱말 전부와 견줍니다. */
 function sgRank(act, pool) {
   const q = sgResample(act, 12);
   const best = {};
@@ -171,6 +171,7 @@ function sgRank(act, pool) {
     let b = null;
     sgVariants(k).forEach(t => { const r = sgDtw(q, t); if (!b || r.d < b.d) b = { d: r.d, path: r.path, t }; });
     MyTpl.get(k).forEach(t => { const r = sgDtw(q, t); if (r.d < b.d) b = { d: r.d, path: r.path, t, mine: true }; });
+    if (typeof CROWD_TPL !== 'undefined' && CROWD_TPL[k]) CROWD_TPL[k].forEach(t => { const r = sgDtw(q, t); if (r.d < b.d) b = { d: r.d, path: r.path, t, crowd: true }; });
     best[k] = b;
   });
   return { q, best, order: Object.keys(best).sort((a, b) => best[a].d - best[b].d) };
@@ -351,10 +352,18 @@ const Grader = {
     /* 영상을 보고 제대로 했는데 점수가 낮을 때 누르면, 다음 채점부터 이 동작도 견본으로 씁니다. */
     const mb = box.querySelector('.sg-mine');
     if (mb) mb.onclick = () => {
-      if (!MyTpl.add(o.it.id, act)) { toast('내 견본을 저장하지 못했어요', 'err'); return; }
+      const seq = MyTpl.add(o.it.id, act);
+      if (!seq) { toast('내 견본을 저장하지 못했어요', 'err'); return; }
       GradeLog.mark(logAt, 'saved');
       mb.disabled = true; mb.querySelector('span').textContent = '내 견본으로 저장함';
       toast(`${o.it.w} 내 견본을 저장했어요. 다음 채점부터 함께 써요.`);
+      /* 함께 모으기: 처음 한 번 켤지 묻고, 켜져 있으면 순위가 크게 벗어나지 않은 동작만 보냅니다. */
+      if (typeof Crowd === 'undefined' || !Crowd.ready()) return;
+      const go = () => { if (Crowd.on() && (r.rank <= 3 || r.rankAll <= 10)) Crowd.send(o.it.id, seq, r.rank).then(ok => { if (ok) GradeLog.mark(logAt, 'shared'); }); };
+      if (S.crowdAsked || S.crowd) { go(); return; }
+      S.crowdAsked = true; saveS();
+      ask('<h2 class="one">내 손 견본을 보탤까요?</h2><p class="dim">"내 견본으로" 저장한 동작의 손가락 마디 위치 숫자만 보내서, 다른 사람들 채점을 더 정확하게 만드는 데 써요. 영상, 사진, 얼굴, 이름은 보내지 않아요.</p><p class="dim">설정에서 언제든 끄거나, 보탠 견본을 지울 수 있어요.</p>',
+        [{ label: '보태지 않기', val: 0 }, { label: '보태기', val: 1, cls: 'pri' }]).then(v => { if (v) { S.crowd = true; saveS(); go(); } });
     };
     done();
     return r;

@@ -1,0 +1,23 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "c": {
+      "$w": {
+        ".validate": "$w.matches(/^w:[^.$#\\[\\]\\/]{1,30}$/)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          "$slot": {
+            ".validate": "($slot === '0' || $slot === '1') && newData.hasChildren(['q', 'at', 'v', 'rank']) && newData.child('q').isString() && newData.child('q').val().length <= 4000 && newData.child('at').isNumber() && newData.child('v').isNumber() && newData.child('rank').isNumber()",
+            "q": { ".validate": true },
+            "at": { ".validate": true },
+            "v": { ".validate": true },
+            "rank": { ".validate": true },
+            "hand": { ".validate": "newData.isString() && newData.val().length <= 8" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

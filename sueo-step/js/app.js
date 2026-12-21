@@ -470,6 +470,8 @@ function settingsSheet() {
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
     <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
     <button class="btn wide" id="sCred">${ic('info')}<span>영상 출처와 저작권</span></button>
+    ${Crowd.ready() ? `${sw('crowd', '내 손 견본 보태기', '내 견본으로 저장한 동작의 손 위치 숫자만 보내 모두의 채점을 도와요')}
+    <button class="btn wide" id="sCrowdDel"${Crowd.sentWords().length ? '' : ' disabled'}>${ic('trash-2')}<span class="one">내가 보탠 견본 지우기 · <span class="num">${Crowd.sentWords().length}</span>개</span></button>` : ''}
     <button class="btn wide" id="sLogExp"${GradeLog.count() ? '' : ' disabled'}>${ic('download')}<span class="one">채점 기록 내보내기 · <span class="num">${GradeLog.count()}</span>번</span></button>
     <div class="row2"><button class="btn" id="sLogDel"${GradeLog.count() ? '' : ' disabled'}>${ic('trash-2')}<span class="one">채점 기록 지우기</span></button><button class="btn" id="sMyTpl"${MyTpl.count() ? '' : ' disabled'}>${ic('hand')}<span class="one">내 견본 지우기</span></button></div>
     <button class="btn wide danger" id="sReset">${ic('trash-2')}<span>공부 기록 지우기</span></button>`, box => {
@@ -479,6 +481,17 @@ function settingsSheet() {
     $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sInst', box).onclick = () => { Sheet.close(); installSheet(); };
     $('#sCred', box).onclick = creditsSheet;
+    const cd = $('#sCrowdDel', box);
+    if (cd) cd.onclick = async () => {
+      const n0 = Crowd.sentWords().length;
+      const v = await ask(`<h2 class="one">보탠 견본을 지울까요?</h2><p class="dim">이 기기에서 보낸 낱말 ${n0}개의 견본을 서버에서 지워요. 이미 앱에 반영된 대표 견본은 다음 정리 때 빠져요.</p>`, [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
+      if (!v) return;
+      cd.disabled = true;
+      const n = await Crowd.removeAll();
+      if (n < 0) { cd.disabled = false; toast('견본을 다 지우지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.', 'err'); }
+      else toast(`보탠 견본 ${n}개 낱말을 지웠어요`);
+      $('.num', cd).textContent = Crowd.sentWords().length;
+    };
     $('#sLogExp', box).onclick = () => { if (GradeLog.exportFile()) toast('채점 기록 파일을 받았어요. 이 파일을 채팅으로 보내 주시면 채점 기준을 맞춰 드려요.'); else toast('채점 기록 파일을 만들지 못했어요', 'err'); };
     $('#sLogDel', box).onclick = async () => {
       const v = await ask(`<h2 class="one">채점 기록을 지울까요?</h2><p class="dim">이 기기에 쌓인 채점 기록 ${GradeLog.count()}번이 지워져요. 내 견본과 공부 기록은 그대로 남아요.</p>`, [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
