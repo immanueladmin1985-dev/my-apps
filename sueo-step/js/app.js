@@ -470,12 +470,17 @@ function settingsSheet() {
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
     <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
     <button class="btn wide" id="sCred">${ic('info')}<span>영상 출처와 저작권</span></button>
-    ${Crowd.ready() ? `${sw('crowd', '내 손 견본 보태기', '내 견본으로 저장한 동작의 손 위치 숫자만 보내 모두의 채점을 도와요')}
+    ${Crowd.ready() ? `${sw('crowd', '내 손 견본 보태기', '잘 맞은 동작의 손 위치 숫자만 보내 수어 인식을 도와요')}
     <button class="btn wide" id="sCrowdDel"${Crowd.sentWords().length ? '' : ' disabled'}>${ic('trash-2')}<span class="one">내가 보탠 견본 지우기 · <span class="num">${Crowd.sentWords().length}</span>개</span></button>` : ''}
     <button class="btn wide" id="sLogExp"${GradeLog.count() ? '' : ' disabled'}>${ic('download')}<span class="one">채점 기록 내보내기 · <span class="num">${GradeLog.count()}</span>번</span></button>
     <div class="row2"><button class="btn" id="sLogDel"${GradeLog.count() ? '' : ' disabled'}>${ic('trash-2')}<span class="one">채점 기록 지우기</span></button><button class="btn" id="sMyTpl"${MyTpl.count() ? '' : ' disabled'}>${ic('hand')}<span class="one">내 견본 지우기</span></button></div>
     <button class="btn wide danger" id="sReset">${ic('trash-2')}<span>공부 기록 지우기</span></button>`, box => {
-    box.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; S[k] = e.target.checked; saveS(); paintInstall(); paintVidFlip(); });
+    box.addEventListener('change', e => {
+      const k = e.target.dataset.k; if (!k) return;
+      /* 견본 보내기는 동의 창에서 동의해야 켜집니다. */
+      if (k === 'crowd' && e.target.checked) { e.target.checked = false; Crowd.consent().then(v => { e.target.checked = v; }); return; }
+      S[k] = e.target.checked; saveS(); paintInstall(); paintVidFlip();
+    });
     $('#sHand', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hand = b.dataset.h; saveS(); $$('#sHand button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sGoal', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.goal = +b.dataset.n; saveS(); $$('#sGoal button', box).forEach(x => x.classList.toggle('on', x === b)); renderHome(); };
     $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
@@ -550,3 +555,5 @@ document.addEventListener('keydown', e => {
 });
 paintVidFlip();
 show('home');
+/* 견본 보내기 동의: 아직 답하지 않았으면 앱을 열 때 한 번 묻습니다. */
+if (typeof Crowd !== 'undefined' && Crowd.ready() && !S.crowdAsked) setTimeout(() => { if (!$('#layer .dlg')) Crowd.consent(); }, 700);

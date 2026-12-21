@@ -108,9 +108,12 @@ const MyTpl = {
   d: (() => { try { const v = JSON.parse(localStorage.getItem(MYTPL_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })(),
   get(id) { const a = MyTpl.d[id]; return Array.isArray(a) ? a : []; },
   count() { return Object.keys(MyTpl.d).filter(k => MyTpl.get(k).length).length; },
-  add(id, act) {
+  pack(act) {
     const rd = h => (h ? h.map(v => Math.round(v * 100) / 100) : 0);
-    const seq = sgResample(act, 12).map(f => [rd(f[0]), rd(f[1])]);
+    return sgResample(act, 12).map(f => [rd(f[0]), rd(f[1])]);
+  },
+  add(id, act) {
+    const seq = MyTpl.pack(act);
     MyTpl.d[id] = MyTpl.get(id).concat([seq]).slice(-MYTPL_MAX);
     return MyTpl.save() ? seq : null;
   },
@@ -349,6 +352,10 @@ const Grader = {
       say(`<b class="cp-mid">${SG_LABEL[r.grade]}</b>${r.parts.length ? `<span class="sg-parts">다른 곳: ${esc(r.parts.join(', '))}</span>` : ''}${tip}<span class="sg-acts">${myBtn}${diagBtn}</span>`, r.grade === 0 ? 'ok' : '');
     }
     const db = box.querySelector('.sg-diag'); if (db) db.onclick = Grader.saveDiag;
+    /* 함께 모으기: 동의한 사람의 동작 중 1~3위로 잘 맞은 것만 자동으로 보냅니다(한 낱말에 기기당 2개까지). */
+    if (!r.none && r.rank <= 3 && typeof Crowd !== 'undefined' && Crowd.on()) {
+      Crowd.send(o.it.id, MyTpl.pack(act), r.rank).then(ok => { if (ok) GradeLog.mark(logAt, 'shared'); });
+    }
     /* 영상을 보고 제대로 했는데 점수가 낮을 때 누르면, 다음 채점부터 이 동작도 견본으로 씁니다. */
     const mb = box.querySelector('.sg-mine');
     if (mb) mb.onclick = () => {
@@ -357,13 +364,6 @@ const Grader = {
       GradeLog.mark(logAt, 'saved');
       mb.disabled = true; mb.querySelector('span').textContent = '내 견본으로 저장함';
       toast(`${o.it.w} 내 견본을 저장했어요. 다음 채점부터 함께 써요.`);
-      /* 함께 모으기: 처음 한 번 켤지 묻고, 켜져 있으면 순위가 크게 벗어나지 않은 동작만 보냅니다. */
-      if (typeof Crowd === 'undefined' || !Crowd.ready()) return;
-      const go = () => { if (Crowd.on() && (r.rank <= 3 || r.rankAll <= 10)) Crowd.send(o.it.id, seq, r.rank).then(ok => { if (ok) GradeLog.mark(logAt, 'shared'); }); };
-      if (S.crowdAsked || S.crowd) { go(); return; }
-      S.crowdAsked = true; saveS();
-      ask('<h2 class="one">내 손 견본을 보탤까요?</h2><p class="dim">"내 견본으로" 저장한 동작의 손가락 마디 위치 숫자만 보내서, 다른 사람들 채점을 더 정확하게 만드는 데 써요. 영상, 사진, 얼굴, 이름은 보내지 않아요.</p><p class="dim">설정에서 언제든 끄거나, 보탠 견본을 지울 수 있어요.</p>',
-        [{ label: '보태지 않기', val: 0 }, { label: '보태기', val: 1, cls: 'pri' }]).then(v => { if (v) { S.crowd = true; saveS(); go(); } });
     };
     done();
     return r;

@@ -15,6 +15,33 @@ const Crowd = {
   st: (() => { try { const v = JSON.parse(localStorage.getItem(CROWD_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })(),
   ready() { return !!(CROWD_CFG && CROWD_CFG.apiKey && CROWD_CFG.databaseURL); },
   on() { return Crowd.ready() && typeof S !== 'undefined' && !!S.crowd; },
+  /* 동의 창: 앱을 처음 열 때 한 번(설정에서 켤 때도) 띄웁니다. 동의 칸에 체크해야 "동의하기"가 눌립니다.
+     돌려줌: 동의하면 true. 답을 S.crowdAsked 에 남겨 다시 묻지 않습니다. */
+  consent() {
+    return new Promise(ok => {
+      const d = document.createElement('div'); d.className = 'dlg';
+      d.innerHTML = `<div role="dialog" aria-modal="true" class="cs-dlg">
+        <h2 class="one">손 견본 보내기 동의</h2>
+        <p>수어 인식을 더 정확하게 만들려고, 거울 연습에서 잘 맞은 동작의 손 위치 정보를 모아요.</p>
+        <ul class="cs-list">
+          <li>카메라 영상과 사진, 얼굴, 목소리, 이름은 보내지 않아요.</li>
+          <li>손가락 마디 위치를 숫자로 바꾼 정보만 보내요.</li>
+          <li>이 정보는 수어 인식에만 쓰고, 다른 곳에는 쓰지 않아요.</li>
+          <li>설정에서 언제든 끄고, 보낸 견본을 지울 수 있어요.</li>
+        </ul>
+        <label class="cs-chk"><input type="checkbox"><span>다른 곳에 쓰지 않고 수어 인식에만 쓰는 것에 동의합니다</span></label>
+        <div class="acts"><button class="btn" data-v="0">동의하지 않기</button><button class="btn pri" data-v="1" disabled>동의하기</button></div>
+      </div>`;
+      const yes = d.querySelector('[data-v="1"]'), chk = d.querySelector('input');
+      chk.onchange = () => { yes.disabled = !chk.checked; };
+      d.addEventListener('click', e => {
+        const b = e.target.closest('button[data-v]'); if (!b || b.disabled) return;
+        const v = b.dataset.v === '1' && chk.checked;
+        S.crowdAsked = true; S.crowd = v; saveS(); d.remove(); ok(v);
+      });
+      $('#layer').appendChild(d);
+    });
+  },
   save() { try { localStorage.setItem(CROWD_KEY, JSON.stringify(Crowd.st)); } catch (e) { /* 저장 못 해도 계속 */ } },
   sentWords() { return Object.keys(Crowd.st.sent || {}); },
   async post(url, body) {
@@ -45,7 +72,9 @@ const Crowd = {
     try {
       const tok = await Crowd.token(), st = Crowd.st;
       st.sent = st.sent || {};
-      const slot = (st.sent[id] || 0) % 2;
+      /* 한 낱말에 이 기기에서 2개까지만 보냅니다. */
+      if ((st.sent[id] || 0) >= 2) return false;
+      const slot = st.sent[id] || 0;
       const body = { q: JSON.stringify(seq), at: Date.now(), v: 1, rank: rank || 0, hand: (S.hand === 'left' ? 'left' : 'right') };
       const r = await fetch(Crowd.url(`c/${id}/${st.uid}/${slot}`, tok), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       if (!r.ok) return false;
