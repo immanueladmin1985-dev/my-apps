@@ -175,13 +175,25 @@ STEP.sign = function (s, body) {
   const v = $('.cam-v', body), cam = $('.cam', body), off = $('.cam-off', body), pv = $('.pv', body);
   const me = {};
   const ov = document.createElement('div'); ov.className = 'cam-ov'; ov.innerHTML = '<div class="cp-res col"></div>'; cam.appendChild(ov);
-  HandIn.paused = true;
+  /* 결과가 나온 뒤 '다시 해 보기': 연습으로만 한 번 더 채점합니다(기록은 처음 결과 그대로). */
+  const addAgain = () => {
+    const box = $('.cp-res', ov); if (!box || Lesson.cur !== me) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn sm sg-again'; b.innerHTML = `${ic('rotate-ccw')}<span>다시 해 보기</span>`;
+    b.onclick = () => {
+      if (Grader.busy) return;
+      Framer.start(v, cam);
+      Grader.run({ video: v, it, box }).then(() => { if (Lesson.cur !== me) return; Framer.stop(); addAgain(); fitLater(body); });
+    };
+    (box.querySelector('.sg-acts') || box).appendChild(b);
+  };
   Cam.start(v).then(() => {
     off.hidden = true; camAspect(v, cam, body); Framer.start(v, cam);
     return Grader.run({ video: v, it, box: $('.cp-res', ov) });
   }).then(r => {
     if (Lesson.cur !== me || me.done) return;
     Framer.stop();
+    addAgain();
     const ok = !!(r && !r.none && r.grade <= 1);
     mark(it, ok);
     pv.hidden = false; Lesson.player = makePlayer(pv); Lesson.player.play([it]);

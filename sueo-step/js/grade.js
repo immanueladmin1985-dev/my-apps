@@ -385,8 +385,11 @@ const Grader = {
     /* 2) 손을 들면 시작, 내리면 끝(최대 5초). 4초 안에 손을 들지 않으면 그만 */
     say('<b class="cp-mid">손을 들고 시작하세요</b><span class="sg-bar"><i></i></span><span class="sg-live"></span>');
     const bar = box.querySelector('.sg-bar i'), el = box.querySelector('.sg-live'), title = box.querySelector('.cp-mid');
-    const frames = [], ticks = [], t0 = performance.now();
-    let start = 0, last = 0, down = 0, sawFace = false;
+    const frames = [], ticks = [];
+    let t0 = performance.now(), start = 0, last = 0, down = 0, sawFace = false;
+    /* 손 명령(손바닥 펴기 등)으로 채점을 시작했으면, 명령하던 손이 찍히지 않게 손을 한 번 내린 뒤에 시작합니다. */
+    let waitDown = typeof HandIn !== 'undefined' && t0 - HandIn.firedAt < 4000 ? 1 : 0;
+    if (waitDown && title) title.textContent = '손을 내렸다가 들고 시작하세요';
     await new Promise(res => {
       const tick = () => {
         if (!alive()) { res(); return; }
@@ -397,7 +400,10 @@ const Grader = {
             const x = read(t);
             live(el, x);
             if (x.seen) sawFace = true;
-            if (!start && x.f) { start = t; if (title) title.textContent = '따라 하는 중'; }
+            if (waitDown) {
+              waitDown = x.lms.length ? 1 : waitDown + 1;
+              if (waitDown >= 3) { waitDown = 0; t0 = t; if (title) title.textContent = '손을 들고 시작하세요'; }
+            } else if (!start && x.f) { start = t; if (title) title.textContent = '따라 하는 중'; }
             if (start) {
               frames.push(x.f);
               ticks.push({ t: Math.round(t - start), face: face ? face.map(r3) : null, pose: x.PL ? [11, 12, 13, 14, 15, 16].map(i => [r3(x.PL[i].x), r3(x.PL[i].y)]) : null, hands: x.lms.map(P => P.map(p => [r3(p.x), r3(p.y), r3(p.z || 0)])) });
@@ -406,7 +412,7 @@ const Grader = {
           } catch (e) { /* 한 장면을 못 읽어도 계속 */ }
         }
         if (start && bar) bar.style.width = Math.min(100, ((t - start) / 5000) * 100) + '%';
-        if (!start && t - t0 > 4000) { res(); return; }
+        if (!start && t - t0 > (waitDown ? 8000 : 4000)) { res(); return; }
         if (start && (t - start >= 5000 || (down >= 6 && frames.length - down >= 8))) { res(); return; }
         requestAnimationFrame(tick);
       };

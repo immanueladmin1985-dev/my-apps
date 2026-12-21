@@ -291,14 +291,23 @@ const CamPage = {
     CamPage.startCam();
   },
   close(fromPop) {
-    CamPage.run = false; cancelAnimationFrame(CamPage.raf); Grader.stop(); Guesser.stop(); Framer.stop();
+    CamPage.run = false; cancelAnimationFrame(CamPage.raf); Grader.stop(); Guesser.stop(); Framer.stop(); HandIn.stop();
     if (CamPage.player) { CamPage.player.destroy(); CamPage.player = null; }
     Cam.stop(); Wake.off();
     if (fromPop) { $('#cam').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); } else show('home');
   },
   title() {
     const m = CamPage.mode;
+    $('#cHand').hidden = m !== 'mirror';
     $('#cTitle').textContent = m === 'quiz' ? (CamPage.group === 'number' ? '지숫자 맞히기' : '지문자 맞히기') : m === 'record' ? '견본 찍기' : m === 'guess' ? '수어 알아맞히기' : '거울 연습';
+  },
+  /* 거울 연습 낱말 앞뒤로 옮기기: 배운 낱말 차례에서, 배운 낱말이 아니면 같은 갈래 낱말 차례에서 */
+  mirStep(d) {
+    const it = CamPage.it; if (!it) return null;
+    const learnedList = ITEMS.filter(learned);
+    const list = learnedList.includes(it) ? learnedList : ITEMS.filter(x => x.g === it.g);
+    const k = list.indexOf(it);
+    return k < 0 ? null : list[k + d] || null;
   },
   nextTarget() {
     const have = ITEMS.filter(x => x.g === CamPage.group && Samples.count(x.w) > 0);
@@ -356,7 +365,11 @@ const CamPage = {
       const can = Grader.can(it);
       p.innerHTML = `<div class="cp-target"><span class="dim one">따라 할 낱말</span><b class="cp-big">${esc(it.w)}</b></div>
         <div class="cp-res" id="cRes"><span class="dim">영상과 내 모습을 번갈아 보며 손 모양, 위치, 움직임을 맞춰 보세요.${can ? ' 다 익혔으면 채점을 받아 보세요.' : ''}</span></div>
-        ${can ? `<div class="cp-acts"><button class="btn pri grow" id="cGrade">${ic('circle-check')}<span>채점 받기</span></button></div>` : ''}`;
+        <div class="cp-acts"><button class="ibtn" id="cMPrev" aria-label="이전 낱말"${CamPage.mirStep(-1) ? '' : ' disabled'}>${ic('chevron-left')}</button>
+          ${can ? `<button class="btn pri grow" id="cGrade">${ic('circle-check')}<span>채점 받기</span></button>` : '<span class="grow"></span>'}
+          <button class="ibtn" id="cMNext" aria-label="다음 낱말"${CamPage.mirStep(1) ? '' : ' disabled'}>${ic('chevron-right')}</button></div>`;
+      $('#cMPrev').onclick = () => { const x = CamPage.mirStep(-1); if (x) { CamPage.it = x; CamPage.paint(); } };
+      $('#cMNext').onclick = () => { const x = CamPage.mirStep(1); if (x) { CamPage.it = x; CamPage.paint(); } };
       if (can) {
         const ov = document.createElement('div'); ov.className = 'cam-ov'; ov.hidden = true; ov.innerHTML = '<div class="cp-res col"></div>';
         $('#cam .cp-cam').appendChild(ov);
@@ -394,6 +407,8 @@ const CamPage = {
       Framer.start(v, $('#cam .cp-cam'));
       firstCameraGuide();
       if (CamPage.mode === 'guess') CamPage.guessStart();
+      if (CamPage.mode === 'mirror' && S.handIn && !HandIn.on) HandIn.start();
+      HandIn.paint();
       return;
     }
     msg.innerHTML = '<span>손 인식을 준비하고 있어요. 처음에는 조금 걸려요.</span>';
@@ -490,6 +505,9 @@ function settingsSheet() {
     ${sw('mirror', '레슨에 거울 연습 넣기', '단원 끝에 카메라로 따라 해 봐요')}
     <div class="field"><span>하루 목표</span><div class="seg" id="sGoal">${[1, 2, 3, 5].map(n => `<button class="${goal() === n ? 'on' : ''}" data-n="${n}">${n}개</button>`).join('')}</div></div>
     <div class="field"><span>주로 쓰는 손</span><div class="seg" id="sHand"><button class="${S.hand === 'left' ? '' : 'on'}" data-h="right">오른손</button><button class="${S.hand === 'left' ? 'on' : ''}" data-h="left">왼손</button></div></div>
+    ${sw('handIn', '손으로 조작하기', '폰에서 떨어져서 손으로 답을 고르고 넘기고 다시 해요')}
+    <div class="field"><span>손 명령 방식</span><div class="seg" id="sCmd"><button class="${cmdMode() === 'sign' ? '' : 'on'}" data-m="shape">손 모양</button><button class="${cmdMode() === 'sign' ? 'on' : ''}" data-m="sign">실제 수어</button></div></div>
+    <button class="btn wide" id="sCmdHelp">${ic('hand')}<span>손 명령 보기</span></button>
     ${sw('camFlip', '카메라 좌우 바꾸기', '지문자가 계속 반대로 인식되면 켜 보세요')}
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
     <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
@@ -507,6 +525,8 @@ function settingsSheet() {
     });
     $('#sHand', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hand = b.dataset.h; saveS(); $$('#sHand button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sGoal', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.goal = +b.dataset.n; saveS(); $$('#sGoal button', box).forEach(x => x.classList.toggle('on', x === b)); renderHome(); };
+    $('#sCmd', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; setCmdMode(b.dataset.m); $$('#sCmd button', box).forEach(x => x.classList.toggle('on', x === b)); };
+    $('#sCmdHelp', box).onclick = () => { Sheet.close(); cmdGuideSheet(); };
     $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sInst', box).onclick = () => { Sheet.close(); installSheet(); };
     $('#sCred', box).onclick = creditsSheet;
@@ -567,6 +587,7 @@ $('#cBack').onclick = () => CamPage.close();
 $('#cHelp').onclick = cameraGuideSheet;
 $('#rBack').onclick = () => show('home');
 $('#lHand').onclick = () => HandIn.toggle();
+$('#cHand').onclick = () => HandIn.toggle();
 /* 화면 크기가 바뀌면 다시 맞춤 */
 window.addEventListener('resize', () => { if (curScreen === 'lesson') fitLater($('#lBody')); else if (curScreen === 'cam') fitLater($('#cam .cp-main')); });
 /* 수형 설명 더 보기 */
