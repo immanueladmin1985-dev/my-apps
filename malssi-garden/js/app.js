@@ -381,6 +381,7 @@
       '<button class="btn wide" data-a="who">👨‍👦 가족 호칭과 캐릭터 <small>(' + esc(M.who('L')) + ' · ' + esc(M.who('A')) + ' · ' + esc(M.lookName(M.look().ch)) + ')</small></button>' +
       '<h4>글꼴</h4>' + fontSel('ui', 'fontUI', '화면 글꼴', '안녕하세요! 말씨정원 123') + fontSel('ja', 'fontJa', '일본어 글꼴', 'こんにちは 日本語 カタカナ', 'ja') + fontSel('zh', 'fontZh', '중국어 글꼴', '你好 学习 nǐ hǎo', 'zh') +
       '<label class="sel"><span>글자 크기</span><select data-fs>' + M.FONT_SIZES.map(function (x) { return '<option value="' + x[0] + '"' + (P.set.fontSize === x[0] ? ' selected' : '') + '>' + x[2] + '</option>'; }).join('') + '</select></label>' +
+      '<h4>알림</h4><button class="btn wide" data-a="push">🔔 알림 설정 <small>(' + (M.Push ? M.Push.label() : '꺼짐') + ')</small></button>' +
       '<h4>화면</h4>' + (isPC() ? '' : tg('autoFS', '자동 전체화면', '화면을 처음 누르면 전체화면으로 바꿔요')) + tg('wake', '레슨 중 화면 켜 두기') +
       (isStandalone() ? '' : (isPC() ? '' : '<button class="btn wide" data-a="fs">' + (FS.on() ? '전체화면 끄기' : '전체화면 켜기') + '</button>') + '<button class="btn wide" data-a="inst">📲 홈 화면에 설치하기</button>') +
       '<h4>기록</h4><button class="btn wide" data-a="move">📱 다른 기기에서 이어하기 (핀)</button><button class="btn wide" data-a="export">💾 백업 파일 저장하기</button><button class="btn wide" data-a="import">📂 백업 파일 불러오기 (관리자)</button>' +
@@ -425,6 +426,7 @@
       else if (a === 'mtest') { d.close(); if (M.testMode) M.mtestPanel(); else M.mtestOpen(); }
       else if (a === 'admtab') { window.open(location.pathname + '?admin', '_blank'); }
       else if (a === 'family') { d.close(); M.Family.sheet(); }
+      else if (a === 'push') { d.close(); if (M.Push) M.Push.sheet(); }
       else if (a === 'friends') { d.close(); M.Social.open(); }
       else if (a === 'stk') { d.close(); M.stickerAlbum(); }
       else if (a === 'move') { d.close(); M.Family.transferSheet(); }

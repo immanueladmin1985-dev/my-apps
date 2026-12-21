@@ -1,0 +1,33 @@
+name: 말씨정원 푸시 알림
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: malssi-push
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: malssi-garden/tools/push
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 알림 보내기
+        working-directory: malssi-garden/tools/push
+        env:
+          MALSSI_FIREBASE_SA: ${{ secrets.MALSSI_FIREBASE_SA }}
+        run: |
+          if [ -z "$MALSSI_FIREBASE_SA" ]; then echo "MALSSI_FIREBASE_SA 비밀값이 아직 없어요"; exit 0; fi
+          npm install --no-audit --no-fund --silent firebase-admin@12
+          node send.js

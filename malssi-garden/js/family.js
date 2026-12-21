@@ -9,6 +9,7 @@
     authDomain: 'speak-garden.firebaseapp.com',
     databaseURL: 'https://speak-garden-default-rtdb.asia-southeast1.firebasedatabase.app',
     projectId: 'speak-garden',
+    messagingSenderId: '257269885853',
     appId: '1:257269885853:web:a7913d2156ad34ebb99d74'
   };
   var KEY = 'malssi-family';

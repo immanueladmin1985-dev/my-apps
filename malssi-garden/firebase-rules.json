@@ -102,6 +102,13 @@
         }
       }
     },
+    "push": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "!newData.exists() || (newData.child('tk').isString() && newData.child('tk').val().length < 400)"
+      }
+    },
     "finbox": {
       "$to": {
         ".read": "auth != null && auth.uid === $to",
