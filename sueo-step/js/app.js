@@ -97,6 +97,14 @@ function renderLearn(m) {
   $('#goRec').onclick = () => show('rec');
   $('#goToday').onclick = () => wordSheet(todayWord());
 }
+/* 카메라로 복습할 낱말: 오늘 복습할 낱말 가운데 채점 견본이 있는 것부터, 모자라면 배운 낱말에서 채워 10개까지 */
+function camRevList() {
+  const can = it => it.g === 'word' && Grader.can(it);
+  const due = dueItems().filter(can);
+  if (due.length >= 10) return due.slice(0, 10);
+  const rest = shuffle(ITEMS.filter(it => learned(it) && can(it) && !due.includes(it)));
+  return due.concat(rest).slice(0, 10);
+}
 function renderReview(m) {
   const due = dueItems(), stars = starList(), all = ITEMS.filter(learned), miss = all.filter(it => P.items[it.id].bad > 0).sort((a, b) => P.items[b.id].bad - P.items[a.id].bad);
   m.innerHTML = `<div class="card rv">
@@ -105,6 +113,7 @@ function renderReview(m) {
       ${due.length ? `<button class="btn pri wide lg" id="rvGo">${ic('refresh-cw')}<span>복습 시작하기</span></button>` : `<p class="rv-none">오늘 복습할 낱말이 없어요.</p>`}
       ${all.length >= 4 ? `<button class="btn wide" id="rvMix">${ic('shuffle')}<span>배운 낱말 섞어 풀기</span></button>` : ''}
     </div>
+    ${camRevList().length ? `<button class="card act" id="rvCam"><span class="act-ic">${ic('camera')}</span><span class="act-t"><b class="one">카메라로 복습</b><span class="dim">한국어 낱말만 보고 수어로 해 보면 채점해요</span></span>${ic('chevron-right')}</button>` : ''}
     <button class="card act" id="rvFast"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><b class="one">빨리 읽기 놀이</b><span class="dim">지문자·지숫자 영상이 점점 빨라져요</span></span>${ic('chevron-right')}</button>
     <button class="card act" id="rvTheme"><span class="act-ic">${ic('library')}</span><span class="act-t"><b class="one">주제 골라 풀기</b><span class="dim">가족, 음식처럼 한 주제만 골라서 풀어요</span></span>${ic('chevron-right')}</button>
     ${stars.length ? `<button class="card act" id="rvStar"><span class="act-ic">${ic('star')}</span><span class="act-t"><b class="one">별표 낱말 풀기</b><span class="dim">별표 해 둔 낱말 <span class="num">${stars.length}</span>개를 섞어서 풀어요</span></span>${ic('chevron-right')}</button>` : ''}
@@ -115,6 +124,7 @@ function renderReview(m) {
   if ($('#rvMix')) $('#rvMix').onclick = () => Lesson.startReview(shuffle(all).slice(0, 10), '섞어 풀기');
   m.onclick = e => { const c = e.target.closest('.chip[data-id]'); if (c) wordSheet(BY_ID[c.dataset.id]); };
   $('#rvFast').onclick = () => gameSheet();
+  if ($('#rvCam')) $('#rvCam').onclick = () => { const l = camRevList(); if (l.length) Lesson.open({ id: '', name: '카메라로 복습' }, l.map(it => ({ k: 'sign', it }))); };
   $('#rvTheme').onclick = () => themePracticeSheet();
   if ($('#rvStar')) $('#rvStar').onclick = () => Lesson.startReview(shuffle(stars).slice(0, 12), '별표 낱말');
 }
