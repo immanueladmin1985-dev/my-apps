@@ -19,11 +19,15 @@ const log = s => { out.textContent += '\n' + s; };
   try {
     const V = window.Vision;
     const fs = await V.FilesetResolver.forVisionTasks(new URL('../vendor/mediapipe/wasm', location.href).href.replace(/\/$/, ''));
-    const make = d => V.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: '../vendor/mediapipe/pose_landmarker_lite.task', delegate: d }, runningMode: 'VIDEO', numPoses: 1 });
+    /* ?m=hand 이면 손 모델로 같은 점검(비교용) */
+    const HAND = new URLSearchParams(location.search).get('m') === 'hand';
+    const make = d => HAND
+      ? V.HandLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: '../vendor/mediapipe/hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 2 })
+      : V.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: '../vendor/mediapipe/pose_landmarker_lite.task', delegate: d }, runningMode: 'VIDEO', numPoses: 1 });
     let pd, how = 'GPU';
     const t0 = performance.now();
     try { pd = await make('GPU'); } catch (e) { how = 'CPU'; pd = await make('CPU'); }
-    log(`모델 불러옴 (${how}, ${Math.round(performance.now() - t0)}ms)`);
+    log(`${HAND ? '손' : '몸 자세'} 모델 불러옴 (${how}, ${Math.round(performance.now() - t0)}ms)`);
     const c = document.createElement('canvas'); c.width = 640; c.height = 480;
     const g = c.getContext('2d'); g.fillStyle = '#888'; g.fillRect(0, 0, 640, 480);
     let ms = 0, found = 0;

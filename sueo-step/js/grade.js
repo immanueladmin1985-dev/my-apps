@@ -7,13 +7,17 @@
    얼굴은 손을 들었는지 가리는 데만 쓰고, 표정은 채점하지 않습니다. */
 
 const Face = {
-  fd: null, pd: null, loading: null, pose: null, poseAt: -1e9, poseRun: -1e9,
-  /* 몸 자세(어깨·팔꿈치·손목)는 계산이 무거워 0.17초에 한 번만 찾고, 그 사이에는 앞서 찾은 값을 씁니다. */
+  fd: null, pd: null, loading: null, pose: null, poseAt: -1e9, poseRun: -1e9, poseErr: 0,
+  /* 몸 자세(어깨·팔꿈치·손목)는 계산이 무거워 0.17초에 한 번만 찾고, 그 사이에는 앞서 찾은 값을 씁니다.
+     이 기기에서 몸 자세 찾기가 계속 실패하면(그래픽 기능이 없는 경우 등) 끄고, 얼굴로 어깨 자리를 어림해 채점합니다. */
   body(v, t) {
     if (Face.pd && t - Face.poseRun >= 170) {
       Face.poseRun = t;
-      const r = Face.pd.detectForVideo(v, t), P = r && r.landmarks && r.landmarks[0];
-      if (P) { Face.pose = P; Face.poseAt = t; }
+      try {
+        const r = Face.pd.detectForVideo(v, t), P = r && r.landmarks && r.landmarks[0];
+        if (P) { Face.pose = P; Face.poseAt = t; }
+        Face.poseErr = 0;
+      } catch (e) { if (++Face.poseErr >= 5) Face.pd = null; }
     }
     return t - Face.poseAt < 600 ? Face.pose : null;
   },
@@ -28,7 +32,7 @@ const Face = {
       try { fd = await make('GPU'); } catch (e) { fd = await make('CPU'); }
       const makeP = d => V.PoseLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: 'vendor/mediapipe/pose_landmarker_lite.task', delegate: d }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.4, minPosePresenceConfidence: 0.4 });
       let pd;
-      try { pd = await makeP('GPU'); } catch (e) { pd = await makeP('CPU'); }
+      try { pd = await makeP('GPU'); } catch (e) { pd = await makeP('CPU').catch(() => null); }
       Face.fd = fd; Face.pd = pd;
       return fd;
     }).catch(e => { Face.loading = null; throw e; });
@@ -62,6 +66,7 @@ function sgHand(P, W, H, fl, B) {
   const s = Math.hypot(m[0] - w[0], m[1] - w[1]) || 1;
   const v = [(w[0] - B.s[0]) / B.u, (w[1] - B.s[1]) / B.u];
   SG_KEY.forEach(i => { const p = pt(i); v.push((p[0] - w[0]) / s, (p[1] - w[1]) / s); });
+  if (!B.a) return v;
   /* 이 손이 어느 팔 손인지는 몸 자세의 손목과 가까운 쪽으로 정합니다. */
   const da = Math.hypot(w[0] - B.a[2][0], w[1] - B.a[2][1]), db = Math.hypot(w[0] - B.b[2][0], w[1] - B.b[2][1]);
   const me = da <= db ? B.a : B.b, ot = da <= db ? B.b : B.a;
@@ -70,10 +75,14 @@ function sgHand(P, W, H, fl, B) {
   v.push((me[1][0] - B.s[0]) / B.u, (me[1][1] - B.s[1]) / B.u, Math.min(c / B.u, 2));
   return v;
 }
-/* 한 장면: [주로 쓰는 손, 다른 손]. 내린 손(얼굴 아래로 멀리)은 뺍니다. 든 손이 없거나 어깨가 안 보이면 null */
+/* 몸 자세가 없을 때: 얼굴로 어깨 가운데를 어림합니다(사전 영상에서 어깨 가운데는 얼굴 가운데보다 얼굴 폭 1.08배 아래).
+   팔꿈치와 팔에 닿기는 모르므로 손 숫자는 20개만 만들고, 견줄 때도 그 둘은 빼고 봅니다. */
+function sgFaceBody(face, W, fl) {
+  return { s: [fl ? W - face[0] : face[0], face[1] + face[2] * 1.08], u: face[2] };
+}
+/* 한 장면: [주로 쓰는 손, 다른 손]. 내린 손(얼굴 아래로 멀리)은 뺍니다. 든 손이 없으면 null */
 function sgFrame(hands, face, PL, W, H, fl) {
-  const B = PL && sgBody(PL, W, H, fl);
-  if (!B) return null;
+  const B = (PL && sgBody(PL, W, H, fl)) || sgFaceBody(face, W, fl);
   const hs = hands.filter(P => (P[0].y * H - face[1]) / face[2] < SG_ACT)
     .map(P => ({ x: fl ? 1 - P[0].x : P[0].x, v: sgHand(P, W, H, fl, B) }))
     .sort((a, b) => b.x - a.x);
@@ -352,14 +361,14 @@ const Grader = {
       Framer.hands(lms, t);
       if (o.canvas) Hands.draw(o.canvas, v, lms.length ? { raw: lms } : null);
       const seen = t - faceAt < 600, PL = Face.body(v, t);
-      const f = face && PL && lms.length ? sgFrame(lms, face, PL, W(), H(), Hands.flip()) : null;
+      const f = face && lms.length ? sgFrame(lms, face, PL, W(), H(), Hands.flip()) : null;
       return { lms, seen, body: !!PL, PL, f };
     };
     const live = (el, x) => {
       if (!el) return;
       const hn = x.lms.length;
       el.className = 'sg-live' + (x.seen && hn ? ' on' : ' warn');
-      el.textContent = (!x.seen ? '얼굴이 안 보여요' : x.body ? '얼굴과 어깨 보임' : '어깨가 안 보여요') + ' · ' + (hn ? `손 ${hn}개 보임` : '손이 안 보여요');
+      el.textContent = (!x.seen ? '얼굴이 안 보여요' : x.body || !Face.pd ? '얼굴 보임' : '어깨가 안 보여요') + ' · ' + (hn ? `손 ${hn}개 보임` : '손이 안 보여요');
     };
     /* 1) 3, 2, 1 */
     for (let n = 3; n > 0; n--) {
@@ -476,7 +485,7 @@ const Guesser = {
           Framer.hands(lms, t);
           if (o.canvas) Hands.draw(o.canvas, v, lms.length ? { raw: lms } : null);
           const PL = Face.body(v, t);
-          const f = face && PL && lms.length ? sgFrame(lms, face, PL, v.videoWidth || 640, v.videoHeight || 480, Hands.flip()) : null;
+          const f = face && lms.length ? sgFrame(lms, face, PL, v.videoWidth || 640, v.videoHeight || 480, Hands.flip()) : null;
           o.onLive({ seen: t - faceAt < 600, hands: lms.length });
           if (needDown) { down = f ? 0 : down + 1; if (down >= 3) { needDown = false; down = 0; } }
           else if (!rec) { if (f) { rec = { frames: [f], t0: t }; down = 0; o.onState('rec'); } }
