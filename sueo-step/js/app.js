@@ -507,7 +507,7 @@ function settingsSheet() {
     <div class="field"><span>주로 쓰는 손</span><div class="seg" id="sHand"><button class="${S.hand === 'left' ? '' : 'on'}" data-h="right">오른손</button><button class="${S.hand === 'left' ? 'on' : ''}" data-h="left">왼손</button></div></div>
     ${sw('handIn', '손으로 조작하기', '폰에서 떨어져서 손으로 답을 고르고 넘기고 다시 해요')}
     <div class="field"><span>손 명령 방식</span><div class="seg" id="sCmd"><button class="${cmdMode() === 'sign' ? '' : 'on'}" data-m="shape">손 모양</button><button class="${cmdMode() === 'sign' ? 'on' : ''}" data-m="sign">실제 수어</button></div></div>
-    <button class="btn wide" id="sCmdHelp">${ic('hand')}<span>손 명령 보기</span></button>
+    <div class="row2"><button class="btn" id="sCmdHelp">${ic('circle-help')}<span class="one">손 명령 보기</span></button><button class="btn" id="sCmdTry">${ic('hand')}<span class="one">따라 해 보기</span></button></div>
     ${sw('camFlip', '카메라 좌우 바꾸기', '지문자가 계속 반대로 인식되면 켜 보세요')}
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
     <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
@@ -527,6 +527,7 @@ function settingsSheet() {
     $('#sGoal', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.goal = +b.dataset.n; saveS(); $$('#sGoal button', box).forEach(x => x.classList.toggle('on', x === b)); renderHome(); };
     $('#sCmd', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; setCmdMode(b.dataset.m); $$('#sCmd button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sCmdHelp', box).onclick = () => { Sheet.close(); cmdGuideSheet(); };
+    $('#sCmdTry', box).onclick = () => { Sheet.close(); cmdPractice(); };
     $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sInst', box).onclick = () => { Sheet.close(); installSheet(); };
     $('#sCred', box).onclick = creditsSheet;
