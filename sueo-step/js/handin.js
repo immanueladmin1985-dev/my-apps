@@ -191,8 +191,8 @@ const HandIn = {
      가장 가까운 낱말이 지금 쓸 수 있는 명령 수어이고 둘째와 충분히 차이 나면 그 명령을 합니다. */
   signTick(res, v, t) {
     if (!Face.fd) return;
-    const fr = Face.fd.detectForVideo(v, t), d = fr && fr.detections && fr.detections[0];
-    if (d && d.boundingBox) { const b = d.boundingBox; HandIn.face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; HandIn.faceAt = t; }
+    const d = Face.find(v, t);
+    if (d) { HandIn.face = d; HandIn.faceAt = t; }
     const face = t - HandIn.faceAt < 600 ? HandIn.face : null;
     const PL = Face.body(v, t);
     const f = face && res ? sgFrame(res.raw, face, PL, v.videoWidth || 640, v.videoHeight || 480, Hands.flip()) : null;
@@ -316,8 +316,8 @@ function cmdPractice() {
             $('.hp-bar', box).style.width = Math.min(100, Math.round(hold / 7)) + '%';
             if (hold >= 700) pass();
           } else if (Face.fd) {
-            const fr = Face.fd.detectForVideo(v, t), d = fr && fr.detections && fr.detections[0];
-            if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; faceAt = t; }
+            const d = Face.find(v, t);
+            if (d) { face = d; faceAt = t; }
             const fc = t - faceAt < 600 ? face : null, PL = Face.body(v, t);
             const f = fc && res ? sgFrame(res.raw, fc, PL, v.videoWidth || 640, v.videoHeight || 480, Hands.flip()) : null;
             see.textContent = !fc ? '얼굴이 안 보여요' : sig ? '보고 있어요' : res ? '손 보임' : '손을 들고 수어를 하세요';

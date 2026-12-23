@@ -7,14 +7,44 @@
    얼굴은 손을 들었는지 가리는 데만 쓰고, 표정은 채점하지 않습니다. */
 
 const Face = {
-  fd: null, pd: null, loading: null, pose: null, poseAt: -1e9, poseRun: -1e9, poseErr: 0,
+  fd: null, pd: null, loading: null, tried: false, found: null, foundAt: -1e9, findRun: -1e9, seenNow: null, huntK: 0, cv: null, pose: null, poseAt: -1e9, poseRun: -1e9, poseErr: 0,
+  /* 얼굴 찾기: [가운데 x, y, 폭](픽셀) 또는 null. 얼굴 모델은 가까운 얼굴용이라, 멀면 화면을 나눠 키워 가며 찾고
+     찾은 뒤에는 그 둘레만 봅니다. 여러 곳에서 불러도 0.06초에 한 번만 계산합니다. */
+  find(v, t) {
+    if (!Face.fd) return null;
+    if (t - Face.findRun < 60) return Face.seenNow;
+    Face.findRun = t;
+    const W = v.videoWidth || 640, H = v.videoHeight || 480, L = Math.max(W, H);
+    const old = t - Face.foundAt < 600 ? Face.found : null, k = Face.huntK++;
+    let b = null;
+    /* 뒤에 있는 작은 얼굴만 붙들지 않게, 키워 볼 때도 가끔 화면 전체를 봅니다. */
+    const recheck = old && k % 10 === 0;
+    if (old) { if (old[2] < 0.15 * L && !recheck) { const s = old[2] * 5; b = [old[0] - s / 2, old[1] - s / 2, s]; } }
+    else { const w = Face.windows(W, H); b = w[k % w.length]; }
+    let src = v;
+    if (b) { const c = Face.cv || (Face.cv = document.createElement('canvas')); if (c.width !== 256) c.width = c.height = 256; src = Zoom.draw(c, v, b); }
+    const r = Face.fd.detectForVideo(src, t), d = r && r.detections && r.detections[0], q = d && d.boundingBox;
+    let f = null;
+    if (q) { const m = b ? b[2] / 256 : 1, ox = b ? b[0] : 0, oy = b ? b[1] : 0; f = [ox + (q.originX + q.width / 2) * m, oy + (q.originY + q.height / 2) * m, q.width * m]; }
+    if (recheck && old[2] < 0.15 * L && (!f || f[2] < old[2] * 1.3)) f = old;
+    else if (f) { Face.found = f; Face.foundAt = t; }
+    Face.seenNow = f;
+    return f;
+  },
+  /* 얼굴을 놓쳤을 때 차례로 볼 칸: 화면 전체, 그다음 위쪽과 가운데를 크게 */
+  windows(W, H) {
+    const s = Math.min(W, H) * 0.55, out = [null];
+    [H * 0.05, (H - s) / 2].forEach(y => [(W - s) / 2, 0, W - s].forEach(x => out.push([x, y, s])));
+    return out;
+  },
   /* 몸 자세(어깨·팔꿈치·손목)는 계산이 무거워 0.17초에 한 번만 찾고, 그 사이에는 앞서 찾은 값을 씁니다.
      이 기기에서 몸 자세 찾기가 계속 실패하면(그래픽 기능이 없는 경우 등) 끄고, 얼굴로 어깨 자리를 어림해 채점합니다. */
   body(v, t) {
     if (Face.pd && t - Face.poseRun >= 170) {
       Face.poseRun = t;
       try {
-        const r = Face.pd.detectForVideo(v, t), P = r && r.landmarks && r.landmarks[0];
+        const b = Zoom.box, W = v.videoWidth || 640, H = v.videoHeight || 480;
+        const r = Face.pd.detectForVideo(Zoom.src(v, b), t), P0 = r && r.landmarks && r.landmarks[0], P = P0 && Zoom.back(P0, b, W, H);
         if (P) { Face.pose = P; Face.poseAt = t; }
         Face.poseErr = 0;
       } catch (e) { if (++Face.poseErr >= 5) Face.pd = null; }
@@ -356,10 +386,8 @@ const Grader = {
     let face = null, faceAt = -1e9;
     /* 한 장면 읽기: 얼굴과 손을 찾고, 든 손이 있으면 장면 하나를 돌려줌 */
     const read = t => {
-      const r = Hands.lm.detectForVideo(v, t), fr = Face.fd.detectForVideo(v, t);
-      const d = fr && fr.detections && fr.detections[0];
-      if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; faceAt = t; }
-      const lms = (r && r.landmarks) || [];
+      const lms = Hands.find(v, t), d = Face.find(v, t);
+      if (d) { face = d; faceAt = t; }
       Framer.hands(lms, t);
       if (o.canvas) Hands.draw(o.canvas, v, lms.length ? { raw: lms } : null);
       const seen = t - faceAt < 600, PL = Face.body(v, t);
@@ -512,10 +540,8 @@ const Guesser = {
       if (t - last >= 90 && v.readyState >= 2) {
         last = t;
         try {
-          const hr = Hands.lm.detectForVideo(v, t), fr = Face.fd.detectForVideo(v, t);
-          const d = fr && fr.detections && fr.detections[0];
-          if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; faceAt = t; }
-          const lms = (hr && hr.landmarks) || [];
+          const lms = Hands.find(v, t), d = Face.find(v, t);
+          if (d) { face = d; faceAt = t; }
           Framer.hands(lms, t);
           if (o.canvas) Hands.draw(o.canvas, v, lms.length ? { raw: lms } : null);
           const PL = Face.body(v, t);
@@ -544,7 +570,7 @@ function frameCheck(face, W, H) {
   if (!face) return { ok: false, msg: '얼굴이 화면에 보이게 해 주세요' };
   const w = face[2] / H, x = face[0] / W, y = face[1] / H;
   if (w > 0.3) return { ok: false, msg: '조금 뒤로 물러나 주세요' };
-  if (w < 0.06) return { ok: false, msg: '조금 더 가까이 와 주세요' };
+  if (w < 0.045) return { ok: false, msg: '조금 더 가까이 와 주세요' };
   if (x < 0.15 || x > 0.85) return { ok: false, msg: '화면 가운데 쪽으로 와 주세요' };
   if (y > 0.6) return { ok: false, msg: '얼굴이 화면 위쪽에 오게 해 주세요' };
   return { ok: true, msg: '얼굴이 보여요. 손을 들고 해 보세요' };
@@ -574,8 +600,8 @@ const Framer = {
       if (g !== Framer.gen || !el.isConnected || !video.isConnected) { el.remove(); return; }
       if (video.readyState >= 2) {
         try {
-          const t = performance.now(), fr = Face.fd.detectForVideo(video, t), d = fr && fr.detections && fr.detections[0];
-          if (d && d.boundingBox) { const b = d.boundingBox; face = [b.originX + b.width / 2, b.originY + b.height / 2, b.width]; at = t; }
+          const t = performance.now(), d = Face.find(video, t);
+          if (d) { face = d; at = t; }
           let r = frameCheck(t - at < 800 ? face : null, video.videoWidth || 640, video.videoHeight || 480);
           if (r.ok && t - Framer.edgeAt < 1200) r = { ok: false, msg: '손이 화면 밖으로 나갔어요' };
           el.classList.toggle('ok', r.ok);

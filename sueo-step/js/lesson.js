@@ -116,7 +116,9 @@ const Lesson = {
     requestAnimationFrame(() => { const okEl = $('#lBody .ok'); if (okEl && okEl.scrollIntoView) okEl.scrollIntoView({ block: 'nearest' }); });
     clearTimeout(Lesson.auto);
     if (r.stay) { Lesson.auto = 0; return; }
-    Lesson.auto = setTimeout(Lesson.next, r.wait || (r.ok ? 600 : 1500));
+    /* 손으로 조작할 때는 떨어져서 보므로 결과를 더 오래 보여 줍니다(엄지로 바로 넘길 수 있음). */
+    const wait = r.wait || (r.ok ? 600 : 1500);
+    Lesson.auto = setTimeout(Lesson.next, HandIn.on ? Math.max(wait, r.ok ? 1600 : 3500) : wait);
   },
   next() {
     clearTimeout(Lesson.auto); Lesson.auto = 0;

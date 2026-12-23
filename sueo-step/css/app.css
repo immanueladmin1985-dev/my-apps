@@ -503,3 +503,37 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .cs-chk { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--s2); font-weight: 600; line-height: 1.45; cursor: pointer; }
 .cs-chk input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--ac); }
 .cs-dlg .btn[disabled] { opacity: .45; }
+
+/* 손으로 조작하기를 켜면 떨어져서 보므로 번호, 보기, 손 동작 안내, 채점 글을 크게 보여 줍니다. */
+.hand-on .hn { position: static; flex: none; min-width: 44px; height: 44px; padding: 0 6px; background: var(--ac); color: var(--on-ac); font-size: 32px; line-height: 44px; text-align: center; }
+.hand-on .tile .hn { transform: none; }
+.hand-on .tile[data-hn] { display: inline-flex; align-items: center; gap: 10px; padding-left: 8px; }
+.hand-on .tile { min-height: 64px; font-size: 28px; }
+.hand-on .ls-q { font-size: 24px; margin-bottom: 12px; }
+.hand-on .opts { grid-template-columns: 1fr; gap: 8px; }
+.hand-on .opts .opt { justify-content: flex-start; gap: 16px; min-height: 68px; padding: 8px 12px; font-size: 34px; line-height: 1.2; }
+.hand-on .opts .opt.big { font-size: 40px; }
+.hand-on .opts.dl-opts .opt { min-height: 60px; font-size: 24px; text-align: left; }
+.hand-on .opts.dl-opts .opt .one, .hand-on .mt .opt .one { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.hand-on .mt .opt { justify-content: flex-start; padding: 6px 8px; font-size: 24px; line-height: 1.2; text-align: left; }
+.hand-on .mt-v .ic { display: none; }
+@media (max-height: 520px) and (orientation: landscape) { .hand-on .ls-stage, .hand-on .mir { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .hand-on .ls-kind { display: none; } .hand-on .opts:not(.dl-opts) { grid-template-columns: 1fr 1fr; } .hand-on .opts .opt { font-size: 26px; } }
+.hand-on .btn[data-hc]::before { padding: 2px 10px; font-size: 24px; line-height: 32px; }
+.hand-on .btn.sm[data-hc] { min-height: 44px; }
+.hand-on .ibtn[data-hc] { display: inline-flex; flex-direction: column; justify-content: center; width: auto; height: auto; min-height: 60px; }
+.hand-on .ibtn[data-hc]::before { position: static; order: 2; transform: none; padding: 0 8px; font-size: 24px; line-height: 30px; }
+.hand-on .cp-panel { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.hand-on .cp-acts .btn[data-hc] { flex-direction: column; gap: 2px; min-width: 0; height: auto; min-height: 60px; padding: 6px 8px; }
+.hand-on .cp-acts .btn[data-hc] .ic { display: none; }
+.hand-on .cp-big { font-size: 56px; }
+.hand-on .ls-foot .ls-msg b { font-size: 32px; line-height: 1.25; }
+.hand-on .ls-msg span { font-size: 20px; }
+.hand-on .hc-big b { font-size: 32px; white-space: normal; word-break: keep-all; }
+.hand-on .fg-msg { width: max-content; font-size: 24px; line-height: 1.3; white-space: normal; word-break: keep-all; text-align: center; border-radius: var(--r2); }
+.hand-on .cam-ov .cp-mid { font-size: 34px; line-height: 1.2; }
+.hand-on .cam-ov .dim, .hand-on .cam-ov .sg-parts { font-size: 20px; line-height: 1.35; }
+.hand-on .cam-ov .sg-live { font-size: 22px; }
+.hand-on .cam-ov .cp-mid.num { font-size: 128px; line-height: 1; }
+.hand-on .cam-ov .cp-mid.num + .dim { display: none; }
+/* 채점 글이 카메라 위에 떠 있는 동안에는 위쪽 안내와 겹치지 않게 안내를 숨깁니다. */
+.hand-on :has(> .cam-ov:not([hidden])) > .fg { display: none; }

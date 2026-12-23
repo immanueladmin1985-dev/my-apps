@@ -7,7 +7,7 @@ const Cam = {
   stream: null,
   async start(video) {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('nocam');
-    if (!Cam.stream) Cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    if (!Cam.stream) Cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
     video.srcObject = Cam.stream; video.muted = true; video.playsInline = true;
     const p = video.play(); if (p && p.catch) p.catch(() => {});
     return Cam.stream;
@@ -20,6 +20,37 @@ const Cam = {
     if (n === 'NotReadableError') return '다른 앱이 카메라를 쓰고 있어요. 그 앱을 닫고 다시 해 주세요.';
     return '카메라를 켜지 못했어요.';
   }
+};
+
+/* 멀리 있을 때 사람 둘레만 잘라 키워서 봅니다.
+   손 찾기 모델은 화면 전체를 작게 줄여 보므로, 2m 넘게 떨어지면 손이 너무 작아 거의 찾지 못합니다.
+   얼굴(Face.find)이 작게 보이면 그 둘레 정사각형만 잘라 모델에 넣고, 찾은 점은 화면 전체 좌표로 되돌립니다. */
+const Zoom = {
+  FAR: 0.17, OUT: 640, box: null, cv: null,
+  /* 얼굴 [가운데 x, y, 폭](픽셀)으로 자를 칸 [x, y, 한 변]. 가까우면 null(화면 전체).
+     칸이 자꾸 움직이면 손을 따라가던 것이 끊기므로, 얼굴이 꽤 움직이거나 크기가 달라질 때만 다시 잡습니다. */
+  pick(face, W, H) {
+    const L = Math.max(W, H), b = Zoom.box;
+    if (!face || face[2] >= (b ? Zoom.FAR * 1.15 : Zoom.FAR) * L) { Zoom.box = null; return null; }
+    const s = face[2] * 6.2, x = face[0] - s / 2, y = face[1] - face[2] * 2;
+    if (!b || Math.hypot(b[0] + b[2] / 2 - face[0], b[1] + b[2] * 2 / 6.2 - face[1]) > face[2] * 0.6 || Math.abs(b[2] / s - 1) > 0.25) Zoom.box = [x, y, s];
+    return Zoom.box;
+  },
+  /* 잘라 키운 그림. 칸이 없으면 영상 그대로 */
+  src(v, b) {
+    if (!b) return v;
+    const c = Zoom.cv || (Zoom.cv = document.createElement('canvas'));
+    if (c.width !== Zoom.OUT) c.width = c.height = Zoom.OUT;
+    return Zoom.draw(c, v, b);
+  },
+  draw(c, v, b) {
+    const g = c.getContext('2d');
+    g.fillStyle = '#808080'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(v, b[0], b[1], b[2], b[2], 0, 0, c.width, c.height);
+    return c;
+  },
+  /* 칸 안의 점(0~1)을 화면 전체의 점(0~1)으로 */
+  back(P, b, W, H) { return b ? P.map(p => ({ x: (b[0] + p.x * b[2]) / W, y: (b[1] + p.y * b[2]) / H, z: (p.z || 0) * b[2] / W })) : P; }
 };
 
 const Hands = {
@@ -63,18 +94,28 @@ const Hands = {
     }
     return f;
   },
+  /* 손 점 찾기. 멀리 있으면 사람 둘레를 키워서 찾습니다. 돌려줌: 손마다 점 21개(화면 전체 기준 0~1) */
+  find(video, ts) {
+    /* 얼굴 찾기는 있으면 쓰고, 불러오지 못하면 화면 전체에서 찾습니다. */
+    if (!Face.fd && !Face.tried) { Face.tried = true; Face.load().catch(() => {}); }
+    const W = video.videoWidth || 640, H = video.videoHeight || 480;
+    Face.find(video, ts);
+    const b = Zoom.pick(ts - Face.foundAt < 1500 ? Face.found : null, W, H);
+    const r = Hands.lm.detectForVideo(Zoom.src(video, b), ts);
+    return ((r && r.landmarks) || []).map(P => Zoom.back(P, b, W, H));
+  },
   /* 손을 찾아 주로 쓰는 손(좌우를 맞춘 뒤 화면 오른쪽에 있는 손)의 숫자 63개를 돌려줍니다. */
   detect(video, ts) {
     if (!Hands.lm || video.readyState < 2) return null;
-    const r = Hands.lm.detectForVideo(video, ts);
-    if (!r || !r.landmarks || !r.landmarks.length) return null;
+    const lms = Hands.find(video, ts);
+    if (!lms.length) return null;
     const fl = Hands.flip();
-    const hands = r.landmarks.map(raw => fl ? raw.map(p => ({ x: 1 - p.x, y: p.y, z: p.z })) : raw);
+    const hands = lms.map(raw => fl ? raw.map(p => ({ x: 1 - p.x, y: p.y, z: p.z })) : raw);
     let k = 0;
     hands.forEach((h, i) => { if (h[0].x > hands[k][0].x) k = i; });
     const wr = hands[k][0];
     const edge = wr.x < 0.04 || wr.x > 0.96 || wr.y > 0.96;
-    return { raw: r.landmarks, pts: hands[k], hands, edge, f: Hands.feature(hands[k], video.videoWidth || 640, video.videoHeight || 480) };
+    return { raw: lms, pts: hands[k], hands, edge, f: Hands.feature(hands[k], video.videoWidth || 640, video.videoHeight || 480) };
   },
   draw(cv, video, res) {
     const w = video.videoWidth || 640, h = video.videoHeight || 480;
