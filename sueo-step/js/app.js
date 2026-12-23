@@ -328,7 +328,9 @@ const CamPage = {
       p.innerHTML = `${nums ? `<div class="seg" id="cGrp"><button data-g="letter"${CamPage.group === 'letter' ? ' class="on"' : ''}>지문자</button><button data-g="number"${CamPage.group === 'number' ? ' class="on"' : ''}>지숫자</button></div>` : ''}
         <div class="cp-target"><span class="dim one">${CamPage.group === 'number' ? '이 지숫자를 해 보세요' : '이 지문자를 해 보세요'}</span><b class="cp-big">${esc(it.w)}</b></div>
         <div class="cp-res" id="cRes"><span class="dim">손을 화면 가운데에 보여 주세요</span></div>
-        <div class="cp-acts"><span class="dim num" id="cScore">맞힌 글자 ${CamPage.score}개</span><button class="btn" id="cSkip">다른 글자</button></div>`;
+        <div class="cp-acts"><button class="btn grow" id="cShot">맞게 했는데 안 돼요</button><button class="btn" id="cSkip">다른 글자</button></div>
+        <span class="dim num" id="cScore">맞힌 글자 ${CamPage.score}개</span>`;
+      $('#cShot').onclick = () => CamPage.shoot();
       $('#cSkip').onclick = () => { CamPage.nextTarget(); CamPage.paint(); };
       if (nums) $('#cGrp').onclick = e => { const b = e.target.closest('button'); if (!b || b.dataset.g === CamPage.group) return; CamPage.group = b.dataset.g; CamPage.score = 0; CamPage.title(); CamPage.nextTarget(); CamPage.paint(); };
     } else if (mode === 'record') {
@@ -464,6 +466,7 @@ const CamPage = {
     else box.innerHTML = '<span class="dim">어떤 글자인지 아직 모르겠어요. 손목까지 화면에 들어오게 해 주세요.</span>';
     if (CamPage.hit >= HOLD) {
       CamPage.score++; CamPage.wait = true;
+      Crowd.send(CamPage.it.id, res.f, 1);
       box.className = 'cp-res ok'; box.innerHTML = `${ic('circle-check')}<b class="cp-mid">맞았어요</b>${TWINS[t] ? `<span class="dim">${esc(t)}, ${esc(TWINS[t])} 두 글자는 손 모양이 비슷해서 둘 다 맞게 쳐요</span>` : ''}`;
       setTimeout(() => { CamPage.wait = false; if (curScreen !== 'cam' || CamPage.mode !== 'quiz') return; CamPage.nextTarget(); CamPage.paint(); }, 1100);
     }
@@ -471,10 +474,14 @@ const CamPage = {
   shoot() {
     if (!CamPage.run) { toast('손 인식이 준비되면 찍을 수 있어요'); return; }
     const btn = $('#cShot'); btn.disabled = true;
+    /* 맞히기에서는 찍는 동안 채점을 멈춥니다. 그사이 다른 글자로 넘어가면 찍기를 그만둡니다. */
+    const it = CamPage.it, quiz = CamPage.mode === 'quiz';
+    if (quiz) CamPage.wait = true;
     let n = 3;
     const res = $('#cRes');
     const tick = () => {
       if (curScreen !== 'cam') return;
+      if (CamPage.it !== it) { if (quiz) CamPage.wait = false; return; }
       if (n > 0) { res.className = 'cp-res'; res.innerHTML = `<b class="cp-mid num">${n}</b><span class="dim">손 모양을 그대로 두세요</span>`; n--; setTimeout(tick, 700); return; }
       res.innerHTML = '<b class="cp-mid">찍는 중</b>';
       CamPage.capture = { w: CamPage.it.w, list: [], until: performance.now() + 2000, last: 0 };
@@ -482,14 +489,17 @@ const CamPage = {
     tick();
   },
   grab(r) {
-    const c = CamPage.capture, now = performance.now();
+    const c = CamPage.capture, now = performance.now(), quiz = CamPage.mode === 'quiz';
+    if (!CamPage.it || CamPage.it.w !== c.w) { CamPage.capture = null; CamPage.wait = false; return; }
     if (r && now - c.last > 90 && c.list.length < 20) { c.list.push(r.f); c.last = now; }
     if (now < c.until && c.list.length < 20) return;
     CamPage.capture = null;
+    if (quiz) CamPage.wait = false;
     const btn = $('#cShot'); if (btn) btn.disabled = false;
     if (c.list.length < 5) { $('#cRes').innerHTML = '<span>손이 잘 보이지 않았어요. 손 전체가 화면에 들어오게 하고 다시 찍어 주세요.</span>'; return; }
     if (Samples.add(c.w, c.list)) {
-      toast(`${c.w} 견본 ${c.list.length}개를 저장했어요`);
+      toast(quiz ? `${c.w} 내 손 모양을 기억했어요. 이제 더 잘 알아봐요.` : `${c.w} 견본 ${c.list.length}개를 저장했어요`);
+      Crowd.send(CamPage.it.id, c.list[c.list.length >> 1], 9);
       if (CamPage.mode === 'record' && CamPage.it.w === c.w) { $('#cCount').textContent = `저장한 견본 ${Samples.mine(c.w)}개`; $('#cDel').disabled = false; $('#cRes').innerHTML = '<span>저장했어요. 손 위치를 조금 바꿔 한 번 더 찍으면 더 잘 알아봐요.</span>'; }
     }
   }
@@ -512,7 +522,7 @@ function settingsSheet() {
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
     <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
     <button class="btn wide" id="sCred">${ic('info')}<span>영상 출처와 저작권</span></button>
-    ${Crowd.ready() ? `${sw('crowd', '내 손 견본 보태기', '잘 맞은 동작의 손 위치 숫자만 보내 수어 인식을 도와요')}
+    ${Crowd.ready() ? `${sw('crowd', '내 손 견본 보태기', '맞은 동작과 못 알아본 동작의 손 위치 숫자만 보내 수어 인식을 도와요')}
     <button class="btn wide" id="sCrowdDel"${Crowd.sentWords().length ? '' : ' disabled'}>${ic('trash-2')}<span class="one">내가 보탠 견본 지우기 · <span class="num">${Crowd.sentWords().length}</span>개</span></button>` : ''}
     <button class="btn wide" id="sLogExp"${GradeLog.count() ? '' : ' disabled'}>${ic('download')}<span class="one">채점 기록 내보내기 · <span class="num">${GradeLog.count()}</span>번</span></button>
     <div class="row2"><button class="btn" id="sLogDel"${GradeLog.count() ? '' : ' disabled'}>${ic('trash-2')}<span class="one">채점 기록 지우기</span></button><button class="btn" id="sMyTpl"${MyTpl.count() ? '' : ' disabled'}>${ic('hand')}<span class="one">내 견본 지우기</span></button></div>
@@ -601,5 +611,5 @@ document.addEventListener('keydown', e => {
 });
 paintVidFlip();
 show('home');
-/* 견본 보내기 동의: 아직 답하지 않았으면 앱을 열 때 한 번 묻습니다. */
-if (typeof Crowd !== 'undefined' && Crowd.ready() && !S.crowdAsked) setTimeout(() => { if (!$('#layer .dlg')) Crowd.consent(); }, 700);
+/* 견본 보내기 동의: 아직 답하지 않았거나 예전 문구에만 동의했으면 앱을 열 때 한 번 묻습니다. */
+if (typeof Crowd !== 'undefined' && Crowd.needAsk()) setTimeout(() => { if (!$('#layer .dlg')) Crowd.consent(); }, 700);

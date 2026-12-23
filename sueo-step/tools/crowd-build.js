@@ -4,6 +4,8 @@
    - 낱말마다 서로 다른 기기 3대 이상의 동작이 서로 비슷할 때만 대표 견본(1~2개)을 고릅니다.
      기기마다 가장 가운데에 가까운 견본 하나만 쓰고, 가운데 견본에서 많이 떨어진 것은 버립니다.
      대표 견본이 사전 견본으로 봤을 때 다른 낱말에 훨씬 가까우면(0.8배 안) 그 낱말은 넣지 않습니다.
+   - 못 알아봤다고 알려 준 동작(rank 4 이상)은 사전 견본과 다른 것이 당연하므로 그 검사를 느슨하게(0.5배) 합니다.
+   - 지문자·지숫자('w:l:ㄱ', 'w:n:1')도 기기 3대 이상이 비슷할 때만 가운데에 가까운 것부터 5개까지 고릅니다.
    - --write 를 붙이면 js/words-crowd.js 를 새로 씁니다. 없으면 결과만 보여 줍니다.
    - --log 를 붙이면 모인 견본 전부를 채점 기록 꼴로 저장해 tools/tune-grade.js 에 넣을 수 있습니다. */
 'use strict';
@@ -40,9 +42,31 @@ function parseQ(s) {
 const dist = (a, b) => sgDtw(a, b).d;
 const dictD = (q, k) => Math.min(...sgVariants(k).map(t => dist(q, t)));
 
+/* 지문자·지숫자: 기기마다 가장 가운데에 가까운 하나씩, 서로 비슷한 것만 */
+const outHand = {}, HAND_LIM = 0.35;
+const handD = (a, b) => { let s = 0; for (let i = 0; i < 63; i++) { const k = (a[i] - b[i]) * (i % 3 === 2 ? 0.5 : 1); s += k * k; } return Math.sqrt(s / 21); };
+function parseHand(x) {
+  try { const f = x && x.v === 3 && JSON.parse(x.q); return Array.isArray(f) && f.length === 63 && f.every(v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 20) ? f : null; } catch (e) { return null; }
+}
+function buildHand(key, byUid) {
+  const per = [];
+  Object.keys(byUid).forEach(uid => Object.values(byUid[uid] || {}).forEach(x => { total++; const f = parseHand(x); if (f) per.push({ uid, f }); else bad++; }));
+  const uids = [...new Set(per.map(p => p.uid))];
+  if (uids.length < 3) { report.push([key, uids.length, 0, '기기 3대 미만']); return; }
+  const sum = p => per.reduce((s, q) => s + handD(p.f, q.f), 0);
+  const pick = uids.map(u => per.filter(p => p.uid === u).sort((a, b) => sum(a) - sum(b))[0]);
+  const near = p => pick.reduce((s, q) => s + handD(p.f, q.f), 0);
+  const med = pick.slice().sort((a, b) => near(a) - near(b))[0];
+  const inl = pick.filter(p => handD(p.f, med.f) <= HAND_LIM).sort((a, b) => handD(a.f, med.f) - handD(b.f, med.f));
+  if (inl.length < 3) { report.push([key, uids.length, inl.length, '서로 비슷한 손 모양이 3개 미만']); return; }
+  outHand[key.slice(4)] = inl.slice(0, 5).map(p => p.f);
+  report.push([key, uids.length, inl.length, `대표 ${Math.min(5, inl.length)}개`]);
+}
+
 const out = {}, report = [], logList = [];
 let total = 0, bad = 0, far = 0;
 Object.keys(C || {}).forEach(w => {
+  if (/^w:[ln]:/.test(w)) { buildHand(w, C[w] || {}); return; }
   if (!WORD_TPL[w]) return;
   const byUid = C[w] || {};
   const per = [];
@@ -54,9 +78,9 @@ Object.keys(C || {}).forEach(w => {
       if (!q) { bad++; return; }
       logList.push({ at: String(slots[sl].at || ''), id: w, q, saved: 1 });
       /* 사전 견본으로 봐서 다른 낱말에 훨씬 가까운 견본(0.8배 안)은 처음부터 뺍니다(장난이나 잘못 누른 것). */
-      const me = dictD(q, w);
-      if (ids.some(k => k !== w && dictD(q, k) < me * 0.8)) { far++; return; }
-      per.push({ uid, q });
+      const me = dictD(q, w), lim = slots[sl].rank > 3 ? 0.5 : 0.8;
+      if (ids.some(k => k !== w && dictD(q, k) < me * lim)) { far++; return; }
+      per.push({ uid, q, lim });
     });
   });
   const uids = [...new Set(per.map(p => p.uid))];
@@ -77,7 +101,7 @@ Object.keys(C || {}).forEach(w => {
     const q = per[i].q, me = dictD(q, w);
     let other = Infinity, ok = '';
     ids.forEach(k => { if (k !== w) { const d = dictD(q, k); if (d < other) { other = d; ok = k; } } });
-    return !(other < me * 0.8);
+    return !(other < me * per[i].lim);
   });
   if (!keep.length) { report.push([w, uids.length, inl.length, '다른 낱말에 더 가까움']); return; }
   out[w] = keep.map(i => per[i].q);
@@ -86,7 +110,7 @@ Object.keys(C || {}).forEach(w => {
 
 console.log(`받은 견본 ${total}개(꼴이 틀린 것 ${bad}개, 다른 낱말에 더 가까워 뺀 것 ${far}개), 낱말 ${Object.keys(C || {}).length}개`);
 report.forEach(r => console.log(`${r[0]}  기기 ${r[1]}대, 비슷한 동작 ${r[2]}개 → ${r[3]}`));
-console.log(`반영할 낱말 ${Object.keys(out).length}개`);
+console.log(`반영할 낱말 ${Object.keys(out).length}개, 지문자·지숫자 ${Object.keys(outHand).length}개`);
 if (logOut) { fs.writeFileSync(logOut, JSON.stringify({ app: 'sueo-step', kind: 'gradelog', v: 2, at: new Date().toISOString(), list: logList })); console.log('채점 기록 꼴로 저장:', logOut); }
 if (args.includes('--write')) {
   const body = `'use strict';
@@ -94,6 +118,8 @@ if (args.includes('--write')) {
    꼴: { 'w:낱말': [[장면, ...], ...] }. 장면 하나는 [주로 쓰는 손 숫자 23개, 다른 손 숫자 23개 또는 0] (2판, 어깨 기준).
    낱말마다 서로 다른 기기 3대 이상의 동작이 서로 비슷할 때만 넣습니다. 영상이나 그림은 들어 있지 않습니다. */
 const CROWD_TPL = ${JSON.stringify(out)};
+/* 지문자·지숫자: { 'ㄱ': [[숫자 63개], ...] } (samples-default.js 와 같은 꼴) */
+const CROWD_SAMPLES = ${JSON.stringify(outHand)};
 const CROWD_INFO = ${JSON.stringify({ built: new Date().toISOString().slice(0, 10), words: Object.keys(out).length, samples: total })};
 `;
   fs.writeFileSync(path.join(D, 'words-crowd.js'), body);

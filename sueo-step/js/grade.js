@@ -499,6 +499,14 @@ const Grader = {
         }
         acts.onclick = null;
         acts.innerHTML = '<span class="sg-ask">알려 주셔서 고마워요. 채점 기록에 남겼어요.</span>';
+        /* 1~3위로 맞은 동작은 이미 저절로 보냈으므로, 그 밖의 것만 보냅니다. */
+        if (b.dataset.fb === 'miss' && r.rank > 3 && typeof Crowd !== 'undefined') {
+          Crowd.send(o.it.id, MyTpl.pack(act), r.rank).then(slot => {
+            if (!slot) return;
+            GradeLog.mark(logAt, 'shared');
+            const el = acts.querySelector('.sg-ask'); if (el) el.textContent = '알려 주셔서 고마워요. 이 동작을 견본으로 보냈어요.';
+          });
+        }
       };
     };
     /* 영상을 보고 제대로 했는데 점수가 낮을 때 누르면, 다음 채점부터 이 동작도 견본으로 씁니다. */

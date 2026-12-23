@@ -166,6 +166,7 @@ const Samples = {
     const put = src => Object.keys(src || {}).forEach(j => (src[j] || []).forEach(f => { if (Array.isArray(f) && f.length === 63) out.push([j, f]); }));
     put(Samples.data);
     if (typeof DEFAULT_SAMPLES !== 'undefined') put(DEFAULT_SAMPLES);
+    if (typeof CROWD_SAMPLES !== 'undefined') put(CROWD_SAMPLES);
     return out;
   },
   exportFile() {
