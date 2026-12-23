@@ -76,6 +76,9 @@
     if (src.length < n) { var extra = []; L.stages.forEach(function (st) { if (!st.kana && !st.gram && extra.length < n * 3) extra = extra.concat(st.items.filter(good)); }); src = src.concat(extra); }
     // 약점 공책에서 시작한 놀이: 자주 틀린 낱말을 먼저 넣고, 모자라면 배운 낱말로 채운다
     var focus = cur && cur.focus ? M.shuffle(cur.focus.filter(good)) : [];
+    // 최근 7일 안에 처음 배운 낱말을 판의 절반까지 먼저 넣는다 (배운 낱말이 많아져도 새 낱말이 놀이에 자주 나오게)
+    var t7 = Date.now() - 7 * 86400000, recent = M.shuffle(src.filter(function (it) { var r = M.P.srs[M.itemKey(it)]; return r && r[3] >= t7; })).slice(0, Math.ceil(n / 2));
+    focus = focus.concat(recent);
     var snd = function (it) { return 's:' + M.sndKey(it); };
     // 소리가 같은 낱말(かい: 回·階·貝)은 한 판에 하나만 넣는다 (듣고 고를 때 답이 둘이 되지 않게)
     focus.concat(M.shuffle(src)).forEach(function (it) { if (out.length < n && !seen[it.k] && !seen[it.t] && !seen[snd(it)]) { seen[it.k] = seen[it.t] = seen[snd(it)] = 1; out.push(it); } });
@@ -290,9 +293,16 @@
   // 대나무 문장 쌓기: 배운 문장의 낱말을 순서대로 눌러 쌓는다 (5문장)
   function sentences(n) {
     var lang = M.P.lang, L = window.LANGS[lang], out = [];
-    L.stages.forEach(function (st) { if (M.P.prog[lang][st.id] && !st.kana) (st.sents || []).forEach(function (x) { if (x.w && x.w.length >= 2 && x.w.length <= 7) out.push(x); }); });
+    var t7 = Date.now() - 7 * 86400000, recent = [];
+    L.stages.forEach(function (st) {
+      if (!M.P.prog[lang][st.id] || st.kana) return;
+      // 최근 7일 안에 배운 단계의 문장은 따로 모아 판의 절반까지 먼저 넣는다
+      var isNew = (st.items || []).some(function (it) { var r = M.P.srs[M.itemKey(it)]; return r && r[3] >= t7; });
+      (st.sents || []).forEach(function (x) { if (x.w && x.w.length >= 2 && x.w.length <= 7) { out.push(x); if (isNew) recent.push(x); } });
+    });
     if (out.length < n) L.stages.filter(function (st) { return !st.kana; }).slice(0, 12).forEach(function (st) { (st.sents || []).forEach(function (x) { if (x.w && x.w.length >= 2 && x.w.length <= 7 && out.indexOf(x) < 0) out.push(x); }); });
-    return M.shuffle(out).slice(0, n);
+    var first = M.shuffle(recent).slice(0, Math.ceil(n / 2)), rest = M.shuffle(out.filter(function (x) { return first.indexOf(x) < 0; }));
+    return M.shuffle(first.concat(rest).slice(0, n));
   }
   GAMES.bamboo = function (g) {
     var list = sentences(5); if (list.length < 2) { $('mBody').innerHTML = '<p class="center">문장을 조금 더 배우고 와 주세요!</p>'; return; }
