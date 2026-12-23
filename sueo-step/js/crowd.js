@@ -4,7 +4,7 @@
    - 지문자·지숫자(손 점 21개, 숫자 63개): 맞힌 손 모양은 저절로, 못 알아본 것은 "맞게 했는데 안 돼요"나 견본 찍기로 찍었을 때(rank 9).
      서버 규칙이 'w:' 로 시작하는 이름만 받으므로 'w:l:ㄱ', 'w:n:1' 자리에 둡니다.
    기기마다 익명 계정을 하나 만들고, 낱말 하나에 2개까지만 저장됩니다(보안 규칙: firebase-rules.json).
-   모인 견본은 바로 쓰지 않고 tools/crowd-build.js 로 걸러서 words-crowd.js 에 넣습니다.
+   모인 견본은 바로 쓰지 않고, 매일 새벽 자동 작업(.github/workflows/sueo-crowd.yml)이 tools/crowd-build.js 로 걸러서 words-crowd.js 에 넣습니다.
    CROWD_CFG 가 비어 있으면 이 기능은 화면에 나오지 않습니다(2026-12-21 sueo-step 프로젝트 설정을 넣음). */
 /* Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹)의 firebaseConfig 중 필요한 값. 공개되어도 되는 식별자이고, 보안은 firebase-rules.json 이 맡습니다. */
 const CROWD_CFG = {

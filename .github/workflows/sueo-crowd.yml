@@ -1,0 +1,48 @@
+name: 수어 한 걸음 손 견본 반영
+
+# 매일 새벽 4시 10분(한국) 모인 손 견본을 받아 거르고, 바뀐 것이 있을 때만 앱에 넣는다.
+on:
+  schedule:
+    - cron: '10 19 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: sueo-crowd
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 받아서 거르고 올리기
+        env:
+          SUEO_FIREBASE_SA: ${{ secrets.SUEO_FIREBASE_SA }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$SUEO_FIREBASE_SA" ]; then echo "SUEO_FIREBASE_SA 비밀값이 아직 없어요"; exit 0; fi
+          node sueo-step/tools/crowd-fetch.js "$RUNNER_TEMP/crowd.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # 그사이 다른 작업이 main 에 올렸으면 최신본에서 다시 만든다.
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            node sueo-step/tools/crowd-build.js "$RUNNER_TEMP/crowd.json" --write
+            if git diff --quiet; then echo "바뀐 견본이 없어요"; exit 0; fi
+            node --check sueo-step/js/words-crowd.js && node --check sueo-step/sw.js
+            git commit -qam "수어 한 걸음: 모인 손 견본 자동 반영"
+            if git push -q origin HEAD:main; then
+              # 자동 작업이 올린 커밋은 사이트 배포가 저절로 시작되지 않아 따로 시킨다.
+              gh api -X POST "repos/${{ github.repository }}/pages/builds"
+              exit 0
+            fi
+          done
+          echo "올리지 못했어요"; exit 1

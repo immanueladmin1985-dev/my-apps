@@ -6,7 +6,9 @@
      대표 견본이 사전 견본으로 봤을 때 다른 낱말에 훨씬 가까우면(0.8배 안) 그 낱말은 넣지 않습니다.
    - 못 알아봤다고 알려 준 동작(rank 4 이상)은 사전 견본과 다른 것이 당연하므로 그 검사를 느슨하게(0.5배) 합니다.
    - 지문자·지숫자('w:l:ㄱ', 'w:n:1')도 기기 3대 이상이 비슷할 때만 가운데에 가까운 것부터 5개까지 고릅니다.
-   - --write 를 붙이면 js/words-crowd.js 를 새로 씁니다. 없으면 결과만 보여 줍니다.
+     사전·기본 견본으로 봤을 때 다른 글자에 훨씬 가까운 것(0.5배 안)은 장난이나 잘못 찍은 것으로 보고 뺍니다.
+   - --write 를 붙이면 대표 견본이 바뀌었을 때만 js/words-crowd.js 를 새로 쓰고 sw.js 의 CACHE 버전을 올립니다. 없으면 결과만 보여 줍니다.
+   - 매일 자동으로 돕니다(.github/workflows/sueo-crowd.yml).
    - --log 를 붙이면 모인 견본 전부를 채점 기록 꼴로 저장해 tools/tune-grade.js 에 넣을 수 있습니다. */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -48,9 +50,17 @@ const handD = (a, b) => { let s = 0; for (let i = 0; i < 63; i++) { const k = (a
 function parseHand(x) {
   try { const f = x && x.v === 3 && JSON.parse(x.q); return Array.isArray(f) && f.length === 63 && f.every(v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 20) ? f : null; } catch (e) { return null; }
 }
+const DS = new Function(fs.readFileSync(path.join(D, 'samples-default.js'), 'utf8') + '\nreturn DEFAULT_SAMPLES;')();
+const isNum = j => /^\d+$/.test(j);
+function oddHand(j, f) {
+  const near = k => Math.min(...DS[k].map(g => handD(f, g))), me = near(j);
+  return Object.keys(DS).some(k => k !== j && isNum(k) === isNum(j) && near(k) < me * 0.5);
+}
 function buildHand(key, byUid) {
+  const j = key.slice(4);
+  if (!DS[j]) return;
   const per = [];
-  Object.keys(byUid).forEach(uid => Object.values(byUid[uid] || {}).forEach(x => { total++; const f = parseHand(x); if (f) per.push({ uid, f }); else bad++; }));
+  Object.keys(byUid).forEach(uid => Object.values(byUid[uid] || {}).forEach(x => { total++; const f = parseHand(x); if (!f) bad++; else if (oddHand(j, f)) far++; else per.push({ uid, f }); }));
   const uids = [...new Set(per.map(p => p.uid))];
   if (uids.length < 3) { report.push([key, uids.length, 0, '기기 3대 미만']); return; }
   const sum = p => per.reduce((s, q) => s + handD(p.f, q.f), 0);
@@ -59,7 +69,7 @@ function buildHand(key, byUid) {
   const med = pick.slice().sort((a, b) => near(a) - near(b))[0];
   const inl = pick.filter(p => handD(p.f, med.f) <= HAND_LIM).sort((a, b) => handD(a.f, med.f) - handD(b.f, med.f));
   if (inl.length < 3) { report.push([key, uids.length, inl.length, '서로 비슷한 손 모양이 3개 미만']); return; }
-  outHand[key.slice(4)] = inl.slice(0, 5).map(p => p.f);
+  outHand[j] = inl.slice(0, 5).map(p => p.f);
   report.push([key, uids.length, inl.length, `대표 ${Math.min(5, inl.length)}개`]);
 }
 
@@ -122,6 +132,12 @@ const CROWD_TPL = ${JSON.stringify(out)};
 const CROWD_SAMPLES = ${JSON.stringify(outHand)};
 const CROWD_INFO = ${JSON.stringify({ built: new Date().toISOString().slice(0, 10), words: Object.keys(out).length, samples: total })};
 `;
-  fs.writeFileSync(path.join(D, 'words-crowd.js'), body);
-  console.log('js/words-crowd.js 를 새로 썼어요. sw.js 의 CACHE 버전을 올리고 커밋하세요.');
+  const F = path.join(D, 'words-crowd.js'), SW = path.join(D, '..', 'sw.js');
+  const tpl = s => s.split('\n').filter(l => /^const CROWD_(TPL|SAMPLES)/.test(l)).join('\n').replace(/\r/g, '');
+  if (tpl(fs.readFileSync(F, 'utf8')) === tpl(body)) console.log('대표 견본이 그대로라 새로 쓰지 않았어요');
+  else {
+    fs.writeFileSync(F, body);
+    fs.writeFileSync(SW, fs.readFileSync(SW, 'utf8').replace(/(sueo-step-v)(\d+)/, (m, a, n) => a + (+n + 1)));
+    console.log('js/words-crowd.js 를 새로 쓰고 sw.js 의 CACHE 버전을 올렸어요');
+  }
 }

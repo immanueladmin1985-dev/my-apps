@@ -30,6 +30,7 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - 문제: 새로 배워요, 뜻 고르기, 짝 맞추기, 지문자 읽기(글자 영상을 이어 보여 줌), 어순 맞추기, 거울 연습(카메라를 영상 옆에 띄우고 스스로 확인).
 - 영상: 국립국어원 한국수어사전(sldict.korean.go.kr) 일상생활 수어 영상을 바꾸지 않고 그대로 불러옵니다(CC BY-NC-ND 2.0 KR, 출처 표시·비영리·변경 금지). 영상 위에 출처를 보이고, 설정 → 영상 출처와 저작권에 조건을 적었습니다. 센터에서 찍은 영상으로 바꿀 때는 `js/center-videos.js`에 낱말과 파일 주소를 넣으면 그 낱말만 바뀝니다.
 - 지문자 인식: MediaPipe 손 랜드마크(@mediapipe/tasks-vision 1.4.0, Apache-2.0, `vendor/mediapipe/`, 모델 hand_landmarker.task)로 손 점 21개를 찾고, 이 기기에서 찍은 견본과 가장 가까운 글자를 고릅니다. 카메라 → 견본 찍기에서 글자마다 견본을 남기고, 견본 내보내기·가져오기로 여러 기기에 나눌 수 있습니다. 함께 나눠 줄 기본 견본은 `js/samples-default.js`에 넣습니다. 손 인식 파일(약 22MB)은 처음 카메라 연습을 열 때 내려받아 저장합니다.
+- 손 견본 모으기: 동의한 사람의 손 점 숫자를 Firebase에 모으고, 매일 새벽 자동 작업(`.github/workflows/sueo-crowd.yml`)이 기기 3대 이상에서 비슷한 것만 골라 `js/words-crowd.js`에 넣습니다. 비밀값 `SUEO_FIREBASE_SA`(sueo-step 프로젝트의 서비스 계정 키)가 있어야 돕니다.
 - 멀리서 쓰기: 얼굴이 작게 보이면 사람 둘레만 잘라 키워서 손을 찾습니다(`js/hands.js`의 `Zoom`). 손으로 조작하기를 켜면 번호와 글씨가 커집니다.
 - 저장: 공부 기록 localStorage `sueo.progress`, 설정 `sueo.settings`, 견본 `sueo.samples`. 카메라 화면은 기기 밖으로 보내지 않습니다.
 - 아이콘: Lucide (ISC), `js/icons.js`. 앱 아이콘은 임시 글자 아이콘입니다.
