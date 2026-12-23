@@ -1,4 +1,4 @@
-const CACHE = 'sueo-step-v213';
+const CACHE = 'sueo-step-v214';
 const MP = 'sueo-step-hands-1';
 /* 손 인식 파일(vendor/mediapipe)은 크기가 커서 처음 카메라 연습을 열 때 내려받아 저장합니다. */
 const CORE = ['./', './index.html', './css/app.css', '../ui/base.css',
