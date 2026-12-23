@@ -53,13 +53,13 @@ A|I'll take ten, please. Are the strawberries fresh?|열 개 주세요. 딸기�
 B|They came in this morning. Try one.|오늘 아침에 들어왔어요. 하나 먹어 봐요.
 A*|Delicious! I'll take a box of those too.|맛있네요! 그것도 한 상자 주세요.
 B|That's ten dollars altogether. Here's an extra apple for you.|모두 10달러예요. 사과 하나 덤으로 드릴게요.`),
-    C('공연 표 사기', `
-A|Are there any tickets left for tonight's concert?|오늘 밤 공연 표 남았나요?
-B|Only a few in the back rows.|뒷줄에 몇 장만 남았어요.
-A|That's fine. Two tickets, please.|괜찮아요. 두 장 주세요.
-B|That's sixty dollars. Do you have a discount card?|60달러예요. 할인 카드 있으세요?
-A*|What time does it start?|몇 시에 시작해요?
-B|At eight. The doors open at seven thirty.|8시요. 입장은 7시 30분부터예요.`),
+C('열쇠 수리공 부르기', `
+A|Hello, I'm locked out of my apartment.|여보세요, 열쇠가 없어서 집에 못 들어가고 있어요.
+B|I'm sorry to hear that. What's your address?|저런. 주소가 어떻게 되세요?
+A|It's 18 Oak Road, apartment 7.|오크로 18번지 7호예요.
+B|I can be there in about thirty minutes.|30분쯤이면 갈 수 있어요.
+A*|How much will it cost?|비용이 얼마나 들어요?
+B|Sixty dollars to open the door. A new lock is extra.|문 여는 데 60달러예요. 새 자물쇠는 따로예요.`),
     C('결혼식에서', `
 A|Congratulations! You both look wonderful.|축하해요! 두 분 다 정말 멋져요.
 B|Thank you so much for coming.|와 줘서 정말 고마워요.

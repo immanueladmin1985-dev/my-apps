@@ -105,7 +105,7 @@ Within ten minutes, the volunteers had arrived with the fire truck.|10분도 안
 Thanks to their quick response, the fire didn't spread to the nearby houses.|빠르게 대응한 덕분에 불은 근처 집들로 번지지 않았어요.
 Since then, more young people have signed up to join them.|그 뒤로 더 많은 젊은이가 함께하겠다고 신청했어요.`, `
 자원봉사자들은 언제 훈련하나요?|목요일 저녁마다|매일 아침,주말마다,한 달에 한 번
-자원봉사자 중에 없다고 나온 사람은?|경찰관|선생님,빵집 주인,은퇴한 치과 의사
+자원봉사자로 나오지 않은 사람은?|경찰관|선생님,빵집 주인,은퇴한 치과 의사
 그 뒤로 생긴 변화는?|더 많은 젊은이가 신청했다|소방서가 생겼다,헛간을 새로 지었다,훈련을 그만뒀다`),
     R('68화 · The Missing Painting', `
 One morning, the most famous painting in the village gallery had disappeared.|어느 날 아침 마을 미술관에서 가장 유명한 그림이 사라졌어요.
@@ -153,7 +153,7 @@ They both laughed, and Rabbit promised to ask questions before jumping to conclu
 그 점심은 사실 무엇이었나요?|면접|생일 파티,가족 모임,데이트`),
     R('72화 · The Map in the Attic', `
 While cleaning the attic, Panda found a yellowed map in an old wooden box.|다락방을 치우다가 판다는 낡은 나무 상자에서 누렇게 바랜 지도를 찾았어요.
-It showed the village as it was a hundred years ago, with a cross near the river.|지도에는 백 년 전 마을 모습과 강가 근처의 X 표시가 그려져 있었어요.
+It showed the village as it was a hundred years ago, with an X marked near the river.|지도에는 백 년 전 마을 모습과 강가 근처의 X 표시가 그려져 있었어요.
 Excited, he and his friends spent the weekend searching along the riverbank.|들뜬 판다와 친구들은 주말 내내 강둑을 따라 찾아다녔어요.
 They didn't find gold, but they discovered the ruins of an old stone mill.|금은 못 찾았지만 오래된 돌 방앗간 터를 발견했어요.
 Local historians were thrilled, as the mill had been mentioned in old records.|그 방앗간은 옛 기록에 나와 있던 곳이라 지역 역사가들이 무척 기뻐했어요.

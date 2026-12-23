@@ -67,13 +67,13 @@ A|I was charged twice for the milk.|우유가 두 번 계산됐어요.
 B|You're right. I'm sorry about that.|맞네요. 죄송합니다.
 A*|It's okay. These things happen.|괜찮아요. 그럴 수 있죠.
 B|Here's your refund of two dollars.|2달러 돌려드릴게요.`),
-    C('휴대폰 요금제 바꾸기', `
+C('휴대폰 요금제 바꾸기', `
 A|Hi, I'd like to change my phone plan.|안녕하세요, 휴대폰 요금제를 바꾸고 싶어요.
-B|Sure. What's the problem with your current plan?|네. 지금 요금제에 무슨 문제가 있으세요?
-A|I always run out of data before the end of the month.|월말이 되기 전에 늘 데이터가 다 떨어져요.
-B|This plan has unlimited data for ten dollars more.|이 요금제는 10달러 더 내면 데이터가 무제한이에요.
-A*|Can I switch starting this month?|이번 달부터 바꿀 수 있어요?
-B|Yes, the change will start tomorrow.|네, 내일부터 바뀌어요.`),
+B|Sure. Is there a problem with your current plan?|네. 지금 요금제에 문제가 있으세요?
+A|I'm paying too much. I only use my phone for calls and messages.|요금을 너무 많이 내요. 전화랑 문자만 쓰거든요.
+B|Then this basic plan would save you fifteen dollars a month.|그럼 이 기본 요금제로 하면 한 달에 15달러를 아끼실 수 있어요.
+A*|Is there a discount if my mother joins too?|어머니도 같이 가입하면 할인이 되나요?
+B|Yes, family members get an extra ten percent off.|네, 가족은 10퍼센트 더 할인돼요.`),
     C('관리비 문의하기', `
 A|Hello, I have a question about this month's bill.|안녕하세요, 이번 달 관리비 때문에 여쭤볼 게 있어요.
 B|Of course. What seems to be the problem?|네. 무슨 문제인가요?
@@ -109,12 +109,12 @@ A|How does it work?|어떻게 되는 건가요?
 B|You put in the same amount every month for one year.|1년 동안 매달 같은 금액을 넣으시면 돼요.
 A*|What if I need the money early?|돈이 일찍 필요하면요?
 B|You can take it out, but you'll get less interest.|찾을 수는 있는데 이자를 덜 받아요.`),
-    C('중고차 사기', `
-A|I'm interested in this blue car. How old is it?|이 파란 차에 관심이 있어요. 몇 년 됐어요?
-B|It's five years old and has sixty thousand kilometers.|5년 됐고 6만 킬로미터 탔어요.
-A|Has it ever been in an accident?|사고 난 적 있어요?
-B|No, and here are all the service records.|아니요, 정비 기록도 여기 다 있어요.
-A*|Can I take it for a test drive?|시승해 봐도 될까요?
-B|Of course. Let me get the keys.|물론이죠. 열쇠 가져올게요.`)
+C('해외 송금하기', `
+A|I'd like to send money to my son in Australia.|호주에 있는 아들에게 돈을 보내고 싶어요.
+B|Sure. Do you have his bank details?|네. 아드님 계좌 정보 있으세요?
+A|Yes, here's his account number and the bank's name.|네, 여기 계좌 번호랑 은행 이름이요.
+B|How much would you like to send?|얼마나 보내시겠어요?
+A*|One thousand dollars. Is there a fee?|천 달러요. 수수료가 있어요?
+B|It's twenty dollars, and the money will arrive in two or three days.|20달러고, 돈은 2~3일 뒤에 도착해요.`)
   ] });
 })();

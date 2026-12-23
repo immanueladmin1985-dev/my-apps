@@ -27,17 +27,17 @@ Now Panda says that pottery has taught him to slow down.|이제 판다는 도자
 판다가 도자기 수업에 등록한 까닭은?|조용한 취미를 갖고 싶어서|돈을 벌고 싶어서,친구가 권해서,선생님이 되고 싶어서
 선생님이 중요하다고 한 것은?|인내심|재능,좋은 흙,빠른 손
 판다가 친구들에게 만들어 준 것은?|컵 한 세트|접시,꽃병,그릇 하나`),
-    R('45화 · The Broken Screen', `
-On Monday morning, Rabbit dropped her phone and the screen cracked.|월요일 아침 토끼는 휴대폰을 떨어뜨려 화면이 깨졌어요.
-The repair shop said it would take three days to fix.|수리점에서는 고치는 데 사흘이 걸린다고 했어요.
-At first, she felt lost without her phone.|처음에는 휴대폰이 없어서 어쩔 줄 몰랐어요.
-She couldn't check messages, and she had to ask people for the time.|메시지를 볼 수 없었고, 시간도 사람들에게 물어야 했어요.
-But she started to notice things she had ignored before.|하지만 전에는 지나쳤던 것들이 눈에 들어오기 시작했어요.
-She talked with the baker, read a novel, and watched the sunset.|빵집 주인과 이야기하고, 소설을 읽고, 해 지는 걸 봤어요.
-When she got her phone back, she decided to keep it in her bag more often.|휴대폰을 돌려받았을 때 토끼는 가방에 넣어 두는 시간을 늘리기로 했어요.`, `
-수리에 걸린 시간은?|사흘|하루,일주일,한 달
-휴대폰이 없을 때 토끼가 한 일이 아닌 것은?|새 휴대폰 사기|소설 읽기,해 지는 것 보기,빵집 주인과 이야기하기
-토끼가 결심한 것은?|휴대폰을 가방에 넣어 두는 시간 늘리기|휴대폰 버리기,새 화면 사기,매일 사진 찍기`),
+R('45화 · The Mixed-Up Parcel', `
+One afternoon, a parcel arrived at Rabbit's door, but the name on it wasn't hers.|어느 날 오후 토끼네 집 앞에 소포가 왔는데 적힌 이름이 토끼 이름이 아니었어요.
+The address was almost the same, except for the building number.|건물 번호만 빼고 주소가 거의 같았어요.
+The box was marked "Medicine. Keep cool."|상자에는 "약. 서늘하게 보관"이라고 적혀 있었어요.
+Rabbit worried that someone might need it soon, so she walked to the next building.|토끼는 누군가 곧 이 약이 필요할까 걱정돼서 옆 건물로 걸어갔어요.
+An old man opened the door and looked very relieved.|할아버지 한 분이 문을 열더니 무척 안도한 얼굴을 했어요.
+He had been waiting for his medicine all day and had called the delivery company twice.|할아버지는 온종일 약을 기다리며 택배 회사에 두 번이나 전화했대요.
+The next morning, he left a jar of homemade jam at Rabbit's door to say thank you.|다음 날 아침 할아버지는 고맙다며 토끼네 문 앞에 손수 만든 잼 한 병을 두고 갔어요.`, `
+소포가 잘못 온 까닭은?|건물 번호만 다르고 주소가 거의 같아서|이름이 같아서,택배 회사가 문을 닫아서,토끼가 잘못 주문해서
+상자 안에 든 것은?|약|책,옷,과일
+할아버지가 고맙다며 두고 간 것은?|손수 만든 잼 한 병|꽃 한 다발,편지 한 장,케이크`),
     R('46화 · Lost in the Big City', `
 Last summer, Duck visited the city for the first time.|지난여름 오리는 처음으로 도시에 갔어요.
 The streets were crowded, and all the buildings looked the same.|거리는 붐볐고 건물들은 다 똑같아 보였어요.
@@ -183,6 +183,6 @@ One letter simply said, "I hope you are still kind."|어떤 편지에는 그저 
 Before leaving, they buried a new capsule for the next twenty years.|떠나기 전 그들은 다음 20년을 위해 새 타임캡슐을 묻었어요.`, `
 타임캡슐은 언제 묻었나요?|20년 전|10년 전,5년 전,30년 전
 타임캡슐 안에 있던 것은?|미래의 자신에게 쓴 편지|사진첩,장난감,동전
-모임이 끝나기 전에 한 일은?|새 타임캡슐을 묻었다|학교를 청소했다,사진을 찍지 않았다,편지를 태웠다`)
+모임이 끝나기 전에 한 일은?|새 타임캡슐을 묻었다|학교를 청소했다,선생님을 찾아갔다,편지를 태웠다`)
   ] });
 })();

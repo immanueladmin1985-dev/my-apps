@@ -62,7 +62,7 @@ A|Could you do me a favor?|부탁 하나 들어줄 수 있어요?
 B|Sure, what is it?|그럼요, 뭔데요?
 A|Would it be possible to cover my shift on Friday?|금요일 근무를 대신해 줄 수 있을까요?
 B|I think so. What's the occasion?|될 것 같아요. 무슨 일 있어요?
-A*|My sister is getting married.|언니가 결혼해요.
+A*|My younger sister is getting married.|여동생이 결혼해요.
 B|Congratulations! Of course I'll do it.|축하해요! 당연히 해 줄게요.
 A|Thank you so much. I owe you one.|정말 고마워요. 신세 졌어요.`),
     E('21과 · Can I give you some feedback?', '<p>조심스럽게 의견을 줄 때: <b>Can I give you some feedback?</b>, <b>Maybe you could …</b>, <b>Overall, …</b></p>', ['Thanks for the tip.', '조언 고마워요.'], `

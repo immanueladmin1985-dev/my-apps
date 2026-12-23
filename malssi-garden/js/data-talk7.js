@@ -1,5 +1,5 @@
 // 생활 회화 B1·B2 코스 넷째 묶음 (말씨정원, 영어): 37~48과.
-// 앞 과와 겹치지 않게, 묘사·순서 설명·생각할 시간 벌기·계산·허락·병가·기기 문제·안심시키기·여행 이야기·조건 달기·확신 정도·감사를 직접 지었다.
+// 앞 과와 겹치지 않게, 묘사·순서 설명·생각할 시간 벌기·계산·허락·병가·기기 문제·도움 건네기·여행 이야기·조건 달기·확신 정도·감사를 직접 지었다.
 // 과마다 학습 포인트 하나와 "자주 쓰는 표현" 하나를 함께 배운다. 대화 줄 형식은 data-conv.js 와 같다.
 (function () {
   function E(title, point, ex, dlg) {
@@ -57,13 +57,13 @@ A|It keeps freezing when I open a video.|영상을 열면 자꾸 멈춰요.
 B|Have you tried turning it off and on?|껐다 켜 봤어요?
 A*|Yes, twice, but nothing changed.|네, 두 번이나요. 그래도 그대로예요.
 B|Then let me check if it needs an update.|그럼 업데이트가 필요한지 볼게요.`),
-    E('44과 · Don\'t worry about it', '<p>상대를 안심시킬 때: <b>Don\'t worry about it.</b>, <b>It\'s no big deal.</b>, <b>These things happen.</b></p>', ['It\'s no big deal.', '별일 아니에요.'], `
-A|I'm so sorry. I spilled coffee on your notebook.|정말 미안해요. 공책에 커피를 쏟았어요.
-B|Don't worry about it. It's no big deal.|걱정 마요. 별일 아니에요.
-A|But your notes are all wet.|그래도 필기가 다 젖었잖아요.
-B|I have a copy on my computer.|컴퓨터에 사본이 있어요.
-A*|Let me at least buy you a new notebook.|새 공책이라도 사 줄게요.
-B|Really, it's fine. These things happen.|정말 괜찮아요. 그럴 수 있죠.`),
+E('44과 · Do you need a hand?', '<p>도움을 건넬 때: <b>Do you need a hand?</b>, <b>Let me get the door for you.</b> / 괜찮다고 할 때: <b>I\'ve got it, thanks.</b></p>', ['Let me get the door for you.', '문 열어 드릴게요.'], `
+A|Those boxes look heavy. Do you need a hand?|상자들이 무거워 보이네요. 좀 도와줄까요?
+B|That would be great. They're full of books.|그러면 정말 좋죠. 책이 가득 들었어요.
+A|Let me get the door for you first.|먼저 문 열어 드릴게요.
+B|Thanks. Could you take the small one?|고마워요. 작은 거 들어 줄 수 있어요?
+A*|Sure. Where should I put it?|그럼요. 어디에 둘까요?
+B|On the desk, please. I've got the rest, thanks.|책상 위에요. 나머진 제가 할게요, 고마워요.`),
     E('45과 · How was your trip?', '<p>여행 이야기를 할 때: <b>How was your trip?</b>, <b>The highlight was …</b>, <b>If you ever go, …</b></p>', ['The highlight was …', '가장 좋았던 건 ~예요'], `
 A|Welcome back! How was your trip to Jeju?|돌아왔네요! 제주 여행 어땠어요?
 B|It was wonderful. The highlight was climbing Hallasan.|정말 좋았어요. 한라산 오른 게 제일 좋았어요.
@@ -71,13 +71,13 @@ A|How long did it take?|얼마나 걸렸어요?
 B|About nine hours there and back. My legs still hurt.|오가는 데 아홉 시간쯤이요. 아직 다리가 아파요.
 A*|I've always wanted to go.|저도 늘 가 보고 싶었어요.
 B|If you ever go, start early in the morning.|혹시 가게 되면 아침 일찍 출발해요.`),
-    E('46과 · It depends', '<p>조건에 따라 답할 때: <b>It depends on …</b>, <b>If …, then …</b>, <b>Either way, …</b></p>', ['Either way, …', '어느 쪽이든 ~'], `
-A|Are you coming to the picnic on Saturday?|토요일 소풍 올 거예요?
-B|It depends on the weather.|날씨에 달렸어요.
-A|The forecast says it might rain.|일기 예보엔 비가 올 수도 있대요.
-B|If it rains, then I'll probably stay home.|비가 오면 아마 집에 있을 거예요.
-A*|We could move it indoors to the community hall.|주민 회관으로 옮길 수도 있어요.
-B|Either way, let me know and I'll bring snacks.|어느 쪽이든 알려 주면 간식 가져갈게요.`),
+E('46과 · It depends', '<p>조건에 따라 답할 때: <b>It depends on …</b>, <b>If …, then …</b>, <b>Either way, …</b></p>', ['Either way, …', '어느 쪽이든 ~'], `
+A|Are you going to take the job in Busan?|부산에 있는 그 일자리 갈 거예요?
+B|It depends on the salary.|월급에 달렸어요.
+A|What if they offer you more than you make now?|지금보다 더 준다고 하면요?
+B|If they do, then I'll probably say yes.|그러면 아마 하겠다고 할 거예요.
+A*|But you'd have to move away from your family.|그래도 가족과 떨어져 이사해야 하잖아요.
+B|True. Either way, I'll decide by the end of the month.|맞아요. 어느 쪽이든 이달 말까지 정할 거예요.`),
     E('47과 · As far as I know', '<p>확실한 정도를 말할 때: <b>I\'m sure …</b>, <b>As far as I know, …</b>, <b>I\'m not a hundred percent sure.</b></p>', ['As far as I know, …', '제가 알기로는 ~'], `
 A|Is the museum open on Mondays?|박물관이 월요일에도 여나요?
 B|As far as I know, it's closed on Mondays.|제가 알기로는 월요일엔 쉬어요.
@@ -85,12 +85,12 @@ A|Are you sure? I want to go tomorrow.|확실해요? 내일 가고 싶거든요.
 B|I'm not a hundred percent sure. Let's check online.|백 퍼센트 확실하진 않아요. 인터넷으로 확인해 봐요.
 A*|Here it is. You're right, it's closed.|여기 있네요. 맞아요, 쉬어요.
 B|Then how about going on Tuesday?|그럼 화요일에 가면 어때요?`),
-    E('48과 · I can\'t thank you enough', '<p>깊이 감사할 때: <b>I can\'t thank you enough.</b>, <b>I really appreciate it.</b>, <b>I owe you one.</b></p>', ['I owe you one.', '신세 졌어요.'], `
+    E('48과 · I can\'t thank you enough', '<p>깊이 감사할 때: <b>I can\'t thank you enough.</b>, <b>I really appreciate it.</b>, <b>It means a lot to me.</b></p>', ['I can\'t thank you enough.', '뭐라고 감사해야 할지 모르겠어요.'], `
 A|Thank you for looking after my cat while I was away.|제가 없는 동안 고양이 돌봐 줘서 고마워요.
 B|It was my pleasure. She's very sweet.|제가 좋았어요. 정말 순하더라고요.
 A|I can't thank you enough. I brought you something.|정말 뭐라고 감사해야 할지요. 뭘 좀 사 왔어요.
 B|You didn't have to do that!|그러지 않아도 됐는데!
-A*|I really appreciate it. I owe you one.|정말 고마워요. 신세 졌어요.
+A*|I really appreciate it. It means a lot to me.|정말 고마워요. 저한테는 정말 큰일이었어요.
 B|Anytime. That's what neighbors are for.|언제든지요. 이웃 좋다는 게 그거죠.`)
   ] });
 })();

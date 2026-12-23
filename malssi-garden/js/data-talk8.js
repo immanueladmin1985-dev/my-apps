@@ -1,5 +1,5 @@
 // 생활 회화 B1·B2 코스 다섯째 묶음 (말씨정원, 영어): 49~60과.
-// 앞 과와 겹치지 않게, 낯선 사람에게 부탁·정식 불만·통화 문제·직업 이야기·늦음 알리기·제안·근황·큰 결정·회의·확인·화제 바꾸기·건배를 직접 지었다.
+// 앞 과와 겹치지 않게, 낯선 사람에게 부탁·정식 불만·통화 문제·직업 이야기·늦음 알리기·제안에 끼기·설문·큰 결정·회의·확인·화제 바꾸기·건배를 직접 지었다.
 // 과마다 학습 포인트 하나와 "자주 쓰는 표현" 하나를 함께 배운다. 대화 줄 형식은 data-conv.js 와 같다.
 (function () {
   function E(title, point, ex, dlg) {
@@ -15,13 +15,13 @@ A|Thanks. Would you mind moving your coat a little?|고마워요. 코트를 조�
 B|Oh, sorry. Here you go.|아, 죄송해요. 여기요.
 A*|Could you keep an eye on my bag? I need to grab a coffee.|가방 좀 봐 주시겠어요? 커피 좀 사 올게요.
 B|Sure, no problem.|그럼요, 괜찮아요.`),
-    E('50과 · I\'d like to make a complaint', '<p>정식으로 불만을 말할 때: <b>I\'d like to make a complaint.</b>, <b>This isn\'t what I expected.</b>, <b>What can you do about it?</b></p>', ['What can you do about it?', '어떻게 해 주실 수 있나요?'], `
-A|Hello, I'd like to make a complaint about my room.|안녕하세요, 방 때문에 불만을 말씀드리고 싶어요.
+E('50과 · I\'d like to make a complaint', '<p>정식으로 불만을 말할 때: <b>I\'d like to make a complaint.</b>, <b>This isn\'t what I ordered.</b>, <b>What can you do about it?</b></p>', ['What can you do about it?', '어떻게 해 주실 수 있나요?'], `
+A|Hello, I'd like to make a complaint about my order.|안녕하세요, 주문한 물건 때문에 불만을 말씀드리고 싶어요.
 B|I'm sorry to hear that. What's the problem?|죄송합니다. 무슨 문제인가요?
-A|The website said it had a sea view, but it faces a parking lot.|누리집엔 바다가 보인다고 했는데 주차장 쪽이에요.
-B|I apologize for the confusion.|헷갈리게 해 드려 죄송합니다.
-A*|This isn't what I expected. What can you do about it?|기대한 것과 달라요. 어떻게 해 주실 수 있나요?
-B|We can move you to a sea-view room tomorrow at no extra cost.|내일 추가 요금 없이 바다 쪽 방으로 옮겨 드릴게요.`),
+A|I ordered a gray sofa, but you delivered a bright orange one.|회색 소파를 주문했는데 밝은 주황색이 왔어요.
+B|I apologize for the mistake. Let me check your order.|실수해서 죄송합니다. 주문을 확인해 볼게요.
+A*|This isn't what I ordered. What can you do about it?|제가 주문한 게 아니에요. 어떻게 해 주실 수 있나요?
+B|We'll pick it up tomorrow and deliver the gray one on Friday at no extra cost.|내일 가져가고 금요일에 회색 소파를 추가 요금 없이 보내 드릴게요.`),
     E('51과 · Can you hear me?', '<p>통화가 잘 안될 때: <b>Can you hear me?</b>, <b>You\'re breaking up.</b>, <b>I\'ll call you back.</b></p>', ['You\'re breaking up.', '소리가 끊겨요.'], `
 A|Hello? Can you hear me?|여보세요? 제 말 들려요?
 B|Yes, but you're breaking up a little.|네, 그런데 소리가 조금 끊겨요.
@@ -43,20 +43,20 @@ A|There's an accident on the highway, and traffic isn't moving.|고속도로에 
 B|How long do you think you'll be?|얼마나 걸릴 것 같아요?
 A*|At least twenty minutes. Go ahead without me.|적어도 20분이요. 저 없이 먼저 시작하세요.
 B|Okay. We'll save you a seat.|알았어요. 자리 맡아 둘게요.`),
-    E('54과 · Why don\'t we…?', '<p>함께 할 일을 제안할 때: <b>Why don\'t we …?</b>, <b>How about …ing?</b>, <b>I\'m up for it.</b></p>', ['I\'m up for it.', '저는 좋아요, 할래요.'], `
-A|What should we do this weekend?|이번 주말에 뭐 할까요?
-B|Why don't we go to the flea market on Saturday?|토요일에 벼룩시장 가는 건 어때요?
-A|I'm up for it. What about Sunday?|좋아요. 일요일은요?
-B|How about trying that new board game café?|새로 생긴 보드게임 카페 가 보는 건 어때요?
-A*|Great idea. Should we invite Minji too?|좋은 생각이에요. 민지도 부를까요?
-B|Sure, the more the merrier.|그럼요, 사람 많을수록 재밌죠.`),
-    E('55과 · How have you been?', '<p>오랜만에 만나 근황을 나눌 때: <b>Long time no see!</b>, <b>How have you been?</b>, <b>What have you been up to?</b></p>', ['What have you been up to?', '그동안 뭐 하고 지냈어요?'], `
-A|Sora! Long time no see!|소라! 정말 오랜만이다!
-B|Wow, it's been ages! How have you been?|와, 진짜 오랜만이야! 어떻게 지냈어?
-A|Pretty good. Busy with work. What have you been up to?|꽤 잘 지냈어. 일로 바빴지. 너는 뭐 하고 지냈어?
-B|I moved to Daejeon and started a new job.|대전으로 이사하고 새 일을 시작했어.
-A*|You haven't changed a bit.|하나도 안 변했네.
-B|Neither have you! Let's grab a coffee and catch up.|너도! 커피 마시면서 밀린 얘기 하자.`),
+E('54과 · Count me in!', '<p>제안에 낄 때와 빠질 때: <b>Count me in!</b>, <b>I\'m up for it.</b>, <b>I think I\'ll pass.</b></p>', ['I think I\'ll pass.', '저는 빠질게요.'], `
+A|We're going to the flea market on Saturday. Want to come?|토요일에 벼룩시장 가는데 같이 갈래요?
+B|Count me in! I need a new lamp.|저도 갈래요! 새 스탠드가 필요하거든요.
+A|On Sunday, we're trying the new board game café.|일요일엔 새로 생긴 보드게임 카페에 가 볼 거예요.
+B|I'm up for it. What time?|좋아요, 갈게요. 몇 시예요?
+A*|Around two. Minji is coming too.|2시쯤이요. 민지도 와요.
+B|Great. But I think I'll pass on dinner after. I'm trying to save money this week.|좋아요. 그런데 끝나고 저녁은 빠질게요. 이번 주엔 돈을 좀 아끼려고요.`),
+E('55과 · Could I ask you a few questions?', '<p>설문이나 의견을 물을 때: <b>Could I ask you a few questions?</b>, <b>How often do you …?</b>, <b>On a scale of one to ten, …</b></p>', ['On a scale of one to ten, …', '1에서 10까지 점수로 매기면 ~'], `
+A|Excuse me, could I ask you a few questions? I'm doing a survey about the park.|실례합니다, 몇 가지 여쭤봐도 될까요? 공원에 대해 설문을 하고 있어요.
+B|Sure, go ahead.|네, 하세요.
+A|How often do you come here?|여기 얼마나 자주 오세요?
+B|About three times a week, usually in the morning.|일주일에 세 번쯤이요, 주로 아침에요.
+A*|On a scale of one to ten, how happy are you with the park?|1에서 10까지 점수로 매기면 공원에 얼마나 만족하세요?
+B|I'd say seven. It needs more benches.|7점이요. 벤치가 더 있어야 해요.`),
     E('56과 · On the one hand…', '<p>장단점을 따져 말할 때: <b>On the one hand, …</b>, <b>On the other hand, …</b>, <b>The thing is, …</b></p>', ['The thing is, …', '문제는 ~라는 거예요'], `
 A|I'm thinking of quitting my job to study abroad.|일 그만두고 유학 갈까 생각 중이에요.
 B|That's a big decision. How do you feel about it?|큰 결정이네요. 기분은 어때요?

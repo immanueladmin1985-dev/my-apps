@@ -19,7 +19,7 @@ B|It's nine hundred dollars a month, including water.|수도 요금 포함해서
 A*|Can I come and see it this weekend?|이번 주말에 보러 가도 될까요?
 B|Of course. How about Saturday at eleven?|물론이죠. 토요일 11시 어때요?`),
     C('집에 고장 난 곳 알리기', `
-A|Hello, this is Kim from apartment 302.|여보세요, 302호 김이에요.
+A|Hello, this is Kim from apartment 302.|여보세요, 302호에 사는 김이에요.
 B|Hi, what's the problem?|안녕하세요, 무슨 문제인가요?
 A|The heater stopped working last night.|어젯밤에 난방기가 멈췄어요.
 B|I'm sorry to hear that. I'll send someone tomorrow morning.|저런. 내일 아침에 사람을 보낼게요.

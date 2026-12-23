@@ -60,17 +60,18 @@ When the cast came off, I could write with both hands.|깁스를 풀었을 때 �
 글쓴이는 어떻게 다쳤나요?|축구 경기 중에 넘어졌다|계단에서 굴렀다,자전거를 타다 넘어졌다,나무에서 떨어졌다
 깁스는 얼마 동안 해야 했나요?|6주|2주,3주,석 달
 깁스를 푼 뒤 생긴 일은?|양손으로 글씨를 쓸 수 있게 됐다|축구를 그만뒀다,의사가 되고 싶어졌다,깁스를 간직했다`),
-    R('96화 · The Knitting Club', `
-After Grandpa Turtle retired, he felt bored at home.|거북이 할아버지는 은퇴한 뒤 집에서 심심해했어요.
-One day, he saw a poster for a knitting club at the library.|어느 날 도서관에서 뜨개질 모임 포스터를 봤어요.
-He was the only man there, and he was nervous at first.|그곳에서 남자는 할아버지 혼자라 처음엔 긴장했어요.
-The other members welcomed him warmly and showed him the basic stitches.|다른 회원들은 따뜻하게 맞아 주고 기본 뜨는 법을 알려 줬어요.
-His first scarf was full of holes, but he kept trying.|첫 목도리는 구멍투성이였지만 할아버지는 계속 해 봤어요.
-By winter, he had knitted hats for all his grandchildren.|겨울이 되자 손주들 모두에게 모자를 떠 줬어요.
-Now he says the club is the best part of his week.|이제 할아버지는 그 모임이 한 주에서 가장 좋은 시간이라고 말해요.`, `
-할아버지는 포스터를 어디서 봤나요?|도서관|시장,병원,버스 정류장
-할아버지의 첫 목도리는 어땠나요?|구멍투성이였다|너무 길었다,아주 예뻤다,너무 작았다
-겨울에 할아버지가 손주들에게 떠 준 것은?|모자|장갑,양말,목도리`),
+R('96화 · The Giant Pumpkin', `
+Every autumn, the village holds a contest for the biggest pumpkin.|해마다 가을이면 마을에서 가장 큰 호박 대회가 열려요.
+Bear had won it five years in a row, and he was very proud of it.|곰은 5년 연속 우승해서 무척 자랑스러워했어요.
+This year, a shy young farmer from the next village entered for the first time.|올해는 옆 마을의 수줍음 많은 젊은 농부가 처음으로 나왔어요.
+She watered her pumpkin every morning and covered it with a blanket on cold nights.|그 농부는 아침마다 호박에 물을 주고 추운 밤엔 담요를 덮어 줬어요.
+On contest day, her pumpkin was ten kilograms heavier than Bear's.|대회 날 그 농부의 호박은 곰의 호박보다 10킬로그램 더 무거웠어요.
+Everyone expected Bear to be upset, but he walked over and shook her hand.|모두 곰이 속상해할 거라 생각했지만, 곰은 다가가 악수를 청했어요.
+"Can you tell me your secret for next year?" he asked with a smile.|"내년을 위해 비법 좀 알려 줄래요?" 곰이 웃으며 물었어요.
+Now the two of them grow pumpkins side by side and share their tips.|이제 둘은 나란히 호박을 기르며 요령을 나눠요.`, `
+곰은 몇 년 연속 우승했나요?|5년|2년,3년,10년
+새 농부가 추운 밤에 한 일은?|호박에 담요를 덮어 줬다|호박을 집 안에 들였다,불을 피웠다,호박을 땄다
+대회 뒤 곰이 한 일은?|악수를 청하고 비법을 물었다|화를 내고 떠났다,대회를 그만뒀다,호박을 팔았다`),
     R('97화 · My First Sleepover', `
 Last Friday, I stayed overnight at my best friend Mia's house.|지난 금요일 단짝 미아네 집에서 하룻밤 잤어요.
 It was the first time I had slept away from home.|집 밖에서 자 본 건 처음이었어요.
@@ -118,17 +119,17 @@ Last week, an elderly patient told her, "You're the reason I'm not afraid of the
 토끼의 근무 시간은?|밤 10시부터 아침 7시까지|아침 7시부터 오후 3시까지,오후 3시부터 밤 11시까지,하루 종일
 밤에 일하면서 어려워진 일은?|친구들을 만나는 것|밥 먹는 것,운전하는 것,잠드는 것
 할머니 환자가 한 말의 뜻은?|토끼 덕분에 밤이 무섭지 않다|병원이 너무 조용하다,빨리 집에 가고 싶다,약이 너무 쓰다`),
-    R('101화 · The Language Exchange', `
-Duck wanted to improve her Spanish, so she joined a language exchange.|오리는 스페인어 실력을 늘리고 싶어서 언어 교환 모임에 들어갔어요.
-She was paired with Carlos, who wanted to practice Korean.|한국어를 연습하고 싶어 하는 카를로스와 짝이 됐어요.
-They met every Wednesday at a café and spent half the time in each language.|둘은 수요일마다 카페에서 만나 반은 이 언어로, 반은 저 언어로 이야기했어요.
-At first, their conversations were slow and full of mistakes.|처음엔 대화가 느렸고 실수투성이였어요.
-But because neither of them was perfect, they never felt embarrassed.|하지만 둘 다 완벽하지 않았기에 부끄럽지 않았어요.
-They learned slang, jokes, and expressions that textbooks never teach.|교과서에선 가르쳐 주지 않는 속어와 농담, 표현을 배웠어요.
-A year later, they are close friends, and Duck is planning to visit Carlos in Mexico.|일 년 뒤 둘은 친한 친구가 됐고, 오리는 멕시코로 카를로스를 만나러 갈 계획이에요.`, `
-카를로스가 연습하고 싶어 한 언어는?|한국어|스페인어,영어,일본어
-둘이 부끄럽지 않았던 까닭은?|둘 다 완벽하지 않아서|선생님이 있어서,카페가 조용해서,오래 알던 사이라서
-교과서에서 배울 수 없던 것은?|속어와 농담|문법,발음 기호,철자`),
+R('101화 · The Great Bird Count', `
+Every January, scientists ask ordinary people to count the birds they see in one hour.|해마다 1월이면 과학자들은 평범한 사람들에게 한 시간 동안 본 새를 세어 달라고 부탁해요.
+This year, Eagle convinced half the village to take part.|올해는 독수리가 마을 사람 절반을 설득해 참여하게 했어요.
+People sat by their windows or in the park with notebooks and binoculars.|사람들은 공책과 쌍안경을 들고 창가나 공원에 앉았어요.
+Some could only name sparrows and pigeons, so Eagle printed simple picture guides.|참새와 비둘기밖에 모르는 사람도 있어서 독수리는 쉬운 그림 안내서를 뽑아 줬어요.
+Together, they recorded forty different kinds of birds.|사람들은 함께 마흔 가지 새를 기록했어요.
+Later, the scientists reported that a rare owl had returned to the area after twenty years.|나중에 과학자들은 희귀한 올빼미가 이십 년 만에 이 지역에 돌아왔다고 알렸어요.
+Now many villagers keep a bird notebook all year round, not just in January.|이제 많은 마을 사람이 1월만이 아니라 일 년 내내 새 공책을 써요.`, `
+과학자들이 부탁한 일은?|한 시간 동안 본 새 세기|새 먹이 주기,새집 만들기,새 사진 찍기
+독수리가 뽑아 준 것은?|쉬운 그림 안내서|지도,참가 신청서,새 달력
+과학자들이 알린 소식은?|희귀한 올빼미가 이십 년 만에 돌아왔다|새가 크게 줄었다,처음 보는 새가 발견됐다,공원이 넓어졌다`),
     R('102화 · The Suspicious Call', `
 One afternoon, Bear's phone rang, and a man said he was calling from the bank.|어느 날 오후 곰에게 전화가 왔고, 한 남자가 은행에서 전화했다고 말했어요.
 He said someone was trying to steal money from Bear's account.|그는 누군가 곰의 계좌에서 돈을 빼 가려 한다고 했어요.

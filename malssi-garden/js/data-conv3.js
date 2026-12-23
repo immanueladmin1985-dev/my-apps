@@ -90,13 +90,13 @@ A*|Can you remove it?|지울 수 있어요?
 B|I'll try my best. It'll be ready Thursday afternoon.|최선을 다해 볼게요. 목요일 오후에 찾으러 오세요.`),
     C('동물 병원에서', `
 A|My cat hasn't eaten anything since yesterday.|우리 고양이가 어제부터 아무것도 안 먹었어요.
-B|Has she been sick or sleeping more than usual?|토하거나 평소보다 많이 자나요?
+B|Has she been throwing up or sleeping more than usual?|토하거나 평소보다 많이 자나요?
 A|She's been sleeping a lot.|많이 자요.
 B|Let me check her temperature.|체온을 재 볼게요.
 A*|Is it something serious?|심각한 건가요?
 B|She has a small fever. This medicine should help.|열이 조금 있어요. 이 약을 먹으면 나아질 거예요.`),
     C('학교 상담', `
-A|Thank you for coming in, Mrs. Lee.|와 주셔서 감사합니다, 이 선생님.
+A|Thank you for coming in, Mrs. Lee.|와 주셔서 감사합니다, 어머님.
 B|Of course. How is my son doing?|당연하죠. 우리 아들은 어떻게 지내요?
 A|He's doing well in math, but he's quiet in class.|수학은 잘하는데 수업 시간에 말이 없어요.
 B|He's always been a bit shy.|원래 좀 수줍음을 타요.

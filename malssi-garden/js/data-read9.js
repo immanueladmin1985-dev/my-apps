@@ -21,12 +21,12 @@ Today was Fox's first day at his new job in a design office.|오늘은 여우가
 He woke up very early and checked his clothes three times.|여우는 아주 일찍 일어나 옷을 세 번이나 확인했어요.
 When he arrived, his manager gave him a short tour of the office.|도착하자 팀장이 사무실을 짧게 구경시켜 줬어요.
 Everyone was friendly, but he forgot most of their names right away.|모두 친절했지만 여우는 이름을 대부분 금방 잊어버렸어요.
-At lunch, a coworker named Owl invited him to eat with the team.|점심때 올빼미라는 동료가 팀과 같이 먹자고 불렀어요.
-She told him that she had forgotten everyone's names on her first day, too.|올빼미는 자기도 첫날 모두의 이름을 잊었다고 말해 줬어요.
+At lunch, a coworker named Dolphin invited him to eat with the team.|점심때 돌고래라는 동료가 팀과 같이 먹자고 불렀어요.
+She told him that she had forgotten everyone's names on her first day, too.|돌고래는 자기도 첫날 모두의 이름을 잊었다고 말해 줬어요.
 Fox went home tired but happy, already looking forward to tomorrow.|여우는 지쳤지만 행복하게 집에 갔고, 벌써 내일이 기다려졌어요.`, `
 여우의 새 직장은?|디자인 사무실|빵집,병원,학교
 여우가 금방 잊어버린 것은?|동료들의 이름|사무실 주소,점심 시간,비밀번호
-올빼미가 여우에게 해 준 말은?|자기도 첫날 이름을 잊었다는 것|일찍 퇴근하라는 것,옷이 멋지다는 것,내일 쉬어도 된다는 것`),
+돌고래가 여우에게 해 준 말은?|자기도 첫날 이름을 잊었다는 것|일찍 퇴근하라는 것,옷이 멋지다는 것,내일 쉬어도 된다는 것`),
     R('77화 · The Beekeeper', `
 Turtle Grandpa has kept bees in his garden for over forty years.|거북이 할아버지는 사십 년 넘게 정원에서 벌을 길렀어요.
 Last summer, he let me help him for the first time.|지난여름 할아버지가 처음으로 저를 도와주게 해 주셨어요.
@@ -50,7 +50,7 @@ Now the nights are quiet, and sometimes I bring them homemade soup.|이제 밤�
 위층 남자가 밤에 걸어 다닌 까닭은?|아기를 재우려고|운동하려고,이사 준비 때문에,잠이 안 와서
 남자가 사겠다고 약속한 것은?|두꺼운 깔개|새 신발,귀마개,커튼`),
     R('79화 · The Lemonade Stand', `
-Last summer, my sister and I wanted to buy a new soccer ball.|지난여름 언니와 저는 새 축구공을 사고 싶었어요.
+Last summer, my little sister and I wanted to buy a new soccer ball.|지난여름 여동생과 저는 새 축구공을 사고 싶었어요.
 We decided to sell lemonade in front of our house.|우리는 집 앞에서 레모네이드를 팔기로 했어요.
 On the first day, we made it too sour, and nobody came back for more.|첫날엔 너무 시게 만들어서 아무도 다시 사러 오지 않았어요.
 The next day, we added more sugar and some fresh mint.|다음 날엔 설탕을 더 넣고 신선한 박하잎도 넣었어요.
@@ -152,15 +152,15 @@ Last month alone, over three hundred items were borrowed.|지난달에만 물건
 고장 난 물건은 누가 고치나요?|자원봉사자들|사서 혼자,가게 주인,빌린 사람
 지난달에 빌려 간 물건 수는?|삼백 개 넘게|백 개쯤,오십 개,천 개 넘게`),
     R('88화 · An Ordinary Hero', `
-Mr. Kim has driven the number seven bus for twenty years.|김 씨는 이십 년 동안 7번 버스를 몰았어요.
+Mr. Jung has driven the number seven bus for twenty years.|정 씨는 이십 년 동안 7번 버스를 몰았어요.
 He knows most of his passengers by name and always waits for anyone who is running.|승객 대부분의 이름을 알고, 뛰어오는 사람이 있으면 늘 기다려 줘요.
 One winter morning, he noticed that an elderly woman wasn't at her usual stop.|어느 겨울 아침 그는 할머니 한 분이 늘 타던 정류장에 없다는 걸 알아챘어요.
 She had taken his bus every day for years, so he felt something was wrong.|할머니는 몇 년 동안 날마다 그 버스를 탔기에 그는 뭔가 잘못됐다고 느꼈어요.
 After his shift, he went to her house and found she had fallen and couldn't get up.|근무가 끝나고 할머니 집에 가 보니 할머니가 넘어져 일어나지 못하고 있었어요.
 He called an ambulance, and the doctors said his visit had saved her life.|그가 구급차를 불렀고, 의사들은 그가 찾아가서 할머니가 살았다고 말했어요.
-Mr. Kim says he did nothing special, but the whole village disagrees.|김 씨는 별일 아니었다고 하지만 온 마을은 그렇게 생각하지 않아요.`, `
-김 씨가 버스를 몬 기간은?|이십 년|십 년,오 년,삼십 년
-김 씨가 이상하다고 느낀 까닭은?|할머니가 늘 타던 정류장에 없어서|버스가 고장 나서,날씨가 추워서,승객이 너무 많아서
+Mr. Jung says he did nothing special, but the whole village disagrees.|정 씨는 별일 아니었다고 하지만 온 마을은 그렇게 생각하지 않아요.`, `
+정 씨가 버스를 몬 기간은?|이십 년|십 년,오 년,삼십 년
+정 씨가 이상하다고 느낀 까닭은?|할머니가 늘 타던 정류장에 없어서|버스가 고장 나서,날씨가 추워서,승객이 너무 많아서
 의사들이 한 말은?|그가 찾아가서 할머니가 살았다|할머니가 곧 퇴원한다,구급차가 늦었다,크게 다치지 않았다`),
     R('89화 · The Lighthouse Keeper', `
 For thirty years, Dolphin's grandfather lived alone in a lighthouse on a rocky island.|돌고래의 할아버지는 삼십 년 동안 바위섬 등대에서 혼자 살았어요.
