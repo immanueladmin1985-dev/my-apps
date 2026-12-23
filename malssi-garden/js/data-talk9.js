@@ -1,5 +1,5 @@
 // 생활 회화 A2 코스 셋째 묶음 (말씨정원, 영어): 25~36과.
-// A2 1~24과에서 다루지 않은 기초 문법(borrow·lend, too·enough, for·since, 가까운 미래의 진행형, mine·yours, some·any,
+// A2 1~24과에서 다루지 않은 기초 문법(borrow·lend, too·enough, for·since, 가까운 미래의 진행형, mine·yours, How many·How much,
 // 생김새 묘사, -ed·-ing 형용사, must·mustn't, So do I, It takes, It's for)을 마을 대화로 직접 지었다.
 // 과마다 학습 포인트 하나와 "자주 쓰는 표현" 하나를 함께 배운다. 대화 줄 형식은 data-conv.js 와 같다.
 (function () {
@@ -44,13 +44,13 @@ A|Is it Mina's?|미나 거예요?
 B|No, hers is smaller. I think it's Tom's.|아니요, 미나 건 더 작아요. 톰 것 같아요.
 A*|Is it his? I'll ask him. He sits next to me.|톰 거예요? 물어볼게요. 제 옆자리거든요.
 B|Good idea. He was looking for it this morning.|좋아요. 오늘 아침에 우산을 찾고 있었어요.`),
-    E('30과 · Is there any milk?', '<p><b>some</b>: 긍정문. There\'s <b>some</b> milk.</p><p><b>any</b>: 부정문과 질문. Is there <b>any</b> milk? / There isn\'t <b>any</b> bread.</p>', ['We need some …', '~이 좀 필요해요'], `
-A|I want to make pancakes. Is there any milk?|팬케이크 만들고 싶어요. 우유 있어요?
-B|Yes, there's some in the fridge.|네, 냉장고에 좀 있어요.
-A|Are there any eggs?|달걀은 있어요?
-B|No, there aren't any. We need some eggs.|아니요, 하나도 없어요. 달걀이 좀 필요해요.
-A*|I'll go to the store. Do we need anything else?|가게에 갔다 올게요. 다른 것도 필요해요?
-B|Some butter, please.|버터 좀 사 와요.`),
+E('30과 · How many eggs do we need?', '<p>셀 수 있는 것은 <b>How many</b> + 복수: How many <b>eggs</b>?</p><p>셀 수 없는 것은 <b>How much</b>: How much <b>milk</b>? 값도 How much로 물어요.</p>', ['How many do we need?', '몇 개 필요해요?'], `
+A|Let's make pancakes for breakfast.|아침으로 팬케이크 만들어요.
+B|Okay. How many eggs do we need?|좋아요. 달걀은 몇 개 필요해요?
+A|Two eggs. And a cup of milk.|두 개요. 그리고 우유 한 컵이요.
+B|How much flour should I use?|밀가루는 얼마나 넣어요?
+A*|About two cups. How many pancakes do you want?|두 컵쯤이요. 팬케이크 몇 장 먹을래요?
+B|At least five! I'm really hungry.|적어도 다섯 장이요! 정말 배고파요.`),
     E('31과 · What does he look like?', '<p>생김새를 물을 때: What does he <b>look like</b>?</p><p>대답: He\'s <b>tall</b>. He <b>has</b> short black hair. He\'s <b>wearing</b> a red jacket.</p>', ['What does … look like?', '~는 어떻게 생겼어요?'], `
 A|Can you pick up my cousin at the station?|역에 가서 제 사촌 좀 데려와 줄래요?
 B|Sure. What does he look like?|그럼요. 어떻게 생겼어요?
