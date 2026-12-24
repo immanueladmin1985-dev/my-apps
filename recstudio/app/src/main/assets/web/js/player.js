@@ -58,6 +58,7 @@ function poll() {
   if (app.rec) {
     const r = app.rec, left = v[2];
     countdown(left);
+    if (app.seen && performance.now() - r.latT > 1000 && r.lats.length < 600) { r.latT = performance.now(); r.lats.push(latencyNow()); }
     if (left <= 0) app.pos = v[8];
     if (r.peaks.length < 4e6) { const b = Nat.recPeaks(r.peaks.n || 0); if (b) { const a = bytesOf(b); growPeaks(r, a); } }
     if (gone && !r.closing) { finishRec(); return; }
@@ -125,7 +126,7 @@ async function startRec() {
     clearTimeout(idleT);
     const e = Nat.open(true, presetNo());
     if (e) { toast(audioErr(e), { err: 1, ms: 5000 }); return; }
-    app.rec = { file: '', track: t.id, from, countIn: count, a, b, lat: latencyNow(), peaks: new Uint8Array(6000) };
+    app.rec = { file: '', track: t.id, from, countIn: count, a, b, lat: latencyNow(), lats: [], latT: 0, peaks: new Uint8Array(6000) };
     app.rec.peaks.n = 0;
     app.hide = { track: t.id, a: a >= 0 ? a : from, b: b >= 0 ? b : 1e12 };
     pushOptions(); pushState();
@@ -143,7 +144,9 @@ async function finishRec(why) {
   const r = app.rec; if (!r || r.closing) return;
   r.closing = true;
   // 멈추기 전에, 장치가 돌고 있을 때 지연을 한 번 더 읽는다
-  const lat = app.seen ? latencyNow() : r.lat;
+  // 잰 값들의 가운데를 써서, 순간적으로 튄 값에 끌려가지 않게 한다
+  if (app.seen) r.lats.push(latencyNow());
+  const lat = r.lats.length ? r.lats.sort((a, b) => a - b)[r.lats.length >> 1] : r.lat;
   let res = [0, 0, 1];
   try { res = await call('stopRec'); } catch (e) { /* 아래에서 알린다 */ }
   const s = app.song, before = r.from;

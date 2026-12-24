@@ -79,6 +79,14 @@
 - 빌드: main 에 푸시하면 `tv-remote-build.yml` 이 서명 전 APK 를 `tv-remote-build` 브랜치에 올린다. 받기: `git fetch origin +tv-remote-build:refs/remotes/origin/tv-remote-build && git archive origin/tv-remote-build | tar -x -C <폴더>`.
 - 서명: Artifact "TV 한번에 서명 키"(https://claude.ai/artifact/3KQgLZh7twWNaF2twLVMJp)에서 `tvremote.jks.b64.txt`, `keystore.txt` 를 받아 `python3 baseball-relay/tools/sign_apk.py <입력> <출력> tvremote.jks <비밀번호>`. 키는 저장소에 넣지 않는다. APK 는 사용자에게 파일로만 준다.
 
+## 우리 녹음실 (`recstudio/`, 개인용 안드로이드 앱)
+- 녹음·편집·이펙트·내보내기 앱. 앱 목록(`index.html`)과 `README.md`에는 넣지 않는다. 폰 앱만 있고 인터넷 권한이 없다.
+- 소리: `app/src/main/cpp/core`(C++, 안드로이드와 무관) + `device.h`(Oboe). 화면: `app/src/main/assets/web`(WebView, `window.RecNative`). 곡 편집 규칙은 `js/song.js`, 이펙트 값 순서는 `js/fxdefs.js`의 `FXP`와 `core/fx.h`의 `enum P`가 같아야 한다.
+- 시험: `sh recstudio/app/src/main/cpp/tests/run.sh`(소리 엔진), `node recstudio/tools/song-test.js`(편집), 가상 폰 `FlowTest`(녹음부터 저장까지, 화면 캡처).
+- `css/base.css`는 `ui/base.css`에서 인터넷 글꼴 줄만 뺀 복사본이다. `ui/base.css`를 고치면 다시 복사한다.
+- 빌드: main 에 푸시하면 `recstudio-build.yml` 이 서명 전 APK, 화면 캡처(`shots/`), 시험 기록을 `recstudio-build` 브랜치에 올린다. 받기: `git fetch origin +recstudio-build:refs/remotes/origin/recstudio-build && git archive origin/recstudio-build | tar -x -C <폴더>`.
+- 서명: 듀엣 채널의 프로젝트 폴더 `recstudio/signing/` 에서 `recstudio.jks.b64.txt`, `keystore.txt` 를 받아 `python3 baseball-relay/tools/sign_apk.py <입력> <출력> recstudio.jks <비밀번호>`. 키는 저장소에 넣지 않는다. APK 는 사용자에게 파일로만 준다.
+
 ## 실수 방지 (지금까지 만들고 나서 고친 것들에서 정리, 모든 앱에 기본으로 적용)
 커밋하기 전에 `python3 tools/check.py` (바뀐 파일만) 또는 `python3 tools/check.py <앱 폴더>`를 돌린다. 문제가 0개여야 커밋한다.
 
