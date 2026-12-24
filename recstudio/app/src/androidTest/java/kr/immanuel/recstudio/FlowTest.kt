@@ -82,6 +82,8 @@ class FlowTest {
         assertTrue("재생이 흐르지 않음 $p1 $p2", p2 - p1 > dt * 48 * 0.7 && p2 - p1 < dt * 48 * 1.3)
         shot("playing"); js("if(app.playing)togglePlay();await new Promise(z=>setTimeout(z,300))")
 
+        // 다른 창이 앞을 가리고 있으면 치우고 우리 앱을 앞으로
+        if (dev.currentPackageName != ctx.packageName) { log("front ${dev.currentPackageName}"); launch(); Thread.sleep(2000) }
         // 손가락으로: 눌러 고르기 → 끌어 옮기기 → 끝 줄이기 → 서서히 작아지기 → 되돌리기
         val h0 = js("return app.hi").toString()
         js("app.set.snap=false;setPos(0);TL.sx=0;TL.fpp=4800;tlScroll(0,0)")

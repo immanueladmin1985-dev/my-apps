@@ -10,8 +10,9 @@ adb shell settings put system font_scale 1.0
 adb shell wm density 480
 # 가상 폰의 홈 화면이 느려 뜨는 오류 창이 손가락 시험을 가리지 않게 한다
 adb shell settings put global hide_error_dialogs 1
-adb shell am force-stop com.google.android.apps.nexuslauncher
-sleep 15
+sleep 20
+adb shell input keyevent KEYCODE_HOME
+sleep 5
 adb logcat -c
 timeout 600 adb shell am instrument -w -e class $P.FlowTest $P.test/androidx.test.runner.AndroidJUnitRunner > dist/test.txt 2>&1
 adb logcat -d -v time > /tmp/log.txt

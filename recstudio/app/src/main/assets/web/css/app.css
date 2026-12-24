@@ -83,8 +83,7 @@ button { font-family: inherit; }
 .fx-h > button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--tx); font-size: 16px; font-weight: 600; text-align: left; height: 56px; padding: 0; }
 .fx-h > button small { margin-left: 8px; font-size: 14px; font-weight: 400; color: var(--tx2); }
 .fx-h > button .ic { width: 18px; height: 18px; color: var(--tx3); transition: transform .15s; }
-.fx.open .fx-h > button small { margin-left: 8px; font-size: 14px; font-weight: 400; color: var(--tx2); }
-.fx-h > button .ic { transform: rotate(180deg); }
+.fx.open .fx-h > button .ic { transform: rotate(180deg); }
 .fx-b { display: grid; gap: 16px; padding: 4px 0 20px; }
 .fx:not(.open) .fx-b { display: none; }
 .chips { display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
@@ -109,6 +108,8 @@ button { font-family: inherit; }
 @media (orientation: landscape) and (max-height: 480px) { .tr2 { height: 56px; } #rec { width: 56px; height: 56px; } #rec i { width: 38px; height: 38px; } .top { height: 48px; } #transport { display: flex; align-items: center; gap: 16px; padding-top: 0; padding-bottom: calc(4px + var(--sab)); } .tr1 { flex: 1; } .tr2 { gap: 8px; } .level { display: none; } }
 .seg > button.on { background: #454545; }
 
+/* 곡 목록에서는 '새 곡' 버튼 위 */
+.toast-wrap { bottom: calc(100px + var(--sab)); }
 /* 짧은 알림이 녹음 버튼을 가리지 않게 조작부 위에 띄운다 */
 .editing .toast-wrap { bottom: calc(212px + var(--sab)); }
 @media (max-width: 430px) { .tgl .ic { display: none; } }
