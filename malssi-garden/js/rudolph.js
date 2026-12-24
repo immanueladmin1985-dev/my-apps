@@ -5,7 +5,7 @@
 (function () {
   var M = window.M, esc = M.esc, WI = 'img/w/';
   var DAY_MAX = 36;   // 하루에 모을 수 있는 방울
-  M.rudolphOpen = function () { var d = M.now(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 15); };
+  M.rudolphOpen = function () { return M.calOn('rudolph'); };   // 기간은 calendar.js 에서 정한다
   function R() {
     var r = M.P.rudolf = M.P.rudolf || {};
     if (typeof r.bell !== 'number') r.bell = 0;

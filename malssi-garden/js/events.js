@@ -144,6 +144,7 @@
     fl.innerHTML = hot.map(function (c) { var bdc = M.isBday(c.id) && !celebrated(c.id); return '<button class="wface" data-wbd="' + c.id + '" aria-label="' + esc(c.name) + '"><img src="' + M.custImg(c.id) + '" alt=""><i>' + (bdc ? '🎂' : '❗') + '</i></button>'; }).join('');
     // 알림 단추(루돌프·대회·생일·주간 목표·별자리 등)와 부탁이 있는 주민 얼굴은 화면을 가리지 않게 "소식" 단추 하나로 모은다 (사용자 요청)
     newsFold(box, fl);
+    if (M.calPopup) setTimeout(function () { if (document.querySelector('.village.world') && !document.querySelector('.dim')) M.calPopup(); }, 900);   // 새 행사가 열렸으면 한 번 알려 준다
     var bdKeyDay = 'bd' + M.today();
     M.P.ui = M.P.ui || {};
     if (bd.length && M.P.ui.bdToast !== bdKeyDay) { M.P.ui.bdToast = bdKeyDay; M.save(); setTimeout(function () { M.toast('🎂 오늘은 ' + M.j(bd[0].name, '의', '의') + ' 생일이에요! 집에 찾아가 축하해 주세요'); }, 1200); }

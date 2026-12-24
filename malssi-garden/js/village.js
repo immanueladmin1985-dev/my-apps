@@ -79,7 +79,7 @@
       '<div class="vme" id="vMe" style="left:' + v.x + '%;top:' + v.y + '%"><img src="' + M.petImg('normal') + '" alt=""></div>' +
       '<div class="vtint"></div></div></div>';
   };
-  function boardNews() { return residents().some(function (c) { return M.miniAvail && M.miniAvail(c.id); }); }
+  function boardNews() { return residents().some(function (c) { return M.miniAvail && M.miniAvail(c.id); }) || !!(M.calBoardNew && M.calBoardNew()); }
 
   // ---------- 걷기 ----------
   function walkTo(x, y, then) {
@@ -114,7 +114,7 @@
   }
   function boardSheet() {
     var res = residents(), asks = res.filter(function (c) { return M.miniAvail && M.miniAvail(c.id); }), nm = nextMover();
-    var d = M.modal('<h3>📋 광장 게시판</h3>' +
+    var d = M.modal('<h3>📋 광장 게시판</h3>' + (M.calBoardHtml ? M.calBoardHtml() : '') +
       '<h4>오늘의 부탁</h4>' + (asks.length ? '<div class="list">' + asks.map(function (c) { var m = M.miniFor(c.id); return '<button class="reqc" data-ask="' + m.id + '"><span class="rqwho">' + resImg(c) + '<small>' + esc(c.name) + '</small></span><span class="rqtxt"><b>' + m.icon + ' ' + esc(m.name.replace(c.name + '의 ', '').replace(c.name + '와 ', '')) + '</b><small>도와주면 코인 · 친밀도 ♥</small></span><span class="rqgo">가기</span></button>'; }).join('') + '</div>' : '<p class="hint">오늘 부탁은 다 들어줬어요! 주민과 더 친해지면 새 부탁이 생겨요.</p>') +
       (M.dishOrderHtml ? M.dishOrderHtml() : '') +
       '<h4>마을 소식</h4><ul class="unl">' + (nm ? '<li>가게 레벨 <b>' + nm.lv + '</b>부터 <b>새로운 친구</b>가 이사 와요.</li>' : '<li>모든 주민이 이사 왔어요!</li>') +
@@ -134,7 +134,7 @@
       sec('🐻 주민', ['❗가 뜬 주민 집에 가면 <b>부탁</b>(미니게임)을 들어줄 수 있어요.', '💬 하루 한 번 <b>이야기하기</b>, 🍎 열매·🍲 요리 <b>선물</b>로 친해져요. 좋아하는 맛을 주면 ♥가 더 올라요.', '🎂 주민마다 <b>생일</b>이 있어요. 생일인 주민 집에는 케이크가 놓이고, 찾아가서 축하하면 ♥가 한 칸 올라요.', '정원 가게 레벨이 오르면 새 주민이 <b>이사</b> 와요. 밤에는 주민들이 집에 들어가 자요.']) +
       sec('🧺 모으기', ['🌳 <b>나무</b>를 흔들면 열매·나뭇가지·통나무가 떨어져요. 🪨 <b>바위</b>는 하루 3번 두드려요.', '바닥의 버섯·꽃, 모래사장의 조개, 별 모양 <b>파는 곳</b>(화석)은 매일 새로 생겨요.', '🦋 날아다니는 <b>곤충</b>을 눌러 잡아요. 시간대마다 나오는 곤충이 달라요.', '🎣 낚시터에서 <b>낚시</b>를 해요. 비 오는 날에는 귀한 물고기가 잘 물어요.', '✨ <b>행운의 향수</b>(가방)를 쓰면 30분 동안 곤충과 물건이 두 배로 나와요. 오늘 공부 목표를 채우면 하나 받아요.']) +
       sec('🍳 요리와 배틀', ['모은 재료로 집에서 <b>요리</b>하고, 먹으면 잠깐 힘이 나는 효과(버프)가 붙어요.', '🪲 잡은 곤충으로 <b>곤충 배틀</b>을 해요. 이기면 곤충이 강해져요.']) +
-      sec('🏆 행사', ['주말에는 <b>대회</b>가 열려요. 토요일은 가장 큰 물고기를 겨루는 낚시 대회, 일요일은 곤충 점수를 모으는 곤충 대회예요. 다음 날 상을 받아요.', '달마다 <b>계절 장식</b>이 놓이고, 누르면 계절 인사를 배워요. 맑은 밤에는 별똥별이 지나가요.', '⭐ 정해진 일을 해내면 <b>스티커</b>를 모아요.']) +
+      sec('🏆 행사', ['주말에는 <b>대회</b>가 열려요. 토요일은 가장 큰 물고기를 겨루는 낚시 대회, 일요일은 곤충 점수를 모으는 곤충 대회예요. 다음 날 상을 받아요.', '가을(9~11월)·크리스마스(12월)·새해(1~2월)에는 <b>계절 장식</b>이 놓이고, 누르면 계절 인사를 배워요. 행사 기간은 광장 게시판의 <b>행사 공지</b>와 <b>1년 행사표</b>에서 볼 수 있어요. 맑은 밤에는 별똥별이 지나가요.', '⭐ 정해진 일을 해내면 <b>스티커</b>를 모아요.']) +
       sec('📷 사진과 가족', ['오른쪽 위 📷 단추로 마을을, 집에서는 방 왼쪽 위 📷 단추로 방을 찍어요. 사진첩에 모으거나 기기에 저장해요.', '💕 <b>가족 연결</b>(설정)을 하면 서로의 토끼가 마을에 보이고, 선물·사진을 보내고, 같이 놀이를 할 수 있어요.']) +
       sec('📖 공부와 이어지기', ['레슨을 하면 하루 처음 세 번은 <b>낚시 미끼</b>를 받고, 오늘 목표를 채우면 <b>행운의 향수</b>를 받아요.']) +
       '</div><button class="btn primary wide" data-close>닫기</button>', { cls: 'bagsheet' });

@@ -1,13 +1,13 @@
 // 날씨와 계절 (말씨정원).
 // 날씨는 날짜와 4시간 단위로 정해진다(두 폰이 같다). 비 오는 날은 귀한 물고기가 잘 물고, 무지개가 뜨면 행운.
-// 맑은 밤에는 가끔 별똥별이 지나가고, 누르면 소원을 빈다. 달마다 마을에 계절 장식이 놓이고, 장식을 누르면 그 계절 인사를 배운다.
+// 맑은 밤에는 가끔 별똥별이 지나가고, 누르면 소원을 빈다. 가을·크리스마스·새해에는 마을에 계절 장식이 놓이고, 장식을 누르면 그 계절 인사를 배운다.
 (function () {
   var M = window.M, esc = M.esc;
   function rnd(seed) { return function () { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }; }
   function month() { return M.now().getMonth() + 1; }
   M.weather = function () {
     var d = M.now(), blk = Math.floor(d.getHours() / 4), seed = parseInt(M.today().replace(/\D/g, ''), 10) * 7 + blk, r = rnd(seed % 2147483646 + 1);
-    r(); var x = r(), m = month(), winter = m === 12 || m <= 2;
+    r(); var x = r(), m = month(), winter = M.calOn('winter');
     var w = x < 0.22 ? (winter ? 'snow' : 'rain') : x < 0.32 ? 'cloud' : 'clear';
     // 비가 그친 다음 칸(낮)에는 무지개가 뜰 때가 있다
     if (w === 'clear' && blk >= 2 && blk <= 4) { var p = rnd((parseInt(M.today().replace(/\D/g, ''), 10) * 7 + blk - 1) % 2147483646 + 1); p(); if (p() < 0.22 && !winter) w = 'rainbow'; }
@@ -76,15 +76,17 @@
     if (m <= 2) return { name: '새해', items: ['ev-kite', 'ev-pouch', 'ev-snowman', 'ev-flags', 'ev-pouch', 'ev-kite', 'ev-snowman', 'ev-pouch'], greet: { ja: ['あけましておめでとう！', '새해 복 많이 받아요!'], en: ['Happy New Year!', '새해 복 많이 받아요!'], zh: ['新年快乐！', '새해 복 많이 받아요!'], ne: window.NE2('newyear') } };
     return null;
   }
-  M.seasonSet = function () { return setFor(month()); };
+  // 지금 놓을 장식 (기간은 calendar.js 에서 정한다)
+  function curSet() { return M.calOn('harvest') ? setFor(10) : M.calOn('xmasdeco') ? setFor(12) : M.calOn('newyear') ? setFor(1) : null; }
+  M.seasonSet = function () { return curSet(); };
   M.seasonObjs = function (free) {
-    var s = setFor(month()); if (!s) return [];
+    var s = curSet(); if (!s) return [];
     return SPOTS.map(function (p, i) { return free(p[0], p[1]) ? { x: p[0], y: p[1], h: p[2], src: s.items[i % s.items.length] } : null; }).filter(Boolean);
   };
   // 장식을 누르면 하루 한 번 계절 인사를 배우고 작은 선물을 받는다
-  M.seasonFresh = function () { var st = M.P.season || {}; return !!setFor(month()) && st.day !== M.today(); };
+  M.seasonFresh = function () { var st = M.P.season || {}; return !!curSet() && st.day !== M.today(); };
   M.seasonTap = function () {
-    var s = setFor(month()); if (!s) return;
+    var s = curSet(); if (!s) return;
     var L = M.P.lang, g = s.greet[L] || s.greet.en, st = M.P.season = M.P.season || {};
     M.say(g[0], L);
     var first = st.day !== M.today(); if (first) { st.day = M.today(); M.give({ coins: 20, water: 5 }); M.save(); }

@@ -22,7 +22,7 @@
     { id: 'flowershow', months: [9, 10], chip: '품평회', img: 'plant-rose-5.png', m: { id: 'flowershow', cust: 'owl', solo: true, icon: '🏵️', name: '화분 품평회', thanks: '심사가 모두 끝났어요. 화분들이 정말 훌륭했어요!', after: function (g, st) { var t = trophyOf(g); return evGift('flowershow', st, t[0], t[1], t[0] + '.png'); } } }
   ];
   // 지금 열린 행사들 (설날처럼 한 달에 두 개가 열릴 수도 있다)
-  M.festList = function () { var mo = M.now().getMonth(); return FEST.filter(function (f) { return f.months.indexOf(mo) >= 0; }); };
+  M.festList = function () { return FEST.filter(function (f) { return M.calOn(f.id); }); };   // 기간은 calendar.js 에서 정한다 (months 는 참고용)
   M.festNow = function () { return M.festList()[0] || null; };
   M.festDone = function (id) { return ((M.P.fest || {})[id] || '') === M.today(); };
   M.festStart = function (id) { var l = M.festList(), f = l.filter(function (x) { return x.id === id; })[0] || l[0]; if (!f) { M.toast('지금은 열린 행사가 없어요'); return; } X.start(f.m); };

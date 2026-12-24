@@ -677,7 +677,7 @@
     } catch (e) {}
     c.naturalWidth = c.width; c.naturalHeight = c.height; tints[key] = c; return c;
   }
-  function season() { var m = M.now().getMonth() + 1; return m >= 3 && m <= 5 ? 'sp' : m <= 8 && m >= 6 ? 'su' : m >= 9 && m <= 11 ? 'au' : 'wi'; }
+  function season() { return M.calOn('spring') ? 'sp' : M.calOn('summer') ? 'su' : M.calOn('autumn') ? 'au' : 'wi'; }   // 기간은 calendar.js 에서 정한다
   M.seasonNow = season;
   // 계절에 맞는 나무 그림 이름 (분홍 벚꽃은 봄에만)
   function treeSrc(src, key) {

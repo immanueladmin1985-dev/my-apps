@@ -1,4 +1,4 @@
-// 크리스마스 선물 배달 (말씨정원, 12월에만). 주민이 갖고 싶은 것을 배우는 말로 말하면, 그 뜻이 적힌 선물을 건네준다.
+// 크리스마스 선물 배달 (말씨정원, 루돌프의 겨울 12월 1일 ~ 1월 15일). 주민이 갖고 싶은 것을 배우는 말로 말하면, 그 뜻이 적힌 선물을 건네준다.
 (function () {
   var M = window.M, X = M.MG; if (!X) return;
   var esc = X.esc, $ = function (id) { return document.getElementById(id); }, WI = 'img/w/';

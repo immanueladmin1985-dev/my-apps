@@ -88,6 +88,7 @@ const CORE = [
   './js/data-kid.js',
   './js/data-en-ipa.js',
   './js/core.js',
+  './js/calendar.js',
   './js/roles.js',
   './js/lesson.js',
   './js/leveltest.js',
