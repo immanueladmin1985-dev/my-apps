@@ -1,0 +1,24 @@
+// 시간이 걸리는 처리: 잡음 줄이기, 음정 보정, 속도·키, 표본율 바꾸기, 완성곡 저장
+#pragma once
+#include <atomic>
+#include <complex>
+#include <functional>
+#include <string>
+#include <vector>
+#include "engine.h"
+
+namespace rs {
+struct Progress { std::atomic<float> done{0}; std::atomic<bool> cancel{false}; };
+
+bool resampleTo48k(const std::string &in, const std::string &out, Progress &pg);
+// mode 0: 잔잔한 잡음(노래·악기), 1: 말소리 전용
+bool denoise(const std::string &in, const std::string &out, int mode, float amount, Progress &pg);
+struct TuneOpt { int key = 0; int scale = 0; float amount = 1; bool robot = false; };
+bool tune(const std::string &in, const std::string &out, const TuneOpt &o, Progress &pg);
+// speed 1.25 = 25% 빠르게, semis = 키(반음)
+bool stretch(const std::string &in, const std::string &out, int64_t from, int64_t len, float speed, float semis, bool keepVoice, Progress &pg);
+std::vector<uint8_t> peaks(const std::string &in);
+struct RenderOpt { std::string format = "wav16", title; int kbps = 256; int only = -1; int64_t from = 0, to = -1; };
+bool renderMix(const std::string &state, const std::string &out, const RenderOpt &o, Progress &pg, std::string &err);
+double detectPitch(const float *x, int window);
+}

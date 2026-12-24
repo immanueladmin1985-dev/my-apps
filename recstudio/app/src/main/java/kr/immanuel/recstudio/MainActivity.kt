@@ -1,0 +1,265 @@
+package kr.immanuel.recstudio
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.ClipData
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.AudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.util.Base64
+import android.view.WindowManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.concurrent.Executors
+
+/** 화면은 assets/web (웹), 소리는 Native(C++). 둘 사이를 RecNative 다리로 잇는다. */
+class MainActivity : Activity() {
+    internal lateinit var web: WebView
+    internal lateinit var songs: Songs
+    private val main = Handler(Looper.getMainLooper())
+    private val work = Executors.newSingleThreadExecutor()
+    private var waiting: Pair<String, String>? = null
+    private var permCb: String? = null
+    private var focus: AudioFocusRequest? = null
+    private val am by lazy { getSystemService(AudioManager::class.java) }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(b: Bundle?) {
+        super.onCreate(b)
+        songs = Songs(this)
+        work.execute { runCatching { songs.sweep() }; cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
+        web = WebView(this)
+        web.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; textZoom = 100; allowFileAccess = true; mediaPlaybackRequiresUserGesture = false }
+        web.isVerticalScrollBarEnabled = false
+        web.overScrollMode = WebView.OVER_SCROLL_NEVER
+        web.webViewClient = object : WebViewClient() {
+            // 앱 안의 화면만 연다
+            override fun shouldOverrideUrlLoading(v: WebView, r: android.webkit.WebResourceRequest) = !r.url.toString().startsWith("file:///android_asset/web/")
+        }
+        web.setBackgroundColor(0xFF111111.toInt())
+        web.addJavascriptInterface(Bridge(), "RecNative")
+        web.loadUrl("file:///android_asset/web/index.html")
+        if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
+        setContentView(web)
+        am.registerAudioDeviceCallback(object : android.media.AudioDeviceCallback() {
+            override fun onAudioDevicesAdded(d: Array<out AudioDeviceInfo>?) = js("window.onRoute && onRoute()")
+            override fun onAudioDevicesRemoved(d: Array<out AudioDeviceInfo>?) = js("window.onRoute && onRoute()")
+        }, main)
+    }
+
+    override fun onStop() { js("window.onHide && onHide()"); super.onStop() }
+
+    override fun onDestroy() {
+        // 돌리기 등으로 화면만 새로 만들어질 때는 configChanges 로 막아 두었으므로, 여기는 정말 닫힐 때만 온다
+        runCatching { Native.stopRec() }; Native.close(); RecService.end(this); dropFocus()
+        super.onDestroy()
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        web.evaluateJavascript("window.goBack ? goBack() : false") { r -> if (r != "true") moveTaskToBack(true) }
+    }
+
+    private fun js(code: String) { main.post { runCatching { web.evaluateJavascript(code, null) } } }
+
+    private fun done(cb: String, ok: Boolean, data: Any?) {
+        val v = when (data) { null, Unit -> "null"; is JSONObject, is JSONArray, is Boolean, is Number -> data.toString(); else -> JSONObject.quote(data.toString()) }
+        js("window.natCb && natCb(${JSONObject.quote(cb)}, $ok, $v)")
+    }
+    private fun async(cb: String, task: () -> Any?) = work.execute {
+        try { done(cb, true, task()) } catch (e: Throwable) { android.util.Log.e("recstudio", "작업 실패", e); done(cb, false, e.message ?: e.javaClass.simpleName) }
+    }
+
+    private fun takeFocus() {
+        if (focus != null) return
+        val f = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+            .setOnAudioFocusChangeListener({ c ->
+                // 전화가 오거나 다른 앱이 소리를 가져가면 멈춘다. 그때까지의 녹음은 저장된다
+                if (c == AudioManager.AUDIOFOCUS_LOSS || c == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) { Native.stop(); js("window.onFocusLost && onFocusLost()") }
+            }, main).build()
+        am.requestAudioFocus(f); focus = f
+    }
+    private fun dropFocus() { focus?.let { am.abandonAudioFocusRequest(it) }; focus = null }
+
+    override fun onRequestPermissionsResult(rc: Int, p: Array<out String>, r: IntArray) {
+        permCb?.let { done(it, true, checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) }
+        permCb = null
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(rc: Int, res: Int, d: Intent?) {
+        val (cb, arg) = waiting ?: return
+        waiting = null
+        val uris = ArrayList<Uri>()
+        if (res == RESULT_OK && d != null) { d.clipData?.let { c -> for (i in 0 until c.itemCount) uris.add(c.getItemAt(i).uri) }; if (uris.isEmpty()) d.data?.let { uris.add(it) } }
+        if (uris.isEmpty()) { done(cb, true, JSONArray()); return }
+        when (rc) {
+            PICK_AUDIO -> async(cb) { importAll(arg, uris) }
+            PICK_BACKUP -> async(cb) { contentResolver.openInputStream(uris[0]).use { songs.unpack(requireNotNull(it)) } }
+        }
+    }
+
+    internal fun importAll(song: String, uris: List<Uri>): JSONArray {
+        val a = JSONArray()
+        uris.forEachIndexed { i, u ->
+            val name = Media.displayName(this, u)
+            js("window.onImport && onImport(${i + 1}, ${uris.size}, ${JSONObject.quote(name)})")
+            val tmp = File(cacheDir, "in.wav")
+            try {
+                Media.decode(this, u, tmp)
+                a.put(adopt(song, tmp).put("name", name.substringBeforeLast('.')))
+            } catch (e: Exception) { a.put(JSONObject().put("name", name).put("error", e.message ?: "읽지 못했습니다")) } finally { tmp.delete() }
+        }
+        return a
+    }
+    private fun adopt(song: String, wav: File): JSONObject {
+        val out = songs.audio(song, Songs.newId("a") + ".wav")
+        if (!Native.resample(wav.path, out.path)) { out.delete(); error("소리를 옮기지 못했습니다") }
+        return info(out)
+    }
+    private fun info(f: File): JSONObject { val i = Native.wavInfo(f.path); check(i[0] > 0) { "소리 파일이 비어 있습니다" }; return JSONObject().put("file", f.name).put("frames", i[0]).put("ch", i[1]) }
+
+    private fun route(): JSONObject {
+        val d = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        fun find(vararg t: Int) = d.firstOrNull { it.type in t }
+        val bt = find(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 26, 27)
+        val usb = find(AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE)
+        val wire = find(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET)
+        val (t, x) = when { bt != null -> "bt" to bt; usb != null -> "usb" to usb; wire != null -> "wired" to wire; else -> "speaker" to null }
+        return JSONObject().put("type", t).put("name", x?.productName?.toString() ?: "")
+    }
+
+    inner class Bridge {
+        private val ctx get() = this@MainActivity
+        private val prefs get() = getSharedPreferences("app", MODE_PRIVATE)
+
+        @JavascriptInterface fun about(): String = JSONObject().put("version", BuildConfig.VERSION_NAME).put("mic", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+            .put("raw", am.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true").put("free", filesDir.usableSpace).put("model", Build.MODEL).toString()
+        @JavascriptInterface fun getPref(k: String): String = prefs.getString(k, "") ?: ""
+        @JavascriptInterface fun setPref(k: String, v: String) { prefs.edit().putString(k, v).apply() }
+
+        // 곡
+        @JavascriptInterface fun list(): String = songs.list().toString()
+        @JavascriptInterface fun create(json: String): String { val id = Songs.newId("s"); songs.save(id, json); return id }
+        @JavascriptInterface fun load(id: String): String { Native.clearProject(); runCatching { songs.clean(id) }; return songs.load(id)?.toString() ?: "" }
+        @JavascriptInterface fun save(id: String, json: String): String = runCatching { songs.save(id, json); "" }.getOrElse { it.message ?: "저장하지 못했습니다" }
+        @JavascriptInterface fun remove(id: String) { Native.clearProject(); songs.remove(id) }
+        @JavascriptInterface fun restore(id: String) = songs.restore(id)
+        @JavascriptInterface fun copy(cb: String, id: String, name: String) = async(cb) { songs.copy(id, name) }
+        @JavascriptInterface fun audioPath(id: String): String = songs.audioDir(id).path
+        @JavascriptInterface fun closeSong() { Native.clearProject(); RecService.end(ctx); dropFocus() }
+
+        // 소리
+        @JavascriptInterface fun open(input: Boolean, preset: Int): String = Native.open(input, preset)
+        @JavascriptInterface fun closeAudio() { Native.close(); RecService.end(ctx); dropFocus() }
+        @JavascriptInterface fun info(): String = Native.info() + " | est " + Native.estimate()
+        @JavascriptInterface fun estimate(): Double = Native.estimate().toDouble()
+        @JavascriptInterface fun look(): Int = Native.look()
+        @JavascriptInterface fun setState(t: String): String = Native.setState(t)
+        @JavascriptInterface fun play(from: Double, a: Double, b: Double, stopAt: Double) { takeFocus(); RecService.start(ctx, false); Native.play(from.toLong(), a.toLong(), b.toLong(), stopAt.toLong()) }
+        @JavascriptInterface fun startRec(song: String, from: Double, countIn: Double, stopAt: Double, latency: Double): String {
+            takeFocus(); RecService.start(ctx, true)
+            val f = songs.audio(song, Songs.newId("r") + ".wav")
+            return if (Native.startRec(f.path, from.toLong(), countIn.toLong(), stopAt.toLong(), latency.toLong())) f.name else ""
+        }
+        @JavascriptInterface fun stop() = Native.stop()
+        @JavascriptInterface fun stopRec(cb: String) { Thread { val r = Native.stopRec(); done(cb, true, JSONArray(r.toList())) }.start() }
+        @JavascriptInterface fun idle() { RecService.end(ctx); dropFocus() }
+        @JavascriptInterface fun status(): String { val s = Native.status(); return s.joinToString(",") + "," + Native.position() }
+        @JavascriptInterface fun trackPeaks(ids: String): String = ids.split(',').joinToString(",") { Native.trackPeak(it.toIntOrNull() ?: -1).toString() }
+        @JavascriptInterface fun recPeaks(from: Int): String = Base64.encodeToString(Native.recPeaks(from), Base64.NO_WRAP)
+        @JavascriptInterface fun options(gain: Float, click: Float, metro: Boolean, mon: Boolean, track: Int) = Native.options(gain, click, metro, mon, track)
+        @JavascriptInterface fun route(): String = ctx.route().toString()
+        @JavascriptInterface fun calibrate(cb: String) { Thread {
+            Native.calStart(); var k = 0
+            while (Native.calRunning() && k++ < 100) Thread.sleep(50)
+            if (Native.calRunning()) { Native.calCancel(); done(cb, false, "소리 장치가 답하지 않습니다") } else done(cb, true, Native.calFinish())
+        }.start() }
+
+        // 파일
+        @JavascriptInterface fun repair(song: String, file: String): String = runCatching { val f = songs.audio(song, file); Native.repair(f.path); ctx.info(f).toString() }.getOrDefault("")
+        @JavascriptInterface fun peaks(cb: String, song: String, file: String) { Thread {
+            runCatching { Base64.encodeToString(Native.peaks(songs.audio(song, file).path), Base64.NO_WRAP) }.onSuccess { done(cb, true, it) }.onFailure { done(cb, false, it.message) }
+        }.start() }
+        @JavascriptInterface fun pickAudio(cb: String, song: String) { pick(PICK_AUDIO, cb, song, arrayOf("audio/*", "video/*", "application/ogg"), true) }
+        @JavascriptInterface fun pickBackup(cb: String) { pick(PICK_BACKUP, cb, "", arrayOf("application/zip", "application/octet-stream"), false) }
+        private fun pick(code: Int, cb: String, arg: String, types: Array<String>, many: Boolean) = main.post {
+            waiting = cb to arg
+            val i = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, types).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, many)
+            @Suppress("DEPRECATION")
+            runCatching { startActivityForResult(i, code) }.onFailure { waiting = null; done(cb, false, "파일을 고르는 앱을 열지 못했습니다") }
+        }.let { }
+
+        /** {type, src, ...} 를 받아 새 소리 파일을 만든다 */
+        @JavascriptInterface fun job(cb: String, song: String, json: String) = async(cb) {
+            val j = JSONObject(json); val src = songs.audio(song, j.getString("src")); val out = songs.audio(song, Songs.newId("p") + ".wav")
+            val ok = when (j.getString("type")) {
+                "denoise" -> Native.denoise(src.path, out.path, j.getInt("mode"), j.getDouble("amount").toFloat())
+                "tune" -> Native.tune(src.path, out.path, j.getInt("key"), j.getInt("scale"), j.getDouble("amount").toFloat(), j.getBoolean("robot"))
+                "stretch" -> Native.stretch(src.path, out.path, j.getLong("from"), j.getLong("len"), j.getDouble("speed").toFloat(), j.getDouble("semis").toFloat(), j.getBoolean("voice"))
+                else -> false
+            }
+            if (!ok) { out.delete(); error("처리를 마치지 못했습니다") }
+            ctx.info(out)
+        }
+        @JavascriptInterface fun jobProgress(): Float = Native.jobProgress()
+        @JavascriptInterface fun jobCancel() = Native.jobCancel()
+
+        /** 완성곡 저장. tracks 가 있으면 트랙마다 따로 저장한다 */
+        @JavascriptInterface fun export(cb: String, json: String) = async(cb) {
+            val j = JSONObject(json); val fmt = j.getString("format"); val name = j.getString("name"); val state = j.getString("state")
+            val ext = if (fmt.startsWith("wav")) "wav" else fmt; val mime = when (ext) { "mp3" -> "audio/mpeg"; "m4a" -> "audio/mp4"; else -> "audio/x-wav" }
+            val uris = JSONArray()
+            fun one(title: String, only: Int, sub: String) {
+                val raw = File(cacheDir, "out." + if (ext == "m4a") "wav" else ext); val fin = if (ext == "m4a") File(cacheDir, "out.m4a") else raw
+                try {
+                    val e = Native.render(state, raw.path, if (ext == "m4a") "wav16" else fmt, j.optInt("kbps", 256), only, j.optLong("from", 0), j.optLong("to", -1))
+                    if (e.isNotEmpty()) error(when (e) { "empty" -> "저장할 소리가 없습니다"; "cancel" -> "취소했습니다"; "missing" -> "소리 파일이 없어진 조각이 있습니다"; else -> "저장하지 못했습니다. 남은 공간을 확인해 주세요" })
+                    if (ext == "m4a") Media.toM4a(raw, fin, j.optInt("kbps", 256))
+                    uris.put(Media.publish(ctx, fin, "$title.$ext", mime, sub).toString())
+                } finally { raw.delete(); fin.delete() }
+            }
+            val t = j.optJSONArray("tracks")
+            if (t == null) one(name, -1, "") else for (i in 0 until t.length()) { js("window.onImport && onImport(${i + 1}, ${t.length()}, '')"); val o = t.getJSONObject(i); one(o.getString("name"), o.getInt("id"), name) }
+            JSONObject().put("uris", uris).put("mime", mime)
+        }
+        @JavascriptInterface fun backup(cb: String, id: String, name: String) = async(cb) {
+            val f = File(cacheDir, "backup.zip")
+            try { f.outputStream().use { songs.backup(id, it) }; JSONObject().put("uris", JSONArray().put(Media.publish(ctx, f, "$name 백업.zip", "application/zip").toString())).put("mime", "application/zip") } finally { f.delete() }
+        }
+        @JavascriptInterface fun share(urisJson: String, mime: String) { main.post {
+            val a = JSONArray(urisJson); val l = ArrayList<Uri>(); for (i in 0 until a.length()) l.add(Uri.parse(a.getString(i)))
+            if (l.isEmpty()) return@post
+            val i = if (l.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, l[0]) else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, l)
+            i.setType(mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.clipData = ClipData.newRawUri("", l[0]).also { c -> l.drop(1).forEach { c.addItem(ClipData.Item(it)) } }
+            runCatching { startActivity(Intent.createChooser(i, null)) }
+        } }
+
+        // 폰
+        @JavascriptInterface fun askMic(cb: String) { main.post {
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { done(cb, true, true); return@post }
+            permCb = cb
+            val p = arrayListOf(Manifest.permission.RECORD_AUDIO); if (Build.VERSION.SDK_INT >= 33) p.add(Manifest.permission.POST_NOTIFICATIONS)
+            requestPermissions(p.toTypedArray(), 1)
+        } }
+        @JavascriptInterface fun appSettings() { main.post { runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) } } }
+        @JavascriptInterface fun awake(on: Boolean) { main.post { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } }
+    }
+
+    companion object { private const val PICK_AUDIO = 11; private const val PICK_BACKUP = 12 }
+}

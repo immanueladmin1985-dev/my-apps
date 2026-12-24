@@ -1,0 +1,148 @@
+package kr.immanuel.recstudio
+
+import android.content.ContentValues
+import android.content.Context
+import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.media.MediaMuxer
+import android.media.AudioFormat
+import android.net.Uri
+import android.os.Environment
+import android.provider.MediaStore
+import android.provider.OpenableColumns
+import java.io.BufferedOutputStream
+import java.io.File
+import java.io.FileInputStream
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+/** 폰에 들어 있는 변환기로 소리 파일을 풀고(mp3, m4a, 동영상 등) m4a 로 묶는다. */
+object Media {
+    const val FOLDER = "우리 녹음실"
+
+    fun displayName(ctx: Context, uri: Uri): String = runCatching {
+        ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+    }.getOrNull() ?: "불러온 소리"
+
+    /** 소리를 풀어 16비트 또는 32비트 실수 WAV 로 쓴다. */
+    fun decode(ctx: Context, uri: Uri, out: File) {
+        val ex = MediaExtractor()
+        try {
+            ctx.contentResolver.openAssetFileDescriptor(uri, "r").use { fd ->
+                requireNotNull(fd) { "파일을 열지 못했습니다" }
+                if (fd.declaredLength < 0) ex.setDataSource(fd.fileDescriptor) else ex.setDataSource(fd.fileDescriptor, fd.startOffset, fd.declaredLength)
+            }
+            val ti = (0 until ex.trackCount).firstOrNull { ex.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
+                ?: error("소리가 들어 있지 않은 파일입니다")
+            ex.selectTrack(ti)
+            val inFmt = ex.getTrackFormat(ti); val mime = inFmt.getString(MediaFormat.KEY_MIME)!!
+            var rate = inFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE); var ch = inFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+            inFmt.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
+            var enc = AudioFormat.ENCODING_PCM_16BIT
+            val codec = MediaCodec.createDecoderByType(mime)
+            var bytes = 0L
+            try {
+                codec.configure(inFmt, null, null, 0); codec.start()
+                BufferedOutputStream(out.outputStream(), 1 shl 16).use { o ->
+                    o.write(ByteArray(44))
+                    val info = MediaCodec.BufferInfo(); var eos = false; var end = false
+                    while (!end) {
+                        if (!eos) {
+                            val i = codec.dequeueInputBuffer(5000)
+                            if (i >= 0) {
+                                val n = ex.readSampleData(codec.getInputBuffer(i)!!, 0)
+                                if (n < 0) { codec.queueInputBuffer(i, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM); eos = true }
+                                else { codec.queueInputBuffer(i, 0, n, ex.sampleTime, 0); ex.advance() }
+                            }
+                        }
+                        val k = codec.dequeueOutputBuffer(info, 5000)
+                        if (k == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                            val f = codec.outputFormat
+                            rate = f.getInteger(MediaFormat.KEY_SAMPLE_RATE); ch = f.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
+                            enc = if (f.containsKey(MediaFormat.KEY_PCM_ENCODING)) f.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
+                        } else if (k >= 0) {
+                            if (info.size > 0) {
+                                val b = codec.getOutputBuffer(k)!!; b.position(info.offset); b.limit(info.offset + info.size)
+                                val a = ByteArray(info.size); b.get(a); o.write(a); bytes += a.size
+                            }
+                            codec.releaseOutputBuffer(k, false)
+                            if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) end = true
+                        }
+                    }
+                }
+            } finally { runCatching { codec.stop() }; codec.release() }
+            check(bytes > 0) { "이 파일의 소리를 풀지 못했습니다" }
+            val bits = if (enc == AudioFormat.ENCODING_PCM_FLOAT) 32 else 16
+            RandomAccessFile(out, "rw").use { it.write(header(ch, rate, bits, bytes)) }
+        } finally { ex.release() }
+    }
+
+    private fun header(ch: Int, rate: Int, bits: Int, bytes: Long): ByteArray = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
+        put("RIFF".toByteArray()); putInt((bytes + 36).toInt()); put("WAVEfmt ".toByteArray()); putInt(16)
+        putShort(if (bits == 32) 3 else 1); putShort(ch.toShort()); putInt(rate); putInt(rate * ch * bits / 8); putShort((ch * bits / 8).toShort()); putShort(bits.toShort())
+        put("data".toByteArray()); putInt(bytes.toInt())
+    }.array()
+
+    /** 엔진이 만든 16비트 스테레오 WAV 를 m4a(AAC)로 */
+    fun toM4a(wav: File, out: File, kbps: Int) {
+        val fmt = MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, 48000, 2).apply {
+            setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+            setInteger(MediaFormat.KEY_BIT_RATE, kbps * 1000); setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 1 shl 15)
+        }
+        val c = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        val mux = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
+        try {
+            c.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE); c.start()
+            FileInputStream(wav).buffered(1 shl 16).use { s ->
+                s.skip(44)
+                val info = MediaCodec.BufferInfo(); val buf = ByteArray(8192); var sent = 0L; var eos = false; var end = false; var tr = -1
+                while (!end) {
+                    if (!eos) {
+                        val i = c.dequeueInputBuffer(5000)
+                        if (i >= 0) {
+                            val b = c.getInputBuffer(i)!!; b.clear()
+                            val want = minOf(buf.size, b.capacity()) / 4 * 4; var n = 0
+                            while (n < want) { val r = s.read(buf, n, want - n); if (r < 0) break; n += r }
+                            val us = sent / 4 * 1_000_000 / 48000
+                            if (n <= 0) { c.queueInputBuffer(i, 0, 0, us, MediaCodec.BUFFER_FLAG_END_OF_STREAM); eos = true }
+                            else { b.put(buf, 0, n); c.queueInputBuffer(i, 0, n, us, 0); sent += n }
+                        }
+                    }
+                    val k = c.dequeueOutputBuffer(info, 5000)
+                    if (k == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) { tr = mux.addTrack(c.outputFormat); mux.start() }
+                    else if (k >= 0) {
+                        if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) mux.writeSampleData(tr, c.getOutputBuffer(k)!!, info)
+                        c.releaseOutputBuffer(k, false)
+                        if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) end = true
+                    }
+                }
+            }
+            mux.stop()
+        } finally { runCatching { c.stop() }; c.release(); runCatching { mux.release() } }
+    }
+
+    private fun safe(name: String) = name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), " ").trim().trimStart('.').take(80).ifEmpty { "녹음" }
+
+    /** 완성곡은 음악 폴더, 백업은 다운로드 폴더의 "우리 녹음실"에 넣는다. */
+    fun publish(ctx: Context, src: File, name: String, mime: String, sub: String = ""): Uri {
+        val music = mime.startsWith("audio/")
+        val base = if (music) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_DOWNLOADS
+        val v = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, safe(name.substringBeforeLast('.')) + "." + name.substringAfterLast('.'))
+            put(MediaStore.MediaColumns.MIME_TYPE, mime)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "$base/$FOLDER" + if (sub.isEmpty()) "" else "/" + safe(sub))
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val r = ctx.contentResolver
+        val uri = r.insert(if (music) MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) else MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)
+            ?: error("저장할 자리를 만들지 못했습니다")
+        try {
+            r.openOutputStream(uri).use { o -> requireNotNull(o); src.inputStream().use { it.copyTo(o) } }
+            r.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            return uri
+        } catch (e: Exception) { r.delete(uri, null, null); throw e }
+    }
+}

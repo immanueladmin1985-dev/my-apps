@@ -1,0 +1,15 @@
+#!/bin/sh
+# 가상 폰에 디버그 앱을 깔고 FlowTest 를 돌린 뒤 화면과 기록을 dist/ 에 모은다
+P=kr.immanuel.recstudio
+O=recstudio/app/build/outputs/apk
+mkdir -p dist/shots
+adb install -r -g $O/debug/app-debug.apk
+adb install -r -g $O/androidTest/debug/app-debug-androidTest.apk
+adb shell settings put system font_scale 1.0
+adb logcat -c
+timeout 600 adb shell am instrument -w -e class $P.FlowTest $P.test/androidx.test.runner.AndroidJUnitRunner > dist/test.txt 2>&1
+adb logcat -d -v time > /tmp/log.txt
+grep -E "FLOW|recstudio|AndroidRuntime|AAudio|DEBUG  |chromium|Oboe|FATAL" /tmp/log.txt | tail -700 > dist/log.txt
+adb pull /sdcard/Android/data/$P/files/shots dist/ || true
+cat dist/test.txt
+grep -q "^OK (" dist/test.txt

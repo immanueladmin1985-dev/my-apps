@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>우리 녹음실</title>
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main id="home" class="screen">
+  <header class="top"><h1 class="one">우리 녹음실</h1><button class="ibtn" id="homeSet" aria-label="설정"></button></header>
+  <div id="songs" class="songs"></div>
+  <div class="homebar"><button class="btn pri lg wide" id="newSong"></button></div>
+</main>
+<main id="edit" class="screen" hidden>
+  <header class="top">
+    <button class="ibtn" id="back" aria-label="곡 목록"></button>
+    <button class="title one" id="title"></button>
+    <button class="ibtn" id="undo" aria-label="되돌리기"></button>
+    <button class="ibtn" id="redo" aria-label="다시 하기"></button>
+    <button class="btn sm pri" id="export">내보내기</button>
+  </header>
+  <div id="stage">
+    <div id="corner"><button class="ibtn" id="addTrack" aria-label="트랙 넣기"></button></div>
+    <div id="headsWrap"><div id="heads"></div></div>
+    <canvas id="tl"></canvas>
+    <div id="emptyHint" hidden></div>
+  </div>
+  <div id="clipbar" class="hbar" hidden></div>
+  <div id="modebar" hidden></div>
+  <footer id="transport">
+    <div class="tr1">
+      <div class="time"><b id="time" class="num">0:00.0</b><span id="bars" class="num dim"></span></div>
+      <button class="tgl" id="metro"></button>
+      <button class="tgl" id="range"></button>
+      <button class="tgl" id="mixBtn"></button>
+    </div>
+    <div class="level"><i id="lvl"></i></div>
+    <div class="tr2">
+      <button class="ibtn big" id="toStart" aria-label="처음으로"></button>
+      <button class="ibtn big" id="play" aria-label="재생"></button>
+      <button id="rec" aria-label="녹음"><i></i></button>
+      <button class="ibtn big" id="trackFx" aria-label="고른 트랙의 이펙트"></button>
+      <button class="ibtn big" id="recSet" aria-label="녹음 설정"></button>
+    </div>
+  </footer>
+</main>
+<div id="layer"></div>
+<div class="toast-wrap" id="toasts" role="status"></div>
+<script>
+  if (!window.RecNative) document.write('<script src="js/mock.js"><\/script>');
+</script>
+<script src="js/icons.js"></script>
+<script src="js/util.js"></script>
+<script src="js/song.js"></script>
+<script src="js/fxdefs.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/player.js"></script>
+<script src="js/sheets.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

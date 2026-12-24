@@ -1,0 +1,75 @@
+name: recstudio APK 빌드
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'recstudio/**'
+      - '.github/workflows/recstudio-build.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: recstudio-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 소리 엔진과 곡 편집 시험
+        run: |
+          sh recstudio/app/src/main/cpp/tests/run.sh
+          node recstudio/tools/song-test.js
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: 빌드 (서명은 따로 한다)
+        run: |
+          gradle -p recstudio --no-daemon -PversionCode=${{ github.run_number }} \
+            :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
+          mkdir -p dist
+          cp recstudio/app/build/outputs/apk/release/*.apk dist/phone-unsigned.apk
+          echo "${{ github.run_number }}" > dist/version.txt
+
+      - name: 가상 폰 준비
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+
+      - name: 가상 폰에서 녹음부터 저장까지
+        id: phone
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: sh recstudio/tools/phone-test.sh
+
+      - name: 결과를 recstudio-build 브랜치에 올리기
+        if: always()
+        run: |
+          mkdir -p dist && cd dist
+          echo "${{ steps.phone.outcome }}" > phone-test.txt
+          git init -q -b recstudio-build
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "빌드 ${{ github.run_number }} (${{ github.sha }})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" recstudio-build
