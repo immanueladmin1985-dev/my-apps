@@ -1,7 +1,7 @@
 'use strict';
 /* 과정과 단원. 단원의 낱말은 items.js 의 w(보이는 글자)로 적습니다. 순서를 바꾸거나 단원을 더해도 됩니다. */
 /* 주제 그림(사용자가 만들어 준 그림, img/). 표에 없는 주제는 그림 없이 보입니다. */
-const THEME_IC = { '인사': 'greet', '사람': 'people', '가족': 'family', '마음': 'mind', '때': 'time', '음식': 'food', '곳': 'place', '움직임': 'move', '묻기': 'ask', '문장': 'sent', '날씨와 색': 'weather', '생활': 'life', '모양과 빠르기': 'shape', '신앙': 'faith', '요일': 'week', '대화': 'talk', '이웃과 몸': 'neighbor', '하루 생활': 'daily', '느낌과 값': 'value', '곳과 물건': 'things', '생활 문장': 'sent2', '달': 'month', '계절과 쉬는 날': 'season', '아플 때': 'sick', '수와 날 문장': 'sent3' };
+const THEME_IC = { '인사': 'greet', '사람': 'people', '가족': 'family', '마음': 'mind', '때': 'time', '음식': 'food', '곳': 'place', '움직임': 'move', '묻기': 'ask', '문장': 'sent', '날씨와 색': 'weather', '생활': 'life', '모양과 빠르기': 'shape', '신앙': 'faith', '요일': 'week', '대화': 'talk', '이웃과 몸': 'neighbor', '하루 생활': 'daily', '느낌과 값': 'value', '곳과 물건': 'things', '생활 문장': 'sent2', '달': 'month', '계절과 쉬는 날': 'season', '아플 때': 'sick', '수와 날 문장': 'sent3', '사람과 관계': 'rel', '마음과 생각': 'think', '말과 소통': 'comm', '음식과 요리': 'cook', '집과 살림': 'home', '옷과 꾸미기': 'wear', '몸과 건강': 'health', '시간과 때': 'hour', '크기와 느낌': 'size', '동물과 식물': 'nature', '자연과 날씨': 'land', '길과 장소': 'road', '학교와 공부': 'school', '일과 직업': 'job', '돈과 쇼핑': 'money', '여가와 문화': 'leisure', '나라와 지역': 'world', '사회와 법': 'law', '믿음과 종교': 'belief', '상황별 대화': 'chat', '시청각장애인과 소통': 'tactile' };
 function themeImg(theme, cls) { const k = THEME_IC[theme]; return k ? `<img class="${cls || 'th-ic'}" src="img/g-${k}.png" alt="" width="128" height="128" loading="lazy" decoding="async">` : ''; }
 /* 상황별 대화: 묻고 답하는 짧은 대화. 줄마다 손으로 하는 낱말(signs, 앱에 있는 낱말만)과 한국어 뜻(ko).
    영상은 사전의 낱말 영상을 이어 보여 주므로 실제 대화처럼 매끄럽게 이어지지는 않습니다. 한국어 뜻은 보기 칸에 한 줄로 들어가게 짧게 씁니다. */
