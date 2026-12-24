@@ -108,12 +108,12 @@ function drawRuler(s, W, H, bf, bar, pb, every, b0, b1) {
     cx.fillStyle = 'rgba(242,169,59,.12)'; cx.fillRect(a, RULER, b - a, H);
     cx.fillStyle = 'rgba(242,169,59,.4)'; cx.fillRect(a, 0, b - a, RULER - 1);
   }
-  const g = every > 1 ? every * s.beats : gridBeats(3.6);
+  const g = gridBeats(3.6);
   for (let b = b0 - (b0 % every); b <= b1; b += every) {
     const x = xOf(b * bar);
     cx.fillStyle = '#8d8d88'; cx.fillRect(x, 6, 1, RULER - 7);
     cx.font = '600 14px "Pretendard Variable", sans-serif'; cx.fillStyle = '#d6d6d2'; cx.fillText(String(b + 1), x + 5, 13);
-    if (every > 1) continue;
+    if (every > 1) { cx.fillStyle = '#5e5e5a'; for (let k = 1; k < every; k++) cx.fillRect(xOf((b + k) * bar), RULER - 9, 1, 8); continue; }
     for (let k = g; k < s.beats; k += g) {
       const hh = k % 1 === 0 ? 11 : k % 0.5 === 0 ? 8 : k % 0.25 === 0 ? 6 : 4, xx = xOf(b * bar + k * bf);
       cx.fillStyle = k % 1 === 0 ? '#a8a8a3' : '#5e5e5a'; cx.fillRect(xx, RULER - 1 - hh, 1, hh);

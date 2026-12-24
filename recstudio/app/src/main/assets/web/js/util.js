@@ -27,7 +27,7 @@ function toast(msg, opt) {
     const b = h('button.btn.sm.quiet', { onclick: () => { t.remove(); o.run(); }, style: 'color:inherit;margin:-8px -8px -8px 8px;text-decoration:underline' }, o.act);
     t.append(b);
   }
-  $('toasts').append(t);
+  $('toasts').replaceChildren(t);
   setTimeout(() => t.remove(), o.ms || (o.act ? 6000 : 3000));
 }
 

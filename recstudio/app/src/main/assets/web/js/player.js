@@ -152,7 +152,7 @@ async function startRec() {
     s.pending = { file, track: t.id, from, countIn: count, a, b, lat: app.rec.lat };
     saveNow();
     app.pos = from; app.seen = false; app.t0 = performance.now();
-    document.body.classList.add('recording'); Nat.awake(true); closeSheet(); closePanel(); showButtons(); renderHint(); showClipbar(); watch();
+    document.body.classList.add('recording'); Nat.awake(true); closeSheet(); closePanel(); toggleMixer(false); showButtons(); renderHint(); showClipbar(); watch();
   } finally { app.busyRec = false; }
 }
 async function finishRec(why) {

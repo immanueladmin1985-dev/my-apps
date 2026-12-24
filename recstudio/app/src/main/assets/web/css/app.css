@@ -15,16 +15,17 @@ button { font-family: inherit; }
 .grow { flex: 1; min-width: 0; }
 small { font-size: 14px; }
 /* 시작 화면 */
-#homeBody { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 16px; display: grid; align-content: start; gap: 12px; }
+#homeBody { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 16px; display: grid; align-content: start; gap: 12px; grid-auto-rows: max-content; }
 .box { background: var(--s1); border-radius: 16px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
 .box h2 { font-size: 16px; }
 .boxh { display: flex; align-items: center; justify-content: space-between; }
 .more { border: 0; background: transparent; color: var(--tx2); font-size: 14px; font-weight: 600; height: 44px; margin: -12px -8px -12px 0; padding: 0 8px; }
 .recent { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.recent button { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--tx); text-align: left; }
+.recent button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--tx); text-align: left; }
 .recent img, .song img { width: 48px; height: 48px; border-radius: 8px; flex: none; display: block; }
 .recent span, .song button > span { flex: 1; min-width: 0; display: grid; }
-.recent b { font-size: 14px; font-weight: 600; }
+.recent b { font-size: 14px; font-weight: 600; letter-spacing: -0.03em; }
+.recent img { width: 40px; height: 40px; }
 .recent small { color: var(--tx2); }
 .kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .kind { height: 92px; border: 0; border-top: 4px solid var(--kc); border-radius: 4px 4px 8px 8px; background: var(--s2); color: var(--tx); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 12px; min-width: 0; }
@@ -72,10 +73,10 @@ small { font-size: 14px; }
 .mt.hz { height: 3px; }
 .mt.hz i { transform: scaleX(0); transform-origin: left; }
 .addt { position: absolute; left: 4px; width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--s2); color: var(--tx); display: grid; place-items: center; }
-#hint { position: absolute; left: 60px; right: 16px; pointer-events: none; color: var(--tx2); font-size: 14px; }
+#hint { position: absolute; left: 60px; background: var(--bg); padding: 0 8px 0 0; white-space: nowrap; pointer-events: none; color: var(--tx2); font-size: 14px; }
 
 /* 믹서 */
-#mixer { overflow-y: auto; padding: 4px 8px 16px; display: grid; align-content: start; gap: 8px; animation: slide .16s ease-out; }
+#mixer { overflow-y: auto; padding: 4px 8px 16px; display: grid; align-content: start; gap: 8px; grid-auto-rows: max-content; animation: slide .16s ease-out; }
 @keyframes slide { from { transform: translateX(-24px); opacity: .3; } }
 .mx { background: var(--tc); color: #1b1b1a; border-radius: 12px; padding: 4px 4px 12px 12px; }
 .mx1 { display: flex; align-items: center; gap: 4px; }
@@ -114,7 +115,7 @@ small { font-size: 14px; }
 .fxtabs button { flex: none; height: 44px; padding: 0 10px; border: 0; background: transparent; color: var(--tx2); font-size: 14px; font-weight: 600; white-space: nowrap; display: grid; place-items: center; position: relative; }
 .fxtabs button.on { color: var(--tx); }
 .fxtabs button.on::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 6px; height: 2px; border-radius: 1px; background: var(--tx); }
-.fxgrid { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px; display: grid; align-content: start; gap: 16px; }
+.fxgrid { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 12px; display: grid; align-content: start; gap: 16px; grid-auto-rows: max-content; }
 .fxgrid.void { align-content: center; text-align: center; color: var(--tx2); font-size: 14px; padding: 0 32px; }
 .fxgrid h3 { font-size: 14px; color: var(--tx2); }
 .cvs3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 12px; }
@@ -131,7 +132,7 @@ small { font-size: 14px; }
 .fxfoot { flex: none; display: flex; gap: 8px; padding: 8px 12px; }
 .fxfoot .btn { background: var(--s2); border-color: transparent; font-size: 14px; }
 .fxq { flex: none; padding: 0 12px; }
-.pbody { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 16px; display: grid; align-content: start; gap: 16px; }
+.pbody { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 12px 16px; display: grid; align-content: start; gap: 16px; grid-auto-rows: max-content; }
 .pbody > * { min-width: 0; }
 .mixrow { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--tx2); white-space: nowrap; }
 .vb, .sl > div b { flex: none; min-width: 52px; text-align: center; padding: 2px 8px; border-radius: 8px; background: var(--s2); color: var(--tx); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -178,7 +179,7 @@ small { font-size: 14px; }
 /* 가사와 설정 */
 #words { padding: 4px 16px 0; }
 #lyrics { width: 100%; height: 100%; border: 0; outline: 0; background: transparent; color: var(--tx); font-size: 20px; line-height: 1.7; resize: none; user-select: text; -webkit-user-select: text; }
-#setup { overflow-y: auto; padding: 4px 12px 16px; display: grid; align-content: start; gap: 12px; }
+#setup { overflow-y: auto; padding: 4px 12px 16px; display: grid; align-content: start; gap: 12px; grid-auto-rows: max-content; }
 #setup .box { gap: 0; } #setup .box h2 { padding-bottom: 4px; } #setup .btn { margin: 8px 0 12px; background: var(--s2); border-color: transparent; font-size: 14px; }
 .setr { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 52px; padding: 0; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--tx); font-size: 16px; text-align: left; min-width: 0; }
 .setr > span:first-child { flex: 1 0 auto; } .setr small { color: var(--tx2); text-align: right; } .setr > i { color: var(--tx3); }

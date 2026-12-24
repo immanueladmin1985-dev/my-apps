@@ -55,7 +55,8 @@ async function openSong(id) {
   tlResize(); fitView(); renderHeads(); setMode(''); commit();
   showTime(); showButtons(); renderHint(); showClipbar(); redraw();
 }
-function fitView() { const e = songEnd(app.song); TL.fpp = e ? clamp(e / Math.max(100, TL.w - TL.px - 16), 300, SR / 8) : beatF() * app.song.beats / 76; }
+/* 열 때는 마디 안의 눈금이 보일 만큼만 넓게 본다 */
+function fitView() { const e = songEnd(app.song); const bar = beatF() * app.song.beats; TL.fpp = e ? clamp(e / Math.max(100, TL.w - TL.px - 16), 300, bar / 56) : bar / 76; }
 function closeSong(quiet) {
   if (app.rec) return;
   if (app.playing) { Nat.stop(); app.playing = false; }
@@ -70,6 +71,7 @@ function setTab(t) {
   app.tab = t; $('words').hidden = t !== 'words'; $('setup').hidden = t !== 'setup';
   for (const b of $('tabs').children) { b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-pressed', b.dataset.tab === t); }
   if (t === 'setup') renderSetup();
+  if (app.song) showClipbar();
 }
 function renderHeads() {
   const s = app.song;
@@ -120,7 +122,7 @@ function setMode(m) {
   const bar = $('modebar'); bar.hidden = !m;
   if (m === 'auto') {
     app.clip = 0; const t = cur();
-    bar.replaceChildren(h('p', null, '트랙을 눌러 점을 찍고 끌어서 음량을 바꿉니다. 점을 누르면 지워집니다.'), h('button.btn.sm', { onclick: () => { t.autos = []; commit(); } }, '모두 지우기'), h('button.btn.sm.pri', { onclick: () => setMode('') }, '끝내기'));
+    bar.replaceChildren(h('p', null, '트랙을 눌러 점을 찍고, 점을 끌어 음량을 바꿉니다.'), h('button.btn.sm', { onclick: () => { t.autos = []; commit(); } }, '모두 지우기'), h('button.btn.sm.pri', { onclick: () => setMode('') }, '끝내기'));
   }
   if (app.song) { showClipbar(); showButtons(); } redraw();
 }

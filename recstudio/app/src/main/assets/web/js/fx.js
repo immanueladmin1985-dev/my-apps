@@ -9,7 +9,7 @@ const presetOf = (id) => PRESETS.find((p) => p.id === id) || mine().find((p) => 
 function openPanel(kind, full, body) {
   setTab('track'); $('mixer').hidden = true; $('mixBtn').classList.remove('on'); if (app.mode) setMode('');
   app.clip = 0; app.panel = kind;
-  const p = $('panel'); p.hidden = false; p.className = 'p-' + kind; p.replaceChildren(...body);
+  const p = $('panel'); p.hidden = false; p.className = 'p-' + kind; p.replaceChildren(...body.filter(Boolean));
   document.body.classList.toggle('full', !!full); $('trackFx').classList.toggle('on', kind === 'fx'); showClipbar();
 }
 function closePanel() {

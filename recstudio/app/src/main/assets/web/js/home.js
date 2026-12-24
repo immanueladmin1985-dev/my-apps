@@ -20,7 +20,7 @@ function showHome() {
     h('div.box', null, h('div.boxh', null, h('h2', null, '최근 곡'), l.length ? h('button.more', { onclick: () => { homeAll = true; showHome(); $('homeBody').scrollTop = 0; } }, '모두 보기') : null),
       l.length ? h('div.recent', null, l.slice(0, 4).map((s) => h('button', { onclick: () => openSong(s.id) }, img(s), h('span', null, h('b.one', null, s.name), h('small', null, when(s.updated)))))) : h('p.note', null, '아직 만든 곡이 없습니다. 아래에서 골라 시작해 보세요.')),
     h('div.box', null, h('h2', null, '트랙 종류'), h('div.kinds', null,
-      kind('k1', 'music', '파일 불러오기', () => startWith(newName('곡'), async () => (await importFiles()) > 0)),
+      kind('k1', 'music', '파일 열기', () => startWith(newName('곡'), async () => (await importFiles()) > 0)),
       kind('k2', 'mic', '녹음', () => createSong()),
       kind('k3', 'drum', '드럼 머신', () => startWith(newName('리듬'), async () => { await openDrum(); return !!drumSrc(cur()); })))),
     h('div.box', null, h('h2', null, '도구'), h('div.tools', null,

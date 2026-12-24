@@ -126,7 +126,7 @@ class FlowTest {
         // 추천 묶음 24개를 하나씩 걸어 틀어 보고, 소리가 나는지와 끊기지 않는지 본다
         js("setPos(0);startPlay(0)")
         for (i in 0 until (js("return PRESETS.length") as Number).toInt()) {
-            js("const p=PRESETS[$i],t=cur();t.chain=chainFrom(app.song,p.c);t.pid=p.id;t.preset=p.name;commit();window.__pk=0;const z=performance.now();while(performance.now()-z<700){__pk=Math.max(__pk,+Nat.status().split(',')[4]);await new Promise(q=>setTimeout(q,60))}")
+            js("const p=PRESETS[$i],t=cur();t.chain=chainFrom(app.song,p.c);t.pid=p.id;t.preset=p.name;commit();setPos(0);if(!app.playing)startPlay(0);window.__pk=0;const z=performance.now();while(performance.now()-z<700){__pk=Math.max(__pk,+Nat.status().split(',')[4]);await new Promise(q=>setTimeout(q,60))}")
             val pk = (js("return __pk") as Number).toDouble(); soft("묶음 ${js("return PRESETS[$i].name")} 소리 크기 $pk", pk > 0.01 && pk <= 1.0)
         }
         log("presets ${js("return Nat.info()")}"); js("if(app.playing)togglePlay();openFx(1)")
@@ -140,7 +140,7 @@ class FlowTest {
         js("trackSheet()"); shot("track"); js("recSheet()"); shot("rec-settings"); js("calSheet()"); shot("calibrate"); js("closeSheet();setTab('setup')"); shot("setup"); js("setTab('words')"); shot("words"); js("setTab('track');exportSheet()"); shot("export"); js("closeSheet();setMode('auto')"); shot("volume-line"); js("setMode('')")
         js("openTuner();await new Promise(z=>setTimeout(z,1500))"); shot("tuner"); log("tuner ${js("return Nat.tuner()")} inputs ${js("return Nat.inputs()")}"); js("closeSheet()")
         // 드럼 머신: 만들고, 빠르기를 바꾸면 길이가 따라 바뀐다
-        js("await openDrum()", 30); shot("drum")
+        js("await openDrum()", 30); Thread.sleep(300); soft("드럼 추천 리듬이 안 보임", js("return document.querySelector('.p-drum .chips').offsetHeight>30") == true); shot("drum")
         val d1 = (js("return app.song.srcs[drumSrc(cur())].frames") as Number).toDouble(); js("closePanel();if(app.playing)togglePlay();app.song.bpm=app.song.bpm*2;await tempoDone()", 30)
         val d2 = (js("return app.song.srcs[drumSrc(cur())].frames") as Number).toDouble(); log("drum $d1 -> $d2"); soft("드럼 길이 $d1 $d2", kotlin.math.abs(d1 / d2 - 2) < 0.01); js("travel(-1)")
         // 자동으로 음량 맞추기, 믹서, 트랙 지우기

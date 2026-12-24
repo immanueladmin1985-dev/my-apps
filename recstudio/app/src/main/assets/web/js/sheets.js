@@ -93,7 +93,7 @@ function recSheet() {
     timer = setInterval(() => { const v = +Nat.status().split(',')[3]; now = Math.max(v, now * 0.85); lvl.style.transform = 'scaleX(' + Math.min(1, Math.sqrt(now)) + ')'; box.classList.toggle('hot', now > 0.97); }, 50);
   };
   sheet('마이크', [
-    h('div.field', null, h('span', null, '소리를 내면 막대가 움직입니다. 빨개지면 크기를 줄여 주세요.'), box),
+    h('p.note', null, '소리를 내면 막대가 움직입니다. 빨개지면 크기를 줄여 주세요.'), box,
     slider('마이크 크기', { min: -12, max: 24, step: 1, value: s.gain, fmt: db, input: (v) => { s.gain = v; pushOptions(); }, change: saveSet }),
     h('div.field', null, h('span', null, '마이크 방식'), seg([['normal', '기본'], ['live', '노래용']].concat(ab.raw ? [['raw', '원음']] : []), s.mic, (v) => { s.mic = v; saveSet(); if (app.ready) openAudio(true); })),
     h('p.note', null, ab.raw ? '악기는 원음이 가장 자연스럽습니다. 폰이 소리를 다듬지 않고 그대로 담습니다.' : '두 가지로 짧게 녹음해 보고 더 나은 쪽을 고르세요.'),
