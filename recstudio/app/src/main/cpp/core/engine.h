@@ -232,6 +232,8 @@ public:
         for (auto &k : keepRt) k.second->fx.clear();
         touch(p.from, SR);
         next = p;
+        // 소리 장치가 켜지는 동안 화면이 옛 위치를 읽지 않게 먼저 적어 둔다
+        pos = p.from; countRemain = p.countIn;
         cmd.store(CMD_PLAY, std::memory_order_release);
     }
     void stop() { cmd.store(CMD_STOP, std::memory_order_release); }

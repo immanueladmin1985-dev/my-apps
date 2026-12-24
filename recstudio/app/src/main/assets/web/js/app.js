@@ -38,7 +38,7 @@ function travel(d) {
 
 /* 곡 목록 */
 function showHome() {
-  $('edit').hidden = true; $('home').hidden = false;
+  $('edit').hidden = true; $('home').hidden = false; document.body.classList.remove('editing');
   let l = []; try { l = JSON.parse(Nat.list()); } catch (e) { toast('곡 목록을 읽지 못했습니다.', { err: 1 }); }
   $('songs').replaceChildren(...(l.length ? l.map((s) => h('div.song', null,
     h('button', { onclick: () => openSong(s.id) }, h('b.one', null, s.name), h('span.one', null, mmss(s.length) + ' · 트랙 ' + s.tracks + '개 · ' + when(s.updated))),
@@ -62,7 +62,7 @@ async function openSong(id) {
     const r = Nat.repair(id, p.file), i = r ? JSON.parse(r) : null, c = i && i.frames ? placeRecording(s, p, i.frames, p.lat) : null;
     if (c) toast('지난번에 끊긴 녹음을 살렸습니다.', { ms: 5000 });
   }
-  $('home').hidden = true; $('edit').hidden = false;
+  $('home').hidden = true; $('edit').hidden = false; document.body.classList.add('editing');
   $('title').textContent = s.name;
   tlResize(); fitView(); renderHeads(); setMode(''); commit();
   showTime(); showButtons(); renderHint(); showClipbar(); redraw();
@@ -99,10 +99,11 @@ function renderHint() {
 function showTime() {
   $('time').textContent = mmss(app.pos, true);
   const b = app.pos / beatF() + 1e-6, n = app.song.beats;
-  $('bars').textContent = (Math.floor(b / n) + 1) + '마디 ' + (Math.floor(b % n) + 1);
+  $('bars').textContent = (Math.floor(b / n) + 1) + '마디 ' + (Math.floor(b % n) + 1) + '박';
 }
 function showButtons() {
-  $('play').innerHTML = ic(app.playing || app.rec ? 'pause' : 'play'); $('play').setAttribute('aria-label', app.playing ? '멈춤' : '재생');
+  const on = app.playing || app.rec;
+  $('play').innerHTML = ic(on ? 'pause' : 'play') + '<span>' + (on ? '멈춤' : '재생') + '</span>';
   $('undo').disabled = app.hi <= 0; $('redo').disabled = app.hi >= app.hist.length - 1;
   $('metro').classList.toggle('on', !!app.set.metro); $('range').classList.toggle('on', !!app.range);
 }
@@ -187,12 +188,11 @@ function goBack() {
   const put = (id, html, run) => { $(id).innerHTML = html; $(id).onclick = run; };
   put('homeSet', ic('settings'), settingsSheet); put('newSong', ic('plus') + '새 곡', createSong);
   put('back', ic('arrow-left'), closeSong); put('undo', ic('undo-2'), () => travel(-1)); put('redo', ic('redo-2'), () => travel(1));
-  put('addTrack', ic('plus'), addSheet); put('export', '내보내기', exportSheet);
-  put('metro', ic('metronome') + '박자', beatSheet); put('range', ic('repeat') + '구간', toggleRange); put('mixBtn', ic('audio-lines'), mixSheet);
-  $('mixBtn').setAttribute('aria-label', '전체 소리');
-  put('toStart', ic('skip-back'), () => { setPos(app.range && app.pos > app.range.a ? app.range.a : 0); TL.sx = 0; tlFollow(); });
+  put('addTrack', ic('plus') + '트랙', addSheet); put('export', '내보내기', exportSheet);
+  put('metro', ic('metronome') + '박자', beatSheet); put('range', ic('repeat') + '구간', toggleRange); put('mixBtn', ic('audio-lines') + '전체', mixSheet);
+  put('toStart', ic('skip-back') + '<span>처음</span>', () => { setPos(app.range && app.pos > app.range.a ? app.range.a : 0); TL.sx = 0; tlFollow(); });
   $('play').onclick = togglePlay; $('rec').onclick = startRec;
-  put('trackFx', ic('wand-sparkles'), () => fxSheet()); put('recSet', ic('mic'), recSheet);
+  put('trackFx', ic('wand-sparkles') + '<span>이펙트</span>', () => fxSheet()); put('recSet', ic('mic') + '<span>녹음 설정</span>', recSheet);
   $('title').onclick = async () => { const n = await ask('곡 이름', app.song.name); if (n) { app.song.name = n; $('title').textContent = n; commit(); } };
   tlInit(); showHome();
 })();

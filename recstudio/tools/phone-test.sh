@@ -6,6 +6,8 @@ mkdir -p dist/shots
 adb install -r -g $O/debug/app-debug.apk
 adb install -r -g $O/androidTest/debug/app-debug-androidTest.apk
 adb shell settings put system font_scale 1.0
+# 가장 좁은 폰(가로 360)으로 본다
+adb shell wm density 480
 adb logcat -c
 timeout 600 adb shell am instrument -w -e class $P.FlowTest $P.test/androidx.test.runner.AndroidJUnitRunner > dist/test.txt 2>&1
 adb logcat -d -v time > /tmp/log.txt

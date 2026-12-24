@@ -19,8 +19,8 @@ function trackSheet() {
       rowBtn('spline', '구간별 음량', t.autos.length ? '점 ' + t.autos.length + '개' : '', () => { closeSheet(); setMode('auto'); }),
       t.autos.length ? rowBtn('rotate-ccw', '구간별 음량 지우기', '', () => { t.autos = []; commit(); trackSheet(); }) : null,
       rowBtn('pencil', '이름 바꾸기', '', async () => { const n = await ask('트랙 이름', t.name); if (n) { t.name = n; commit(); trackSheet(); } }),
-      i > 0 ? rowBtn('arrow-left-to-line', '위로 옮기기', '', () => move(-1)) : null,
-      i < s.tracks.length - 1 ? rowBtn('arrow-right-to-line', '아래로 옮기기', '', () => move(1)) : null,
+      i > 0 ? rowBtn('arrow-up', '위로 옮기기', '', () => move(-1)) : null,
+      i < s.tracks.length - 1 ? rowBtn('arrow-down', '아래로 옮기기', '', () => move(1)) : null,
       rowBtn('copy', '트랙 복사', '', () => { const n = JSON.parse(JSON.stringify(t)); n.id = s.nextId++; n.name = t.name + ' 복사'; n.color = s.tracks.length % TRACK_COLORS.length; n.clips.forEach((c) => { c.id = s.nextId++; }); s.tracks.splice(i + 1, 0, n); app.sel = n.id; closeSheet(); commit(); }),
       s.tracks.length > 1 ? rowBtn('trash-2', '트랙 지우기', '', () => { s.tracks.splice(i, 1); app.sel = s.tracks[Math.max(0, i - 1)].id; app.clip = 0; closeSheet(); commit(); tlScroll(0, 0); toast('트랙을 지웠습니다.', { act: '되돌리기', run: () => travel(-1) }); }, 'danger') : null),
   ]);

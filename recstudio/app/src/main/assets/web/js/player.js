@@ -156,7 +156,7 @@ async function finishRec(why) {
   const c = res[0] > 0 ? placeRecording(s, r, res[0], lat) : null;
   if (c) {
     TL.peaks[r.file] = r.peaks.slice(0, r.peaks.n);
-    app.clip = c.id; app.pos = c.start; commit();
+    app.clip = c.id; app.pos = c.start; TL.sx = Math.max(0, c.start / TL.fpp - 40); commit(); tlScroll(0, 0);
     if (why) toast(why + ' 그때까지는 저장했습니다.', { ms: 5000 });
     else if (res[2]) toast('저장 공간이 모자라 녹음 뒷부분이 빠졌을 수 있습니다.', { err: 1, ms: 6000 });
     else if (res[1] > 0) toast('녹음 중에 소리가 잠깐 끊긴 곳이 있습니다. 한번 들어 보세요.', { ms: 5000 });

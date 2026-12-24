@@ -47,7 +47,7 @@ class FlowTest {
         error("너무 오래 걸림: $body")
     }
     private fun shot(name: String) {
-        Thread.sleep(500)
+        Thread.sleep(1300)
         val d = File(ctx.getExternalFilesDir(null), "shots").apply { mkdirs() }
         dev.takeScreenshot(File(d, "%02d-%s.png".format(++shots, name)))
     }
