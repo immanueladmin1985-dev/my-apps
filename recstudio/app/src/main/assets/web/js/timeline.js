@@ -1,11 +1,13 @@
 'use strict';
-/* 트랙과 소리 조각을 그리고, 손가락으로 옮기고 자르게 한다 */
-const RULER = 36, ROW = 80;
+/* 트랙과 소리 조각을 그리고, 손가락으로 옮기고 자르게 한다.
+   재생 위치를 나타내는 흰 줄은 늘 같은 자리에 있고, 그 아래로 트랙이 지나간다 */
+const RULER = 40, ROW = 84, HEAD = 52;
 const TL = {
-  sx: 0, sy: 0,
+  // 흰 줄의 가로 자리
+  px: 158, sy: 0,
   // 화면 1px 이 나타내는 프레임 수
   fpp: SR / 40,
-  peaks: {}, loading: {}, w: 0, h: 0, dirty: true, snapAt: -1,
+  peaks: {}, loading: {}, w: 0, h: 0, dirty: true, spin: 0,
 };
 let cv, cx;
 
@@ -19,29 +21,27 @@ function tlInit() {
 function tlResize() {
   const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
   if (!r.width) return;
-  TL.w = r.width; TL.h = r.height;
+  TL.w = r.width; TL.h = r.height; TL.px = Math.round(Math.min(400, r.width * 0.44));
   cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
   cx.setTransform(d, 0, 0, d, 0, 0);
-  tlScroll(0, 0);
+  tlMove(0, 0);
 }
 function redraw() { TL.dirty = true; }
-const xOf = (f) => f / TL.fpp - TL.sx + 12;
-const fOf = (x) => (x + TL.sx - 12) * TL.fpp;
+const xOf = (f) => (f - app.pos) / TL.fpp + TL.px;
+const fOf = (x) => app.pos + (x - TL.px) * TL.fpp;
 const rowY = (i) => RULER + i * ROW - TL.sy;
 const beatF = () => 60 * SR / app.song.bpm;
 
-function tlScroll(dx, dy) {
+/* 옆으로 밀면 재생 위치가 바뀌고, 위아래로 밀면 트랙이 넘어간다 */
+function tlMove(dx, dy) {
   if (!app.song) return;
-  const maxX = Math.max(0, (Math.max(songEnd(app.song), app.pos) + SR * 20) / TL.fpp - TL.w * 0.5);
-  const maxY = Math.max(0, app.song.tracks.length * ROW + 24 - (TL.h - RULER));
-  TL.sx = clamp(TL.sx + dx, 0, maxX); TL.sy = clamp(TL.sy + dy, 0, maxY);
+  if (dx) { app.pos = clamp(app.pos + dx * TL.fpp, 0, Math.max(songEnd(app.song), 0) + SR * 60); showTime(); }
+  TL.sy = clamp(TL.sy + dy, 0, Math.max(0, app.song.tracks.length * ROW + 80 - (TL.h - RULER)));
   $('heads').style.transform = 'translateY(' + -TL.sy + 'px)';
   redraw();
 }
-function tlFollow() {
-  const x = xOf(app.pos);
-  if (x > TL.w * 0.82 || x < 0) { TL.sx = Math.max(0, app.pos / TL.fpp - TL.w * 0.2); redraw(); }
-}
+/* 눈금 한 칸의 크기(박 단위). 넓게 볼수록 마디로, 가까이 볼수록 32분의 1까지 잘게 나눈다 */
+function gridBeats(min) { const pb = beatF() / TL.fpp; for (const g of [0.125, 0.25, 0.5, 1]) if (pb * g >= min) return g; return app.song.beats; }
 function loadPeaks(file) {
   if (TL.peaks[file] || TL.loading[file]) return;
   TL.loading[file] = 1;
@@ -65,52 +65,80 @@ function wave(pk, fromF, x0, x1, y, hh, gain) {
 function rr(x, y, w, hh, r) { cx.beginPath(); cx.roundRect(x, y, w, hh, Math.min(r, w / 2, hh / 2)); }
 
 function tlDraw() {
-  const s = app.song, W = TL.w, H = TL.h, css = getComputedStyle(document.documentElement);
+  const s = app.song, W = TL.w, H = TL.h, bf = beatF(), bar = bf * s.beats, pb = bf / TL.fpp;
   cx.clearRect(0, 0, W, H);
-  const bf = beatF(), bar = bf * s.beats;
-  // 눈금: 너무 촘촘하면 마디를 건너뛴다
-  let every = 1; while (bar * every / TL.fpp < 44) every *= 2;
-  const showBeat = bf / TL.fpp > 14, b0 = Math.max(0, Math.floor(fOf(0) / bar)), b1 = Math.ceil(fOf(W) / bar);
+  // 너무 촘촘하면 마디를 건너뛴다
+  let every = 1; while (bar * every / TL.fpp < 40) every *= 2;
+  const f0 = Math.max(0, fOf(0)), f1 = fOf(W), b0 = Math.floor(f0 / bar), b1 = Math.ceil(f1 / bar);
   cx.textBaseline = 'middle';
-  cx.font = '12px "Pretendard Variable", sans-serif';
-  for (let i = 0; i < s.tracks.length; i++) { const y = rowY(i); if (s.tracks[i].id === app.sel) { cx.fillStyle = '#161616'; cx.fillRect(0, y, W, ROW); } cx.fillStyle = '#262626'; cx.fillRect(0, y + ROW - 1, W, 1); }
+  s.tracks.forEach((t, i) => {
+    const y = rowY(i);
+    if (t.id === app.sel) { cx.globalAlpha = 0.13; cx.fillStyle = TRACK_COLORS[t.color]; cx.fillRect(0, y, W, ROW - 1); cx.globalAlpha = 1; }
+    cx.fillStyle = '#232323'; cx.fillRect(0, y + ROW - 1, W, 1);
+  });
+  // 세로줄: 마디, 박, 더 잘게
+  const g = every > 1 ? 0 : gridBeats(12), rows = Math.min(H, rowY(s.tracks.length));
   for (let b = b0; b <= b1; b++) {
-    const x = xOf(b * bar);
-    if (b % every === 0) { cx.fillStyle = '#2a2a2a'; cx.fillRect(x, RULER, 1, H); }
-    if (showBeat && every === 1) { cx.fillStyle = '#1d1d1d'; for (let k = 1; k < s.beats; k++) cx.fillRect(xOf(b * bar + k * bf), RULER, 1, H); }
+    if (b % every === 0) { cx.fillStyle = '#333'; cx.fillRect(xOf(b * bar), RULER, 1, rows - RULER); }
+    if (g && g < s.beats) for (let k = g; k < s.beats; k += g) { cx.fillStyle = k % 1 ? '#191919' : '#242424'; cx.fillRect(xOf(b * bar + k * bf), RULER, 1, rows - RULER); }
   }
   cx.save(); cx.beginPath(); cx.rect(0, RULER, W, H - RULER); cx.clip();
   s.tracks.forEach((t, i) => {
     const y = rowY(i); if (y > H || y + ROW < RULER) return;
     const col = TRACK_COLORS[t.color], quiet = t.mute || (s.tracks.some((q) => q.solo) && !t.solo);
     for (const c of t.clips) drawClip(s, t, c, y, col, quiet);
+    drawName(t, y, col);
     if (app.mode === 'auto' && app.sel === t.id) drawAutos(t, y);
   });
   if (app.rec) {
     const i = s.tracks.findIndex((t) => t.id === app.rec.track), y = rowY(i), a = app.rec.a >= 0 ? app.rec.a : app.rec.from, x0 = xOf(a), x1 = xOf(Math.max(a, app.pos));
-    cx.fillStyle = '#5a1f1a'; rr(x0, y + 6, Math.max(2, x1 - x0), ROW - 13, 6); cx.fill();
-    cx.fillStyle = '#ff8b80'; wave(app.rec.peaks, app.rec.countIn + app.rec.lat + (a - app.rec.from), x0, x1, y + 6, ROW - 13, 1);
+    cx.fillStyle = '#5a1f1a'; rr(x0, y + 4, Math.max(2, x1 - x0), ROW - 9, 6); cx.fill();
+    cx.fillStyle = '#ff8b80'; const v0 = Math.max(0, x0); wave(app.rec.peaks, app.rec.countIn + app.rec.lat + (a - app.rec.from) + (v0 - x0) * TL.fpp, v0, x1, y + 4, ROW - 9, 1);
   }
   cx.restore();
-  // 눈금자
-  cx.fillStyle = '#1b1b1b'; cx.fillRect(0, 0, W, RULER);
+  drawRuler(s, W, H, bf, bar, pb, every, b0, b1);
+  // 흰 줄
+  cx.fillStyle = app.rec ? '#ff5a4d' : '#f2f2f0'; cx.fillRect(TL.px - 1, RULER - 4, 2, H);
+  cx.beginPath(); cx.arc(TL.px, RULER - 4, 5, 0, 7); cx.fill();
+}
+function drawRuler(s, W, H, bf, bar, pb, every, b0, b1) {
+  cx.fillStyle = '#111'; cx.fillRect(0, 0, W, RULER);
   if (app.range) {
     const a = xOf(app.range.a), b = xOf(app.range.b);
-    cx.fillStyle = 'rgba(242,169,59,.10)'; cx.fillRect(a, RULER, b - a, H);
-    cx.fillStyle = 'rgba(242,169,59,.35)'; cx.fillRect(a, 0, b - a, RULER);
-    cx.fillStyle = css.getPropertyValue('--ac'); rr(a - 5, 4, 10, RULER - 8, 4); cx.fill(); rr(b - 5, 4, 10, RULER - 8, 4); cx.fill();
+    cx.fillStyle = 'rgba(242,169,59,.12)'; cx.fillRect(a, RULER, b - a, H);
+    cx.fillStyle = 'rgba(242,169,59,.4)'; cx.fillRect(a, 0, b - a, RULER - 1);
+  }
+  const g = every > 1 ? every * s.beats : gridBeats(3.6);
+  for (let b = b0 - (b0 % every); b <= b1; b += every) {
+    const x = xOf(b * bar);
+    cx.fillStyle = '#8d8d88'; cx.fillRect(x, 6, 1, RULER - 7);
+    cx.font = '600 14px "Pretendard Variable", sans-serif'; cx.fillStyle = '#d6d6d2'; cx.fillText(String(b + 1), x + 5, 13);
+    if (every > 1) continue;
+    for (let k = g; k < s.beats; k += g) {
+      const hh = k % 1 === 0 ? 11 : k % 0.5 === 0 ? 8 : k % 0.25 === 0 ? 6 : 4, xx = xOf(b * bar + k * bf);
+      cx.fillStyle = k % 1 === 0 ? '#a8a8a3' : '#5e5e5a'; cx.fillRect(xx, RULER - 1 - hh, 1, hh);
+      // 넓게 펼치면 박마다 번호도 붙인다 (2마디 3박 = 2.3)
+      if (k % 1 === 0 && pb > 52) { cx.font = '12px "Pretendard Variable", sans-serif'; cx.fillStyle = '#74746f'; cx.fillText(b + 1 + '.' + (k + 1), xx + 5, 14); }
+    }
   }
   cx.fillStyle = '#343434'; cx.fillRect(0, RULER - 1, W, 1);
-  cx.fillStyle = '#a8a8a3';
-  for (let b = b0; b <= b1; b++) if (b % every === 0) { const x = xOf(b * bar); cx.fillRect(x, RULER - 8, 1, 7); cx.fillText(String(b + 1), x + 4, RULER / 2); }
-  const px = xOf(app.pos);
-  if (px >= -8 && px <= W + 8) {
-    cx.fillStyle = app.rec ? '#ff5a4d' : '#f2f2f0'; cx.fillRect(px - 0.75, 12, 1.5, H);
-    cx.beginPath(); cx.moveTo(px - 7, 8); cx.lineTo(px + 7, 8); cx.lineTo(px + 7, 15); cx.lineTo(px, 22); cx.lineTo(px - 7, 15); cx.closePath(); cx.fill();
-  }
+  if (app.range) for (const f of [app.range.a, app.range.b]) { const x = xOf(f); cx.fillStyle = '#f2a93b'; rr(x - 6, 2, 12, RULER - 5, 4); cx.fill(); cx.fillStyle = '#1b1b1a'; cx.fillRect(x - 1.5, 12, 1, 14); cx.fillRect(x + 1.5, 12, 1, 14); }
+}
+/* 트랙 이름과 이펙트 단추는 곡의 맨 앞에 붙어 함께 지나간다 */
+function drawName(t, y, col) {
+  const x = xOf(0) - (TL.px - HEAD) + 8, w = TL.px - HEAD - 20;
+  if (x + w < HEAD) return;
+  cx.font = '600 14px "Pretendard Variable", sans-serif'; cx.fillStyle = col;
+  let n = t.name; if (cx.measureText(n).width > w) { while (n.length > 1 && cx.measureText(n + '…').width > w) n = n.slice(0, -1); n += '…'; }
+  cx.fillText(n, x, y + 24);
+  const lb = t.chain.length && t.preset ? t.preset : '이펙트'; cx.font = '600 12px "Pretendard Variable", sans-serif';
+  let q = lb; while (q.length > 1 && cx.measureText(q).width > w - 20) q = q.slice(0, -1);
+  const cw = cx.measureText(q).width + 20; t._cw = cw;
+  cx.fillStyle = t.chain.length ? '#4a4a46' : '#2f2f2f'; rr(x, y + 40, cw, 28, 14); cx.fill();
+  cx.fillStyle = '#f2f2f0'; cx.fillText(q, x + 10, y + 54.5);
 }
 function drawClip(s, t, c, y, col, quiet) {
-  const x0 = xOf(c.start), x1 = xOf(clipEnd(c)), yy = y + 6, hh = ROW - 13;
+  const x0 = xOf(c.start), x1 = xOf(clipEnd(c)), yy = y + 4, hh = ROW - 9;
   if (x1 < -4 || x0 > TL.w + 4) return;
   const on = app.clip === c.id, w = Math.max(3, x1 - x0);
   cx.save();
@@ -144,24 +172,25 @@ function drawAutos(t, y) {
 }
 
 /* 조각 끝, 재생 위치, 박자에 붙인다 */
-function snap(f, skip) {
+function snap(f, skip, noPos) {
   const s = app.song, near = 9 * TL.fpp; let best = f, d = near;
   const tryAt = (v) => { const e = Math.abs(v - f); if (e < d) { d = e; best = v; } };
-  tryAt(0); tryAt(app.pos);
+  tryAt(0); if (!noPos) tryAt(app.pos);
   for (const t of s.tracks) for (const c of t.clips) if (c.id !== skip) { tryAt(c.start); tryAt(clipEnd(c)); }
-  if (app.set.snap) { const b = beatF() * (beatF() / TL.fpp > 14 ? 1 : s.beats); tryAt(Math.round(f / b) * b); }
+  if (app.set.snap) { const b = beatF() * gridBeats(12); tryAt(Math.round(f / b) * b); }
   return Math.round(best);
 }
 
 function hitTest(x, y) {
   const s = app.song;
   if (y < RULER) {
-    if (app.range) { const a = xOf(app.range.a), b = xOf(app.range.b); if (Math.abs(x - b) < 20 && Math.abs(x - b) <= Math.abs(x - a)) return { k: 'rb' }; if (Math.abs(x - a) < 20) return { k: 'ra' }; }
+    if (app.range) { const a = xOf(app.range.a), b = xOf(app.range.b); if (Math.abs(x - b) < 24 && Math.abs(x - b) <= Math.abs(x - a)) return { k: 'rb' }; if (Math.abs(x - a) < 24) return { k: 'ra' }; }
     return { k: 'ruler' };
   }
   const i = Math.floor((y - RULER + TL.sy) / ROW), t = s.tracks[i];
   if (!t) return { k: 'none' };
-  const f = fOf(x), yy = rowY(i) + 6;
+  const f = fOf(x), yy = rowY(i) + 4, nx = xOf(0) - (TL.px - HEAD) + 8;
+  if (x < xOf(0) - 6 && app.mode !== 'auto') return x < nx + (t._cw || 60) + 8 && y - yy > 30 ? { k: 'fxbtn', t } : { k: 'name', t };
   if (app.mode === 'auto' && t.id === app.sel) {
     const p = t.autos.find((q) => Math.hypot(xOf(q.t) - x, autoY(q.v, rowY(i)) - y) < 22);
     return { k: 'auto', t, p, y0: rowY(i) };
@@ -182,21 +211,54 @@ function hitTest(x, y) {
 }
 
 function tlTouch() {
-  const pts = new Map(); let g = null, vel = 0, last = 0, spin = 0;
+  const pts = new Map(); let g = null, vel = 0, last = 0, resume = false, edge = 0;
   const at = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  /* 듣는 중에 만지면 잠깐 멈췄다가, 손을 떼면 그 자리에서 이어 준다 */
+  const hold = () => { if (app.playing && !app.rec) { resume = true; Nat.stop(); app.playing = false; } };
+  const rest = () => {
+    if (!resume && app.set.snap && !app.rec && !app.playing) { const f = snap(app.pos, 0, true); if (Math.abs(f - app.pos) < 8 * TL.fpp) { app.pos = f; showTime(); redraw(); } }
+    app.pos = Math.round(app.pos);
+    if (resume) { resume = false; startPlay(app.pos); }
+  };
+  const drag = (x, y) => {
+    const c = g.hit.c, f = fOf(x), kind = g.k;
+    if (kind === 'ra' || kind === 'rb') {
+      const v = Math.max(0, snap(f)), r = app.range;
+      if (kind === 'ra') r.a = Math.min(v, r.b - 4800); else r.b = Math.max(v, r.a + 4800);
+    } else if (kind === 'auto') {
+      const v = clamp(1.5 * (1 - (y - g.hit.y0 - 10) / (ROW - 21)), 0, 1.5), t = g.hit.t;
+      if (!g.hit.p) { g.hit.p = { t: Math.max(0, Math.round(fOf(g.x))), v }; t.autos.push(g.hit.p); }
+      const p = g.hit.p; p.v = v; p.t = Math.max(0, Math.round(f)); t.autos.sort((m, n) => m.t - n.t); pushSoon();
+    } else if (kind === 'clip') {
+      let ns = Math.max(0, g.start + f - g.f0); const a = snap(ns, c.id), b = snap(ns + c.len, c.id) - c.len;
+      ns = Math.abs(a - ns) <= Math.abs(b - ns) && a !== Math.round(ns) ? a : b !== Math.round(ns) && b >= 0 ? b : a;
+      c.start = Math.max(0, Math.round(ns));
+      const i = Math.floor((y - RULER + TL.sy) / ROW), t = app.song.tracks[i];
+      if (t && t !== g.hit.t && Math.abs(y - g.y) > ROW * 0.5) { g.hit.t.clips.splice(g.hit.t.clips.indexOf(c), 1); t.clips.push(c); g.hit.t = t; app.sel = t.id; renderHeads(); }
+    } else if (kind === 'l') { Object.assign(c, { start: g.start, off: g.off, len: g.len }); trimStart(app.song, c, snap(f, c.id)); }
+    else if (kind === 'r') { c.len = g.len; trimEnd(app.song, c, snap(f, c.id)); }
+    else if (kind === 'fi') c.fi = clamp(Math.round(f - c.start), 0, c.len - c.fo);
+    else if (kind === 'fo') c.fo = clamp(Math.round(clipEnd(c) - f), 0, c.len - c.fi);
+    if (kind[0] === 'f' && c[kind] < 10 * TL.fpp) c[kind] = 0;
+    redraw();
+  };
+  const edging = () => {
+    if (!edge || !g || !g.edit) { edge = 0; return; }
+    tlMove(edge * 5, 0); drag(g.lx, g.ly); requestAnimationFrame(edging);
+  };
   cv.onpointerdown = (e) => {
     if (!app.song) return;
-    cancelAnimationFrame(spin);
+    cancelAnimationFrame(TL.spin); TL.spin = 0;
     const [x, y] = at(e); pts.set(e.pointerId, [x, y]); cv.setPointerCapture(e.pointerId);
     if (pts.size === 2) {
-      if (g && g.edit) cancelEdit();
-      const [p, q] = [...pts.values()]; g = { k: 'pinch', d: Math.max(20, Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) * 0.3), fpp: TL.fpp, f: fOf((p[0] + q[0]) / 2) }; return;
+      if (g && g.edit) commit();
+      const [p, q] = [...pts.values()]; g = { k: 'pinch', d: Math.max(20, Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) * 0.3), fpp: TL.fpp }; return;
     }
     if (pts.size > 2) return;
     const hit = hitTest(x, y);
     g = { k: hit.k, hit, x, y, moved: false, f0: fOf(x) };
     vel = 0; last = e.timeStamp;
-    if (hit.c) Object.assign(g, { start: hit.c.start, off: hit.c.off, len: hit.c.len, fi: hit.c.fi, fo: hit.c.fo, end: clipEnd(hit.c), home: hit.t });
+    if (hit.c) Object.assign(g, { start: hit.c.start, off: hit.c.off, len: hit.c.len, fi: hit.c.fi, fo: hit.c.fo });
   };
   cv.onpointermove = (e) => {
     if (!g || !pts.has(e.pointerId)) return;
@@ -204,57 +266,36 @@ function tlTouch() {
     if (g.k === 'pinch') {
       if (pts.size < 2) return;
       const [p, q] = [...pts.values()], d = Math.max(20, Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) * 0.3);
-      TL.fpp = clamp(g.fpp * g.d / d, 60, SR * 2); TL.sx = g.f / TL.fpp - (p[0] + q[0]) / 2 + 12; tlScroll(0, 0); return;
+      TL.fpp = clamp(g.fpp * g.d / d, 24, SR * 2); redraw(); return;
     }
     if (!g.moved && Math.hypot(x - g.x, y - g.y) < 8) return;
     const first = !g.moved; g.moved = true;
-    const c = g.hit.c, f = fOf(x);
-    // 녹음 중에는 둘러보기만 된다
-    const kind = app.rec ? 'pan' : g.k === 'clip' && app.clip !== c.id ? 'pan' : g.k;
-    if (kind === 'ruler') { setPos(Math.max(0, snap(f))); return; }
-    if (kind === 'ra' || kind === 'rb') {
-      const v = Math.max(0, snap(f)), r = app.range;
-      if (kind === 'ra') r.a = Math.min(v, r.b - 4800); else r.b = Math.max(v, r.a + 4800);
-      redraw(); return;
-    }
-    if (kind === 'auto') {
-      const v = clamp(1.5 * (1 - (y - g.hit.y0 - 10) / (ROW - 21)), 0, 1.5), t = g.hit.t;
-      if (!g.hit.p) { g.hit.p = { t: Math.max(0, Math.round(fOf(g.x))), v }; t.autos.push(g.hit.p); }
-      const p = g.hit.p; p.v = v; p.t = Math.max(0, Math.round(f)); t.autos.sort((m, n) => m.t - n.t); g.edit = true; pushState(); redraw(); return;
-    }
-    if (c && ['clip', 'l', 'r', 'fi', 'fo'].includes(kind)) {
-      g.edit = true; if (first) $('clipbar').style.opacity = '.4';
-      if (kind === 'clip') {
-        let ns = Math.max(0, g.start + f - g.f0); const a = snap(ns, c.id), b = snap(ns + c.len, c.id) - c.len;
-        ns = Math.abs(a - ns) <= Math.abs(b - ns) && a !== Math.round(ns) ? a : b !== Math.round(ns) && b >= 0 ? b : a;
-        c.start = Math.max(0, Math.round(ns));
-        const i = Math.floor((y - RULER + TL.sy) / ROW), t = app.song.tracks[i];
-        if (t && t !== g.hit.t && Math.abs(y - g.y) > ROW * 0.5) { g.hit.t.clips.splice(g.hit.t.clips.indexOf(c), 1); t.clips.push(c); g.hit.t = t; app.sel = t.id; renderHeads(); }
-        if (x > TL.w - 28) tlScroll(8, 0); else if (x < 28) tlScroll(-8, 0);
-      } else if (kind === 'l') { Object.assign(c, { start: g.start, off: g.off, len: g.len }); trimStart(app.song, c, snap(f, c.id)); }
-      else if (kind === 'r') { c.len = g.len; trimEnd(app.song, c, snap(f, c.id)); }
-      else if (kind === 'fi') c.fi = clamp(Math.round(f - c.start), 0, Math.min(c.len - c.fo, c.len));
-      else if (kind === 'fo') c.fo = clamp(Math.round(clipEnd(c) - f), 0, Math.min(c.len - c.fi, c.len));
-      if (kind.startsWith('f') && c[kind] < 16 * TL.fpp * 0.6) c[kind] = 0;
-      redraw(); return;
+    // 녹음 중에는 위아래로 둘러보기만 된다
+    if (!app.rec && ['ra', 'rb', 'auto', 'l', 'r', 'fi', 'fo'].includes(g.k) || (g.k === 'clip' && app.clip === g.hit.c.id && !app.rec)) {
+      if (first) { hold(); g.edit = true; $('clipbar').style.opacity = '.4'; }
+      g.lx = x; g.ly = y; drag(x, y);
+      const o = edge; edge = g.k === 'auto' ? 0 : x > TL.w - 28 ? 1 : x < 28 ? -1 : 0; if (edge && !o) edging();
+      return;
     }
     const dx = x - old[0], dt = Math.max(1, e.timeStamp - last); last = e.timeStamp;
     vel = 0.7 * vel + 0.3 * dx / dt;
-    app.follow = false;
-    tlScroll(-dx, -(y - old[1]));
+    if (first) { hold(); g.axis = Math.abs(x - g.x) > Math.abs(y - g.y) * 1.2 || g.k === 'ruler' ? 'x' : Math.abs(y - g.y) > Math.abs(x - g.x) * 1.2 ? 'y' : ''; }
+    tlMove(app.rec || g.axis === 'y' ? 0 : -dx, g.axis === 'x' ? 0 : -(y - old[1]));
   };
   const up = (e) => {
-    pts.delete(e.pointerId);
-    if (!g) return;
-    if (g.k === 'pinch') { if (!pts.size) g = null; return; }
-    const m = g; g = null; $('clipbar').style.opacity = '';
-    if (e.type === 'pointercancel' && !m.edit) return;
+    if (!pts.delete(e.pointerId) || !g) return;
+    if (g.k === 'pinch') { if (!pts.size) { g = null; rest(); } return; }
+    const m = g; g = null; edge = 0; $('clipbar').style.opacity = '';
     if (m.edit) {
       if (m.k === 'clip' || m.k === 'l' || m.k === 'r') settle(app.song, m.hit.t, m.hit.c);
-      commit(); return;
+      if (m.k !== 'ra' && m.k !== 'rb') commit();
+      rest(); return;
     }
+    if (e.type === 'pointercancel') { rest(); return; }
     if (m.moved) {
-      if ((m.k === 'row' || m.k === 'none' || m.k === 'clip') && Math.abs(vel) > 0.25) { let v = vel * 16; const go = () => { v *= 0.95; tlScroll(-v, 0); if (Math.abs(v) > 0.4) spin = requestAnimationFrame(go); }; go(); }
+      if (m.axis !== 'y' && !app.rec && Math.abs(vel) > 0.25) {
+        let v = vel * 16; const go = () => { v *= 0.94; const o = app.pos; tlMove(-v, 0); if (Math.abs(v) > 0.4 && app.pos !== o) TL.spin = requestAnimationFrame(go); else { TL.spin = 0; rest(); } }; go();
+      } else rest();
       return;
     }
     if (app.rec) return;
@@ -265,14 +306,16 @@ function tlTouch() {
       commit(); return;
     }
     if (m.k === 'ruler' || m.k === 'ra' || m.k === 'rb') { setPos(Math.max(0, snap(fOf(m.x)))); return; }
+    if (m.k === 'fxbtn') { selectTrack(m.hit.t.id); openFx(); return; }
+    if (m.k === 'name') { if (app.sel === m.hit.t.id) trackSheet(); else selectTrack(m.hit.t.id); return; }
     if (m.hit.t) selectTrack(m.hit.t.id);
-    if (m.hit.c) { selectClip(m.hit.c.id === app.clip ? 0 : m.hit.c.id); if (!app.playing) setPos(clamp(fOf(m.x), m.hit.c.start, clipEnd(m.hit.c))); }
-    else { selectClip(0); if (m.k === 'row') setPos(Math.max(0, fOf(m.x))); }
+    selectClip(m.hit.c && m.hit.c.id !== app.clip ? m.hit.c.id : 0);
   };
   cv.onpointerup = up; cv.onpointercancel = up;
-  cv.onwheel = (e) => { e.preventDefault(); if (e.ctrlKey) { const f = fOf(e.offsetX); TL.fpp = clamp(TL.fpp * (e.deltaY > 0 ? 1.15 : 0.87), 60, SR * 2); TL.sx = f / TL.fpp - e.offsetX + 12; tlScroll(0, 0); } else tlScroll(e.deltaX, e.deltaY); };
-  const hw = $('headsWrap'); let hy = null;
-  hw.onpointerdown = (e) => { hy = e.clientY; };
-  hw.onpointermove = (e) => { if (hy != null && e.buttons) { tlScroll(0, hy - e.clientY); hy = e.clientY; } };
-  hw.onpointerup = () => { hy = null; };
+  cv.onwheel = (e) => { e.preventDefault(); if (e.ctrlKey) { TL.fpp = clamp(TL.fpp * (e.deltaY > 0 ? 1.15 : 0.87), 24, SR * 2); redraw(); } else if (!app.playing && !app.rec) tlMove(e.deltaX, e.deltaY); else tlMove(0, e.deltaY); };
+  const hw = $('headsWrap'); let hy = null, hm = false;
+  hw.addEventListener('pointerdown', (e) => { hy = e.clientY; hm = false; });
+  hw.addEventListener('pointermove', (e) => { if (hy == null || !e.buttons) return; if (!hm && Math.abs(e.clientY - hy) < 8) return; hm = true; tlMove(0, hy - e.clientY); hy = e.clientY; });
+  hw.addEventListener('pointerup', () => { hy = null; });
+  hw.addEventListener('click', (e) => { if (hm) { e.stopPropagation(); hm = false; } }, true);
 }

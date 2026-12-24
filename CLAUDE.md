@@ -81,7 +81,9 @@
 
 ## 우리 녹음실 (`recstudio/`, 개인용 안드로이드 앱)
 - 녹음·편집·이펙트·내보내기 앱. 앱 목록(`index.html`)과 `README.md`에는 넣지 않는다. 폰 앱만 있고 인터넷 권한이 없다.
-- 소리: `app/src/main/cpp/core`(C++, 안드로이드와 무관) + `device.h`(Oboe). 화면: `app/src/main/assets/web`(WebView, `window.RecNative`). 곡 편집 규칙은 `js/song.js`, 이펙트 값 순서는 `js/fxdefs.js`의 `FXP`와 `core/fx.h`의 `enum P`가 같아야 한다.
+- 소리: `app/src/main/cpp/core`(C++, 안드로이드와 무관) + `device.h`(Oboe). 화면: `app/src/main/assets/web`(WebView, `window.RecNative`). 곡 편집 규칙은 `js/song.js`, 이펙트는 트랙마다 이어 붙이는 줄(`t.chain`)이고, 값의 순서는 `js/fxdefs.js`의 `FXS`와 `core/fxlib.cpp`가 같아야 한다. 새 이펙트를 넣으면 두 곳을 함께 고친다. 첫 버전 곡(`v:1`)은 `song.js`의 `upgrade`가 바꾼다.
+- 받아 온 것: `cpp/vendor/airwindows`(MIT), `assets/ir`(실제 공간의 울림, `LICENSES.txt`의 출처 표시를 앱의 '쓰인 공개 프로그램'에도 함께 둔다). `assets/web/img`의 그림은 사용자가 만들어 준 것이다.
+- 아내분은 팬플룻을 주로 녹음한다. 소리 다듬기와 글귀를 목소리 기준으로만 만들지 않는다.
 - 시험: `sh recstudio/app/src/main/cpp/tests/run.sh`(소리 엔진), `node recstudio/tools/song-test.js`(편집), 가상 폰 `FlowTest`(녹음부터 저장까지, 화면 캡처).
 - `css/base.css`는 `ui/base.css`에서 인터넷 글꼴 줄만 뺀 복사본이다. `ui/base.css`를 고치면 다시 복사한다.
 - 빌드: main 에 푸시하면 `recstudio-build.yml` 이 서명 전 APK, 화면 캡처(`shots/`), 시험 기록을 `recstudio-build` 브랜치에 올린다. 받기: `git fetch origin +recstudio-build:refs/remotes/origin/recstudio-build && git archive origin/recstudio-build | tar -x -C <폴더>`.

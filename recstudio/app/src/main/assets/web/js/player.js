@@ -1,17 +1,31 @@
 'use strict';
 /* 재생과 녹음. 소리는 안드로이드 쪽 엔진이 내고, 여기서는 시키고 지켜본다 */
-let idleT = 0, dir = '', route = { type: 'speaker', name: '' }, stateT = 0;
+let idleT = 0, dir = '', irDir = '', route = { type: 'speaker', name: '' }, stateT = 0;
 
 function pushState(hide) {
   if (!app.song) return '';
   clearTimeout(stateT); stateT = 0;
-  return Nat.setState(stateText(app.song, dir, hide || app.hide));
+  return Nat.setState(stateText(app.song, dir, hide || app.hide, irDir));
 }
 /* 막대를 미는 동안에는 너무 자주 보내지 않는다 */
 function pushSoon() { if (!stateT) stateT = setTimeout(() => { stateT = 0; pushState(); }, 40); }
 function pushOptions() {
   const s = app.set;
-  Nat.options(Math.pow(10, s.gain / 20), s.click, !!s.metro, !!(s.monitor && route.type !== 'speaker' && (app.rec || app.ready)), app.sel || -1);
+  Nat.options(Math.pow(10, s.gain / 20), s.click, !!s.metro, !!(s.monitor && route.type !== 'speaker' && (app.rec || app.ready || app.listen)), app.sel || -1);
+}
+/* 고른 입력 장치. 지금 꽂혀 있지 않으면 0(자동) */
+function inputId() { const k = app.set.input; if (!k) return 0; try { const d = JSON.parse(Nat.inputs()).find((x) => x.type === k); return d ? d.id : 0; } catch (e) { return 0; } }
+function openAudio(input) { return Nat.open(!!(input || app.listen), presetNo(), inputId(), !!app.set.safe); }
+/* 듣기: 이어폰으로 내 소리를 바로 듣는다. 고른 트랙의 이펙트도 함께 들린다 */
+async function toggleListen() {
+  const s = app.set; route = JSON.parse(Nat.route());
+  if (s.monitor) { s.monitor = app.listen = false; saveSet(); pushOptions(); pushState(); if (!app.playing && !app.rec) goIdle(); showButtons(); return; }
+  if (route.type === 'speaker') { toast('유선 이어폰을 꽂으면 내 소리를 들을 수 있습니다.', { ms: 4000 }); return; }
+  if (!(await call('askMic'))) { toast('마이크 권한을 허용해 주세요.'); return; }
+  s.monitor = true; saveSet();
+  if (!app.rec && app.song) { app.listen = true; clearTimeout(idleT); if (app.playing) { Nat.stop(); stopped(); clearTimeout(idleT); } const e = openAudio(true); if (e) { app.listen = false; toast(audioErr(e), { err: 1 }); } }
+  pushOptions(); pushState(); showButtons();
+  toast(route.type === 'bt' ? '블루투스는 소리가 늦게 들립니다. 유선 이어폰이 좋습니다.' : '이제 이어폰으로 내 소리가 들립니다.', { ms: 4000 });
 }
 const presetNo = () => ({ normal: 0, raw: 1, live: 2 }[app.set.mic] || 0);
 function audioErr(e) { return /in:/.test(e) ? '마이크를 켜지 못했습니다. 다른 앱이 마이크를 쓰고 있는지 확인해 주세요.' : '소리 장치를 켜지 못했습니다. 다른 앱의 소리를 끄고 다시 눌러 주세요.'; }
@@ -28,11 +42,11 @@ function startPlay(from) {
   let p = from == null ? app.pos : from;
   if (loop && (p < r.a || p >= r.b - 480)) p = r.a; else if (!loop && p >= end - 480) p = 0;
   clearTimeout(idleT);
-  const e = Nat.open(false, 0);
+  const e = openAudio(false);
   if (e) { toast(audioErr(e), { err: 1 }); return; }
   pushOptions(); pushState();
   Nat.play(p, loop ? r.a : -1, loop ? r.b : -1, loop ? -1 : end + SR);
-  app.playing = true; app.pos = p; app.follow = true; app.seen = false; app.t0 = performance.now();
+  app.playing = true; app.pos = p; app.seen = false; app.t0 = performance.now();
   Nat.awake(true); showButtons(); watch();
 }
 function togglePlay() {
@@ -41,7 +55,7 @@ function togglePlay() {
 }
 function stopped() { app.playing = false; Nat.awake(false); showButtons(); goIdle(); }
 /* 멈추고 조금 지나면 마이크와 스피커를 놓아 준다 */
-function goIdle() { clearTimeout(idleT); idleT = setTimeout(() => { if (!app.playing && !app.rec && !app.ready) Nat.closeAudio(); }, 3000); Nat.idle(); }
+function goIdle() { clearTimeout(idleT); idleT = setTimeout(() => { if (!app.playing && !app.rec && !app.ready && !app.listen) Nat.closeAudio(); }, 3000); if (!app.listen) Nat.idle(); }
 
 let watching = false;
 function watch() { if (watching) return; watching = true; requestAnimationFrame(tick); }
@@ -66,7 +80,6 @@ function poll() {
     if (gone) { app.pos = app.range ? app.pos : 0; stopped(); }
     else if (on) app.pos = v[8];
   }
-  if (app.follow) tlFollow();
   meters(v); showTime(); redraw();
 }
 function growPeaks(r, a) {
@@ -77,14 +90,15 @@ function growPeaks(r, a) {
 let hot = 0;
 function meters(v) {
   const L = $('lvl');
-  if (!v) { L.style.transform = 'scaleX(0)'; document.querySelectorAll('.head .mt i').forEach((i) => { i.style.transform = 'scaleY(0)'; }); return; }
+  if (!v) { L.style.transform = 'scaleX(0)'; document.querySelectorAll('.mt i').forEach((i) => { i.v = 0; i.style.transform = ''; }); return; }
   const m = app.rec ? v[3] : Math.max(v[4], v[5]);
   meters.now = Math.max(m, (meters.now || 0) * 0.88);
   L.style.transform = 'scaleX(' + Math.min(1, Math.sqrt(meters.now)) + ')';
   if (app.rec && m > 0.985) { hot = 40; app.rec.clipped = true; }
   $('lvl').parentNode.classList.toggle('hot', hot > 0); if (hot) hot--;
   const ids = app.song.tracks.map((t) => t.id), p = Nat.trackPeaks(ids.join(',')).split(',');
-  ids.forEach((id, i) => { const e = document.querySelector('.head[data-id="' + id + '"] .mt i'); if (e) { e.v = Math.max(+p[i] || 0, (e.v || 0) * 0.86); e.style.transform = 'scaleY(' + Math.min(1, Math.sqrt(e.v)) + ')'; } });
+  ids.forEach((id, i) => document.querySelectorAll('.mt[data-id="' + id + '"] i').forEach((e) => { e.v = Math.max(+p[i] || 0, (e.v || 0) * 0.86); const k = Math.min(1, Math.sqrt(e.v)); e.style.transform = e.parentNode.classList.contains('hz') ? 'scaleX(' + k + ')' : 'scaleY(' + k + ')'; }));
+  const M = $('mlvl'); if (M) { const k = Math.min(1, Math.sqrt(Math.max(v[4], v[5]))); M.v = Math.max(k, (M.v || 0) * 0.94); M.style.transform = 'scaleX(' + M.v + ')'; }
 }
 function countdown(left) {
   let el = $('countdown');
@@ -94,8 +108,9 @@ function countdown(left) {
 }
 
 /* 이 폰에서 잰 왕복 지연. 재지 않았으면 폰이 알려 주는 값, 그것도 없으면 흔한 값 */
+const calKey = () => route.type + (app.set.safe ? '+s' : '');
 function latencyNow() {
-  const c = app.set.cal[route.type];
+  const c = app.set.cal[calKey()];
   if (c != null) return c;
   const e = Nat.estimate();
   return e > 0 ? Math.round(e) + Nat.look() : 2900 + Nat.look();
@@ -119,12 +134,12 @@ async function startRec() {
     if (others && !app.told) {
       app.told = true;
       if (route.type === 'speaker') toast('유선 이어폰을 쓰면 반주가 마이크에 섞이지 않습니다.', { ms: 5000 });
-      else if (route.type === 'bt' && set.cal.bt == null) toast('블루투스는 소리가 늦습니다. 녹음 설정에서 밀림을 맞춰 주세요.', { ms: 6000 });
+      else if (route.type === 'bt' && set.cal[calKey()] == null) toast('블루투스는 소리가 늦습니다. 설정에서 밀림을 맞춰 주세요.', { ms: 6000 });
     }
     let from = app.pos, a = -1, b = -1, count = Math.round(set.count * bar), stopAt = -1;
     if (app.range) { a = Math.round(app.range.a); b = Math.round(app.range.b); from = Math.max(0, Math.round(a - bar)); count = a < bar * 0.5 ? Math.round(bar) : 0; stopAt = b + 4800; }
     clearTimeout(idleT);
-    const e = Nat.open(true, presetNo());
+    const e = openAudio(true);
     if (e) { toast(audioErr(e), { err: 1, ms: 5000 }); return; }
     app.rec = { file: '', track: t.id, from, countIn: count, a, b, lat: latencyNow(), lats: [], latT: 0, peaks: new Uint8Array(6000) };
     app.rec.peaks.n = 0;
@@ -136,8 +151,8 @@ async function startRec() {
     // 앱이 갑자기 꺼져도 다음에 열 때 살릴 수 있게 먼저 적어 둔다
     s.pending = { file, track: t.id, from, countIn: count, a, b, lat: app.rec.lat };
     saveNow();
-    app.pos = from; app.follow = true; app.seen = false; app.t0 = performance.now();
-    document.body.classList.add('recording'); Nat.awake(true); closeSheet(); showButtons(); renderHint(); watch();
+    app.pos = from; app.seen = false; app.t0 = performance.now();
+    document.body.classList.add('recording'); Nat.awake(true); closeSheet(); closePanel(); showButtons(); renderHint(); showClipbar(); watch();
   } finally { app.busyRec = false; }
 }
 async function finishRec(why) {
@@ -156,7 +171,7 @@ async function finishRec(why) {
   const c = res[0] > 0 ? placeRecording(s, r, res[0], lat) : null;
   if (c) {
     TL.peaks[r.file] = r.peaks.slice(0, r.peaks.n);
-    app.clip = c.id; app.pos = c.start; TL.sx = Math.max(0, c.start / TL.fpp - 40); commit(); tlScroll(0, 0);
+    app.clip = c.id; app.pos = c.start; commit(); tlMove(0, 0);
     if (why) toast(why + ' 그때까지는 저장했습니다.', { ms: 5000 });
     else if (res[2]) toast('저장 공간이 모자라 녹음 뒷부분이 빠졌을 수 있습니다.', { err: 1, ms: 6000 });
     else if (res[1] > 0) toast('녹음 중에 소리가 잠깐 끊긴 곳이 있습니다. 한번 들어 보세요.', { ms: 5000 });

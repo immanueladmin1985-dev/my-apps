@@ -13,7 +13,7 @@ function h(sel, attrs, ...kids) {
     if (v == null || v === false) continue;
     if (k === 'html') el.innerHTML = v;
     else if (k.startsWith('on')) el[k] = v;
-    else if (k in el && k !== 'list') el[k] = v;
+    else if (k in el && k !== 'list' && k !== 'role') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
   for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));

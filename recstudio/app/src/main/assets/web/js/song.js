@@ -4,9 +4,33 @@ const TRACK_COLORS = ['#f2a93b', '#5fb3b3', '#e07a5f', '#8fb573', '#9a9ad6', '#d
 const MIN_CLIP = 2400;
 
 function newSong(name) {
-  return { v: 1, name, updated: Date.now(), length: 0, bpm: 100, beats: 4, nextId: 2, tracks: [newTrack(1, '목소리', 0)], srcs: {}, proc: {}, master: { preset: '그대로', amount: 1, vol: 1 }, pending: null };
+  return { v: 2, name, updated: Date.now(), length: 0, bpm: 100, beats: 4, key: 0, scale: 2, lyrics: '', nextId: 2, tracks: [newTrack(1, '트랙 1', 0)], srcs: {}, proc: {}, master: { preset: '그대로', amount: 1, vol: 1 }, pending: null };
 }
-function newTrack(id, name, color) { return { id, name, color: color % TRACK_COLORS.length, vol: 1, pan: 0, mute: false, solo: false, preset: '원음', fx: {}, clean: null, tune: null, autos: [], clips: [] }; }
+function newTrack(id, name, color) { return { id, name, color: color % TRACK_COLORS.length, vol: 1, pan: 0, mute: false, solo: false, pid: '', preset: '', mod: false, mix: 1, chain: [], clean: null, tune: null, autos: [], clips: [] }; }
+
+/* 첫 버전(v1)에서 만든 곡을 지금 모양으로 바꾼다. 소리는 그대로여야 한다 */
+function upgrade(s) {
+  if (s.v >= 2) return s;
+  for (const t of s.tracks) {
+    const o = t.fx || {}, on = (k) => o[k] && o[k].on ? o[k] : null, c = []; let x;
+    if ((x = on('cut'))) c.push(['cut', { hpf: x.hpf, lpf: 20000 }]);
+    if ((x = on('gate'))) c.push(['gate', { th: x.gate }]);
+    if ((x = on('eq'))) c.push(['eq', { low: x.low, lmid: x.lmid, mid: x.mid, high: x.high }]);
+    if ((x = on('deess'))) c.push(['deess', { amt: x.deess }]);
+    if ((x = on('comp'))) c.push(['comp', { amt: x.comp }]);
+    if ((x = on('drive'))) c.push(['drive', { amt: x.drive }]);
+    if ((x = on('chorus'))) c.push(['chorus', { mix: x.chorus, rate: 1 }]);
+    if ((x = on('echo'))) c.push(['echo', { mix: x.echo, beat: x.echoBeat, fb: x.echoFb, tone: 0.42, mode: 0 }]);
+    if ((x = on('verb'))) c.push(['verb', { mix: x.verb, size: x.verbSize, width: 1, damp: Math.round(-Math.log(0.75 - 0.68 * x.verbTone) * 7639), kind: 1 }]);
+    t.chain = chainFrom(s, c);
+    t.pid = ''; t.preset = !c.length || t.preset === '원음' ? '' : t.preset; t.mod = false; t.mix = 1;
+    delete t.fx;
+  }
+  s.v = 2; s.lyrics = s.lyrics || ''; s.key = s.key || 0; s.scale = s.scale == null ? 2 : s.scale;
+  return s;
+}
+/* 트랙에 든 소리의 갈래: rec 녹음, file 불러온 음악, drum 드럼 */
+function trackKind(s, t) { const c = t.clips[0]; if (!c) return 'rec'; const q = s.srcs[c.src]; if (q && q.drum) return 'drum'; return (q && q.kind) || (c.src[0] === 'a' ? 'file' : 'rec'); }
 
 const clipEnd = (c) => c.start + c.len;
 function songEnd(s) { let e = 0; for (const t of s.tracks) for (const c of t.clips) e = Math.max(e, clipEnd(c)); return e; }
@@ -78,10 +102,11 @@ function prune(s) {
 }
 
 /* 엔진이 읽는 상태 글. hide: {track, a, b} 구간은 잠시 비운다 (다시 녹음할 때) */
-function stateText(s, dir, hide) {
+function stateText(s, dir, hide, irDir) {
   const L = ['M ' + masterLine(s.master), 'B ' + s.bpm + ' ' + s.beats];
   for (const t of s.tracks) {
-    L.push('T ' + [t.id, +t.vol.toFixed(4), +t.pan.toFixed(4), t.mute ? 1 : 0, t.solo ? 1 : 0].join(' ') + ' ' + fxLine(t, s.bpm));
+    L.push('T ' + [t.id, +t.vol.toFixed(4), +t.pan.toFixed(4), t.mute ? 1 : 0, t.solo ? 1 : 0, +(t.mix == null ? 1 : t.mix).toFixed(4)].join(' '));
+    for (const x of t.chain) { const l = fxText(x, s.bpm, irDir || '/ir'); if (l) L.push(l); }
     for (const a of t.autos) L.push('A ' + Math.round(a.t) + ' ' + (+a.v.toFixed(4)));
     let clips = t.clips;
     if (hide && hide.track === t.id) { const tmp = { nextId: 1e9 }, copy = { clips: t.clips.map((c) => Object.assign({}, c)) }; clearRange(tmp, copy, hide.a, hide.b); clips = copy.clips; }
@@ -98,10 +123,10 @@ function placeRecording(s, rec, frames, lat) {
   let len = frames - off;
   if (rec.a >= 0) len = Math.min(len, rec.b - rec.a);
   if (len < MIN_CLIP) return null;
-  s.srcs[rec.file] = { frames, ch: 1, name: t.name };
+  s.srcs[rec.file] = { frames, ch: 1, name: t.name, kind: 'rec' };
   const c = clipFor(s, rec.file, a, off, len);
   t.clips.push(c);
   settle(s, t, c);
   return c;
 }
-if (typeof module !== 'undefined') module.exports = { newSong, newTrack, clipFor, splitClip, clearRange, settle, trimStart, trimEnd, procSteps, songNeeds, prune, stateText, placeRecording, songEnd, clipEnd };
+if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, trimStart, trimEnd, procSteps, songNeeds, prune, stateText, placeRecording, songEnd, clipEnd };

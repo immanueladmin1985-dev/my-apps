@@ -42,6 +42,7 @@ class MainActivity : Activity() {
         super.onCreate(b)
         songs = Songs(this)
         work.execute { runCatching { songs.sweep() }; cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
+        copyIr()
         web = WebView(this)
         web.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; textZoom = 100; allowFileAccess = true; mediaPlaybackRequiresUserGesture = false }
         web.isVerticalScrollBarEnabled = false
@@ -64,6 +65,15 @@ class MainActivity : Activity() {
             override fun onAudioDevicesAdded(d: Array<out AudioDeviceInfo>?) = js("window.onRoute && onRoute()")
             override fun onAudioDevicesRemoved(d: Array<out AudioDeviceInfo>?) = js("window.onRoute && onRoute()")
         }, main)
+    }
+
+    /** 앱에 든 울림 파일을 소리 엔진이 읽을 수 있는 자리로 옮긴다. 새 버전에서 한 번만 */
+    private fun copyIr() {
+        val p = getSharedPreferences("app", MODE_PRIVATE)
+        val all = assets.list("ir").orEmpty().filter { it.endsWith(".wav") }
+        if (p.getInt("ir", 0) == BuildConfig.VERSION_CODE && all.all { File(songs.ir, it).exists() }) return
+        for (n in all) { val t = File(songs.ir, "$n.tmp"); assets.open("ir/$n").use { i -> t.outputStream().use { i.copyTo(it) } }; t.renameTo(File(songs.ir, n)) }
+        p.edit().putInt("ir", BuildConfig.VERSION_CODE).apply()
     }
 
     override fun onStop() { js("window.onHide && onHide()"); super.onStop() }
@@ -115,8 +125,38 @@ class MainActivity : Activity() {
         if (uris.isEmpty()) { done(cb, true, JSONArray()); return }
         when (rc) {
             PICK_AUDIO -> async(cb) { importAll(arg, uris) }
+            PICK_IR -> async(cb) { importIr(uris) }
             PICK_BACKUP -> async(cb) { contentResolver.openInputStream(uris[0]).use { songs.unpack(requireNotNull(it)) } }
         }
+    }
+
+    /** 받아 둔 울림 파일(wav 등) 또는 그것들이 든 zip */
+    internal fun importIr(uris: List<Uri>): JSONArray {
+        val a = JSONArray(); val box = File(cacheDir, "ir").apply { deleteRecursively(); mkdirs() }
+        fun one(u: Uri, name: String) {
+            val tmp = File(cacheDir, "ir.wav"); val out = File(songs.ir, Songs.newId("u") + ".wav")
+            try {
+                Media.decode(this, u, tmp)
+                check(Native.wavInfo(tmp.path).let { it[0] > 0 && it[0] / it[2].coerceAtLeast(1) <= 30 }) { "울림 파일이 아닙니다" }
+                check(Native.resample(tmp.path, out.path)) { "읽지 못했습니다" }
+                a.put(JSONObject().put("file", out.name).put("name", name.substringAfterLast('/').substringBeforeLast('.').take(40)))
+            } catch (e: Exception) { out.delete(); a.put(JSONObject().put("name", name).put("error", e.message ?: "읽지 못했습니다")) } finally { tmp.delete() }
+        }
+        for (u in uris) {
+            val name = Media.displayName(this, u)
+            if (!name.endsWith(".zip", true)) { one(u, name); continue }
+            var n = 0
+            contentResolver.openInputStream(u)!!.use { s -> java.util.zip.ZipInputStream(s.buffered()).use { z ->
+                while (n < 40) {
+                    val e = z.nextEntry ?: break
+                    if (e.isDirectory || e.name.contains("__MACOSX") || !Regex(".*\\.(wav|flac|aif|aiff|mp3|m4a|ogg)", RegexOption.IGNORE_CASE).matches(e.name)) continue
+                    val f = File(box, "${n++}." + e.name.substringAfterLast('.')); f.outputStream().use { o -> val b = ByteArray(65536); var t = 0L; while (t < 60_000_000) { val r = z.read(b); if (r < 0) break; o.write(b, 0, r); t += r } }
+                    one(Uri.fromFile(f), e.name); f.delete()
+                }
+            } }
+            if (n == 0) a.put(JSONObject().put("name", name).put("error", "안에 소리 파일이 없습니다"))
+        }
+        return a
     }
 
     internal fun importAll(song: String, uris: List<Uri>): JSONArray {
@@ -170,7 +210,7 @@ class MainActivity : Activity() {
         @JavascriptInterface fun closeSong() { Native.clearProject(); RecService.end(ctx); dropFocus() }
 
         // 소리
-        @JavascriptInterface fun open(input: Boolean, preset: Int): String = Native.open(input, preset)
+        @JavascriptInterface fun open(input: Boolean, preset: Int, device: Int, safe: Boolean): String = Native.open(input, preset, device, safe)
         @JavascriptInterface fun closeAudio() { Native.close(); RecService.end(ctx); dropFocus() }
         @JavascriptInterface fun info(): String = Native.info() + " | est " + Native.estimate()
         @JavascriptInterface fun estimate(): Double = Native.estimate().toDouble()
@@ -189,6 +229,21 @@ class MainActivity : Activity() {
         @JavascriptInterface fun trackPeaks(ids: String): String = ids.split(',').joinToString(",") { Native.trackPeak(it.toIntOrNull() ?: -1).toString() }
         @JavascriptInterface fun recPeaks(from: Int): String = Base64.encodeToString(Native.recPeaks(from), Base64.NO_WRAP)
         @JavascriptInterface fun options(gain: Float, click: Float, metro: Boolean, mon: Boolean, track: Int) = Native.options(gain, click, metro, mon, track)
+        @JavascriptInterface fun tuner(): Float = Native.tuner()
+        @JavascriptInterface fun loudness(cb: String, state: String, ids: String) = async(cb) { JSONArray(ids.split(',').map { Native.loudness(state, it.toInt()).toDouble() }) }
+        @JavascriptInterface fun irPath(): String = songs.ir.path
+        @JavascriptInterface fun pickIr(cb: String) { pick(PICK_IR, cb, "", arrayOf("audio/*", "application/zip", "application/octet-stream"), true) }
+        @JavascriptInterface fun removeIr(name: String) { if (Songs.IR.matches(name)) File(songs.ir, name).delete() }
+        /** 무료로 공개된 울림 자료실(요크 대학교 OpenAIR)을 인터넷 앱에서 연다 */
+        @JavascriptInterface fun openLibrary() { main.post { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openair.hosted.york.ac.uk"))) } } }
+        @JavascriptInterface fun inputs(): String {
+            val a = JSONArray(); val seen = HashSet<Int>()
+            for (d in am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
+                val k = when (d.type) { AudioDeviceInfo.TYPE_BUILTIN_MIC -> "폰 마이크"; AudioDeviceInfo.TYPE_WIRED_HEADSET -> "유선 이어폰 마이크"; AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> d.productName?.toString()?.ifBlank { null } ?: "USB 마이크"; AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 26 -> "블루투스 마이크"; else -> null } ?: continue
+                if (seen.add(d.type)) a.put(JSONObject().put("id", d.id).put("type", d.type).put("name", k))
+            }
+            return a.toString()
+        }
         @JavascriptInterface fun route(): String = ctx.route().toString()
         @JavascriptInterface fun calibrate(cb: String) { Thread {
             Native.calStart(); var k = 0
@@ -212,11 +267,12 @@ class MainActivity : Activity() {
 
         /** {type, src, ...} 를 받아 새 소리 파일을 만든다 */
         @JavascriptInterface fun job(cb: String, song: String, json: String) = async(cb) {
-            val j = JSONObject(json); val src = songs.audio(song, j.getString("src")); val out = songs.audio(song, Songs.newId("p") + ".wav")
+            val j = JSONObject(json); val src = songs.audio(song, j.optString("src", "none.wav")); val out = songs.audio(song, Songs.newId("p") + ".wav")
             val ok = when (j.getString("type")) {
                 "denoise" -> Native.denoise(src.path, out.path, j.getInt("mode"), j.getDouble("amount").toFloat())
                 "tune" -> Native.tune(src.path, out.path, j.getInt("key"), j.getInt("scale"), j.getDouble("amount").toFloat(), j.getBoolean("robot"))
                 "stretch" -> Native.stretch(src.path, out.path, j.getLong("from"), j.getLong("len"), j.getDouble("speed").toFloat(), j.getDouble("semis").toFloat(), j.getBoolean("voice"))
+                "drums" -> Native.drums(out.path, j.getString("pattern"), j.getInt("kit"), j.getDouble("bpm"), j.getInt("beats"), j.getInt("bars"), j.getDouble("swing").toFloat())
                 else -> false
             }
             if (!ok) { out.delete(); error("처리를 마치지 못했습니다") }
@@ -266,5 +322,5 @@ class MainActivity : Activity() {
         @JavascriptInterface fun awake(on: Boolean) { main.post { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } }
     }
 
-    companion object { private const val PICK_AUDIO = 11; private const val PICK_BACKUP = 12 }
+    companion object { private const val PICK_AUDIO = 11; private const val PICK_BACKUP = 12; private const val PICK_IR = 13 }
 }

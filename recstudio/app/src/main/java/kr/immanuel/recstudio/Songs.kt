@@ -20,11 +20,14 @@ import java.util.zip.ZipOutputStream
  */
 class Songs(ctx: Context) {
     private val root = File(ctx.filesDir, "songs").apply { mkdirs() }
+    /** 실제 공간의 울림 파일. 앱에 든 것과 사용자가 불러온 것(u 로 시작)이 함께 있다 */
+    val ir = File(ctx.filesDir, "ir").apply { mkdirs() }
     private val trash = File(ctx.filesDir, "trash").apply { mkdirs() }
 
     companion object {
         private val ID = Regex("[A-Za-z0-9_-]{1,40}")
         private val AUDIO = Regex("[A-Za-z0-9_-]{1,60}\\.wav")
+        val IR = Regex("u[a-z0-9]{1,40}\\.wav")
         private const val WEEK = 7L * 24 * 3600 * 1000
         fun newId(prefix: String) = prefix + java.lang.Long.toString(System.currentTimeMillis(), 36) + (1000..9999).random()
     }
@@ -85,7 +88,11 @@ class Songs(ctx: Context) {
         ZipOutputStream(out.buffered()).use { z ->
             z.setLevel(Deflater.BEST_SPEED)
             val d = dir(id)
-            z.putNextEntry(ZipEntry("song.json")); z.write((load(id) ?: error("곡을 찾지 못했습니다")).toString().toByteArray()); z.closeEntry()
+            val text = (load(id) ?: error("곡을 찾지 못했습니다")).toString()
+            z.putNextEntry(ZipEntry("song.json")); z.write(text.toByteArray()); z.closeEntry()
+            IR.findAll(text).map { it.value }.distinct().map { File(ir, it) }.filter { it.exists() }.forEach { f ->
+                z.putNextEntry(ZipEntry("ir/" + f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry()
+            }
             (File(d, "audio").listFiles() ?: emptyArray()).forEach { f ->
                 z.putNextEntry(ZipEntry("audio/" + f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry()
             }
@@ -101,6 +108,7 @@ class Songs(ctx: Context) {
                     val n = e.name
                     when {
                         n == "song.json" -> { save(id, z.readBytes().toString(Charsets.UTF_8)); ok = true }
+                        n.startsWith("ir/") && IR.matches(n.removePrefix("ir/")) -> File(ir, n.removePrefix("ir/")).let { f -> if (!f.exists()) f.outputStream().use { z.copyTo(it) } }
                         n.startsWith("audio/") && AUDIO.matches(n.removePrefix("audio/")) -> audio(id, n.removePrefix("audio/")).outputStream().use { z.copyTo(it) }
                     }
                 }

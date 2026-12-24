@@ -17,7 +17,8 @@ namespace rs {
 struct Clip { const WavMap *w; int64_t start, off, len; float gain; int64_t fi, fo; };
 struct Auto { int64_t t; float v; };
 struct TrackRt {
-    TrackFx fx;
+    std::map<int, std::shared_ptr<Node>> nodes;
+    float mixNow = 1;
     float gl = -1, gr = -1;
     int64_t quiet = 0;
     std::atomic<float> peak{0};
@@ -26,7 +27,8 @@ struct TrackS {
     int id = 0;
     float vol = 1, pan = 0;
     bool mute = false, solo = false;
-    Params p = defaultParams();
+    float mix = 1;
+    std::vector<FxS> fx;
     std::vector<Auto> autos;
     std::vector<Clip> clips;
     std::shared_ptr<TrackRt> rt;
@@ -38,6 +40,10 @@ struct Snapshot {
     bool anySolo = false;
     std::vector<TrackS> tracks;
     int64_t end = 0;
+    // 녹음할 때 내 귀에만 들리는 이펙트
+    int monId = -1;
+    float monVol = 1, monMix = 1;
+    std::vector<FxS> mon;
     Snapshot *next = nullptr;
 };
 
@@ -47,9 +53,12 @@ public:
     std::map<int, std::shared_ptr<TrackRt>> rts;
     std::map<std::string, std::shared_ptr<WavMap>> files;
     std::vector<std::string> missing;
+    int monId = -1;
+    std::map<int, std::shared_ptr<Node>> monNodes;
 
     std::unique_ptr<Snapshot> build(const std::string &text) {
         auto s = std::make_unique<Snapshot>();
+        std::map<int, std::map<int, std::shared_ptr<Node>>> used; std::map<int, std::shared_ptr<Node>> usedMon;
         missing.clear();
         std::istringstream in(text);
         std::string line;
@@ -63,14 +72,27 @@ public:
                 TrackS t;
                 int m = 0, so = 0;
                 f >> t.id >> t.vol >> t.pan >> m >> so;
+                if (!(f >> t.mix)) t.mix = 1;
                 t.mute = m != 0; t.solo = so != 0;
-                for (auto &v : t.p) { float x; if (f >> x) v = x; }
                 auto &rt = rts[t.id];
-                if (!rt) { rt = std::make_shared<TrackRt>(); rt->fx.snap(t.p); }
+                if (!rt) { rt = std::make_shared<TrackRt>(); rt->mixNow = t.mix; }
+                if (t.id == monId) { s->monId = t.id; s->monVol = t.vol; s->monMix = t.mix; }
                 t.rt = rt;
                 s->anySolo |= t.solo;
                 s->tracks.push_back(std::move(t));
             } else if (s->tracks.empty()) continue;
+            else if (k == "F") {
+                FxS x; int uid = 0, on = 0; std::string type, path;
+                f >> uid >> type >> on;
+                for (float &v : x.p) if (!(f >> v)) { v = 0; f.clear(); }
+                if (!(f >> path)) path = "-";
+                x.on = on != 0;
+                auto &t = s->tracks.back();
+                x.n = keep(t.rt->nodes[uid], type, path, x.p);
+                if (!x.n->ok()) continue;
+                used[t.id][uid] = x.n; t.fx.push_back(x);
+                if (t.id == monId) { x.n = keep(monNodes[uid], type, path, x.p); usedMon[uid] = x.n; s->mon.push_back(x); }
+            }
             else if (k == "A") { Auto a{}; f >> a.t >> a.v; s->tracks.back().autos.push_back(a); }
             else if (k == "C") {
                 std::string path;
@@ -87,7 +109,13 @@ public:
                 s->tracks.back().clips.push_back(c);
             }
         }
+        for (auto &t : s->tracks) t.rt->nodes = used[t.id];
+        monNodes = usedMon;
         return s;
+    }
+    static std::shared_ptr<Node> keep(std::shared_ptr<Node> &n, const std::string &type, const std::string &path, const float *p) {
+        if (!n || n->type != type || n->path != path) { n = std::make_shared<Node>(type, path); n->prime(p); }
+        return n;
     }
     std::shared_ptr<WavMap> file(const std::string &path) {
         auto it = files.find(path);
@@ -131,10 +159,9 @@ public:
                     br[i - pos] += c.w->at(c.off + k, 1) * g;
                 }
             }
-            bool fx = TrackFx::active(t.p);
             if (any) rt.quiet = 0; else rt.quiet += n;
-            if (!any && (!fx || rt.quiet > TrackFx::tail(t.p))) { rt.gl = tl; rt.gr = tr; continue; }
-            if (fx) rt.fx.process(bl, br, n, t.p);
+            if (!any && (t.fx.empty() || rt.quiet > chainTail(t.fx))) { rt.gl = tl; rt.gr = tr; continue; }
+            runChain(t.fx, t.mix, rt.mixNow, bl, br, n);
             float pk = 0;
             for (int i = 0; i < n; i++) {
                 rt.gl += (tl - rt.gl) * 0.004f; rt.gr += (tr - rt.gr) * 0.004f;
@@ -206,6 +233,7 @@ public:
 
     void setState(const std::string &text) {
         std::lock_guard<std::mutex> g(ctl);
+        builder.monId = monitor ? monTrack.load() : -1;
         auto s = builder.build(text);
         std::vector<Clip> pl;
         for (auto &t : s->tracks) for (auto &c : t.clips) pl.push_back(c);
@@ -228,8 +256,10 @@ public:
     struct Play { int64_t from = 0, loopA = -1, loopB = -1, countIn = 0, stopAt = -1; bool rec = false; };
     void play(const Play &p) {
         std::lock_guard<std::mutex> g(ctl);
-        for (int i = 0; i < 60 && playing; i++) std::this_thread::sleep_for(std::chrono::milliseconds(2));
-        for (auto &k : keepRt) k.second->fx.clear();
+        // 듣던 중이면 먼저 부드럽게 멈춘다. 이펙트는 소리가 완전히 멈춘 뒤에만 새로 만든다
+        if (playing && running()) { stop(); for (int i = 0; i < 200 && (playing || cmd.load() != CMD_NONE); i++) std::this_thread::sleep_for(std::chrono::milliseconds(2)); }
+        bool still = playing && running();
+        if (!still) for (auto &k : keepRt) { k.second->quiet = 1LL << 40; for (auto &n : k.second->nodes) n.second->reset(); }
         touch(p.from, SR);
         next = p;
         // 소리 장치가 켜지는 동안 화면이 옛 위치를 읽지 않게 먼저 적어 둔다
@@ -304,6 +334,7 @@ public:
 
     // 소리 장치가 부르는 곳. in 은 마이크(모노, 없으면 nullptr), out 은 스테레오 번갈아 쓰기
     void process(const float *in, float *out, int n) {
+        NoDenormals nd;
         busy.store(true, std::memory_order_relaxed);
         lastRun.store(now(), std::memory_order_relaxed);
         adopt();
@@ -312,6 +343,9 @@ public:
             if ((int)inBuf.size() < n) inBuf.resize((size_t)n);
             for (int i = 0; i < n; i++) { inBuf[(size_t)i] = in[i] * g; pk = std::max(pk, fabsf(inBuf[(size_t)i])); }
             if (pk > inPeak.load(std::memory_order_relaxed)) inPeak.store(pk, std::memory_order_relaxed);
+            size_t w = heardW.load(std::memory_order_relaxed);
+            for (int i = 0; i < n; i++) heard[(w + (size_t)i) & (HEARD - 1)] = inBuf[(size_t)i];
+            heardW.store(w + (size_t)n, std::memory_order_release);
         }
         if (calOn.load(std::memory_order_acquire)) { calibrateBlock(in, out, n); return; }
         int c = cmd.load(std::memory_order_acquire);
@@ -354,6 +388,12 @@ public:
             done += k;
         }
         busy.store(false, std::memory_order_relaxed);
+    }
+    // 마이크로 들어온 가장 최근 소리 n 칸 (조율기)
+    std::vector<float> recent(int n) {
+        std::vector<float> v((size_t)n); size_t w = heardW.load(std::memory_order_acquire);
+        for (int i = 0; i < n; i++) v[(size_t)i] = heard[(w - (size_t)n + (size_t)i) & (HEARD - 1)];
+        return v;
     }
     float trackPeak(int id) {
         std::lock_guard<std::mutex> g(ctl);
@@ -414,7 +454,7 @@ private:
         for (int i = 0; i < k; i++) a[i] = b[i] = in[i];
         int id = monTrack.load(std::memory_order_relaxed);
         float v = 1;
-        for (auto &t : current->tracks) if (t.id == id) { v = t.vol; if (TrackFx::active(t.p)) monFx.process(a, b, k, t.p); break; }
+        if (current->monId == id) { v = current->monVol; runChain(current->mon, current->monMix, monMix, a, b, k); }
         for (int i = 0; i < k; i++) {
             l[i] = std::max(-0.95f, std::min(0.95f, l[i] + a[i] * v));
             r[i] = std::max(-0.95f, std::min(0.95f, r[i] + b[i] * v));
@@ -477,7 +517,10 @@ private:
     bool stopping = false, fadedOut = false;
     std::vector<float> inBuf = std::vector<float>(8192), calIn;
     int calPos = 0;
-    TrackFx monFx;
+    float monMix = 1;
+    static constexpr size_t HEARD = 16384;
+    std::vector<float> heard = std::vector<float>(HEARD, 0.f);
+    std::atomic<size_t> heardW{0};
     Ring ring;
     WavWriter writer;
     bool writing = false;

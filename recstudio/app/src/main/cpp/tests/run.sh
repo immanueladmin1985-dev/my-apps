@@ -3,9 +3,9 @@
 set -e
 cd "$(dirname "$0")/.."
 T=${1:-/tmp/recstudio-test}; mkdir -p "$T/o"
-for f in vendor/lame/*.c vendor/rnnoise/src/*.c; do
+for f in vendor/lame/*.c vendor/rnnoise/src/*.c vendor/airwindows/aw.cpp; do
   o="$T/o/$(basename $(dirname $f))_$(basename $f).o"
   [ "$o" -nt "$f" ] || echo "$f $o"
-done | xargs -r -P 4 -n 2 sh -c 'gcc -O2 -w -DHAVE_CONFIG_H -Ivendor/lame -Ivendor/rnnoise/include -c "$0" -o "$1"'
-g++ -O3 -std=c++17 -Wall -Ivendor/linear/include -Ivendor/lame core/offline.cpp tests/test.cpp "$T"/o/*.o -lpthread -o "$T/test"
+done | xargs -r -P 4 -n 2 sh -c 'case "$0" in *.cpp) g++ -std=c++17 -O3 -w -c "$0" -o "$1";; *) gcc -O2 -w -DHAVE_CONFIG_H -Ivendor/lame -Ivendor/rnnoise/include -c "$0" -o "$1";; esac'
+g++ -O3 -std=c++17 -Wall -Ivendor/linear/include -Ivendor/lame core/offline.cpp core/fxlib.cpp tests/test.cpp "$T"/o/*.o -lpthread -o "$T/test"
 "$T/test" "$T/w"

@@ -72,7 +72,7 @@ class FlowTest {
         val src = File(ctx.cacheDir, "music.wav"); wav(src, 44100, 2, 12)
         val got = act.importAll(id, listOf(Uri.fromFile(src))).getJSONObject(0); log("import $got")
         assertTrue(got.optString("error"), got.has("file")); assertEquals(12.0 * 48000, got.getDouble("frames"), 4000.0)
-        js("const s=app.song;s.srcs['${got.getString("file")}']={frames:${got.getLong("frames")},ch:2,name:'반주'};const t=newTrack(s.nextId++,'반주',1);s.tracks.push(t);t.clips.push(clipFor(s,'${got.getString("file")}',0,0,${got.getLong("frames")}));fitView();commit()")
+        js("const s=app.song;s.srcs['${got.getString("file")}']={frames:${got.getLong("frames")},ch:2,name:'반주',kind:'file'};const t=newTrack(s.nextId++,'반주',1);s.tracks.push(t);t.clips.push(clipFor(s,'${got.getString("file")}',0,0,${got.getLong("frames")}));fitView();commit()")
 
         // 재생: 위치가 실제 시간만큼 흐르는지
         js("setPos(0);startPlay(0)"); Thread.sleep(1500)
@@ -86,11 +86,11 @@ class FlowTest {
         if (dev.currentPackageName != ctx.packageName) { log("front ${dev.currentPackageName}"); launch(); Thread.sleep(2000) }
         // 손가락으로: 눌러 고르기 → 끌어 옮기기 → 끝 줄이기 → 서서히 작아지기 → 되돌리기
         val h0 = js("return app.hi").toString()
-        js("app.set.snap=false;setPos(0);TL.sx=0;TL.fpp=4800;tlScroll(0,0)")
+        js("app.set.snap=false;selectClip(0);setPos(0);TL.fpp=4800;tlMove(0,0)")
         fun at(x: String, y: String): Pair<Int, Int> { val a = org.json.JSONArray(js("const r=cv.getBoundingClientRect(),d=devicePixelRatio;return JSON.stringify([Math.round((r.left+$x)*d),Math.round((r.top+$y)*d)])") as String); val o = IntArray(2); ins.runOnMainSync { act.web.getLocationOnScreen(o) }; return a.getInt(0) + o[0] to a.getInt(1) + o[1] }
         val c = "app.song.tracks[1].clips[0]"
         at("xOf($c.start+$c.len/2)", "rowY(1)+45").let { dev.click(it.first, it.second) }; Thread.sleep(400)
-        log("tap ${js("return JSON.stringify([app.clip,$c.id,app.playing,TL.sx,TL.fpp,xOf($c.start+$c.len/2),rowY(1),app.mode])")}"); soft("눌러서 골라지지 않음", js("return app.clip===$c.id&&!${'$'}('clipbar').hidden") == true); shot("tap")
+        log("tap ${js("return JSON.stringify([app.clip,$c.id,app.playing,TL.px,TL.fpp,xOf($c.start+$c.len/2),rowY(1),app.mode])")}"); soft("눌러서 골라지지 않음", js("return app.clip===$c.id&&!${'$'}('clipbar').hidden") == true); shot("tap")
         val a0 = at("xOf($c.start+$c.len/2)", "rowY(1)+45"); dev.swipe(a0.first, a0.second, a0.first + 150, a0.second, 30); Thread.sleep(400)
         val moved = (js("return $c.start") as Number).toLong(); log("drag clip start $moved"); soft("끌어서 옮겨지지 않음 $moved", moved > 60000)
         val e0 = at("xOf(clipEnd($c))-4", "rowY(1)+50"); dev.swipe(e0.first, e0.second, e0.first - 120, e0.second, 30); Thread.sleep(400)
@@ -99,6 +99,10 @@ class FlowTest {
         val fo = (js("return $c.fo") as Number).toLong(); log("fade out $fo"); soft("서서히 작아지기 손잡이 $fo", fo > 20000)
         val r0 = at("xOf(0)+40", "18"); dev.click(r0.first, r0.second); Thread.sleep(300); log("ruler tap ${js("return app.pos")}")
         js("while(app.hi>base)travel(-1)".replace("base", h0)); soft("되돌리기", (js("return $c.start") as Number).toLong() == 0L && (js("return $c.len") as Number).toLong() == got.getLong("frames"))
+        // 옆으로 밀면 흰 줄 아래로 트랙이 지나가고, 이름 자리를 누르면 이펙트가 열린다
+        js("selectClip(0);setPos(0)"); val w0 = at("TL.px+100", "rowY(1)+45"); dev.swipe(w0.first, w0.second, w0.first - 260, w0.second, 40); Thread.sleep(900)
+        val went = (js("return app.pos") as Number).toLong(); log("scroll to $went"); soft("옆으로 밀어도 안 움직임 $went", went > 60000)
+        js("setPos(0)"); val n0 = at("xOf(0)-(TL.px-HEAD)+24", "rowY(1)+58"); dev.click(n0.first, n0.second); Thread.sleep(500); soft("이펙트 단추", js("return app.panel==='fx'&&app.sel===app.song.tracks[1].id") == true); js("closePanel()")
         js("app.set.snap=true;selectClip(0);fitView();setPos(0)")
 
         // 반주에 맞춰 녹음, 중간에 다른 앱으로 나갔다 오고 화면도 꺼 본다
@@ -118,18 +122,37 @@ class FlowTest {
         js("toggleRange();app.clip=0;showClipbar()")
 
         // 이펙트와 오래 걸리는 처리. 실제 소리가 있는 반주 트랙에 건다
-        js("app.sel=app.song.tracks[1].id;renderHeads();fxSheet()"); shot("fx")
-        js("fxOpen='eq';const t=cur();t.preset='발라드';t.fx=presetFx(PRESETS.find(p=>p[0]==='발라드')[1]);commit(1);fxSheet()"); shot("fx-eq")
+        js("app.sel=app.song.tracks[1].id;renderHeads();openFx()"); shot("fx")
+        // 추천 묶음 24개를 하나씩 걸어 틀어 보고, 소리가 나는지와 끊기지 않는지 본다
+        js("setPos(0);startPlay(0)")
+        for (i in 0 until (js("return PRESETS.length") as Number).toInt()) {
+            js("const p=PRESETS[$i],t=cur();t.chain=chainFrom(app.song,p.c);t.pid=p.id;t.preset=p.name;commit();window.__pk=0;const z=performance.now();while(performance.now()-z<700){__pk=Math.max(__pk,+Nat.status().split(',')[4]);await new Promise(q=>setTimeout(q,60))}")
+            val pk = (js("return __pk") as Number).toDouble(); soft("묶음 ${js("return PRESETS[$i].name")} 소리 크기 $pk", pk > 0.01 && pk <= 1.0)
+        }
+        log("presets ${js("return Nat.info()")}"); js("if(app.playing)togglePlay();openFx(1)")
+        js("applyPreset(PRESETS.find(p=>p.id==='p-church'))"); Thread.sleep(700); shot("fx-church"); js("if(app.playing)togglePlay();FXP.cur=cur().chain[1].u;openEditor()"); shot("fx-edit")
+        js("addFxSheet()"); shot("fx-add"); js("closeSheet();irSheet(cur(),cur().chain[1])"); shot("fx-space"); js("closeSheet();addFx('eq8');openEditor()"); shot("fx-eq8"); js("closePanel()")
         js("closeSheet();const t=cur();t.clean={on:true,mode:0,amount:.7};t.tune={on:true,key:9,scale:1,amount:1,robot:false};commit(1);if(!(await runNeeds()))throw new Error('처리 실패')", 120)
         assertEquals(2, (js("return Object.keys(app.song.proc).length") as Number).toInt())
         js("const [t,c]=[app.song.tracks[1],app.song.tracks[1].clips[0]];selectClip(c.id);await applySpeed(false,t,c,1.25,2,true)", 120); shot("clip")
         assertEquals(12.0 * 48000 / 1.25, (js("return app.song.tracks[1].clips[0].len") as Number).toDouble(), 4000.0)
         js("travel(-1);travel(1)")
-        js("trackSheet()"); shot("track"); js("recSheet()"); shot("rec-settings"); js("calSheet()"); shot("calibrate"); js("beatSheet()"); shot("beat"); js("mixSheet()"); shot("mix"); js("exportSheet()"); shot("export"); js("closeSheet();setMode('auto')"); shot("volume-line"); js("setMode('')")
+        js("trackSheet()"); shot("track"); js("recSheet()"); shot("rec-settings"); js("calSheet()"); shot("calibrate"); js("closeSheet();setTab('setup')"); shot("setup"); js("setTab('words')"); shot("words"); js("setTab('track');exportSheet()"); shot("export"); js("closeSheet();setMode('auto')"); shot("volume-line"); js("setMode('')")
+        js("openTuner();await new Promise(z=>setTimeout(z,1500))"); shot("tuner"); log("tuner ${js("return Nat.tuner()")} inputs ${js("return Nat.inputs()")}"); js("closeSheet()")
+        // 드럼 머신: 만들고, 빠르기를 바꾸면 길이가 따라 바뀐다
+        js("await openDrum()", 30); shot("drum")
+        val d1 = (js("return app.song.srcs[drumSrc(cur())].frames") as Number).toDouble(); js("closePanel();if(app.playing)togglePlay();app.song.bpm=app.song.bpm*2;await tempoDone()", 30)
+        val d2 = (js("return app.song.srcs[drumSrc(cur())].frames") as Number).toDouble(); log("drum $d1 -> $d2"); soft("드럼 길이 $d1 $d2", kotlin.math.abs(d1 / d2 - 2) < 0.01); js("travel(-1)")
+        // 자동으로 음량 맞추기, 믹서, 트랙 지우기
+        js("toggleMixer(true)"); shot("mixer"); js("await autoLevel()", 40); log("levels ${js("return JSON.stringify(app.song.tracks.map(t=>[t.name,t.vol]))")}"); shot("mixer-auto"); js("masterSheet()"); shot("master"); js("closeSheet();if(app.playing)togglePlay();toggleMixer(false)")
+        val tn = (js("return app.song.tracks.length") as Number).toInt(); js("removeTrack(app.song.tracks[app.song.tracks.length-1])"); assertEquals(tn - 1, (js("return app.song.tracks.length") as Number).toInt()); shot("deleted"); js("travel(-1)"); assertEquals(tn, (js("return app.song.tracks.length") as Number).toInt()); js("removeTrack(app.song.tracks[app.song.tracks.length-1])")
+        // 울림 파일 불러오기
+        val irf = File(ctx.cacheDir, "myroom.wav"); wav(irf, 44100, 1, 2); val iri = act.importIr(listOf(Uri.fromFile(irf))).getJSONObject(0); log("ir $iri"); assertTrue(iri.has("file"))
+        js("const x=newFx(app.song,'space',{},'${iri.getString("file")}','myroom');app.song.tracks[1].chain.push(x);commit()")
 
         // 저장하고 다시 풀어 본다
         for ((f, m) in listOf("mp3" to "audio/mpeg", "m4a" to "audio/mp4", "wav24" to "audio/x-wav")) {
-            val r = JSONObject((js("return JSON.stringify(await call('export',JSON.stringify({format:'$f',kbps:192,name:'가상 폰 시험 $f',state:stateText(app.song,dir)})))", 90)) as String)
+            val r = JSONObject((js("return JSON.stringify(await call('export',JSON.stringify({format:'$f',kbps:192,name:'가상 폰 시험 $f',state:stateText(app.song,dir,null,irDir)})))", 90)) as String)
             val u = Uri.parse(r.getJSONArray("uris").getString(0)); assertEquals(m, r.getString("mime"))
             val back = File(ctx.cacheDir, "back.wav"); Media.decode(ctx, u, back)
             val i = Native.wavInfo(back.path); log("export $f size ${ctx.contentResolver.openFileDescriptor(u, "r")!!.use { it.statSize }} -> ${i.toList()}")
@@ -145,12 +168,21 @@ class FlowTest {
         js("app.song.pending={file:'rdead.wav',track:1,from:0,countIn:0,a:-1,b:-1,lat:3000};saveNow();const i=app.id;app.song=null;await openSong(i)"); shot("recovered")
         assertEquals(5.0 * 48000 - 3000, (js("return app.song.tracks[0].clips.find(c=>c.src==='rdead.wav').len") as Number).toDouble(), 10.0)
 
-        js("closeSong()"); shot("home-list")
+        // 첫 버전(1.0.10)에서 만든 곡 열기
+        val old = act.songs.newOld(id); js("closeSong();await openSong('$old')"); assertEquals("cut,eq,deess,comp,echo,verb", js("return app.song.tracks[0].chain.map(x=>x.id).join()")); js("setPos(0);startPlay(0);await new Promise(z=>setTimeout(z,900))"); assertEquals(true, js("return +Nat.status().split(',')[4]>0.01")); shot("old-song"); js("togglePlay();closeSong()"); js("await openSong('$id')")
+        js("closeSong()"); shot("home-list"); js("homeAll=true;showHome()"); shot("home-all"); js("homeAll=false;showHome();openMetronome()"); shot("metronome"); js("closeSheet()")
         js("openSong(app.id)"); dev.setOrientationLeft(); Thread.sleep(1500); shot("landscape"); dev.setOrientationNatural(); Thread.sleep(800)
         assertEquals("[]", js("return JSON.stringify(window.__err)"))
         assertTrue("틀린 것: $bad", bad.isEmpty())
     }
 
+    /** 첫 버전이 저장하던 모양 그대로의 곡 */
+    private fun Songs.newOld(from: String): String {
+        val id = Songs.newId("s"); val f = audio(id, "r1.wav"); f.parentFile!!.mkdirs(); wav(f, 48000, 1, 6)
+        val fx = """{"cut":{"on":true,"hpf":90},"eq":{"on":true,"low":0,"lmid":-3,"mid":2,"high":4.5},"comp":{"on":true,"comp":0.55},"deess":{"on":true,"deess":0.5},"echo":{"on":true,"echo":0.14,"echoBeat":1,"echoFb":0.3},"verb":{"on":true,"verb":0.38,"verbSize":0.75,"verbTone":0.55}}"""
+        save(id, """{"v":1,"name":"첫 버전 곡","updated":1,"length":288000,"bpm":100,"beats":4,"nextId":5,"srcs":{"r1.wav":{"frames":288000,"ch":1,"name":"목소리"}},"proc":{},"master":{"preset":"고르게","amount":1,"vol":1},"pending":null,"tracks":[{"id":1,"name":"목소리","color":0,"vol":1,"pan":0,"mute":false,"solo":false,"preset":"발라드","fx":$fx,"clean":null,"tune":null,"autos":[],"clips":[{"id":2,"src":"r1.wav","start":0,"off":0,"len":288000,"gain":1,"fi":0,"fo":0}]}]}""")
+        return id
+    }
     private fun wav(f: File, rate: Int, ch: Int, sec: Int) {
         val n = rate * sec; val b = ByteBuffer.allocate(44 + n * ch * 2).order(ByteOrder.LITTLE_ENDIAN)
         b.put("RIFF".toByteArray()).putInt(36 + n * ch * 2).put("WAVEfmt ".toByteArray()).putInt(16).putShort(1).putShort(ch.toShort()).putInt(rate).putInt(rate * ch * 2).putShort((ch * 2).toShort()).putShort(16)

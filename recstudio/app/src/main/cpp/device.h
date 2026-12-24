@@ -17,14 +17,17 @@ public:
     std::atomic<int> underruns{0}, shortReads{0};
 
     // 비어 있으면 성공, 아니면 까닭
-    std::string open(bool withInput, int preset) {
+    std::string open(bool withInput, int preset, int device, bool safe) {
         std::lock_guard<std::mutex> g(m);
-        if (out && !lost && hasIn == withInput && (!withInput || usedPreset == preset)) return "";
+        if (out && !lost && hasIn == withInput && usedSafe == safe && (!withInput || (usedPreset == preset && usedDevice == device))) return "";
         closeLocked();
         lost = false; underruns = 0; shortReads = 0;
         oboe::AudioStreamBuilder b;
-        b.setDirection(oboe::Direction::Output)->setPerformanceMode(oboe::PerformanceMode::LowLatency)
-            ->setSharingMode(oboe::SharingMode::Exclusive)->setFormat(oboe::AudioFormat::Float)->setFormatConversionAllowed(true)
+        // 안전 모드: 늦더라도 끊기지 않게, 다른 앱과 함께 쓰는 보통 길로 연다
+        const auto perf = safe ? oboe::PerformanceMode::None : oboe::PerformanceMode::LowLatency;
+        const auto share = safe ? oboe::SharingMode::Shared : oboe::SharingMode::Exclusive;
+        b.setDirection(oboe::Direction::Output)->setPerformanceMode(perf)
+            ->setSharingMode(share)->setFormat(oboe::AudioFormat::Float)->setFormatConversionAllowed(true)
             ->setChannelCount(2)->setChannelConversionAllowed(true)->setSampleRate(SR)
             ->setSampleRateConversionQuality(oboe::SampleRateConversionQuality::Medium)
             ->setUsage(oboe::Usage::Media)->setContentType(oboe::ContentType::Music)
@@ -33,8 +36,9 @@ public:
         if (r != oboe::Result::OK) { out.reset(); return std::string("out:") + oboe::convertToText(r); }
         if (withInput) {
             oboe::AudioStreamBuilder i;
-            i.setDirection(oboe::Direction::Input)->setPerformanceMode(oboe::PerformanceMode::LowLatency)
-                ->setSharingMode(oboe::SharingMode::Exclusive)->setFormat(oboe::AudioFormat::Float)->setFormatConversionAllowed(true)
+            if (device > 0) i.setDeviceId(device);
+            i.setDirection(oboe::Direction::Input)->setPerformanceMode(perf)
+                ->setSharingMode(share)->setFormat(oboe::AudioFormat::Float)->setFormatConversionAllowed(true)
                 ->setChannelCount(1)->setChannelConversionAllowed(true)->setSampleRate(SR)
                 ->setSampleRateConversionQuality(oboe::SampleRateConversionQuality::Medium)
                 ->setBufferCapacityInFrames(out->getFramesPerBurst() * 32)
@@ -42,8 +46,8 @@ public:
             r = i.openStream(in);
             if (r != oboe::Result::OK) { in.reset(); closeLocked(); return std::string("in:") + oboe::convertToText(r); }
         }
-        hasIn = withInput; usedPreset = preset;
-        out->setBufferSizeInFrames(out->getFramesPerBurst() * 2);
+        hasIn = withInput; usedPreset = preset; usedDevice = device; usedSafe = safe;
+        out->setBufferSizeInFrames(out->getFramesPerBurst() * (safe ? 4 : 2));
         waited = 0; drain = withInput ? 20 : 0; cushion = withInput ? 1 : 0; discard = withInput ? 20 : 0; xr = 0; tick = 0;
         // 들어오는 쪽을 먼저 켜야 첫 소리를 놓치지 않는다
         if (in && (r = in->requestStart()) != oboe::Result::OK) { closeLocked(); return std::string("in:") + oboe::convertToText(r); }
@@ -113,7 +117,8 @@ private:
     std::shared_ptr<oboe::AudioStream> out, in;
     std::vector<float> mic;
     bool hasIn = false;
-    int usedPreset = 0, waited = 0, drain = 0, cushion = 0, discard = 0, xr = 0;
+    bool usedSafe = false;
+    int usedDevice = 0, usedPreset = 0, waited = 0, drain = 0, cushion = 0, discard = 0, xr = 0;
     unsigned tick = 0;
 };
 }

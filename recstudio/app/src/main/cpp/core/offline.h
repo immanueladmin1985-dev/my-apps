@@ -21,4 +21,7 @@ std::vector<uint8_t> peaks(const std::string &in);
 struct RenderOpt { std::string format = "wav16", title; int kbps = 256; int only = -1; int64_t from = 0, to = -1; };
 bool renderMix(const std::string &state, const std::string &out, const RenderOpt &o, Progress &pg, std::string &err);
 double detectPitch(const float *x, int window);
+// 트랙 하나의 크기(LUFS). 소리가 없으면 -99
+float loudness(const std::string &state, int only);
+bool drums(const std::string &out, const std::string &pattern, int kit, double bpm, int beats, int bars, float swing, Progress &pg);
 }

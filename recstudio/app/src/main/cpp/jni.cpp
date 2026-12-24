@@ -24,7 +24,7 @@ static void begin() { job.done = 0; job.cancel = false; }
 
 #define F(ret, name) extern "C" JNIEXPORT ret JNICALL Java_kr_immanuel_recstudio_Native_##name
 
-F(jstring, open)(JNIEnv *e, jobject, jboolean in, jint preset) { return e->NewStringUTF(dev().open(in, preset).c_str()); }
+F(jstring, open)(JNIEnv *e, jobject, jboolean in, jint preset, jint device, jboolean safe) { return e->NewStringUTF(dev().open(in, preset, device, safe).c_str()); }
 F(void, close)(JNIEnv *, jobject) { dev().close(); }
 F(jstring, info)(JNIEnv *e, jobject) { return e->NewStringUTF(dev().info().c_str()); }
 F(jlong, estimate)(JNIEnv *, jobject) { return dev().estimate(); }
@@ -64,6 +64,12 @@ F(void, calStart)(JNIEnv *, jobject) { eng().startCalibrate(); }
 F(void, calCancel)(JNIEnv *, jobject) { eng().cancelCalibrate(); }
 F(jboolean, calRunning)(JNIEnv *, jobject) { return eng().calibrating(); }
 F(jlong, calFinish)(JNIEnv *, jobject) { int64_t v = eng().finishCalibrate(); return v < 0 ? -1 : v + Master::LOOK; }
+// 마이크로 들리는 소리의 높이(Hz). 알 수 없으면 0
+F(jfloat, tuner)(JNIEnv *, jobject) { auto x = eng().recent(3072 + SR / 65 + 4); return (jfloat)detectPitch(x.data(), 3072); }
+F(jfloat, loudness)(JNIEnv *e, jobject, jstring state, jint only) { return loudness(S(e, state), only); }
+F(jboolean, drums)(JNIEnv *e, jobject, jstring out, jstring pattern, jint kit, jdouble bpm, jint beats, jint bars, jfloat swing) {
+    begin(); return drums(S(e, out), S(e, pattern), kit, bpm, beats, bars, swing, job);
+}
 F(jint, look)(JNIEnv *, jobject) { return Master::LOOK; }
 
 F(jlong, repair)(JNIEnv *e, jobject, jstring p) { return WavWriter::repair(S(e, p)); }

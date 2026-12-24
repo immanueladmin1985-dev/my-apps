@@ -1,0 +1,17 @@
+실제 공간의 울림(impulse response) 파일 안내
+앞머리 빈 곳을 자르고, 48kHz 16비트로 바꾸고, 크기를 맞추고, 끝을 서서히 줄였습니다. 고친 파일도 원래와 같은 조건을 따릅니다.
+받은 곳: https://github.com/andigamesandmusic/reverb.js
+
+minster.wav: By OpenAirLib http://www.openairlib.net/auralizationdb/content/york-minster / License for this content: Attribution Share Alike Creative Commons license
+chapel.wav: OpenAirLib http://www.openairlib.net/auralizationdb/content/lady-chapel-st-albans-cathedral / License for this content: Attribution Share Alike Creative Commons license
+stpatrick.wav: By OpenAirLib http://www.openairlib.net/auralizationdb/content/st-patricks-church-patrington / License for this content: Attribution Share Alike Creative Commons license
+standrew.wav: By OpenAirLib (2004) http://www.openairlib.net/auralizationdb/content/st-andrews-church / Attribution Share Alike Creative Commons
+stlawrence.wav: By OpenAirLib http://www.openairlib.net/auralizationdb/content/saint-lawrence-church-molenbeek-wersbeek-belgium / License for this content: Public Domain Creative Commons license
+clubhall.wav: By OpenAirLib http://www.openairlib.net/auralizationdb/content/spokane-womans-club / License for this content: Attribution Creative Commons license
+mausoleum.wav: By OpenAirLib http://www.openairlib.net/auralizationdb/content/hamilton-mausoleum / License for this content: Attribution Share Alike Creative Commons license
+office.wav: By OpenAirLib http://www.openairlib.net/auralizationdb/content/terrys-typing-room / License for this content: Attribution Share Alike Creative Commons license
+stairs.wav: By OpenAirLib http://www.openairlib.net/auralizationdb/content/st-marys-abbey-reconstruction / License for this content: Attribution Share Alike Creative Commons license
+bedroom.wav: By OpenAirLib http://www.openairlib.net/auralizationdb/content/empty-apartment-bedroom / License for this content: Public Domain Creative Commons license
+piano.wav: Recorded by Andi (2013) An impulse response recorded from just outside a Yamaha baby grand piano with the damper pedal down. Attribution Share Alike Creative Commons http://creativecommons.org/licenses/by-sa/3.0/ / Attribution Share Alike Creative Commons
+parking.wav: By OpenAirLib (2014) http://www.openairlib.net/auralizationdb/content/underground-car-park / Attribution Share Alike Creative Commons
+cairn.wav: http://www.openairlib.net/auralizationdb/content/maes-howe / License for this content: Attribution Share Alike Creative Commons license

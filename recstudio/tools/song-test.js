@@ -33,5 +33,13 @@ need.forEach((x, i) => { s.proc[x.key] = 'p' + i + '.wav'; });
 assert.equal(g('procSteps')(s, t, 'r.wav').file, 'p1.wav'); assert.equal(g('songNeeds')(s).length, 0);
 s.srcs['old.wav'] = { frames: 1 }; s.proc['old.wav|x'] = 'p9.wav'; g('prune')(s); assert.deepEqual([Object.keys(s.srcs).length, Object.keys(s.proc).length], [2, 4]);
 const txt = g('stateText')(s, '/d', { track: 1, a: 0, b: S * 4 }); assert.equal(txt.split('\n').filter((l) => l[0] === 'C').length, 1); assert.equal(s.tracks[0].clips.length, 3);
-for (const [name, p] of g('PRESETS')) { t.fx = g('presetFx')(p); const v = g('fxLine')(t, 100).split(' '); assert.equal(v.length, 16, name); assert(v.every((x) => isFinite(+x)), name); }
+// 추천 묶음이 모두 엔진이 읽는 꼴로 나오는지
+for (const p of g('PRESETS')) { t.chain = g('chainFrom')(s, p.c); assert(t.chain.length, p.name); const L = g('stateText')(s, '/d', null, '/ir').split('\n').filter((l) => l[0] === 'F'); assert.equal(L.length, p.c.length, p.name); for (const l of L) { const v = l.split(' '); assert.equal(v.length, 13, l); assert(v.slice(4, 12).every((x) => isFinite(+x)), l); } }
+for (const f of g('FXS')) { assert(f.p.length <= 8, f.id); assert(g('FX_GROUPS').includes(f.g), f.id); }
+for (const b of g('BEAT_SETS')) for (const r of b[2]) assert(!r || r.length === b[1] * 4, b[0]);
+// 첫 버전에서 만든 곡 열기
+const old = { v: 1, name: '옛 곡', bpm: 90, beats: 4, nextId: 9, srcs: {}, proc: {}, master: { preset: '그대로', amount: 1, vol: 1 }, tracks: [{ id: 1, name: '목소리', color: 0, vol: 1, pan: 0, preset: '발라드', autos: [], clips: [], clean: null, tune: null, fx: { eq: { on: true, low: 1, lmid: -2, mid: 0, high: 3 }, comp: { on: false, comp: 0.5 }, echo: { on: true, echo: 0.2, echoBeat: 0.5, echoFb: 0.3 }, verb: { on: true, verb: 0.3, verbSize: 0.6, verbTone: 0.5 } } }, { id: 2, name: '반주', color: 1, vol: 1, pan: 0, preset: '원음', autos: [], clips: [], fx: {} }] };
+const up = g('upgrade')(old);
+assert.deepEqual(up.tracks[0].chain.map((x) => x.id), ['eq', 'echo', 'verb']); assert.equal(up.tracks[1].preset, ''); assert.equal(up.v, 2);
+assert(g('stateText')(up, '/d').includes('F 9 eq 1 1 -2 0 3'));
 console.log('곡 편집 시험 통과');

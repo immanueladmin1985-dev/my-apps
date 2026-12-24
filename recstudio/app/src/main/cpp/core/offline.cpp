@@ -159,7 +159,7 @@ bool denoise(const std::string &in, const std::string &out, int mode, float amou
 
 // YIN. 소리의 높이(Hz), 높이를 알 수 없으면 0
 double detectPitch(const float *x, int W) {
-    const int lo = SR / 1000, hi = SR / 65;
+    const int lo = SR / 3600, hi = SR / 65;
     static thread_local std::vector<float> d; d.assign((size_t)hi + 2, 1.f);
     double run = 0, e = 0;
     for (int i = 0; i < W; i += 4) e += x[i] * x[i];
@@ -201,6 +201,8 @@ bool tune(const std::string &in, const std::string &out, const TuneOpt &o, Progr
     }
     // 한두 칸만 튄 값(옥타브 착각)은 버린다
     for (size_t f = 1; f + 1 < note.size(); f++) if (note[f] >= 0 && fabsf(note[f] - note[f - 1]) > 5 && fabsf(note[f] - note[f + 1]) > 5) note[f] = -1;
+    // 숨소리가 섞인 악기에서 가끔 한 옥타브 위아래로 잘못 읽힌 곳은 둘레의 가운데 값과 견주어 버린다
+    { std::vector<float> c = note, v; for (int64_t f = 0; f < frames; f++) if (note[(size_t)f] >= 0) { v.clear(); for (int64_t k = std::max<int64_t>(0, f - 14); k <= std::min(frames - 1, f + 14); k++) if (note[(size_t)k] >= 0) v.push_back(note[(size_t)k]); std::nth_element(v.begin(), v.begin() + (long)(v.size() / 2), v.end()); if (fabsf(note[(size_t)f] - v[v.size() / 2]) > 9) c[(size_t)f] = -1; } note = c; }
     // 2) 이어진 한 음씩 묶어 가운데 높이를 구하고, 고른 조에서 가장 가까운 음을 목표로 삼는다
     std::vector<float> shift((size_t)frames, 0.f);
     int sc = std::max(0, std::min(4, o.scale));
@@ -216,7 +218,17 @@ bool tune(const std::string &in, const std::string &out, const TuneOpt &o, Progr
         std::vector<float> v(note.begin() + (long)f, note.begin() + (long)e);
         std::nth_element(v.begin(), v.begin() + (long)(v.size() / 2), v.end());
         float mid = v[v.size() / 2], goal = nearest(mid);
-        for (size_t k = f; k < e; k++) shift[k] = (o.robot ? goal - note[k] : e - f >= 6 ? goal - mid : 0.f) * o.amount;
+        // 한 음으로 볼 만큼 이어진 곳만 옮긴다. 떨림은 그대로 두고, 꺾거나 미끄러지는 짧은 곳은 아래에서 이웃을 따라간다
+        for (size_t k = f; k < e; k++) shift[k] = (o.robot ? goal - note[k] : goal - mid) * o.amount;
+        if (!o.robot && e - f < 12) for (size_t k = f; k < e; k++) shift[k] = 1e9f;
+        f = e;
+    }
+    // 미끄러지는 곳: 이어진 앞뒤 음이 옮겨 간 만큼 사이를 고르게 나눠 옮겨, 꺾는 모양을 살린다
+    for (size_t f = 0; f < shift.size();) {
+        if (shift[f] < 1e8f) { f++; continue; }
+        size_t e = f; while (e < shift.size() && shift[e] > 1e8f) e++;
+        bool pv = f > 0 && note[f - 1] >= 0, nx = e < shift.size() && note[e] >= 0; float a = pv ? shift[f - 1] : nx ? shift[e] : 0, b = nx ? shift[e] : a;
+        for (size_t k = f; k < e; k++) shift[k] = a + (b - a) * (float)(k - f + 1) / (float)(e - f + 1);
         f = e;
     }
     // 끊긴 자리는 앞뒤 값으로 부드럽게 잇는다
@@ -285,6 +297,89 @@ bool stretch(const std::string &in, const std::string &out, int64_t from, int64_
     return !wr.failed;
 }
 
+float loudness(const std::string &state, int only) {
+    NoDenormals nd;
+    Builder b; auto s = b.build(state); Mixer mx; s->master = MasterParams();
+    mx.master.snapVol(s->master);
+    for (auto &t : s->tracks) { t.vol = 1; t.pan = 0; t.autos.clear(); }
+    // 사람 귀에 맞춘 거르개 (방송에서 쓰는 크기 재기와 같은 방식)
+    Biquad a, h; a.set(1.53512485958697, -2.69169618940638, 1.19839281085285, 1, -1.69065929318241, 0.73248077421585); h.set(1, -2, 1, 1, -1.99004745483398, 0.99007225036621);
+    std::vector<double> bl; double acc = 0; int n = 0; float l[BLOCK], r[BLOCK];
+    // 소리가 있는 곳만 훑는다. 아주 긴 곡은 처음 6분까지만 본다
+    int64_t from = s->end, to = 0;
+    for (auto &t : s->tracks) if (t.id == only) for (auto &c : t.clips) { from = std::min(from, c.start); to = std::max(to, c.start + c.len); }
+    to = std::min(to, from + (int64_t)SR * 360);
+    for (int64_t p = from; p < to; p += BLOCK) {
+        mx.render(*s, p, l, r, BLOCK, false, only);
+        for (int i = 0; i < BLOCK; i++) { float x = h.run(a.run(l[i], 0), 0), y = h.run(a.run(r[i], 1), 1); acc += x * x + y * y; }
+        if ((n += BLOCK) >= 4800) { bl.push_back(acc / n); acc = 0; n = 0; }
+    }
+    std::vector<double> w; for (size_t i = 3; i < bl.size(); i++) w.push_back((bl[i] + bl[i - 1] + bl[i - 2] + bl[i - 3]) / 4);
+    auto mean = [&](double th) { double q = 0; int c = 0; for (double v : w) if (v > th) { q += v; c++; } return c ? q / c : 0.0; };
+    double m = mean(1.17e-7); if (m <= 0) return -99;
+    m = mean(std::max(1.17e-7, m * 0.1));
+    return (float)(-0.691 + 10 * log10(m));
+}
+
+// ───────── 드럼 머신
+// kit 0 어쿠스틱 느낌, 1 전자, 2 부드럽게. 소리는 모두 여기서 만들어 낸다
+static std::vector<float> drumHit(int kit, int which) {
+    unsigned sd = 12345u + (unsigned)which * 77u; auto nz = [&]() { sd = sd * 1664525u + 1013904223u; return (float)(int)sd / 2147483648.f; };
+    std::vector<float> o((size_t)(SR * (which == 4 || which == 7 ? 0.9 : 0.6)), 0.f); Biquad f1, f2; double ph = 0, ph2 = 0;
+    for (size_t i = 0; i < o.size(); i++) {
+        double t = (double)i / SR; float v = 0;
+        switch (which) {
+        case 0: { // 킥
+            double f = kit == 1 ? 48 + 150 * exp(-t * 38) : kit == 2 ? 52 + 60 * exp(-t * 30) : 55 + 110 * exp(-t * 48), d = kit == 1 ? 6.5 : kit == 2 ? 11 : 12;
+            ph += f / SR; v = (float)(sin(2 * M_PI * ph) * exp(-t * d) * 0.95); if (kit != 2) v += nz() * (float)exp(-t * 420) * (kit ? 0.25f : 0.4f);
+            if (kit == 0) v = tanhf(v * 1.5f) * 0.8f;
+            break; }
+        case 1: { // 스네어
+            if (!i) { f1.hp(kit == 2 ? 1500 : 900); f2.lp(kit == 1 ? 9000 : kit == 2 ? 6000 : 8000); }
+            ph += (kit == 1 ? 180 : 195) / (double)SR; ph2 += (kit == 1 ? 330 : 290) / (double)SR;
+            v = (float)((sin(2 * M_PI * ph) * exp(-t * 26) * 0.5 + sin(2 * M_PI * ph2) * exp(-t * 34) * 0.25) * (kit == 2 ? 0.4 : 1)) + f2.run(f1.run(nz(), 0), 0) * (float)exp(-t * (kit == 1 ? 15 : kit == 2 ? 28 : 19)) * (kit == 2 ? 0.45f : 0.62f); break; }
+        case 2: case 3: case 4: { // 클랩, 닫힌 하이햇, 열린 하이햇
+            if (which == 2) { if (!i) { f1.hp(800); f2.lp(kit == 2 ? 4200 : 6500); } double e = 0; for (double s0 : {0.0, 0.011, 0.022}) if (t >= s0) e = std::max(e, exp(-(t - s0) * 260)); if (t >= 0.031) e = std::max(e, 0.75 * exp(-(t - 0.031) * 21)); v = f2.run(f1.run(nz(), 0), 0) * (float)e * 0.8f; }
+            else {
+                if (!i) { f1.hp(kit == 1 ? 8200 : 7000); f2.hp(kit == 1 ? 8200 : 6000); }
+                static const double q[6] = {2.0, 3.0, 4.16, 5.43, 6.79, 8.21}; float m = 0; for (double k : q) m += fmod(t * 205 * k * (kit == 1 ? 1.35 : 1), 1.0) < 0.5 ? 0.16f : -0.16f;
+                v = f2.run(f1.run(m * (kit == 2 ? 0.3f : 0.8f) + nz() * 0.5f, 0), 0) * (float)exp(-t * (which == 3 ? (kit == 1 ? 62 : 48) : 7.5)) * (kit == 2 ? 0.45f : 0.65f);
+            } break; }
+        case 5: { double f = 92 + 60 * exp(-t * 18); ph += f / SR; v = (float)(sin(2 * M_PI * ph) * exp(-t * 7.5) * 0.7) + nz() * (float)exp(-t * 130) * 0.12f; break; } // 탐
+        case 6: { if (!i) f1.hp(400); ph += 1720.0 / SR; ph2 += 830.0 / SR; v = f1.run((float)((sin(2 * M_PI * ph) * 0.5 + sin(2 * M_PI * ph2) * 0.5) * exp(-t * 85)) * 0.7f, 0); break; } // 림
+        default: { if (!i) { f1.hp(kit == 2 ? 5200 : 4200); f2.lp(12000); } double e = t < 0.02 ? t / 0.02 : exp(-(t - 0.02) * (kit == 1 ? 30 : 38)); v = f2.run(f1.run(nz(), 0), 0) * (float)e * 0.4f; } // 셰이커
+        }
+        double left = (double)(o.size() - i) / 960; o[i] = v * (float)std::min(1.0, left);
+    }
+    return o;
+}
+bool drums(const std::string &out, const std::string &pattern, int kit, double bpm, int beats, int bars, float swing, Progress &pg) {
+    // pattern: 악기 8줄을 / 로 나누고, 칸마다 0 없음 1 여리게 2 세게. 한 박은 네 칸
+    std::vector<std::string> rows; { std::istringstream f(pattern); std::string r; while (std::getline(f, r, '/')) rows.push_back(r); }
+    int steps = beats * 4; if (rows.empty() || steps < 1 || bars < 1 || bpm < 20) return false;
+    double st = 60.0 * SR / bpm / 4; int64_t total = (int64_t)llround(st * steps * bars);
+    std::vector<float> mix((size_t)total * 2, 0.f);
+    static const float pan[8] = {0, 0.05f, -0.12f, 0.3f, 0.3f, -0.35f, -0.25f, 0.4f};
+    for (size_t k = 0; k < rows.size() && k < 8; k++) {
+        auto hit = drumHit(std::max(0, std::min(2, kit)), (int)k); int64_t len = (int64_t)hit.size();
+        std::vector<int64_t> at; std::vector<float> vel;
+        for (int b = 0; b < bars; b++) for (int i = 0; i < steps; i++) { char c = i < (int)rows[k].size() ? rows[k][(size_t)i] : '0'; if (c == '1' || c == '2') { at.push_back((int64_t)llround(((double)(b * steps + i) + (i & 1 ? swing * 0.66 : 0)) * st)); vel.push_back((c == '2' ? 1.f : 0.5f) * (0.96f + 0.04f * (float)((i * 7 + b * 3) % 3) / 2)); } }
+        for (size_t q = 0; q < at.size(); q++) {
+            // 닫힌 하이햇처럼 같은 악기가 다시 울리면 앞 소리는 끊는다
+            int64_t end = std::min(len, (q + 1 < at.size() ? at[q + 1] - at[q] + 240 : len));
+            for (int64_t i = 0; i < end; i++) {
+                float g = vel[q] * (end < len && i > end - 240 ? (float)(end - i) / 240.f : 1.f), x = hit[(size_t)i] * g * 0.8f;
+                // 끝을 넘는 여운은 처음으로 돌려, 되풀이해도 이어지게 한다
+                int64_t p = (at[q] + i) % total; mix[(size_t)p * 2] += x * std::min(1.f, 1 - pan[k]); mix[(size_t)p * 2 + 1] += x * std::min(1.f, 1 + pan[k]);
+            }
+        }
+        pg.done = (float)(k + 1) / 8;
+    }
+    for (float &v : mix) v = tanhf(v * 0.95f);
+    WavWriter w; if (!w.open(out, 2, 24)) return false;
+    w.write(mix.data(), total); w.close(); return !w.failed;
+}
+
 std::vector<uint8_t> peaks(const std::string &in) {
     WavMap w; std::vector<uint8_t> r;
     if (!w.open(in)) return r;
@@ -299,12 +394,13 @@ std::vector<uint8_t> peaks(const std::string &in) {
 }
 
 bool renderMix(const std::string &state, const std::string &out, const RenderOpt &o, Progress &pg, std::string &err) {
+    NoDenormals nd;
     Builder b; auto s = b.build(state);
     if (!b.missing.empty()) { err = "missing"; return false; }
     Mixer mx; mx.master.snapVol(s->master);
     if (o.only >= 0) { MasterParams m; s->master = m; mx.master.snapVol(m); }
     int64_t from = std::max<int64_t>(0, o.from), end = o.to > 0 ? o.to : s->end, tail = 0;
-    if (o.to <= 0) for (auto &t : s->tracks) if (!t.clips.empty()) tail = std::max(tail, TrackFx::tail(t.p));
+    if (o.to <= 0) for (auto &t : s->tracks) if (!t.clips.empty()) tail = std::max(tail, chainTail(t.fx));
     if (end <= from) { err = "empty"; return false; }
     int64_t total = end - from + (o.to > 0 ? 0 : tail), done = -Master::LOOK, quiet = 0;
     WavWriter wr; FILE *mp = nullptr; lame_t lm = nullptr; std::vector<unsigned char> mb(20000);

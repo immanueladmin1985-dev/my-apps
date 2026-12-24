@@ -4,7 +4,7 @@ package kr.immanuel.recstudio
 object Native {
     init { System.loadLibrary("recstudio") }
 
-    external fun open(input: Boolean, preset: Int): String
+    external fun open(input: Boolean, preset: Int, device: Int, safe: Boolean): String
     external fun close()
     external fun info(): String
     external fun estimate(): Long
@@ -24,6 +24,9 @@ object Native {
     external fun calRunning(): Boolean
     external fun calFinish(): Long
     external fun look(): Int
+    external fun tuner(): Float
+    external fun loudness(state: String, only: Int): Float
+    external fun drums(out: String, pattern: String, kit: Int, bpm: Double, beats: Int, bars: Int, swing: Float): Boolean
     external fun repair(path: String): Long
     external fun wavInfo(path: String): LongArray
     external fun peaks(path: String): ByteArray
