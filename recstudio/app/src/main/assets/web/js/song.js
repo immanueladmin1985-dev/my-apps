@@ -4,12 +4,14 @@ const TRACK_COLORS = ['#f2a93b', '#5fb3b3', '#e07a5f', '#8fb573', '#9a9ad6', '#d
 const MIN_CLIP = 2400;
 
 function newSong(name) {
-  return { v: 2, name, updated: Date.now(), length: 0, bpm: 100, beats: 4, key: 0, scale: 2, lyrics: '', nextId: 2, tracks: [newTrack(1, '트랙 1', 0)], srcs: {}, proc: {}, master: { preset: '그대로', amount: 1, vol: 1 }, pending: null };
+  return { v: 2, name, updated: Date.now(), length: 0, bpm: 100, beats: 4, key: 0, scale: 2, lyrics: '', nextId: 2, tracks: [newTrack(1, '트랙 1', 0)], marks: [], srcs: {}, proc: {}, master: { preset: '그대로', amount: 1, vol: 1 }, pending: null };
 }
-function newTrack(id, name, color) { return { id, name, color: color % TRACK_COLORS.length, vol: 1, pan: 0, mute: false, solo: false, pid: '', preset: '', mod: false, mix: 1, chain: [], clean: null, tune: null, autos: [], clips: [] }; }
+function newTrack(id, name, color) { return { id, name, color: color % TRACK_COLORS.length, vol: 1, pan: 0, mute: false, solo: false, pid: '', preset: '', mod: false, mix: 1, chain: [], clean: null, tune: null, autos: [], clips: [], takes: [] }; }
 
 /* 첫 버전(v1)에서 만든 곡을 지금 모양으로 바꾼다. 소리는 그대로여야 한다 */
 function upgrade(s) {
+  // 2.0 까지는 표시와 여러 번 녹음한 것이 없었다
+  s.marks = s.marks || []; for (const t of s.tracks) t.takes = t.takes || [];
   if (s.v >= 2) return s;
   for (const t of s.tracks) {
     const o = t.fx || {}, on = (k) => o[k] && o[k].on ? o[k] : null, c = []; let x;
@@ -97,6 +99,12 @@ function prune(s) {
   const src = new Set(), keys = new Set();
   for (const t of s.tracks) for (const c of t.clips) { src.add(c.src); const ck = cleanKey(t, c.src); if (ck) keys.add(ck); const tk = tuneKey(t, ck || c.src); if (tk) keys.add(tk); }
   if (s.pending) src.add(s.pending.file);
+  for (const t of s.tracks) {
+    t.takes = (t.takes || []).filter((g) => t.clips.some((c) => c.tk === g.id));
+    for (const g of t.takes) for (const k of g.list) for (const c of k.clips || []) src.add(c.src);
+  }
+  // 다듬기 전의 소리도 되돌릴 수 있게 남겨 둔다
+  for (const k of [...src]) { let r = s.srcs[k]; while (r && r.raw && !src.has(r.raw)) { src.add(r.raw); r = s.srcs[r.raw]; } }
   for (const k of Object.keys(s.srcs)) if (!src.has(k)) delete s.srcs[k];
   for (const k of Object.keys(s.proc)) if (!keys.has(k)) delete s.proc[k];
 }
@@ -124,9 +132,64 @@ function placeRecording(s, rec, frames, lat) {
   if (rec.a >= 0) len = Math.min(len, rec.b - rec.a);
   if (len < MIN_CLIP) return null;
   s.srcs[rec.file] = { frames, ch: 1, name: t.name, kind: 'rec' };
-  const c = clipFor(s, rec.file, a, off, len);
+  const c = clipFor(s, rec.file, a, off, len), end = a + len, g = keepTake(s, t, a, end);
+  // 끝부분만 조금 덜 녹음했으면, 전 녹음의 꼬리가 남아 들리지 않게 한다
+  if (g && rec.a < 0) for (const o of t.clips.slice()) if (o.tk === g.id && o.start >= a - SR_ * 0.3 && o.start < end && clipEnd(o) > end && clipEnd(o) - end < o.len * 0.2) clearRange(s, t, end, clipEnd(o));
+  if (g) c.tk = g.id;
   t.clips.push(c);
   settle(s, t, c);
   return c;
 }
-if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, trimStart, trimEnd, procSteps, songNeeds, prune, stateText, placeRecording, songEnd, clipEnd };
+
+/* ───── 여러 번 녹음한 것. 묶음(takes)마다 고른 하나만 트랙에 놓이고, 나머지는 모양만 적어 둔다 */
+const SR_ = 48000;
+const copyClips = (l) => l.map((c) => Object.assign({}, c));
+/* [a, b) 에 새로 녹음하기 전에, 지금 놓인 것을 한 벌로 남긴다. 겹치는 소리가 없으면 null */
+function keepTake(s, t, a, b) {
+  const old = t.clips.filter((c) => Math.min(b, clipEnd(c)) - Math.max(a, c.start) > MIN_CLIP);
+  if (!old.length) return null;
+  t.takes = t.takes || [];
+  let g = t.takes.find((x) => old.some((c) => c.tk === x.id));
+  if (!g) { g = { id: s.nextId++, cur: 0, list: [{ n: 1, clips: null }] }; t.takes.push(g); }
+  for (const c of old) if (!t.takes.some((x) => x.id === c.tk)) c.tk = g.id;
+  g.list[g.cur].clips = copyClips(t.clips.filter((c) => c.tk === g.id));
+  g.list.push({ n: Math.max(...g.list.map((x) => x.n)) + 1, clips: null }); g.cur = g.list.length - 1;
+  if (g.list.length > 20) { g.list.shift(); g.cur--; }
+  return g;
+}
+const takeGroup = (t, c) => c && c.tk && (t.takes || []).find((g) => g.id === c.tk);
+function pickTake(s, t, g, k) {
+  if (k === g.cur || !g.list[k]) return null;
+  g.list[g.cur].clips = copyClips(t.clips.filter((c) => c.tk === g.id));
+  t.clips = t.clips.filter((c) => c.tk !== g.id);
+  const put = copyClips(g.list[k].clips); put.forEach((c) => { c.id = s.nextId++; c.tk = g.id; });
+  for (const c of put) { t.clips.push(c); settle(s, t, c); }
+  g.list[k].clips = null; g.cur = k;
+  return put[0] || null;
+}
+function dropTake(t, g, k) {
+  if (k === g.cur) return;
+  g.list.splice(k, 1); if (g.cur > k) g.cur--;
+  if (g.list.length < 2) { t.takes.splice(t.takes.indexOf(g), 1); for (const c of t.clips) if (c.tk === g.id) delete c.tk; }
+}
+
+/* 조각을 n 번 되풀이해 이어 놓는다. 길이가 박자에 거의 맞으면 박자에 맞춰 놓아 어긋나지 않게 한다 */
+function repeatClip(s, t, c, n, beat) {
+  const k = Math.max(1, Math.round(c.len / beat)), step = Math.abs(k * beat - c.len) < beat * 0.2 ? k * beat : c.len, out = [];
+  for (let i = 1; i < n; i++) { const x = Object.assign({}, c, { id: s.nextId++, start: Math.round(c.start + step * i) }); delete x.tk; if (c.len > step) x.len = Math.min(x.len, Math.round(step)); out.push(x); }
+  for (const x of out) { t.clips.push(x); settle(s, t, x); }
+  return out;
+}
+/* 소리가 시작하고 끝나는 곳. pk 는 1초에 100칸인 크기 표(제곱근으로 적혀 있다) */
+function soundRange(pk, off, len) {
+  const i0 = Math.floor(off / 480), i1 = Math.min(pk.length, Math.ceil((off + len) / 480)), v = [];
+  for (let i = i0; i < i1; i++) v.push((pk[i] / 255) * (pk[i] / 255));
+  if (v.length < 8) return null;
+  const q = v.slice().sort((a, b) => a - b), top = q[Math.floor(q.length * 0.98)], low = q[Math.floor(q.length * 0.1)];
+  if (top < 0.002) return null;
+  const th = Math.max(top * 0.03, Math.min(low * 3, top * 0.2)), on = (i) => v[i] > th && v[i + 1] > th && v[i + 2] > th;
+  let a = 0, b = v.length - 1; while (a < v.length && !on(a)) a++; while (b > 1 && !(v[b] > th && v[b - 1] > th && v[b - 2] > th)) b--;
+  if (a >= b) return null;
+  return [Math.max(off, (i0 + a) * 480 - 3840), Math.min(off + len, (i0 + b + 1) * 480 + 14400)];
+}
+if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, trimStart, trimEnd, procSteps, songNeeds, prune, keepTake, pickTake, dropTake, takeGroup, repeatClip, soundRange, stateText, placeRecording, songEnd, clipEnd };

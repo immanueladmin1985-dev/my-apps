@@ -89,6 +89,9 @@ F(jboolean, tune)(JNIEnv *e, jobject, jstring a, jstring b, jint key, jint scale
 F(jboolean, stretch)(JNIEnv *e, jobject, jstring a, jstring b, jlong from, jlong len, jfloat speed, jfloat semis, jboolean voice) {
     begin(); return stretch(S(e, a), S(e, b), from, len, speed, semis, voice, job);
 }
+F(jboolean, breath)(JNIEnv *e, jobject, jstring a, jstring b, jfloat amount) { begin(); return breath(S(e, a), S(e, b), amount, job); }
+F(jboolean, reverse)(JNIEnv *e, jobject, jstring a, jstring b, jlong from, jlong len) { begin(); return reverse(S(e, a), S(e, b), from, len, job); }
+F(jfloat, topLevel)(JNIEnv *e, jobject, jstring a, jlong from, jlong len) { return topLevel(S(e, a), from, len); }
 F(jstring, render)(JNIEnv *e, jobject, jstring state, jstring path, jstring format, jint kbps, jint only, jlong from, jlong to) {
     begin(); RenderOpt o; o.format = S(e, format); o.kbps = kbps; o.only = only; o.from = from; o.to = to;
     std::string err;

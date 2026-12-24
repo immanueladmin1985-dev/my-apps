@@ -175,6 +175,7 @@ async function finishRec(why) {
     if (why) toast(why + ' 그때까지는 저장했습니다.', { ms: 5000 });
     else if (res[2]) toast('저장 공간이 모자라 녹음 뒷부분이 빠졌을 수 있습니다.', { err: 1, ms: 6000 });
     else if (res[1] > 0) toast('녹음 중에 소리가 잠깐 끊긴 곳이 있습니다. 한번 들어 보세요.', { ms: 5000 });
+    else if (takeGroup(track(s, r.track) || s.tracks[0], c)) toast('전 녹음도 남아 있습니다.', { act: '골라 듣기', run: () => { app.clip = c.id; takeSheet(); }, ms: 7000 });
     else if (r.clipped) toast('소리가 너무 커서 찢어진 곳이 있습니다. 녹음 설정에서 마이크 크기를 줄여 보세요.', { ms: 6000 });
     runNeeds();
   } else { app.pos = before; saveNow(); toast(why || '녹음이 너무 짧아 저장하지 않았습니다.'); }

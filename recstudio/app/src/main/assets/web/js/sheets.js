@@ -31,33 +31,24 @@ function trackSheet() {
     rowBtn('trash-2', '트랙 삭제', '', () => removeTrack(t), 'danger')));
 }
 
-function clipSheet(t, c) {
-  const max = Math.min(10, Math.floor(c.len / SR * 10) / 10);
-  const nudge = (ms) => { const o = c.start; c.start = Math.max(0, c.start + ms * 48); app.pos = Math.max(0, app.pos + c.start - o); commit(1); redraw(); info.textContent = '시작 ' + (c.start / SR).toFixed(3) + '초'; };
-  const info = h('b', { style: 'font-size:16px' }, '시작 ' + (c.start / SR).toFixed(3) + '초');
-  sheet('조각 음량', [
-    slider('음량', { min: 0, max: 3, step: 0.05, value: c.gain, fmt: pct, input: (v) => { c.gain = v; pushSoon(); redraw(); }, change: () => commit(1) }),
-    slider('서서히 커지기', { min: 0, max, step: 0.1, value: c.fi / SR, fmt: (v) => v.toFixed(1) + '초', input: (v) => { c.fi = Math.min(c.len - c.fo, v * SR); pushSoon(); redraw(); }, change: () => commit(1) }),
-    slider('서서히 작아지기', { min: 0, max, step: 0.1, value: c.fo / SR, fmt: (v) => v.toFixed(1) + '초', input: (v) => { c.fo = Math.min(c.len - c.fi, v * SR); pushSoon(); redraw(); }, change: () => commit(1) }),
-    h('div.field', null, h('span', null, '박자가 어긋나면 조금씩 옮기기'), h('div.step', null, h('button.btn', { onclick: () => nudge(-10) }, '앞으로'), info, h('button.btn', { onclick: () => nudge(10) }, '뒤로'))),
-  ]);
-}
-
-function speedSheet(t, c, whole) {
+/* what: 'key' 키만, 'speed' 속도만, 없으면 둘 다 */
+function speedSheet(t, c, whole, what) {
   let sp = 1, key = 0, all = !!whole, voice = trackKind(app.song, t) === 'rec';
   if (!c) return;
   const kb = h('b', null, '0'), kset = (d) => { key = clamp(key + d, -12, 12); kb.textContent = (key > 0 ? '+' : '') + key; };
-  sheet('속도와 키', [
-    slider('속도', { min: 50, max: 150, step: 1, value: 100, fmt: (v) => v + '%', input: (v) => { sp = v / 100; } }),
-    h('div.field', null, h('span', null, '키 (반음)'), h('div.step', null, h('button.btn', { html: ic('minus'), ariaLabel: '키 내리기', onclick: () => kset(-1) }), kb, h('button.btn', { html: ic('plus'), ariaLabel: '키 올리기', onclick: () => kset(1) }))),
+  sheet(what === 'key' ? '키 바꾸기' : what === 'speed' ? '속도 바꾸기' : '속도와 키', [
+    what !== 'key' ? slider('속도', { min: 50, max: 150, step: 1, value: 100, fmt: (v) => v + '%', input: (v) => { sp = v / 100; } }) : null,
+    what !== 'speed' ? h('div.field', null, h('span', null, '키 (반음)'), h('div.step', null, h('button.btn', { html: ic('minus'), ariaLabel: '키 내리기', onclick: () => kset(-1) }), kb, h('button.btn', { html: ic('plus'), ariaLabel: '키 올리기', onclick: () => kset(1) }))) : null,
     h('div.field', null, h('span', null, '바꿀 곳'), seg([[false, '이 조각만'], [true, '곡 전체']], all, (v) => { all = v; })),
-    rowSet('원래 음색 지키기', '키를 바꿔도 소리가 가늘어지지 않습니다', toggle(voice, (v) => { voice = v; })),
-    h('button.btn.pri.lg.wide', { onclick: () => { if (sp === 1 && !key) { toast('속도나 키를 먼저 바꿔 주세요.'); return; } closeSheet(); applySpeed(all, t, c, sp, key, voice); } }, '적용')]);
+    what !== 'speed' ? rowSet('원래 음색 지키기', '키를 바꿔도 소리가 가늘어지지 않습니다', toggle(voice, (v) => { voice = v; })) : null,
+    h('button.btn.pri.lg.wide', { onclick: () => { if (sp === 1 && !key) { toast(what === 'key' ? '키를 먼저 바꿔 주세요.' : '속도나 키를 먼저 바꿔 주세요.'); return; } closeSheet(); applySpeed(all, t, c, sp, key, voice); } }, '적용')]);
 }
 async function applySpeed(all, t0, c0, speed, semis, voice) {
   const s = app.song, jobs = [];
   // 드럼 머신으로 만든 소리는 새 빠르기로 다시 만들면 되므로 늘이지 않는다
   for (const t of all ? s.tracks : [t0]) for (const c of all ? t.clips : [c0]) if (!all || !s.srcs[c.src].drum) jobs.push(c);
+  // 고르지 않은 녹음도 같은 빠르기로 바꿔 두어야 나중에 골라도 맞는다
+  if (all) for (const t of s.tracks) for (const g of t.takes) for (const k of g.list) for (const c of k.clips || []) jobs.push(c);
   if (app.playing) { Nat.stop(); stopped(); }
   const out = await withProgress('속도와 키를 바꾸는 중', async (say, stop) => {
     const r = [];
@@ -76,7 +67,7 @@ async function applySpeed(all, t0, c0, speed, semis, voice) {
     c.src = o.file; c.off = 0; c.len = o.frames; c.fi = Math.round(c.fi / speed); c.fo = Math.round(c.fo / speed);
     if (old && old.kind) s.srcs[o.file].kind = old.kind; if (all) c.start = Math.round(c.start / speed);
   });
-  if (all) { s.bpm = Math.round(s.bpm * speed * 100) / 100; s.tracks.forEach((t) => t.autos.forEach((a) => { a.t = Math.round(a.t / speed); })); app.pos = Math.round(app.pos / speed); app.range = null; }
+  if (all) { s.bpm = Math.round(s.bpm * speed * 100) / 100; s.tracks.forEach((t) => t.autos.forEach((a) => { a.t = Math.round(a.t / speed); })); s.marks.forEach((m) => { m.t = Math.round(m.t / speed); }); app.pos = Math.round(app.pos / speed); app.range = null; }
   else settle(s, t0, c0);
   await redrum(); commit(); showTime(); await runNeeds();
 }

@@ -15,7 +15,7 @@ android {
         minSdk = 29
         targetSdk = 34
         versionCode = vc
-        versionName = "2.0.$vc"
+        versionName = "2.1.$vc"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_shared" } }
         // 폰은 arm64, x86_64 는 가상 폰 점검용(디버그)에만 넣는다

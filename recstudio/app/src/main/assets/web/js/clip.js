@@ -1,0 +1,152 @@
+'use strict';
+/* 고른 조각을 다루는 단추와 메뉴, 여러 번 녹음한 것 고르기, 곡 표시 */
+const clipNow = () => findClip(app.song, app.clip);
+
+function closeMenu() { if (!app.cmenu) return; app.cmenu = false; $('cmenu').hidden = true; const b = $('ctool').lastChild; if (b) b.innerHTML = ic('ellipsis-vertical'); }
+/* 트랙을 그릴 때마다 단추를 고른 조각 아래로 옮긴다. 자리가 없으면 위로 올린다 */
+function placeTools() {
+  const box = $('ctool'), [t, c] = clipNow(), x0 = c ? xOf(c.start) : 0, x1 = c ? xOf(clipEnd(c)) : 0;
+  const show = c && !app.rec && !TL.drag && app.mode !== 'auto' && !app.panel && app.tab === 'track' && $('mixer').hidden && x1 > HEAD && x0 < TL.w;
+  box.hidden = !show; if (!show) { if (app.cmenu) closeMenu(); return; }
+  if (!box.firstChild) buildTools(box);
+  const w = box.offsetWidth, i = app.song.tracks.indexOf(t), hh = 56; let y = rowY(i) + ROW + 6;
+  if (y + hh > TL.h - 4) y = rowY(i) - hh - 6;
+  y = clamp(y, RULER + 4, TL.h - hh - 4);
+  const x = clamp((Math.max(x0, HEAD) + Math.min(x1, TL.w)) / 2 - w / 2, HEAD + 4, TL.w - w - 6);
+  box.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+  if (app.cmenu) {
+    const m = $('cmenu'), full = m.scrollHeight, room = TL.h - 8 - (y + hh + 6), top = room >= Math.min(full, 260) ? y + hh + 6 : Math.max(8, TL.h - 8 - full);
+    m.style.top = top + 'px'; m.style.maxHeight = TL.h - 8 - top + 'px'; m.style.left = clamp(x + w - 256, HEAD + 4, TL.w - 262) + 'px';
+  }
+}
+function buildTools(box) {
+  const b = (icon, label, run) => h('button', { html: ic(icon) + '<span>' + label + '</span>', onclick: () => { const [t, c] = clipNow(); if (c) { closeMenu(); run(t, c); } } });
+  box.replaceChildren(h('div', null,
+    b('trash-2', '지우기', (t, c) => { t.clips.splice(t.clips.indexOf(c), 1); app.clip = 0; commit(); toast('조각을 지웠습니다.', { act: '되돌리기', run: () => travel(-1) }); }),
+    b('copy', '복사', (t, c) => { const n = Object.assign({}, c, { id: app.song.nextId++, start: clipEnd(c) }); delete n.tk; t.clips.push(n); settle(app.song, t, n); app.clip = n.id; if (!app.playing) app.pos = n.start; commit(); showTime(); }),
+    b('repeat', '되풀이', repeatSheet),
+    b('scissors', '나누기', (t, c) => { const n = splitClip(app.song, t, c, app.pos); if (n) { app.clip = n.id; commit(); } else toast('나눌 곳을 흰 선에 맞춘 뒤 눌러 주세요.'); })),
+  h('button', { html: ic('ellipsis-vertical'), ariaLabel: '조각 메뉴', onclick: (e) => { if (app.cmenu) { closeMenu(); return; } app.cmenu = true; e.currentTarget.innerHTML = ic('chevron-up'); buildMenu(); redraw(); } }));
+}
+function buildMenu() {
+  const [t, c] = clipNow(), g = takeGroup(t, c), m = $('cmenu');
+  const r = (icon, label, run, more, small) => h('button', { onclick: () => { closeMenu(); run(t, c); } }, h('i', { html: ic(icon) }), h('span', null, label), small ? h('small', null, small) : null, more ? h('i', { html: ic('chevron-right') }) : null);
+  m.replaceChildren(...[
+    g ? r('history', '다른 녹음 고르기', takeSheet, 1, (g.cur + 1) + ' / ' + g.list.length) : null, g ? h('hr') : null,
+    r('volume-2', '음량', gainSheet, 1), r('unfold-vertical', '크기 키우기', normalize), r('music', '키 바꾸기', (a, b) => speedSheet(a, b, false, 'key'), 1), r('gauge', '속도 바꾸기', (a, b) => speedSheet(a, b, false, 'speed'), 1),
+    r('move-horizontal', '조금씩 옮기기', shiftSheet, 1), r('blend', '서서히 커지고 작아지기', fadeSheet, 1), h('hr'),
+    r('wand-sparkles', '잡음 줄이기', (a, b) => fixSheet(a, b, 'denoise'), 1), r('wind', '숨소리 줄이기', (a, b) => fixSheet(a, b, 'breath'), 1), r('flip-horizontal-2', '거꾸로', reverseClip), h('hr'),
+    r('crop', '앞뒤 자르기', cutSheet, 1), r('merge', '조각 합치기', joinSheet, 1)].filter(Boolean));
+  m.hidden = false; m.scrollTop = 0;
+}
+
+function gainSheet(t, c) {
+  const to = (g) => g < 0.032 ? -30 : 20 * Math.log10(g);
+  sheet('조각 음량', [slider('음량', { min: -30, max: 24, step: 0.5, value: to(c.gain), fmt: (v) => v <= -30 ? '무음' : db(v), input: (v) => { c.gain = v <= -30 ? 0 : +Math.pow(10, v / 20).toFixed(4); pushSoon(); redraw(); }, change: () => commit(1) }),
+    h('button.btn.wide', { onclick: () => { c.gain = 1; commit(); gainSheet(t, c); } }, '처음 크기로')]);
+}
+/* 가장 큰 곳이 찢어지기 바로 전까지 오도록 키운다 */
+async function normalize(t, c) {
+  let p = 0; try { p = await call('topLevel', app.id, procSteps(app.song, t, c.src).file, c.off, c.len); } catch (e) { /* 아래에서 알린다 */ }
+  if (!(p > 0.0005)) { toast('소리가 없는 조각입니다.'); return; }
+  const g = +Math.min(24, 0.89 / p).toFixed(4);
+  if (Math.abs(g / c.gain - 1) < 0.02) { toast('이미 알맞게 커져 있습니다.'); return; }
+  c.gain = g; commit(); toast('조각의 크기를 맞췄습니다. ' + db(20 * Math.log10(g)), { act: '되돌리기', run: () => travel(-1) });
+}
+function shiftSheet(t, c) {
+  let ms = 10; const info = h('b.num'), show = () => { info.textContent = (c.start / SR).toFixed(3) + '초'; };
+  const go = (d) => { const o = c.start; c.start = Math.max(0, c.start + d * ms * 48); if (!app.playing) app.pos = Math.max(0, app.pos + c.start - o); show(); pushSoon(); redraw(); clearTimeout(go.t); go.t = setTimeout(() => { if (app.song) { settle(app.song, t, c); commit(1); } }, 500); };
+  show();
+  sheet('조금씩 옮기기', [h('div.field', null, h('span', null, '한 번에 옮길 만큼'), seg([[1, '1ms'], [10, '10ms'], [100, '0.1초']], ms, (v) => { ms = v; })),
+    h('div.step', null, h('button.btn', { html: ic('arrow-left'), ariaLabel: '앞으로 옮기기', onclick: () => go(-1) }), info, h('button.btn.flip', { html: ic('arrow-left'), ariaLabel: '뒤로 옮기기', onclick: () => go(1) }))], () => { clearTimeout(go.t); if (app.song) { settle(app.song, t, c); commit(1); } });
+}
+function fadeSheet(t, c) {
+  const max = Math.min(10, Math.floor(c.len / SR * 10) / 10), s = (v) => v ? v.toFixed(1) + '초' : '안 함';
+  sheet('서서히 커지고 작아지기', [
+    slider('서서히 커지기', { min: 0, max, step: 0.1, value: c.fi / SR, fmt: s, input: (v) => { c.fi = Math.min(c.len - c.fo, Math.round(v * SR)); pushSoon(); redraw(); }, change: () => commit(1) }),
+    slider('서서히 작아지기', { min: 0, max, step: 0.1, value: c.fo / SR, fmt: s, input: (v) => { c.fo = Math.min(c.len - c.fi, Math.round(v * SR)); pushSoon(); redraw(); }, change: () => commit(1) })]);
+}
+function repeatSheet(t, c) {
+  const s = app.song, end = Math.max(...s.tracks.map((x) => x === t ? 0 : x.clips.reduce((m, k) => Math.max(m, clipEnd(k)), 0))), fill = Math.ceil((end - c.start) / c.len);
+  const go = (n) => { closeSheet(); repeatClip(s, t, c, n, beatF()); commit(); toast('모두 ' + n + '번 이어지게 놓았습니다.', { act: '되돌리기', run: () => travel(-1) }); };
+  sheet('되풀이', [h('p.note', null, '이 조각이 모두 몇 번 이어질지 고르세요.'), h('div.nums', null, [2, 3, 4, 8, 16].map((n) => h('button.btn', { onclick: () => go(n) }, n + '번'))),
+    fill > 2 && fill <= 400 ? h('button.btn.wide', { onclick: () => go(fill) }, '다른 트랙이 끝날 때까지') : null]);
+}
+
+/* 조각의 소리를 새 파일로 만들어 바꿔 끼운다. 전의 소리는 남겨 두어 되돌릴 수 있다 */
+async function remake(title, c, job) {
+  if (app.playing) { Nat.stop(); stopped(); }
+  const o = await withProgress(title, () => call('job', app.id, JSON.stringify(Object.assign({ src: c.src }, job)))); if (!o || !app.song) return null;
+  const old = app.song.srcs[c.src] || {};
+  app.song.srcs[o.file] = { frames: o.frames, ch: o.ch, name: old.name || '', kind: old.kind || (old.drum ? 'file' : 'rec') }; return o.file;
+}
+function fixSheet(t, c, type) {
+  const s = app.song, breath = type === 'breath'; let mode = 0, amount = 0.7;
+  const raw = s.srcs[c.src] && s.srcs[c.src].raw && s.srcs[s.srcs[c.src].raw] ? s.srcs[c.src].raw : '';
+  sheet(breath ? '숨소리 줄이기' : '잡음 줄이기', [
+    h('p.note', null, breath ? '음과 음 사이에 숨 쉬는 소리를 줄입니다. 음이 시작하고 끝나는 곳은 건드리지 않습니다.' : '이 조각에서 계속 나는 배경 소리를 줄입니다. 트랙 전체는 이펙트 편집에서 줄일 수 있습니다.'),
+    breath ? null : h('div.field', null, h('span', null, '어떤 소리인가요'), seg([[0, '악기·노래'], [1, '사람 말소리']], mode, (v) => { mode = v; })),
+    slider('세기', { min: 0.2, max: 1, step: 0.1, value: amount, fmt: pct, input: (v) => { amount = v; } }),
+    h('button.btn.pri.lg.wide', { onclick: async () => {
+      closeSheet(); const from = c.src, f = await remake(breath ? '숨소리를 줄이는 중' : '잡음을 줄이는 중', c, breath ? { type, amount } : { type, mode, amount }); if (!f) return;
+      s.srcs[f].raw = from; c.src = f; commit(); await runNeeds(); listenClip(c); toast('다 됐습니다. 들어 보세요.', { act: '되돌리기', run: () => travel(-1) });
+    } }, '적용'),
+    raw ? h('button.btn.quiet.wide', { onclick: () => { c.src = raw; closeSheet(); commit(); runNeeds(); } }, '다듬기 전 소리로') : null]);
+}
+function listenClip(c) { if (app.rec) return; app.pos = c.start; startPlay(c.start); }
+async function reverseClip(t, c) {
+  const f = await remake('거꾸로 뒤집는 중', c, { type: 'reverse', from: c.off, len: c.len }); if (!f) return;
+  const o = c.fi; c.src = f; c.off = 0; c.len = app.song.srcs[f].frames; c.fi = c.fo; c.fo = o; commit(); await runNeeds();
+  toast('거꾸로 뒤집었습니다.', { act: '되돌리기', run: () => travel(-1) });
+}
+function cutTo(c, front) {
+  if (app.pos <= c.start + 480 || app.pos >= clipEnd(c) - 480) { toast('자를 곳을 흰 선에 맞춘 뒤 눌러 주세요.'); return; }
+  if (front) trimStart(app.song, c, app.pos); else trimEnd(app.song, c, app.pos);
+  closeSheet(); commit();
+}
+function cutSheet(t, c) {
+  sheet('앞뒤 자르기', h('div.list', null,
+    rowBtn('arrow-left-to-line', '흰 선 앞쪽 버리기', '', () => cutTo(c, true)), rowBtn('arrow-right-to-line', '흰 선 뒤쪽 버리기', '', () => cutTo(c, false)),
+    rowBtn('crop', '앞뒤 빈 곳 자르기', '소리만 남김', () => {
+      const pk = TL.peaks[c.src], r = pk && soundRange(pk, c.off, c.len); closeSheet();
+      if (!r || (r[0] - c.off < 2400 && c.off + c.len - r[1] < 2400)) { toast('자를 만한 빈 곳이 없습니다.'); return; }
+      const e = c.start + r[1] - c.off; trimStart(app.song, c, c.start + r[0] - c.off); trimEnd(app.song, c, e); commit();
+      toast('앞뒤 빈 곳을 잘랐습니다.', { act: '되돌리기', run: () => travel(-1) });
+    })));
+}
+/* 여러 조각을 한 파일로 잇는다. 트랙의 이펙트는 그대로 걸려 있으므로 소리에는 넣지 않는다 */
+function joinSheet(t, c) {
+  const l = t.clips.slice().sort((a, b) => a.start - b.start), i = l.indexOf(c);
+  if (l.length < 2) { toast('이 트랙에는 조각이 하나뿐입니다.'); return; }
+  const go = async (use) => {
+    closeSheet(); const s = app.song, a = use[0].start, b = Math.max(...use.map(clipEnd));
+    const state = 'M 1 0 0 0 0 0\nB ' + s.bpm + ' ' + s.beats + '\nT 1 1 0 0 0 1\n' + use.map((k) => 'C ' + dir + '/' + k.src + ' ' + [k.start, k.off, k.len, k.gain, Math.round(k.fi), Math.round(k.fo)].join(' ')).join('\n') + '\n';
+    const f = await remake('조각을 합치는 중', use[0], { type: 'join', state, track: 1, from: a, to: b }); if (!f) return;
+    t.clips = t.clips.filter((k) => !use.includes(k)); const n = clipFor(s, f, a, 0, s.srcs[f].frames); t.clips.push(n); t.clips.sort((x, y) => x.start - y.start);
+    app.clip = n.id; commit(); await runNeeds(); toast(use.length + '개를 하나로 합쳤습니다.', { act: '되돌리기', run: () => travel(-1) });
+  };
+  sheet('조각 합치기', [h('div.list', null,
+    i > 0 ? rowBtn('arrow-left-to-line', '바로 앞 조각과', '', () => go([l[i - 1], c])) : null, i < l.length - 1 ? rowBtn('arrow-right-to-line', '바로 뒤 조각과', '', () => go([c, l[i + 1]])) : null,
+    l.length > 2 ? rowBtn('merge', '이 트랙의 조각 모두', l.length + '개', () => go(l)) : null), h('p.note', null, '떨어져 있던 사이는 조용한 채로 이어집니다.')]);
+}
+
+/* 여러 번 녹음한 것 가운데 고르기. 누르면 바로 바뀌고 들려준다 */
+function takeSheet() {
+  const [t, c] = clipNow(), g = takeGroup(t, c); if (!g) return;
+  const len = (k) => { const l = k === g.cur ? t.clips.filter((x) => x.tk === g.id) : g.list[k].clips; return mmss(l.reduce((n, x) => n + x.len, 0)); };
+  sheet('다른 녹음 고르기', [h('div.list', null, g.list.map((x, k) => h('div.irr', null,
+    h('button.one' + (k === g.cur ? '.on' : ''), { onclick: async () => { const n = pickTake(app.song, t, g, k); if (n) { app.clip = n.id; commit(); takeSheet(); await runNeeds(); } const f = clipNow()[1]; if (f) listenClip(f); } }, x.n + '번째 녹음 · ' + len(k)),
+    k === g.cur ? h('i', { html: ic('check') }) : h('button.ibtn', { html: ic('trash-2'), ariaLabel: x.n + '번째 녹음 지우기', onclick: () => { dropTake(t, g, k); commit(); if (takeGroup(t, clipNow()[1])) takeSheet(); else closeSheet(); toast('녹음 하나를 지웠습니다.', { act: '되돌리기', run: () => { closeSheet(); travel(-1); } }); } })))),
+  h('p.note', null, '누르면 그 녹음으로 바뀌고 바로 들립니다. 같은 자리에 다시 녹음하면 여기에 쌓입니다.')]);
+}
+
+/* 곡 표시: 1절, 후렴처럼 이름을 달고 눌러서 간다 */
+function sizeRuler() { const s = app.song; RULER = s && s.marks.length ? RH + 24 : RH; $('headsWrap').style.top = RULER + 'px'; }
+function markSheet() {
+  const s = app.song, at = app.pos, put = (name) => { const o = s.marks.find((m) => Math.abs(m.t - at) < 4800); if (o) o.name = name; else s.marks.push({ t: Math.round(at), name }); s.marks.sort((a, b) => a.t - b.t); commit(); renderHint(); markSheet(); };
+  sheet('곡 표시', [
+    h('div.field', null, h('span', null, '지금 자리 ' + mmss(at, true) + ' 에 달 이름'), h('div.wrap', null, ['전주', '1절', '후렴', '2절', '간주', '끝'].map((n) => h('button.chip', { onclick: () => put(n) }, n)), h('button.chip', { onclick: async () => { const n = await ask('표시 이름', ''); if (n) put(n.slice(0, 12)); } }, '직접 쓰기'))),
+    s.marks.length ? h('div.list', null, s.marks.map((m) => h('div.irr', null, h('button.one', { onclick: () => { closeSheet(); setPos(m.t); } }, m.name + ' · ' + mmss(m.t, true)),
+      h('button.ibtn', { html: ic('pencil'), ariaLabel: m.name + ' 이름 바꾸기', onclick: async () => { const n = await ask('표시 이름', m.name); if (n) { m.name = n.slice(0, 12); commit(); markSheet(); } } }),
+      h('button.ibtn', { html: ic('trash-2'), ariaLabel: m.name + ' 지우기', onclick: () => { s.marks.splice(s.marks.indexOf(m), 1); commit(); renderHint(); markSheet(); } })))) : h('p.note', null, '표시를 달면 눈금 아래에 이름이 보이고, 누르면 그 자리로 갑니다.')]);
+}

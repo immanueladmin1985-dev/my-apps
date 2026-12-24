@@ -17,6 +17,12 @@ struct TuneOpt { int key = 0; int scale = 0; float amount = 1; bool robot = fals
 bool tune(const std::string &in, const std::string &out, const TuneOpt &o, Progress &pg);
 // speed 1.25 = 25% 빠르게, semis = 키(반음)
 bool stretch(const std::string &in, const std::string &out, int64_t from, int64_t len, float speed, float semis, bool keepVoice, Progress &pg);
+// 음과 음 사이의 숨소리를 줄인다. 음이 시작하고 끝나는 언저리는 건드리지 않는다
+bool breath(const std::string &in, const std::string &out, float amount, Progress &pg);
+// 구간을 거꾸로 뒤집는다
+bool reverse(const std::string &in, const std::string &out, int64_t from, int64_t len, Progress &pg);
+// 구간에서 가장 큰 값 (1 = 가장 큰 소리)
+float topLevel(const std::string &in, int64_t from, int64_t len);
 std::vector<uint8_t> peaks(const std::string &in);
 struct RenderOpt { std::string format = "wav16", title; int kbps = 256; int only = -1; int64_t from = 0, to = -1; };
 bool renderMix(const std::string &state, const std::string &out, const RenderOpt &o, Progress &pg, std::string &err);

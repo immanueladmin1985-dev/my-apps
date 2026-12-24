@@ -22,10 +22,12 @@
   <div id="body">
     <section id="stage">
       <canvas id="tl"></canvas>
-      <div id="strip"><b id="time" class="num"></b><button class="ichip" id="autoBtn" aria-label="구간별 음량"></button><button class="ichip" id="range" aria-label="구간 정하기"></button></div>
+      <div id="strip"><b id="time" class="num"></b><button class="ichip" id="autoBtn" aria-label="구간별 음량"></button><button class="ichip" id="range" aria-label="구간 정하기"></button><button class="ichip" id="flag" aria-label="곡 표시"></button></div>
       <button class="ichip" id="snap" aria-label="박자에 붙이기"></button>
       <div id="headsWrap"><div id="heads"></div></div>
       <div id="hint" hidden></div>
+      <div id="ctool" hidden></div>
+      <div id="cmenu" hidden></div>
     </section>
     <section id="mixer" hidden></section>
     <section id="words" hidden><textarea id="lyrics" maxlength="20000" placeholder="가사나 악보 메모를 적어 두세요. 녹음하면서 볼 수 있습니다." aria-label="가사"></textarea></section>
@@ -33,7 +35,6 @@
     <section id="panel" hidden></section>
   </div>
   <div id="bottom">
-    <div id="clipbar" class="hbar" hidden></div>
     <div id="modebar" hidden></div>
     <div id="pills">
       <div class="pill"><button id="recSet" aria-label="녹음 설정"></button><button id="trackFx">이펙트</button><button id="tuneBtn">음정 보정</button></div>
@@ -67,6 +68,7 @@
 <script src="js/mixer.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/tools.js"></script>
+<script src="js/clip.js"></script>
 <script src="js/sheets.js"></script>
 <script src="js/home.js"></script>
 <script src="js/app.js"></script>

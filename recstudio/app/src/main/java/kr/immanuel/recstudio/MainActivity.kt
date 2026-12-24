@@ -272,12 +272,17 @@ class MainActivity : Activity() {
                 "denoise" -> Native.denoise(src.path, out.path, j.getInt("mode"), j.getDouble("amount").toFloat())
                 "tune" -> Native.tune(src.path, out.path, j.getInt("key"), j.getInt("scale"), j.getDouble("amount").toFloat(), j.getBoolean("robot"))
                 "stretch" -> Native.stretch(src.path, out.path, j.getLong("from"), j.getLong("len"), j.getDouble("speed").toFloat(), j.getDouble("semis").toFloat(), j.getBoolean("voice"))
+                "breath" -> Native.breath(src.path, out.path, j.getDouble("amount").toFloat())
+                // 조각 여러 개를 이펙트 없이 한 파일로 잇는다
+                "join" -> Native.render(j.getString("state"), out.path, "wav24", 0, j.getInt("track"), j.getLong("from"), j.getLong("to")).isEmpty()
+                "reverse" -> Native.reverse(src.path, out.path, j.getLong("from"), j.getLong("len"))
                 "drums" -> Native.drums(out.path, j.getString("pattern"), j.getInt("kit"), j.getDouble("bpm"), j.getInt("beats"), j.getInt("bars"), j.getDouble("swing").toFloat())
                 else -> false
             }
             if (!ok) { out.delete(); error("처리를 마치지 못했습니다") }
             ctx.info(out)
         }
+        @JavascriptInterface fun topLevel(cb: String, song: String, file: String, from: Double, len: Double) = async(cb) { Native.topLevel(songs.audio(song, file).path, from.toLong(), len.toLong()).toDouble() }
         @JavascriptInterface fun jobProgress(): Float = Native.jobProgress()
         @JavascriptInterface fun jobCancel() = Native.jobCancel()
 

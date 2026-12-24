@@ -16,6 +16,7 @@ function saveSet() { prefSet('set', app.set); }
 
 /* 한 가지를 고칠 때마다 부른다: 되돌리기 기록, 저장, 소리와 화면 반영 */
 function commit(quiet) {
+  sizeRuler();
   const j = snapText();
   if (j === app.hist[app.hi]) return;
   app.hist = app.hist.slice(0, app.hi + 1); app.hist.push(j);
@@ -33,7 +34,7 @@ function travel(d) {
   if (!findClip(app.song, app.clip)[1]) app.clip = 0;
   if (!track(app.song, app.sel)) app.sel = app.song.tracks[0].id;
   if (app.mode === 'auto') setMode('');
-  saveSoon(); pushState(); renderHeads(); showClipbar(); showButtons(); renderHint(); if (!$('mixer').hidden) renderMixer(); renderSetup(); $('lyrics').value = app.song.lyrics; refreshPanel(); tlMove(0, 0); showTime(); runNeeds();
+  sizeRuler(); saveSoon(); pushState(); renderHeads(); showClipbar(); showButtons(); renderHint(); if (!$('mixer').hidden) renderMixer(); renderSetup(); $('lyrics').value = app.song.lyrics; refreshPanel(); tlMove(0, 0); showTime(); runNeeds();
 }
 
 async function openSong(id) {
@@ -97,26 +98,8 @@ function showButtons() {
   $('metro').classList.toggle('on', !!app.set.metro); $('range').classList.toggle('on', !!app.range);
   $('listen').classList.toggle('on', !!app.set.monitor); $('snap').classList.toggle('on', !!app.set.snap); $('autoBtn').classList.toggle('on', app.mode === 'auto');
 }
-function showClipbar() {
-  const [t, c] = findClip(app.song, app.clip), bar = $('clipbar');
-  bar.hidden = !c || !!app.rec || app.mode === 'auto' || !!app.panel || app.tab !== 'track';
-  $('pills').hidden = !bar.hidden || app.mode === 'auto';
-  if (bar.hidden) return;
-  const b = (icon, label, run, cls) => h('button' + (cls ? '.' + cls : ''), { html: ic(icon) + '<span>' + label + '</span>', onclick: run });
-  bar.replaceChildren(
-    b('scissors', '나누기', () => { const n = splitClip(app.song, t, c, app.pos); if (n) { app.clip = n.id; commit(); } else toast('나눌 곳을 흰 선에 맞춘 뒤 눌러 주세요.'); }),
-    b('arrow-left-to-line', '앞 자르기', () => cutTo(t, c, true)),
-    b('arrow-right-to-line', '뒤 자르기', () => cutTo(t, c, false)),
-    b('sliders-horizontal', '음량', () => clipSheet(t, c)),
-    b('copy', '복사', () => { const n = Object.assign({}, c, { id: app.song.nextId++, start: clipEnd(c) }); t.clips.push(n); settle(app.song, t, n); app.clip = n.id; app.pos = n.start; commit(); showTime(); }),
-    b('gauge', '속도·키', () => speedSheet(t, c)),
-    b('trash-2', '지우기', () => { t.clips.splice(t.clips.indexOf(c), 1); app.clip = 0; commit(); toast('조각을 지웠습니다.', { act: '되돌리기', run: () => travel(-1) }); }, 'danger'));
-}
-function cutTo(t, c, front) {
-  if (app.pos <= c.start + 480 || app.pos >= clipEnd(c) - 480) { toast('자를 곳을 흰 선에 맞춘 뒤 눌러 주세요.'); return; }
-  if (front) trimStart(app.song, c, app.pos); else trimEnd(app.song, c, app.pos);
-  commit();
-}
+/* 조각을 고르거나 놓을 때, 창을 열고 닫을 때마다 부른다. 자리는 그릴 때마다 맞춘다 (clip.js 의 placeTools) */
+function showClipbar() { closeMenu(); $('pills').hidden = app.mode === 'auto'; redraw(); }
 function setMode(m) {
   app.mode = m;
   const bar = $('modebar'); bar.hidden = !m;
@@ -175,6 +158,7 @@ function goBack() {
   if (!$('mixer').hidden) { toggleMixer(false); return true; }
   if (app.tab !== 'track') { setTab('track'); return true; }
   if (app.mode) { setMode(''); return true; }
+  if (app.cmenu) { closeMenu(); redraw(); return true; }
   if (app.clip) { selectClip(0); return true; }
   closeSong(); return true;
 }
@@ -186,7 +170,7 @@ function goBack() {
   put('back', ic('arrow-left'), () => { if (app.panel || !$('mixer').hidden || app.tab !== 'track') goBack(); else closeSong(); }); put('export', ic('share'), exportSheet);
   [['audio-waveform', '트랙'], ['notebook-pen', '가사'], ['settings', '설정']].forEach(([i, t], k) => { const b = $('tabs').children[k]; b.innerHTML = lab(i, t); b.onclick = () => { if (b.dataset.tab === 'track') { closePanel(); toggleMixer(false); } setTab(b.dataset.tab); showClipbar(); }; });
   put('undo', ic('undo-2'), () => travel(-1)); put('redo', ic('redo-2'), () => travel(1));
-  put('autoBtn', ic('spline'), () => setMode(app.mode === 'auto' ? '' : 'auto')); put('range', ic('repeat'), toggleRange);
+  put('flag', ic('flag'), markSheet); put('autoBtn', ic('spline'), () => setMode(app.mode === 'auto' ? '' : 'auto')); put('range', ic('repeat'), toggleRange);
   put('snap', ic('magnet'), () => { app.set.snap = !app.set.snap; saveSet(); showButtons(); toast(app.set.snap ? '눈금에 붙입니다.' : '눈금에 붙이지 않고 자유롭게 옮깁니다.'); });
   put('recSet', ic('mic'), recSheet); $('trackFx').onclick = () => { if (app.panel === 'fx') closePanel(); else openFx(); }; $('tuneBtn').onclick = tuneSheet;
   put('tunerBtn', lab('guitar', '조율기'), openTuner); put('listen', lab('headphones', '듣기'), toggleListen);

@@ -1,7 +1,9 @@
 'use strict';
 /* 트랙과 소리 조각을 그리고, 손가락으로 옮기고 자르게 한다.
    재생 위치를 나타내는 흰 줄은 늘 같은 자리에 있고, 그 아래로 트랙이 지나간다 */
-const RULER = 40, ROW = 84, HEAD = 52;
+const RH = 40, ROW = 84, HEAD = 52;
+// 눈금자의 높이. 곡에 표시를 달면 표시가 들어갈 만큼 늘어난다
+let RULER = RH;
 const TL = {
   // 흰 줄의 가로 자리
   px: 158, sy: 0,
@@ -98,31 +100,41 @@ function tlDraw() {
   cx.restore();
   drawRuler(s, W, H, bf, bar, pb, every, b0, b1);
   // 흰 줄
-  cx.fillStyle = app.rec ? '#ff5a4d' : '#f2f2f0'; cx.fillRect(TL.px - 1, RULER - 4, 2, H);
-  cx.beginPath(); cx.arc(TL.px, RULER - 4, 5, 0, 7); cx.fill();
+  cx.fillStyle = app.rec ? '#ff5a4d' : '#f2f2f0'; cx.fillRect(TL.px - 1, RH - 4, 2, H);
+  cx.beginPath(); cx.arc(TL.px, RH - 4, 5, 0, 7); cx.fill();
+  placeTools();
 }
 function drawRuler(s, W, H, bf, bar, pb, every, b0, b1) {
-  cx.fillStyle = '#111'; cx.fillRect(0, 0, W, RULER);
+  cx.fillStyle = '#111'; cx.fillRect(0, 0, W, RH);
   if (app.range) {
     const a = xOf(app.range.a), b = xOf(app.range.b);
-    cx.fillStyle = 'rgba(242,169,59,.12)'; cx.fillRect(a, RULER, b - a, H);
-    cx.fillStyle = 'rgba(242,169,59,.4)'; cx.fillRect(a, 0, b - a, RULER - 1);
+    cx.fillStyle = 'rgba(242,169,59,.12)'; cx.fillRect(a, RH, b - a, H);
+    cx.fillStyle = 'rgba(242,169,59,.4)'; cx.fillRect(a, 0, b - a, RH - 1);
   }
   const g = gridBeats(3.6);
   for (let b = b0 - (b0 % every); b <= b1; b += every) {
     const x = xOf(b * bar);
-    cx.fillStyle = '#8d8d88'; cx.fillRect(x, 6, 1, RULER - 7);
+    cx.fillStyle = '#8d8d88'; cx.fillRect(x, 6, 1, RH - 7);
     cx.font = '600 14px "Pretendard Variable", sans-serif'; cx.fillStyle = '#d6d6d2'; cx.fillText(String(b + 1), x + 5, 13);
-    if (every > 1) { cx.fillStyle = '#5e5e5a'; for (let k = 1; k < every; k++) cx.fillRect(xOf((b + k) * bar), RULER - 9, 1, 8); continue; }
+    if (every > 1) { cx.fillStyle = '#5e5e5a'; for (let k = 1; k < every; k++) cx.fillRect(xOf((b + k) * bar), RH - 9, 1, 8); continue; }
     for (let k = g; k < s.beats; k += g) {
       const hh = k % 1 === 0 ? 11 : k % 0.5 === 0 ? 8 : k % 0.25 === 0 ? 6 : 4, xx = xOf(b * bar + k * bf);
-      cx.fillStyle = k % 1 === 0 ? '#a8a8a3' : '#5e5e5a'; cx.fillRect(xx, RULER - 1 - hh, 1, hh);
+      cx.fillStyle = k % 1 === 0 ? '#a8a8a3' : '#5e5e5a'; cx.fillRect(xx, RH - 1 - hh, 1, hh);
       // 넓게 펼치면 박마다 번호도 붙인다 (2마디 3박 = 2.3)
       if (k % 1 === 0 && pb > 52) { cx.font = '12px "Pretendard Variable", sans-serif'; cx.fillStyle = '#74746f'; cx.fillText(b + 1 + '.' + (k + 1), xx + 5, 14); }
     }
   }
-  cx.fillStyle = '#343434'; cx.fillRect(0, RULER - 1, W, 1);
-  if (app.range) for (const f of [app.range.a, app.range.b]) { const x = xOf(f); cx.fillStyle = '#f2a93b'; rr(x - 6, 2, 12, RULER - 5, 4); cx.fill(); cx.fillStyle = '#1b1b1a'; cx.fillRect(x - 1.5, 12, 1, 14); cx.fillRect(x + 1.5, 12, 1, 14); }
+  cx.fillStyle = '#343434'; cx.fillRect(0, RH - 1, W, 1);
+  if (app.range) for (const f of [app.range.a, app.range.b]) { const x = xOf(f); cx.fillStyle = '#f2a93b'; rr(x - 6, 2, 12, RH - 5, 4); cx.fill(); cx.fillStyle = '#1b1b1a'; cx.fillRect(x - 1.5, 12, 1, 14); cx.fillRect(x + 1.5, 12, 1, 14); }
+  if (RULER > RH) {
+    cx.fillStyle = '#111'; cx.fillRect(0, RH, W, RULER - RH); cx.fillStyle = '#343434'; cx.fillRect(0, RULER - 1, W, 1);
+    cx.font = '600 12px "Pretendard Variable", sans-serif';
+    for (const m of s.marks) {
+      const x = xOf(m.t); m._w = cx.measureText(m.name).width + 14; if (x + m._w < 0 || x > W) continue;
+      cx.fillStyle = '#f2f2f0'; cx.beginPath(); cx.roundRect(x, RH + 3, m._w, 18, [0, 6, 6, 0]); cx.fill(); cx.fillRect(x, RH, 1.5, RULER - RH);
+      cx.fillStyle = '#1b1b1a'; cx.fillText(m.name, x + 7, RH + 12.5);
+    }
+  }
 }
 /* 트랙 이름과 이펙트 단추는 곡의 맨 앞에 붙어 함께 지나간다 */
 function drawName(t, y, col) {
@@ -153,11 +165,16 @@ function drawClip(s, t, c, y, col, quiet) {
   if (c.fi > 960) { const f = c.fi / TL.fpp; cx.beginPath(); cx.moveTo(x0, yy); cx.lineTo(x0 + f, yy); cx.lineTo(x0, yy + hh); cx.fill(); }
   if (c.fo > 960) { const f = c.fo / TL.fpp; cx.beginPath(); cx.moveTo(x1, yy); cx.lineTo(x1 - f, yy); cx.lineTo(x1, yy + hh); cx.fill(); }
   cx.restore();
+  const g = takeGroup(t, c);
+  if (g && w > 54) {
+    // 여러 번 녹음한 곳: 몇 번째 녹음을 듣고 있는지
+    const tx = (g.cur + 1) + ' / ' + g.list.length; cx.font = '600 12px "Pretendard Variable", sans-serif'; const tw = cx.measureText(tx).width + 12;
+    cx.fillStyle = 'rgba(12,12,12,.7)'; rr(x0 + 6, yy + 5, tw, 18, 9); cx.fill(); cx.fillStyle = '#f2f2f0'; cx.fillText(tx, x0 + 12, yy + 14.5);
+  }
   if (on) {
     cx.lineWidth = 2; cx.strokeStyle = '#f2f2f0'; rr(x0 + 1, yy + 1, w - 2, hh - 2, 5); cx.stroke();
     cx.fillStyle = '#f2f2f0';
-    rr(x0 - 1, yy + hh / 2 - 14, 7, 28, 3); cx.fill(); rr(x1 - 6, yy + hh / 2 - 14, 7, 28, 3); cx.fill();
-    if (w > 70) { for (const x of [x0 + Math.max(16, c.fi / TL.fpp), x1 - Math.max(16, c.fo / TL.fpp)]) { cx.beginPath(); cx.arc(x, yy + 9, 6, 0, 7); cx.fillStyle = '#f2f2f0'; cx.fill(); cx.beginPath(); cx.arc(x, yy + 9, 3, 0, 7); cx.fillStyle = '#111'; cx.fill(); } }
+    for (const x of [x0, x1]) { cx.beginPath(); cx.arc(x, yy + hh / 2, 9, 0, 7); cx.fill(); }
   }
   cx.restore();
 }
@@ -183,6 +200,7 @@ function snap(f, skip, noPos) {
 
 function hitTest(x, y) {
   const s = app.song;
+  if (y < RULER && y > RH) { const m = s.marks.slice().reverse().find((q) => x >= xOf(q.t) - 6 && x <= xOf(q.t) + (q._w || 30) + 6); if (m) return { k: 'mark', m }; }
   if (y < RULER) {
     if (app.range) { const a = xOf(app.range.a), b = xOf(app.range.b); if (Math.abs(x - b) < 24 && Math.abs(x - b) <= Math.abs(x - a)) return { k: 'rb' }; if (Math.abs(x - a) < 24) return { k: 'ra' }; }
     return { k: 'ruler' };
@@ -198,10 +216,6 @@ function hitTest(x, y) {
   const sel = t.clips.find((c) => c.id === app.clip);
   if (sel) {
     const x0 = xOf(sel.start), x1 = xOf(clipEnd(sel));
-    if (x1 - x0 > 70 && y - yy < 24) {
-      if (Math.abs(x - (x0 + Math.max(16, sel.fi / TL.fpp))) < 16) return { k: 'fi', t, c: sel };
-      if (Math.abs(x - (x1 - Math.max(16, sel.fo / TL.fpp))) < 16) return { k: 'fo', t, c: sel };
-    }
     const g = Math.min(20, (x1 - x0) / 3);
     if (x > x0 - 16 && x < x0 + g) return { k: 'l', t, c: sel };
     if (x < x1 + 16 && x > x1 - g) return { k: 'r', t, c: sel };
@@ -237,9 +251,6 @@ function tlTouch() {
       if (t && t !== g.hit.t && Math.abs(y - g.y) > ROW * 0.5) { g.hit.t.clips.splice(g.hit.t.clips.indexOf(c), 1); t.clips.push(c); g.hit.t = t; app.sel = t.id; renderHeads(); }
     } else if (kind === 'l') { Object.assign(c, { start: g.start, off: g.off, len: g.len }); trimStart(app.song, c, snap(f, c.id)); }
     else if (kind === 'r') { c.len = g.len; trimEnd(app.song, c, snap(f, c.id)); }
-    else if (kind === 'fi') c.fi = clamp(Math.round(f - c.start), 0, c.len - c.fo);
-    else if (kind === 'fo') c.fo = clamp(Math.round(clipEnd(c) - f), 0, c.len - c.fi);
-    if (kind[0] === 'f' && c[kind] < 10 * TL.fpp) c[kind] = 0;
     redraw();
   };
   const edging = () => {
@@ -248,7 +259,7 @@ function tlTouch() {
   };
   cv.onpointerdown = (e) => {
     if (!app.song) return;
-    cancelAnimationFrame(TL.spin); TL.spin = 0;
+      cancelAnimationFrame(TL.spin); TL.spin = 0; if (app.cmenu) closeMenu();
     const [x, y] = at(e); pts.set(e.pointerId, [x, y]); cv.setPointerCapture(e.pointerId);
     if (pts.size === 2) {
       if (g && g.edit) commit();
@@ -258,7 +269,7 @@ function tlTouch() {
     const hit = hitTest(x, y);
     g = { k: hit.k, hit, x, y, moved: false, f0: fOf(x) };
     vel = 0; last = e.timeStamp;
-    if (hit.c) Object.assign(g, { start: hit.c.start, off: hit.c.off, len: hit.c.len, fi: hit.c.fi, fo: hit.c.fo });
+    if (hit.c) Object.assign(g, { start: hit.c.start, off: hit.c.off, len: hit.c.len });
   };
   cv.onpointermove = (e) => {
     if (!g || !pts.has(e.pointerId)) return;
@@ -271,21 +282,21 @@ function tlTouch() {
     if (!g.moved && Math.hypot(x - g.x, y - g.y) < 8) return;
     const first = !g.moved; g.moved = true;
     // 녹음 중에는 위아래로 둘러보기만 된다
-    if (!app.rec && ['ra', 'rb', 'auto', 'l', 'r', 'fi', 'fo'].includes(g.k) || (g.k === 'clip' && app.clip === g.hit.c.id && !app.rec)) {
-      if (first) { hold(); g.edit = true; $('clipbar').style.opacity = '.4'; }
+    if (!app.rec && ['ra', 'rb', 'auto', 'l', 'r'].includes(g.k) || (g.k === 'clip' && app.clip === g.hit.c.id && !app.rec)) {
+      if (first) { hold(); g.edit = true; TL.drag = true; closeMenu(); }
       g.lx = x; g.ly = y; drag(x, y);
       const o = edge; edge = g.k === 'auto' ? 0 : x > TL.w - 28 ? 1 : x < 28 ? -1 : 0; if (edge && !o) edging();
       return;
     }
     const dx = x - old[0], dt = Math.max(1, e.timeStamp - last); last = e.timeStamp;
     vel = 0.7 * vel + 0.3 * dx / dt;
-    if (first) { hold(); g.axis = Math.abs(x - g.x) > Math.abs(y - g.y) * 1.2 || g.k === 'ruler' ? 'x' : Math.abs(y - g.y) > Math.abs(x - g.x) * 1.2 ? 'y' : ''; }
+    if (first) { hold(); g.axis = Math.abs(x - g.x) > Math.abs(y - g.y) * 1.2 || g.k === 'ruler' || g.k === 'mark' ? 'x' : Math.abs(y - g.y) > Math.abs(x - g.x) * 1.2 ? 'y' : ''; }
     tlMove(app.rec || g.axis === 'y' ? 0 : -dx, g.axis === 'x' ? 0 : -(y - old[1]));
   };
   const up = (e) => {
     if (!pts.delete(e.pointerId) || !g) return;
     if (g.k === 'pinch') { if (!pts.size) { g = null; rest(); } return; }
-    const m = g; g = null; edge = 0; $('clipbar').style.opacity = '';
+    const m = g; g = null; edge = 0; TL.drag = false;
     if (m.edit) {
       if (m.k === 'clip' || m.k === 'l' || m.k === 'r') settle(app.song, m.hit.t, m.hit.c);
       if (m.k !== 'ra' && m.k !== 'rb') commit();
@@ -306,6 +317,7 @@ function tlTouch() {
       commit(); return;
     }
     if (m.k === 'ruler' || m.k === 'ra' || m.k === 'rb') { setPos(Math.max(0, snap(fOf(m.x)))); return; }
+    if (m.k === 'mark') { setPos(m.hit.m.t); return; }
     if (m.k === 'fxbtn') { selectTrack(m.hit.t.id); openFx(); return; }
     if (m.k === 'name') { if (app.sel === m.hit.t.id) trackSheet(); else selectTrack(m.hit.t.id); return; }
     if (m.hit.t) selectTrack(m.hit.t.id);

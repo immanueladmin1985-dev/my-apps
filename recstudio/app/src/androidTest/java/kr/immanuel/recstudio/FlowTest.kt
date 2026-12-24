@@ -90,13 +90,13 @@ class FlowTest {
         fun at(x: String, y: String): Pair<Int, Int> { val a = org.json.JSONArray(js("const r=cv.getBoundingClientRect(),d=devicePixelRatio;return JSON.stringify([Math.round((r.left+$x)*d),Math.round((r.top+$y)*d)])") as String); val o = IntArray(2); ins.runOnMainSync { act.web.getLocationOnScreen(o) }; return a.getInt(0) + o[0] to a.getInt(1) + o[1] }
         val c = "app.song.tracks[1].clips[0]"
         at("xOf($c.start+$c.len/2)", "rowY(1)+45").let { dev.click(it.first, it.second) }; Thread.sleep(400)
-        log("tap ${js("return JSON.stringify([app.clip,$c.id,app.playing,TL.px,TL.fpp,xOf($c.start+$c.len/2),rowY(1),app.mode])")}"); soft("눌러서 골라지지 않음", js("return app.clip===$c.id&&!${'$'}('clipbar').hidden") == true); shot("tap")
+        log("tap ${js("return JSON.stringify([app.clip,$c.id,app.playing,TL.px,TL.fpp,xOf($c.start+$c.len/2),rowY(1),app.mode])")}"); soft("눌러서 골라지지 않음", js("return app.clip===$c.id&&!${'$'}('ctool').hidden") == true); shot("tap")
         val a0 = at("xOf($c.start+$c.len/2)", "rowY(1)+45"); dev.swipe(a0.first, a0.second, a0.first + 150, a0.second, 30); Thread.sleep(400)
         val moved = (js("return $c.start") as Number).toLong(); log("drag clip start $moved"); soft("끌어서 옮겨지지 않음 $moved", moved > 60000)
         val e0 = at("xOf(clipEnd($c))-4", "rowY(1)+50"); dev.swipe(e0.first, e0.second, e0.first - 120, e0.second, 30); Thread.sleep(400)
         val cut = (js("return $c.len") as Number).toLong(); log("trim len $cut"); soft("끝이 줄지 않음 $cut", cut < got.getLong("frames") - 20000)
-        val f0 = at("xOf(clipEnd($c))-16", "rowY(1)+15"); dev.swipe(f0.first, f0.second, f0.first - 90, f0.second, 30); Thread.sleep(400); shot("touch-edit")
-        val fo = (js("return $c.fo") as Number).toLong(); log("fade out $fo"); soft("서서히 작아지기 손잡이 $fo", fo > 20000)
+        // 조각 아래 단추: 손가락으로 메뉴를 열어 본다
+        val mb = at("${'$'}('ctool').getBoundingClientRect().right-r.left-28", "${'$'}('ctool').getBoundingClientRect().top-r.top+28"); dev.click(mb.first, mb.second); Thread.sleep(500); soft("조각 메뉴가 안 열림", js("return !!app.cmenu&&!${'$'}('cmenu').hidden") == true); shot("clip-menu"); js("closeMenu()")
         val r0 = at("xOf(0)+40", "18"); dev.click(r0.first, r0.second); Thread.sleep(300); log("ruler tap ${js("return app.pos")}")
         js("while(app.hi>base)travel(-1)".replace("base", h0)); soft("되돌리기", (js("return $c.start") as Number).toLong() == 0L && (js("return $c.len") as Number).toLong() == got.getLong("frames"))
         // 옆으로 밀면 흰 줄 아래로 트랙이 지나가고, 이름 자리를 누르면 이펙트가 열린다
@@ -120,6 +120,20 @@ class FlowTest {
         val clips = js("return JSON.stringify(app.song.tracks[0].clips.map(c=>[c.start,c.len]))"); log("punch $clips"); shot("punch")
         assertTrue("구간 녹음 결과 $clips", (clips as String).contains("[96000,96000]"))
         js("toggleRange();app.clip=0;showClipbar()")
+        // 다시 녹음하기 전 것이 남아 있는지, 골라서 되돌아가는지
+        assertEquals("2/2", js("const t=app.song.tracks[0],g=t.takes[0];return (g.cur+1)+'/'+g.list.length")); js("app.clip=app.song.tracks[0].clips[0].id;takeSheet()"); shot("takes")
+        js("const t=app.song.tracks[0],n=pickTake(app.song,t,t.takes[0],0);commit()"); assertEquals(1, (js("return app.song.tracks[0].clips.length") as Number).toInt()); js("closeSheet();travel(-1)"); assertEquals(3, (js("return app.song.tracks[0].clips.length") as Number).toInt())
+
+        // 조각 메뉴의 기능을 반주 조각에 차례로 걸어 본다
+        js("app.sel=app.song.tracks[1].id;app.clip=app.song.tracks[1].clips[0].id;await normalize(...clipNow())", 30); val gn = (js("return clipNow()[1].gain") as Number).toDouble(); log("normalize $gn"); soft("크기 키우기 $gn", gn > 1.2)
+        js("const [t,c]=clipNow();await reverseClip(t,c)", 60); soft("거꾸로", js("return app.song.srcs[clipNow()[1].src].kind==='file'&&clipNow()[1].len>570000") == true); js("travel(-1)")
+        for (k in listOf("denoise", "breath")) { js("const [t,c]=clipNow(),f=await remake('시험',c,{type:'$k',mode:0,amount:.7});if(!f)throw new Error('$k');app.song.srcs[f].raw=c.src;c.src=f;commit()", 90) }
+        js("const [t,c]=clipNow();splitClip(app.song,t,c,200000);commit();joinSheet(t,c)"); shot("join")
+        js("[...document.querySelectorAll('.rowbtn')].find(b=>/뒤 조각/.test(b.textContent)).click();for(let i=0;i<200&&app.song.tracks[1].clips.length>1;i++)await new Promise(z=>setTimeout(z,50))", 40)
+        val jl = js("return JSON.stringify(app.song.tracks[1].clips.map(c=>[c.start,c.len]))"); log("join $jl"); assertEquals("[[0,${got.getLong("frames")}]]", jl)
+        js("const [t,c]=clipNow();repeatClip(app.song,t,c,3,beatF());commit()"); assertEquals(3, (js("return app.song.tracks[1].clips.length") as Number).toInt()); js("travel(-1)")
+        js("app.song.marks=[{t:0,name:'전주'},{t:192000,name:'1절'},{t:400000,name:'후렴'}];commit();setPos(150000);selectClip(app.song.tracks[1].clips[0].id)"); shot("marks"); js("markSheet()"); shot("mark-sheet"); js("closeSheet();selectClip(0)")
+        val mk = at("xOf(192000)+14", "RH+12"); dev.click(mk.first, mk.second); Thread.sleep(400); soft("표시를 눌러 가기", (js("return app.pos") as Number).toLong() == 192000L); js("setPos(0)")
 
         // 이펙트와 오래 걸리는 처리. 실제 소리가 있는 반주 트랙에 건다
         js("app.sel=app.song.tracks[1].id;renderHeads();openFx()"); shot("fx")

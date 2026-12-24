@@ -54,8 +54,9 @@ small { font-size: 14px; }
 #body { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 #body > section { position: absolute; inset: 0; background: var(--bg); }
 #tl { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
-#strip { position: absolute; left: 0; top: 0; height: 39px; display: flex; align-items: center; background: linear-gradient(to right, var(--bg) 88%, transparent); padding: 0 12px 0 8px; pointer-events: none; }
-#strip b { width: 50px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+#strip { position: absolute; left: 0; top: 0; height: 39px; display: flex; align-items: center; background: linear-gradient(to right, var(--bg) 88%, transparent); padding: 0 4px 0 8px; pointer-events: none; }
+#strip .ichip { width: 36px; } #strip .ichip .ic { width: 30px; padding: 5px 6px; }
+#strip b { width: 48px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .ichip { width: 44px; height: 40px; padding: 0; border: 0; background: transparent; color: var(--tx2); display: grid; place-items: center; pointer-events: auto; }
 .ichip .ic { width: 32px; height: 28px; padding: 5px 7px; border-radius: 14px; background: var(--s2); }
 .ichip.on .ic { background: var(--ac); color: var(--on-ac); }
@@ -73,6 +74,17 @@ small { font-size: 14px; }
 .mt.hz { height: 3px; }
 .mt.hz i { transform: scaleX(0); transform-origin: left; }
 .addt { position: absolute; left: 4px; width: 44px; height: 44px; border: 0; border-radius: 8px; background: var(--s2); color: var(--tx); display: grid; place-items: center; }
+/* 고른 조각 바로 아래 뜨는 단추와 메뉴 */
+#ctool { position: absolute; left: 0; top: 0; display: flex; gap: 8px; z-index: 3; }
+#ctool > div { display: flex; padding: 0 6px; border-radius: 28px; background: var(--s2); box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+#ctool button { width: 48px; height: 56px; border: 0; background: transparent; color: var(--tx); padding: 0; display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+#ctool .ic { width: 22px; height: 22px; }
+#ctool > button { width: 56px; border-radius: 28px; background: var(--s2); box-shadow: 0 4px 16px rgba(0,0,0,.5); }
+#ctool button:active, #cmenu button:active { background: var(--s3); border-radius: 12px; }
+#cmenu { position: absolute; z-index: 4; width: 256px; overflow-y: auto; padding: 8px 0; border-radius: 20px; background: var(--s2); box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+#cmenu button { display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 12px 0 16px; border: 0; background: transparent; color: var(--tx); font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; }
+#cmenu span { flex: 1; } #cmenu small { color: var(--ac); font-weight: 600; } #cmenu hr { margin: 6px 0; border: 0; border-top: 1px solid var(--line); }
+#cmenu button > i { display: contents; } #cmenu i:last-child .ic { width: 18px; height: 18px; color: var(--tx2); }
 #hint { position: absolute; left: 60px; background: var(--bg); padding: 0 8px 0 0; white-space: nowrap; pointer-events: none; color: var(--tx2); font-size: 14px; }
 
 /* 믹서 */
@@ -199,11 +211,6 @@ small { font-size: 14px; }
 .tbtn { flex: none; width: 48px; height: 48px; border: 0; border-radius: 10px; background: transparent; color: var(--tx); padding: 0; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
 .tbtn .ic { width: 22px; height: 22px; }
 .tbtn.on { background: var(--tx); color: var(--bg); }
-.hbar { display: flex; overflow-x: auto; background: var(--s2); scrollbar-width: none; }
-.hbar::-webkit-scrollbar { display: none; }
-.hbar button { flex: 1 0 50px; height: 56px; padding: 0; letter-spacing: -0.02em; border: 0; background: transparent; color: var(--tx); display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.hbar button:active { background: var(--s3); }
-.hbar button.danger { color: var(--err); }
 #modebar { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--s2); font-size: 14px; }
 #modebar p { flex: 1; min-width: 0; }
 .level { height: 3px; border-radius: 2px; background: var(--s2); overflow: hidden; margin: 2px 12px 4px; }
@@ -260,6 +267,8 @@ small { font-size: 14px; }
 @media (min-width: 700px) { .cvs3 { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } #homeBody, .homebar { width: 100%; max-width: 640px; margin: 0 auto; } .tr { justify-content: center; gap: 24px; } }
 /* 눕혔을 때는 아래 단추들을 한 줄로 */
 @media (orientation: landscape) and (max-height: 480px) {
-  #bottom { display: flex; align-items: center; padding-bottom: calc(4px + var(--sab)); } #pills { flex: 1; height: 52px; } #transport { flex: 1; } .hbar { flex: 1.4; } .tr { height: 52px; gap: 0; justify-content: space-between; } #rec { width: 48px; height: 48px; } .top { height: 48px; } .level { display: none; } .tbtn { height: 44px; } #modebar { flex: 1; }
-  .editing .toast-wrap { bottom: calc(68px + var(--sab)); }
+  #cmenu button { height: 40px; }
+  #bottom { display: flex; align-items: center; padding-bottom: calc(4px + var(--sab)); } #pills { flex: 1; height: 52px; } #transport { flex: 1; }   .editing .toast-wrap { bottom: calc(68px + var(--sab)); }
 }
+.nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; } .nums .btn { padding: 0; }
+.wrap { display: flex; flex-wrap: wrap; gap: 8px; }

@@ -27,6 +27,9 @@ object Native {
     external fun tuner(): Float
     external fun loudness(state: String, only: Int): Float
     external fun drums(out: String, pattern: String, kit: Int, bpm: Double, beats: Int, bars: Int, swing: Float): Boolean
+    external fun breath(src: String, out: String, amount: Float): Boolean
+    external fun reverse(src: String, out: String, from: Long, len: Long): Boolean
+    external fun topLevel(src: String, from: Long, len: Long): Float
     external fun repair(path: String): Long
     external fun wavInfo(path: String): LongArray
     external fun peaks(path: String): ByteArray

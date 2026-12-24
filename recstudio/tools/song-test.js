@@ -42,4 +42,21 @@ const old = { v: 1, name: '옛 곡', bpm: 90, beats: 4, nextId: 9, srcs: {}, pro
 const up = g('upgrade')(old);
 assert.deepEqual(up.tracks[0].chain.map((x) => x.id), ['eq', 'echo', 'verb']); assert.equal(up.tracks[1].preset, ''); assert.equal(up.v, 2);
 assert(g('stateText')(up, '/d').includes('F 9 eq 1 1 -2 0 3'));
+// 여러 번 녹음해서 고르기
+s = g('newSong')('곡'); t = s.tracks[0]; const rec = (file, sec, from) => g('placeRecording')(s, { file, track: 1, from: from || 0, countIn: 0, a: -1, b: -1 }, S * sec, 0);
+rec('t1.wav', 20); assert.equal(t.takes.length, 0);
+rec('t2.wav', 18); assert.deepEqual([t.takes.length, t.takes[0].list.length, t.takes[0].cur], [1, 2, 1]);
+// 조금 짧게 녹음하면 전 녹음의 꼬리는 남지 않는다
+assert.deepEqual(t.clips.map((x) => x.src), ['t2.wav']);
+rec('t3.wav', 5); assert.deepEqual(t.clips.map((x) => x.src), ['t3.wav', 't2.wav']); assert.equal(t.takes[0].list.length, 3);
+g('pickTake')(s, t, t.takes[0], 0); assert.deepEqual(t.clips.map((x) => [x.src, x.start, x.len]), [['t1.wav', 0, S * 20]]);
+g('pickTake')(s, t, t.takes[0], 2); assert.deepEqual(t.clips.map((x) => [x.src, x.start, x.len]), [['t3.wav', 0, S * 5], ['t2.wav', S * 5, S * 13]]);
+g('prune')(s); assert.deepEqual(Object.keys(s.srcs).sort(), ['t1.wav', 't2.wav', 't3.wav']);
+g('dropTake')(t, t.takes[0], 0); assert.equal(t.takes[0].cur, 1); g('dropTake')(t, t.takes[0], 0); assert.equal(t.takes.length, 0); assert(t.clips.every((x) => !x.tk));
+rec('t4.wav', 3, S * 40); assert.equal(t.takes.length, 0);
+// 되풀이: 거의 한 마디인 조각은 마디에 맞춘다
+s = g('newSong')('곡'); t = s.tracks[0]; const rc = g('clipFor')(s, 'a.wav', S, 0, S * 1.98); t.clips.push(rc); g('repeatClip')(s, t, rc, 3, S / 2);
+assert.deepEqual(t.clips.map((x) => x.start / S), [1, 3, 5]);
+// 앞뒤 빈 곳
+const pk = new Uint8Array(1000).fill(8); pk.fill(150, 200, 700); const sr = g('soundRange')(pk, 0, 480000); assert(Math.abs(sr[0] - (96000 - 3840)) < 1000 && Math.abs(sr[1] - (336000 + 14400)) < 1000, String(sr)); assert.equal(g('soundRange')(new Uint8Array(1000), 0, 480000), null);
 console.log('곡 편집 시험 통과');

@@ -260,6 +260,63 @@ bool tune(const std::string &in, const std::string &out, const TuneOpt &o, Progr
     return !wr.failed;
 }
 
+bool breath(const std::string &in, const std::string &out, float amount, Progress &pg) {
+    WavMap w; WavWriter o; int ch;
+    if (!w.open(in) || !o.open(out, ch = std::min(2, w.ch), 24)) return false;
+    const int H = 480, W = 1536, HI = SR / 65 + 2; int64_t F = w.frames / H + 1;
+    std::vector<char> note((size_t)F, 0); std::vector<float> lev((size_t)F, 0.f), x((size_t)(W + HI));
+    for (int64_t f = 0; f < F; f++) {
+        int64_t s = f * H + H / 2 - (W + HI / 3) / 2; double e = 0;
+        for (int i = 0; i < W + HI; i++) { int64_t q = s + i; float v = 0; if (q >= 0 && q < w.frames) { v = w.at(q, 0); if (ch == 2) v = (v + w.at(q, 1)) * 0.5f; } x[(size_t)i] = v; }
+        for (int64_t q = f * H; q < std::min(w.frames, (f + 1) * H); q++) e += w.at(q, 0) * w.at(q, 0);
+        lev[(size_t)f] = (float)sqrt(e / H); note[(size_t)f] = lev[(size_t)f] > 1e-5f && detectPitch(x.data(), W) > 0;
+        if (pg.cancel) return false;
+        pg.done = 0.8f * (float)f / (float)F;
+    }
+    // 이어서 50ms 넘게 높이가 잡힌 곳만 음으로 본다
+    for (int64_t f = 0; f < F;) { if (!note[(size_t)f]) { f++; continue; } int64_t e = f; while (e < F && note[(size_t)e]) e++; if (e - f < 5) for (int64_t k = f; k < e; k++) note[(size_t)k] = 0; f = e; }
+    std::vector<float> nl; for (int64_t f = 0; f < F; f++) if (note[(size_t)f]) nl.push_back(lev[(size_t)f]);
+    std::vector<float> g((size_t)F, 1.f);
+    if (!nl.empty()) {
+        std::nth_element(nl.begin(), nl.begin() + (long)(nl.size() / 2), nl.end());
+        // 음만큼 큰 소리(박수, 두드림)는 숨소리가 아니므로 둔다
+        float top = nl[nl.size() / 2] * 0.63f, low = powf(10.f, -28.f * amount / 20);
+        for (int64_t f = 0; f < F; f++) {
+            bool near = lev[(size_t)f] > top;
+            // 음이 시작하기 60ms 전부터, 끝나고 120ms 뒤까지는 지킨다
+            for (int64_t k = std::max<int64_t>(0, f - 12); k <= std::min(F - 1, f + 6) && !near; k++) if (note[(size_t)k]) near = true;
+            if (!near) g[(size_t)f] = low;
+        }
+        // 켜고 끌 때 티가 나지 않게 양쪽 40ms 를 부드럽게 잇는다
+        std::vector<float> q = g; for (int64_t f = 0; f < F; f++) { float s = 0; int c = 0; for (int64_t k = std::max<int64_t>(0, f - 4); k <= std::min(F - 1, f + 4); k++) { s += q[(size_t)k]; c++; } g[(size_t)f] = s / (float)c; }
+    }
+    std::vector<float> b((size_t)(H * ch)); bool ok = true;
+    for (int64_t f = 0; f * H < w.frames && ok; f++) {
+        int64_t n = std::min<int64_t>(H, w.frames - f * H); float a = g[(size_t)f], z = g[(size_t)std::min(F - 1, f + 1)];
+        for (int64_t k = 0; k < n; k++) for (int c = 0; c < ch; c++) b[(size_t)(k * ch + c)] = w.at(f * H + k, c) * (a + (z - a) * (float)k / H);
+        ok = o.write(b.data(), n) && !pg.cancel; pg.done = 0.8f + 0.2f * (float)f / (float)F;
+    }
+    o.close(); return ok && !o.failed;
+}
+bool reverse(const std::string &in, const std::string &out, int64_t from, int64_t len, Progress &pg) {
+    WavMap w; WavWriter o; int ch;
+    if (!w.open(in) || !o.open(out, ch = std::min(2, w.ch), 24)) return false;
+    from = std::max<int64_t>(0, std::min(from, w.frames)); len = std::max<int64_t>(0, std::min(len, w.frames - from));
+    std::vector<float> b((size_t)(4096 * ch)); bool ok = true;
+    for (int64_t i = 0; i < len && ok; i += 4096) {
+        int64_t n = std::min<int64_t>(4096, len - i);
+        for (int64_t k = 0; k < n; k++) for (int c = 0; c < ch; c++) b[(size_t)(k * ch + c)] = w.at(from + len - 1 - i - k, c);
+        ok = o.write(b.data(), n) && !pg.cancel; pg.done = (float)i / (float)len;
+    }
+    o.close(); return ok && !o.failed;
+}
+float topLevel(const std::string &in, int64_t from, int64_t len) {
+    WavMap w; if (!w.open(in)) return 0;
+    from = std::max<int64_t>(0, from); int64_t to = std::min(w.frames, from + len); float m = 0;
+    for (int64_t i = from; i < to; i++) for (int c = 0; c < std::min(2, w.ch); c++) m = std::max(m, fabsf(w.at(i, c)));
+    return m;
+}
+
 bool stretch(const std::string &in, const std::string &out, int64_t from, int64_t len, float speed, float semis, bool keepVoice, Progress &pg) {
     WavMap w; WavWriter wr;
     if (!w.open(in) || !wr.open(out, std::min(2, w.ch), 24)) return false;

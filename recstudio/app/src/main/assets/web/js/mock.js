@@ -24,7 +24,7 @@ window.RecNative = (function () {
     stop: () => { S.play = S.rec = false; }, stopRec: (c) => { S.play = S.rec = false; cb(c, [Math.round((performance.now() - S.r0) * 48) + 4000, 0, 0]); }, idle: () => {},
     status: () => { adv(); const p = S.play ? Math.abs(Math.sin(performance.now() / 300)) * 0.5 : 0; return [S.play ? 1 : 0, S.rec ? 1 : 0, S.rec ? Math.max(0, (S.from - S.pos) / 48000) : 0, p, p, p, 1, 0, Math.round(S.pos)].join(','); },
     trackPeaks: (ids) => ids.split(',').map(() => S.play ? Math.random() * 0.5 : 0).join(','), recPeaks: (from) => { const n = Math.floor((performance.now() - S.r0) / 10); return n > from ? atobSlice(from, n) : ''; },
-    options: () => {}, route: () => JSON.stringify({ type: 'wired', name: '' }), calibrate: (c) => cb(c, 2400, 1500), repair: () => '', peaks: (c, id, f) => cb(c, pk(6300)),
+    options: () => {}, route: () => JSON.stringify({ type: 'wired', name: '' }), calibrate: (c) => cb(c, 2400, 1500), repair: () => '', topLevel: (c) => cb(c, 0.31), peaks: (c, id, f) => cb(c, pk(6300)),
     pickAudio: (c) => cb(c, [{ file: 'a' + Date.now() + '.wav', name: '새 반주', frames: SR0 * 40, ch: 2 }]), pickBackup: (c) => cb(c, []), job: (c, id, j) => { const o = JSON.parse(j); cb(c, { file: 'p' + Date.now() + '.wav', frames: o.type === 'drums' ? Math.round(SR0 * 60 / o.bpm * o.beats * o.bars) : SR0 * 11, ch: 1 }, o.type === 'drums' ? 60 : 900); }, jobProgress: () => (performance.now() / 900) % 1, jobCancel: () => {},
     export: (c) => cb(c, { uris: ['x'], mime: 'audio/mpeg' }, 900), backup: (c) => cb(c, { uris: ['x'], mime: 'application/zip' }, 900), share: () => {}, askMic: (c) => cb(c, true), appSettings: () => {}, awake: () => {},
   };
