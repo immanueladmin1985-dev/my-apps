@@ -34,7 +34,7 @@ function toast(msg, opt) {
 /* 아래에서 올라오는 시트. 한 번에 하나만 연다 */
 let sheetOff = null;
 function sheet(title, body, onclose) {
-  closeSheet();
+  closeSheet(); $('toasts').replaceChildren();
   const close = () => { if (sheetOff !== close) return; sheetOff = null; $('layer').replaceChildren(); if (onclose) onclose(); };
   const box = h('div.sheet', { role: 'dialog' },
     h('div.sheet-h', null, h('h2', null, title), h('button.ibtn', { html: ic('x'), onclick: close, ariaLabel: '닫기' })),

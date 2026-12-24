@@ -15,7 +15,7 @@ function placeTools() {
   const x = clamp((Math.max(x0, HEAD) + Math.min(x1, TL.w)) / 2 - w / 2, HEAD + 4, TL.w - w - 6);
   box.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
   if (app.cmenu) {
-    const m = $('cmenu'), full = m.scrollHeight, room = TL.h - 8 - (y + hh + 6), top = room >= Math.min(full, 260) ? y + hh + 6 : Math.max(8, TL.h - 8 - full);
+    const m = $('cmenu'), full = m.scrollHeight, room = TL.h - 8 - (y + hh + 6), top = room >= Math.min(full, 230) ? y + hh + 6 : Math.max(8, TL.h - 8 - full);
     m.style.top = top + 'px'; m.style.maxHeight = TL.h - 8 - top + 'px'; m.style.left = clamp(x + w - 256, HEAD + 4, TL.w - 262) + 'px';
   }
 }

@@ -55,7 +55,7 @@ small { font-size: 14px; }
 #body > section { position: absolute; inset: 0; background: var(--bg); }
 #tl { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 #strip { position: absolute; left: 0; top: 0; height: 39px; display: flex; align-items: center; background: linear-gradient(to right, var(--bg) 88%, transparent); padding: 0 4px 0 8px; pointer-events: none; }
-#strip .ichip { width: 36px; } #strip .ichip .ic { width: 30px; padding: 5px 6px; }
+#strip .ichip { width: 34px; } #strip .ichip .ic { width: 29px; padding: 5px 5.5px; }
 #strip b { width: 48px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .ichip { width: 44px; height: 40px; padding: 0; border: 0; background: transparent; color: var(--tx2); display: grid; place-items: center; pointer-events: auto; }
 .ichip .ic { width: 32px; height: 28px; padding: 5px 7px; border-radius: 14px; background: var(--s2); }
@@ -82,7 +82,7 @@ small { font-size: 14px; }
 #ctool > button { width: 56px; border-radius: 28px; background: var(--s2); box-shadow: 0 4px 16px rgba(0,0,0,.5); }
 #ctool button:active, #cmenu button:active { background: var(--s3); border-radius: 12px; }
 #cmenu { position: absolute; z-index: 4; width: 256px; overflow-y: auto; padding: 8px 0; border-radius: 20px; background: var(--s2); box-shadow: 0 8px 24px rgba(0,0,0,.6); }
-#cmenu button { display: flex; align-items: center; gap: 12px; width: 100%; height: 44px; padding: 0 12px 0 16px; border: 0; background: transparent; color: var(--tx); font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; }
+#cmenu button { display: flex; align-items: center; gap: 12px; width: 100%; height: 42px; padding: 0 12px 0 16px; border: 0; background: transparent; color: var(--tx); font-size: 14px; font-weight: 600; text-align: left; white-space: nowrap; }
 #cmenu span { flex: 1; } #cmenu small { color: var(--ac); font-weight: 600; } #cmenu hr { margin: 6px 0; border: 0; border-top: 1px solid var(--line); }
 #cmenu button > i { display: contents; } #cmenu i:last-child .ic { width: 18px; height: 18px; color: var(--tx2); }
 #hint { position: absolute; left: 60px; background: var(--bg); padding: 0 8px 0 0; white-space: nowrap; pointer-events: none; color: var(--tx2); font-size: 14px; }
