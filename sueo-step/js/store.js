@@ -49,6 +49,10 @@ function streak() {
   for (let i = 0; i < 400 && set.has(d); i++) { n++; d = addDays(d, -1); }
   return n;
 }
-function unitDone(u) { return (P.units[u.id] || 0) > 0; }
+/* 주제를 다시 묶으며 새로 만든 단원(re: 1)은, 낱말을 모두 이미 배웠으면 끝낸 단원으로 봅니다(예전 공부 기록이 이어지게). */
+function unitDone(u) {
+  if ((P.units[u.id] || 0) > 0) return true;
+  return !!(u.re && u.words && u.words.every(w => BY_W[w] && P.items[BY_W[w].id]));
+}
 function finishUnit(u) { P.units[u.id] = (P.units[u.id] || 0) + 1; saveP(); }
 function nextUnit() { return ALL_UNITS.find(u => !unitDone(u)) || null; }
