@@ -16,7 +16,7 @@ function placeTools() {
   box.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
   if (app.cmenu) {
     const m = $('cmenu'), full = m.scrollHeight, room = TL.h - 8 - (y + hh + 6), top = room >= Math.min(full, 230) ? y + hh + 6 : Math.max(8, TL.h - 8 - full);
-    m.style.top = top + 'px'; m.style.maxHeight = TL.h - 8 - top + 'px'; m.style.left = clamp(x + w - 256, HEAD + 4, TL.w - 262) + 'px';
+    m.style.top = top + 'px'; m.style.maxHeight = TL.h - 8 - top + 'px'; m.style.left = clamp(x + w - m.offsetWidth, HEAD + 4, TL.w - m.offsetWidth - 6) + 'px';
   }
 }
 function buildTools(box) {

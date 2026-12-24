@@ -2,6 +2,11 @@
 #include "../core/offline.h"
 #include "../core/conv.h"
 #include <random>
+#include <fstream>
+#include <chrono>
+#include <thread>
+#include <mutex>
+#include <atomic>
 #include <csignal>
 #include <sys/wait.h>
 using namespace rs;
@@ -12,6 +17,12 @@ static void mk(const std::string &n, int ch, std::vector<float> x, int rate = SR
 static std::vector<float> rd(const std::string &n, int c = 0) { WavMap w; std::vector<float> r; if (w.open(n)) for (int64_t i = 0; i < w.frames; i++) r.push_back(w.at(i, c)); return r; }
 static double rms(const std::vector<float> &x, size_t a = 0, size_t b = 0) { if (!b) b = x.size(); double s = 0; for (size_t i = a; i < b; i++) s += x[i] * x[i]; return sqrt(s / (double)(b - a)); }
 static std::vector<float> sine(double f, double sec, float a = .3f, int rate = SR) { std::vector<float> x((size_t)(sec * rate)); for (size_t i = 0; i < x.size(); i++) x[i] = a * (float)sin(2 * M_PI * f * (double)i / rate); return x; }
+// 팬플룻처럼 숨소리가 섞이고 음마다 끊기는 소리
+static std::vector<float> flute(double sec, double on) {
+    std::vector<float> x((size_t)(sec * SR), 0.f); std::mt19937 g(1); std::normal_distribution<float> N(0, 1); static const double nt[8] = {587.33, 739.99, 880, 1174.66, 880, 659.26, 987.77, 587.33}; double ph = 0; float lp = 0;
+    for (size_t i = 0; i < x.size() && (double)i < on * SR; i++) { double t = (double)(i % 24000) / SR, e = std::min(1., t / .04) * std::min(1., std::max(0., (.44 - t) / .05)); ph += 2 * M_PI * nt[i / 24000 % 8] * (1 + .004 * sin(2 * M_PI * 5 * t)) / SR; lp += (N(g) - lp) * .3f; x[i] = (float)(e * (.22 * sin(ph) + .03 * sin(2 * ph) + .05 * sin(3 * ph) + .008 * sin(5 * ph) + .012 * lp)); }
+    return x;
+}
 static std::string zeros() { return " 1"; }
 int main(int argc, char **argv) {
     dir = argc > 1 ? argv[1] : "/tmp/rst"; mkdir(dir.c_str(), 0755);
@@ -25,6 +36,26 @@ int main(int argc, char **argv) {
     { std::vector<float> imp(4800, 0.f); imp[1000] = .5f; mk(A, 1, imp); ST = "M 1 0 0 0 0 0\nB 120 4\nT 1 1 0 0 0" + zeros() + "\nC " + A + " 24000 0 4800 1 0 0\n"; RenderOpt o; o.format = "wav24"; ck(renderMix(ST, O, o, pg, err), "render"); auto y = rd(O); size_t at = 0; for (size_t i = 0; i < y.size(); i++) if (fabsf(y[i]) > fabsf(y[at])) at = i; ck(at == 25000, "clip position", (double)at); ck(fabsf(y[at] - .5f) < .01, "unity gain", y[at]); }
     // 리미터
     { std::vector<float> loud(SR * 2); for (size_t i = 0; i < loud.size(); i++) loud[i] = .95f * (float)sin(i * .05); mk(A, 1, loud); ST = "M 1.8 0 0 0 0 6\nB 120 4\nT 1 1.5 0 0 0" + zeros() + "\nC " + A + " 0 0 96000 1 0 0\n"; RenderOpt o; o.format = "wav24"; renderMix(ST, O, o, pg, err); auto y = rd(O); double m = 0, d = 0; for (size_t i = 0; i < y.size(); i++) m = std::max(m, (double)fabsf(y[i])); size_t clipped = 0; for (size_t i = SR; i < SR + 24000; i++) if (fabsf(y[i]) >= .8909f) clipped++; d = clipped; ck(m < .892, "limiter ceiling", m); ck(d < 1200, "limiter not hard clipping", d); }
+    // 화면에 있는 이펙트와 묶음을 모두, 기본값과 끝값과 아무 값으로 돌린다. 크기가 터지지 않고, 멈추면 잦아들고, 끊길 만큼 무겁지 않아야 한다
+    if (argc > 2) {
+        std::ifstream f(argv[2]); std::string w, id; int cnt; std::atomic<int> total{0}, bad{0}; double worst = 0; std::string slow; std::mutex mu; const auto x = flute(16, 3);
+        struct Job { std::string id; std::vector<FxS> c; }; std::vector<Job> jobs;
+        while (f >> w >> id >> cnt) { Job j; j.id = id; for (int k = 0; k < cnt; k++) { std::string F, u, ty, pa; int on; FxS s; f >> F >> u >> ty >> on; for (float &q : s.p) f >> q; f >> pa; s.n = std::make_shared<Node>(ty, pa); if (s.n->ok()) s.n->prime(s.p); else { printf("FAIL no effect %s\n", ty.c_str()); fails++; } j.c.push_back(s); } jobs.push_back(j); }
+        auto work = [&](size_t from) { NoDenormals nd; for (size_t q = from; q < jobs.size(); q += 4) {
+            const std::string &id = jobs[q].id; char how = id.back(); size_t n = how == '0' || how == 'p' ? x.size() : (size_t)SR * 5; auto l = x, r = x; l.resize(n); r.resize(n); float mn = 1; auto t0 = std::chrono::steady_clock::now();
+            for (size_t i = 0; i + 64 <= n; i += 64) runChain(jobs[q].c, 1, mn, &l[i], &r[i], 64);
+            double cpu = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() / ((double)n / SR), pk = 0; bool fin = true; for (size_t i = 0; i < n; i++) { if (!std::isfinite(l[i] + r[i])) fin = false; pk = std::max(pk, (double)std::max(fabsf(l[i]), fabsf(r[i]))); }
+            double g = rms(l, 0, SR * 3) / rms(x, 0, SR * 3), g2 = rms(r, 0, SR * 3) / rms(x, 0, SR * 3), end = rms(l, n - SR / 2, n), G = 20 * log10((g + g2) / 2 + 1e-9);
+            std::lock_guard<std::mutex> k(mu); bool ok = fin && pk < 8; if (how == '0' || how == 'p') { ok = ok && G > -7 && G < 7 && pk < 1.3 && end < 0.012; if (cpu > worst) { worst = cpu; slow = id; } if (getenv("FXV")) printf("     %-14s %+.1f %.2f %.4f %.1f%%\n", id.c_str(), G, pk, end, cpu * 100); }
+            total++; if (!ok) { bad++; printf("FAIL %-16s gain %+.1f peak %.2f end %.4f%s\n", id.c_str(), G, pk, end, fin ? "" : " nan"); } jobs[q].c.clear();
+        } };
+        { std::vector<std::thread> ts; for (size_t i = 0; i < 4; i++) ts.emplace_back(work, i); for (auto &t : ts) t.join(); }
+        ck(total > 500 && !bad, "every effect and preset", (double)total); printf("     heaviest %s %.1f%%\n", slow.c_str(), worst * 100);
+        // 화음은 조를 따라간다: 라장조에서 레 위 3도는 파#, 미 위 3도는 솔
+        auto tone = [&](const char *ty, std::vector<float> p, double hz, double want, const char *nm) { p.resize(8); Node nd2(ty, ""); nd2.prime(p.data()); auto a = sine(hz, 3, .2f), b = a; for (size_t i = 0; i + 64 <= a.size(); i += 64) nd2.process(&a[i], &b[i], 64, p.data(), true); auto mag = [&](double q) { double s = 0, c = 0; for (int i = 0; i < SR; i++) { double w = .5 - .5 * cos(2 * M_PI * i / SR), t = 2 * M_PI * q * i / SR; s += a[(size_t)(SR + i)] * w * sin(t); c += a[(size_t)(SR + i)] * w * cos(t); } return sqrt(s * s + c * c); }; double best = 0, at = 0; for (double q = want * .94; q < want * 1.06; q *= 1.0015) { double m = mag(q); if (m > best) { best = m; at = q; } } ck(best > 200 && fabs(1200 * log2(at / want)) < 12, nm, 1200 * log2(at / want)); };
+        tone("harmony", {1, 0, 1, 0, 2, 0, 0}, 587.33, 739.99, "harmony third above re"); tone("harmony", {1, 0, 1, 0, 2, 0, 0}, 659.26, 783.99, "harmony third above mi"); tone("harmony", {6, 0, 1, 0, 2, 0, 0}, 880, 739.99, "harmony third below la"); tone("harmony", {2, 0, 1, 0, 2, 0, 0}, 1567.98, 2349.3, "harmony fifth above high sol");
+        tone("octave", {1, 0, 0}, 587.33, 293.66, "octave below"); tone("synth", {2, 1, 1, .5f, 0, 0}, 1174.66, 1174.66, "synth follows"); tone("synth", {0, 0, 1, .5f, 0, 0}, 987.77, 493.88, "synth octave down"); tone("synth", {2, 1, 1, .5f, 0, 0}, 2349.3, 2349.3, "synth follows high");
+    }
     // 이펙트마다: 소리가 나고, 터지지 않고, 멈추면 잦아든다
     { auto v = sine(220, 3, .25f); for (size_t i = 0; i < v.size(); i++) v[i] += .02f * N(rg); mk(A, 1, v); { std::vector<float> ir(48000, 0.f); for (size_t i = 0; i < ir.size(); i++) ir[i] = .3f * N(rg) * (float)exp(-(double)i / 6000); ir[0] = .9f; mk(dir + "/ir.wav", 2, ir); }
       const char *fx[] = {"eq 9 -9 9 9", "eq8 9 -9 9 -9 9 -9 9 9", "cut 120 3000", "wah 1 400 4 1", "gate -30", "deess 1", "comp 1", "comp2 -30 8 5 100 6", "limit 12 -3 100", "drive 1", "crush 6 8000 1", "phone 400 3200 1 1", "chorus 1 1", "flanger 0.3 1 0.9 1", "phaser 0.5 1 0.9 1", "trem 200 1 1", "autopan 700 1 0", "vibrato 6 1", "echo 0.8 350 0.7 0.42 0", "echo 0.8 200 0.7 1 1", "verb 1 1 1 9000 0", "verb 1 1 0.6 9000 1", "verb 1 1 0.3 9000 2", "verb 1 1 1 9000 3", "space 1 1 16000 20 0 0 0 0 " , "pitch 7 -12 1 1 1", "robot 90 1 1", "double 1 30 1", "wide 2 1",

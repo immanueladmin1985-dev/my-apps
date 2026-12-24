@@ -22,7 +22,7 @@ function refreshPanel() { if (app.panel === 'fx') openFx(1); else if (app.panel 
 function cover(p, on, pick) {
   const fav = favs().includes(p.id);
   return h('div.cv' + (on ? '.on' : ''), null,
-    h('button.cvb', { ariaLabel: p.name, onclick: pick }, p.mine ? h('span.cvt', null, p.c.slice(0, 4).map((x) => h('i.one', null, (fxOf(x[0]) || { name: '' }).name))) : h('img', { src: 'img/' + p.id + '.webp', alt: '', draggable: false })),
+    h('button.cvb', { ariaLabel: p.name, onclick: pick }, p.mine ? h('span.cvt', null, p.c.slice(0, 4).map((x) => h('i.one', null, (fxOf(x[0]) || { name: '' }).name))) : h('img', { src: 'img/' + (p.img || p.id) + '.webp', alt: '', draggable: false })),
     h('button.cvs' + (fav ? '.on' : ''), { html: ic('star'), ariaLabel: p.name + ' 즐겨찾기', ariaPressed: fav, onclick: () => { const f = favs(); prefSet('fav', fav ? f.filter((x) => x !== p.id) : f.concat(p.id)); openFx(1); } }),
     p.mine ? h('button.cvm', { html: ic('ellipsis-vertical'), ariaLabel: p.name + ' 메뉴', onclick: () => mineSheet(p) }) : null,
     h('span.one', null, p.name));

@@ -265,10 +265,71 @@ small { font-size: 14px; }
 /* 짧은 알림이 녹음 버튼을 가리지 않게 조작부 위에 띄운다 */
 .editing .toast-wrap { bottom: calc(144px + var(--sab)); }
 @media (min-width: 700px) { .cvs3 { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } #homeBody, .homebar { width: 100%; max-width: 640px; margin: 0 auto; } .tr { justify-content: center; gap: 24px; } }
-/* 눕혔을 때는 아래 단추들을 한 줄로 */
-@media (orientation: landscape) and (max-height: 480px) {
-  #cmenu button { height: 40px; }
-  #bottom { display: flex; align-items: center; padding-bottom: calc(4px + var(--sab)); } #pills { flex: 1; height: 52px; } #transport { flex: 1; }   .editing .toast-wrap { bottom: calc(68px + var(--sab)); }
-}
 .nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; } .nums .btn { padding: 0; }
 .wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 고를 것이 많으면 여러 줄로 */
+.seg.many { flex-wrap: wrap; } .seg.many > button { flex: 1 0 23%; }
+
+/* 폰을 눕혔을 때: 아래 단추들은 오른쪽 세로줄로, 이펙트 단추는 맨 윗줄로 옮겨 트랙이 셋쯤 보이게 한다 */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  :root { --rail: 116px; }
+  #edit { padding-right: calc(var(--rail) + var(--sar)); padding-bottom: var(--sab); }
+  .top { height: 48px; }
+  #editTop { justify-content: flex-start; padding-right: 0; }
+  #export { margin-left: auto; }
+  #body { overflow: hidden; }
+  #bottom { position: absolute; z-index: 5; top: var(--sat); right: var(--sar); bottom: var(--sab); width: var(--rail); padding: 0 6px; display: grid; grid-template-columns: 1fr 1fr; align-content: space-evenly; justify-items: center; background: var(--bg); border-left: 1px solid var(--line); }
+  #pills, #transport, .tr { display: contents; }
+  .level { grid-column: 1 / 3; justify-self: stretch; margin: 4px 6px; }
+  #mixBtn { order: 1; } #metro { order: 2; } #tunerBtn { order: 3; } #listen { order: 4; }
+  #rec { order: 5; grid-column: 1 / 3; } #toStart { order: 6; } #play { order: 7; } #undo { order: 8; } #redo { order: 9; }
+  .pill { position: absolute; top: 4px; right: calc(var(--rail) + 48px); margin: 0; padding: 2px; }
+  .full #tunerBtn, .full #listen { display: none; }
+  #modebar { position: absolute; right: var(--rail); bottom: 0; width: calc(100vw - var(--rail) - var(--sal) - var(--sar)); }
+  .typing #edit { padding-right: var(--sar); }
+  .editing .toast-wrap { right: calc(var(--rail) + var(--sar)); bottom: calc(12px + var(--sab)); }
+  #tabs button { height: 34px; }
+
+  /* 조각 메뉴는 두 줄로 펴서 한눈에 */
+  #cmenu { width: 456px; padding: 8px; }
+  #cmenu:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: max-content; }
+  #cmenu button { height: 40px; padding: 0 8px 0 12px; } #cmenu hr { grid-column: 1 / 3; margin: 4px 0; }
+
+  /* 이펙트: 왼쪽에 갈래, 오른쪽에 묶음 */
+  .p-fx { display: grid !important; grid-template-columns: 236px minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .p-fx[hidden] { display: none !important; }
+  .p-fx .ph { grid-area: 1 / 1; height: 44px; } .p-fx .now { grid-area: 2 / 1; margin: 0 8px 4px 12px; } .p-fx .fxtabs, .p-fx .fxq { grid-area: 3 / 1; } .p-fx .fxfoot { grid-area: 4 / 1; padding: 6px 8px 8px 12px; gap: 6px; }
+  .p-fx .fxgrid { grid-area: 1 / 2 / 5 / 3; padding: 8px 12px 16px; }
+  .p-fx .fxtabs { display: grid; grid-template-columns: 1fr 1fr; align-content: start; overflow: hidden auto; padding: 0 0 0 4px; }
+  .p-fx .fxtabs button { height: 38px; justify-items: start; } .p-fx .fxtabs button.on::after { right: auto; width: 24px; bottom: 4px; }
+  .p-fx .fxfoot .btn { padding: 0 12px; }
+  .cvs3 { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+
+  /* 이펙트 값: 왼쪽에 이어 놓은 줄, 오른쪽에 손잡이 */
+  .p-edit .pbody { grid-template-columns: 232px minmax(0, 1fr); gap: 12px 16px; padding-bottom: 12px; grid-template-rows: auto 1fr; }
+  .p-edit .mixrow { grid-area: 1 / 1; gap: 8px; } .p-edit .tilerow { grid-area: 2 / 1; align-self: start; } .p-edit .pbody > .card, .p-edit .pbody > .note { grid-area: 1 / 2 / 3 / 3; align-self: start; }
+  .p-edit .tiles { flex-wrap: wrap; overflow: visible; } .tile { height: 40px; } .tadd { height: 40px; width: 40px; }
+  .p-edit .card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 24px; padding: 8px 16px 16px; }
+  .p-edit .card > :not(.sl) { grid-column: 1 / 3; } .p-edit .card > .note { margin-top: -8px; }
+  .eqt { height: 132px; }
+
+  /* 믹서와 설정은 두 줄로 */
+  #mixer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  #setup { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .p-drum .ph { height: 40px; } .p-drum .pbody { grid-template-columns: minmax(0, 1fr) 232px; gap: 8px 16px; }
+  .p-drum .chips { grid-column: 1 / 3; } .p-drum .gridw { grid-area: 2 / 1 / 7 / 2; } .gl { grid-template-rows: repeat(8, 28px); } .grid { grid-auto-rows: 28px; }
+
+  /* 창은 오른쪽에 세워 트랙이 보이게 */
+  .sheet { left: auto; right: calc(8px + var(--sar)); top: auto; bottom: calc(8px + var(--sab)); width: min(440px, calc(100vw - 16px)); max-height: calc(100vh - 16px - var(--sat) - var(--sab)); border-radius: var(--r2); padding-bottom: 16px; }
+  .sheet-h { min-height: 44px; }
+  .tn { font-size: 52px; height: 56px; } .tuner { gap: 6px; padding: 0 0 8px; }
+  .dlg { padding: 8px 24px; } .dlg > div { padding: 16px 20px; gap: 12px; }
+  #countdown { font-size: 88px; }
+
+  /* 시작 화면: 최근 곡은 왼쪽, 만들기와 도구는 오른쪽 */
+  #home { padding-bottom: var(--sab); }
+  #homeBody { max-width: none; margin: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; padding-bottom: 12px; }
+  #homeBody > .box:first-child { grid-row: 1 / 3; } #homeBody > .songs { grid-column: 1 / 3; }
+  .homebar { position: absolute; top: calc(2px + var(--sat)); right: calc(56px + var(--sar)); width: auto; max-width: none; margin: 0; padding: 0; } .homebar .btn { width: auto; min-height: 44px; height: 44px; padding: 0 20px; }
+  .kind { height: 72px; } .tool span { width: 48px; height: 48px; } .tool img { width: 32px; height: 32px; } .box { padding: 12px 16px; }
+}

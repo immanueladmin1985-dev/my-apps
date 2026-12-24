@@ -185,7 +185,17 @@ class FlowTest {
         // 첫 버전(1.0.10)에서 만든 곡 열기
         val old = act.songs.newOld(id); js("closeSong();await openSong('$old')"); assertEquals("cut,eq,deess,comp,echo,verb", js("return app.song.tracks[0].chain.map(x=>x.id).join()")); js("setPos(0);startPlay(0);let m=0;for(let i=0;i<40;i++){m=Math.max(m,meters.now||0);await new Promise(z=>setTimeout(z,50))};window.__m=m"); log("old song level ${js("return __m")}"); assertEquals(true, js("return __m>0.02")); shot("old-song"); js("togglePlay();closeSong()"); js("await openSong('$id')")
         js("closeSong()"); shot("home-list"); js("homeAll=true;showHome()"); shot("home-all"); js("homeAll=false;showHome();openMetronome()"); shot("metronome"); js("closeSheet()")
-        js("openSong(app.id)"); dev.setOrientationLeft(); Thread.sleep(1500); shot("landscape"); dev.setOrientationNatural(); Thread.sleep(800)
+        // 눕혀서 화면마다
+        js("await openSong(app.id)"); dev.setOrientationLeft(); Thread.sleep(1500); js("app.song.marks=app.song.marks.length?app.song.marks:[{id:app.song.nextId++,t:0,name:'전주'}];commit()"); shot("land-edit")
+        log("landscape ${js("return innerWidth+'x'+innerHeight+' rows '+((TL.h-RULER)/ROW).toFixed(2)+' rec '+document.getElementById('rec').getBoundingClientRect().right")}")
+        soft("눕힌 화면 트랙 수", js("return (TL.h-RULER)/ROW>2.5") == true); soft("눕힌 화면 단추 자리", js("return [...document.querySelectorAll('#bottom button,#editTop button')].filter(b=>b.offsetWidth).every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})") == true)
+        soft("눕힌 화면 단추 겹침", js("const b=[...document.querySelectorAll('#bottom button,#editTop button')].filter(x=>x.offsetWidth).map(x=>x.getBoundingClientRect());return b.every((p,i)=>b.every((q,k)=>k<=i||p.right<=q.left+1||q.right<=p.left+1||p.bottom<=q.top+1||q.bottom<=p.top+1))") == true)
+        js("const t=app.song.tracks[1];app.sel=t.id;setPos(48000);selectClip(t.clips[0].id);renderHeads()"); shot("land-clip"); js("document.querySelector('#ctool > button').click()"); shot("land-menu"); js("closeMenu();selectClip(0)")
+        js("FXP.tab='flute';openFx()"); shot("land-fx"); js("applyPreset(PRESETS.find(p=>p.id==='f-duo'))"); Thread.sleep(500); js("if(app.playing)togglePlay();FXP.cur=cur().chain[1].u;openEditor()"); shot("land-fx-edit"); js("addFxSheet()"); shot("land-fx-add"); js("closeSheet();FXP.cur='tune';openEditor()"); shot("land-tune"); js("closePanel()")
+        js("toggleMixer(true)"); shot("land-mixer"); js("toggleMixer(false);setTab('setup')"); shot("land-setup"); js("setTab('words')"); shot("land-words"); js("setTab('track');markSheet()"); shot("land-marks"); js("closeSheet();exportSheet()"); shot("land-export"); js("closeSheet();recSheet()"); shot("land-rec-settings"); js("closeSheet();openTuner()"); Thread.sleep(600); shot("land-tuner"); js("closeSheet();setMode('auto')"); shot("land-volume"); js("setMode('')")
+        js("await openDrum()"); shot("land-drum"); js("closePanel();closeSong()"); shot("land-home"); js("homeAll=true;showHome()"); shot("land-home-all"); js("homeAll=false;showHome()")
+        dev.setOrientationNatural(); Thread.sleep(1200); js("await openSong(app.id)"); shot("back-upright")
+        js("FXP.tab='flute';openFx()"); shot("fx-flute"); js("cur().chain=[];addFx('harmony');addFx('slicer');FXP.cur=cur().chain[0].u;openEditor()"); shot("fx-harmony"); js("FXP.cur=cur().chain[1].u;openEditor()"); shot("fx-slicer"); js("closePanel()")
         assertEquals("[]", js("return JSON.stringify(window.__err)"))
         assertTrue("틀린 것: $bad", bad.isEmpty())
     }

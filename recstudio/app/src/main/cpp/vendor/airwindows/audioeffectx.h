@@ -29,5 +29,7 @@ public:
     float getSampleRate() { return 48000.f; }
     void setNumInputs(int) {} void setNumOutputs(int) {} void setUniqueID(unsigned long) {}
     void canProcessReplacing() {} void canDoubleReplacing() {} void programsAreChunks(bool) {}
+    void int2string(int v, char *t, int n) { snprintf(t, (size_t)n, "%d", v); }
+    void dB2string(float v, char *t, int n) { snprintf(t, (size_t)n, "%f", v > 0 ? 20 * log10((double)v) : -99.0); }
     void float2string(float v, char *t, int n) { snprintf(t, (size_t)n, "%f", (double)v); }
 };

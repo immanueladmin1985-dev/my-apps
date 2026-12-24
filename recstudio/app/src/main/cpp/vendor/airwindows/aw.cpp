@@ -67,6 +67,7 @@ namespace aw_Podcast {
 #include "PodcastProc.cpp"
 }
 #undef __Gain_H
+AudioEffectX *makeAirwindows2(const std::string &), *makeAirwindows3(const std::string &), *makeAirwindows4(const std::string &), *makeAirwindows5(const std::string &);
 AudioEffectX *makeAirwindows(const std::string &n) {
     if (n == "Air4") return new aw_Air4::Air4(nullptr);
     if (n == "ButterComp2") return new aw_ButterComp2::ButterComp2(nullptr);
@@ -81,5 +82,6 @@ AudioEffectX *makeAirwindows(const std::string &n) {
     if (n == "Galactic3") return new aw_Galactic3::Galactic3(nullptr);
     if (n == "Distance2") return new aw_Distance2::Distance2(nullptr);
     if (n == "Podcast") return new aw_Podcast::Podcast(nullptr);
+    for (auto f : {makeAirwindows2, makeAirwindows3, makeAirwindows4, makeAirwindows5}) if (AudioEffectX *e = f(n)) return e;
     return nullptr;
 }

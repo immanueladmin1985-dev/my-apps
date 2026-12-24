@@ -18,10 +18,11 @@ add_library(rnnoise STATIC ${RNN_SRC})
 target_include_directories(rnnoise PRIVATE vendor/rnnoise/include)
 target_compile_options(rnnoise PRIVATE -w)
 
-add_library(airwindows STATIC vendor/airwindows/aw.cpp)
+file(GLOB AW_SRC vendor/airwindows/aw*.cpp)
+add_library(airwindows STATIC ${AW_SRC})
 target_compile_options(airwindows PRIVATE -w)
 
-add_library(recstudio SHARED jni.cpp core/offline.cpp core/fxlib.cpp)
+add_library(recstudio SHARED jni.cpp core/offline.cpp core/fxlib.cpp core/fxmore.cpp)
 target_include_directories(recstudio PRIVATE vendor/linear/include vendor/lame)
 target_link_libraries(recstudio lame rnnoise airwindows oboe::oboe android log)
 target_link_options(recstudio PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)

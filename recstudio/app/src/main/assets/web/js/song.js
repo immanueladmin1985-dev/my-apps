@@ -114,7 +114,7 @@ function stateText(s, dir, hide, irDir) {
   const L = ['M ' + masterLine(s.master), 'B ' + s.bpm + ' ' + s.beats];
   for (const t of s.tracks) {
     L.push('T ' + [t.id, +t.vol.toFixed(4), +t.pan.toFixed(4), t.mute ? 1 : 0, t.solo ? 1 : 0, +(t.mix == null ? 1 : t.mix).toFixed(4)].join(' '));
-    for (const x of t.chain) { const l = fxText(x, s.bpm, irDir || '/ir'); if (l) L.push(l); }
+    for (const x of t.chain) { const l = fxText(x, s.bpm, irDir || '/ir', s); if (l) L.push(l); }
     for (const a of t.autos) L.push('A ' + Math.round(a.t) + ' ' + (+a.v.toFixed(4)));
     let clips = t.clips;
     if (hide && hide.track === t.id) { const tmp = { nextId: 1e9 }, copy = { clips: t.clips.map((c) => Object.assign({}, c)) }; clearRange(tmp, copy, hide.a, hide.b); clips = copy.clips; }

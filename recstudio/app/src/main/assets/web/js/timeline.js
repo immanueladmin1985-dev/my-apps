@@ -23,7 +23,8 @@ function tlInit() {
 function tlResize() {
   const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
   if (!r.width) return;
-  TL.w = r.width; TL.h = r.height; TL.px = Math.round(Math.min(400, r.width * 0.44));
+  // 눕히면 트랙 이름 자리만 남기고 왼쪽으로 당겨, 앞으로 올 소리가 넓게 보이게 한다
+  TL.w = r.width; TL.h = r.height; TL.px = r.width > r.height * 1.3 ? 268 : Math.round(Math.min(400, r.width * 0.44));
   cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
   cx.setTransform(d, 0, 0, d, 0, 0);
   tlMove(0, 0);

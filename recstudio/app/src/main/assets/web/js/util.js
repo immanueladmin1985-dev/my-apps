@@ -78,7 +78,7 @@ function slider(label, o) {
   return el;
 }
 function seg(items, value, pick) {
-  const el = h('div.seg');
+  const el = h('div.seg' + (items.length > 5 ? '.many' : ''));
   items.forEach(([v, t]) => el.append(h('button' + (v === value ? '.on' : ''), { onclick: (e) => { for (const b of el.children) b.classList.remove('on'); e.currentTarget.classList.add('on'); pick(v); } }, t)));
   return el;
 }
