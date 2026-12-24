@@ -1,7 +1,9 @@
 'use strict';
 /* 트랙과 소리 조각을 그리고, 손가락으로 옮기고 자르게 한다.
    재생 위치를 나타내는 흰 줄은 늘 같은 자리에 있고, 그 아래로 트랙이 지나간다 */
-const RH = 40, ROW = 84, HEAD = 52;
+const RH = 40, HEAD = 52;
+/* 트랙 한 줄의 높이. 눕힌 화면에서는 셋쯤 보이게 줄인다 (tlResize) */
+let ROW = 84;
 // 눈금자의 높이. 곡에 표시를 달면 표시가 들어갈 만큼 늘어난다
 let RULER = RH;
 const TL = {
@@ -25,6 +27,8 @@ function tlResize() {
   if (!r.width) return;
   // 눕히면 트랙 이름 자리만 남기고 왼쪽으로 당겨, 앞으로 올 소리가 넓게 보이게 한다
   TL.w = r.width; TL.h = r.height; TL.px = r.width > r.height * 1.3 ? 268 : Math.round(Math.min(400, r.width * 0.44));
+  const row = r.width > r.height * 1.3 ? clamp(Math.floor((r.height - RULER) / 3), 68, 84) : 84;
+  if (row !== ROW) { ROW = row; document.documentElement.style.setProperty('--row', ROW + 'px'); if (app.song) { renderHeads(); renderHint(); } }
   cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
   cx.setTransform(d, 0, 0, d, 0, 0);
   tlMove(0, 0);
@@ -143,12 +147,12 @@ function drawName(t, y, col) {
   if (x + w < HEAD) return;
   cx.font = '600 14px "Pretendard Variable", sans-serif'; cx.fillStyle = col;
   let n = t.name; if (cx.measureText(n).width > w) { while (n.length > 1 && cx.measureText(n + '…').width > w) n = n.slice(0, -1); n += '…'; }
-  cx.fillText(n, x, y + 24);
+  const m = ROW < 78 ? 5 : 0; cx.fillText(n, x, y + 24 - m);
   const lb = t.chain.length && t.preset ? t.preset : '이펙트'; cx.font = '600 12px "Pretendard Variable", sans-serif';
   let q = lb; while (q.length > 1 && cx.measureText(q).width > w - 20) q = q.slice(0, -1);
   const cw = cx.measureText(q).width + 20; t._cw = cw;
-  cx.fillStyle = t.chain.length ? '#4a4a46' : '#2f2f2f'; rr(x, y + 40, cw, 28, 14); cx.fill();
-  cx.fillStyle = '#f2f2f0'; cx.fillText(q, x + 10, y + 54.5);
+  cx.fillStyle = t.chain.length ? '#4a4a46' : '#2f2f2f'; rr(x, y + 40 - m * 1.6, cw, 28, 14); cx.fill();
+  cx.fillStyle = '#f2f2f0'; cx.fillText(q, x + 10, y + 54.5 - m * 1.6);
 }
 function drawClip(s, t, c, y, col, quiet) {
   const x0 = xOf(c.start), x1 = xOf(clipEnd(c)), yy = y + 4, hh = ROW - 9;

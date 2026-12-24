@@ -141,7 +141,7 @@ function takeSheet() {
 }
 
 /* 곡 표시: 1절, 후렴처럼 이름을 달고 눌러서 간다 */
-function sizeRuler() { const s = app.song; RULER = s && s.marks.length ? RH + 24 : RH; $('headsWrap').style.top = RULER + 'px'; }
+function sizeRuler() { const s = app.song, n = s && s.marks.length ? RH + 24 : RH, ch = n !== RULER; RULER = n; $('headsWrap').style.top = RULER + 'px'; if (ch && s) tlResize(); }
 function markSheet() {
   const s = app.song, at = app.pos, put = (name) => { const o = s.marks.find((m) => Math.abs(m.t - at) < 4800); if (o) o.name = name; else s.marks.push({ t: Math.round(at), name }); s.marks.sort((a, b) => a.t - b.t); commit(); renderHint(); markSheet(); };
   sheet('곡 표시', [

@@ -77,7 +77,8 @@ function searchBar(body, cards) {
 function touched(t) { t.mod = true; if (!t.preset) t.preset = ''; }
 function addFx(id) { const t = cur(), x = newFx(app.song, id); t.chain.push(x); FXP.cur = x.u; touched(t); commit(); }
 function addFxSheet() {
-  sheet('이펙트 더하기', FX_GROUPS.map((g) => h('div.fxg', null, h('h3', null, g), h('div.fxl', null, FXS.filter((f) => f.g === g).map((f) => h('button', { onclick: () => { closeSheet(); addFx(f.id); openEditor(1); const t = document.querySelector('.tiles'); if (t) t.scrollLeft = 1e5; if (!app.playing && !app.rec && cur().clips.length) startPlay(); } }, h('b.one', null, f.name), h('small', null, f.hint)))))));
+  const go = h('div.chips.jump', null, FX_GROUPS.map((g, i) => h('button.chip', { onclick: () => document.querySelectorAll('.sheet .fxg')[i].scrollIntoView({ block: 'start' }) }, g)));
+  sheet('이펙트 더하기', [go].concat(FX_GROUPS.map((g) => h('div.fxg', null, h('h3', null, g), h('div.fxl', null, FXS.filter((f) => f.g === g).map((f) => h('button', { onclick: () => { closeSheet(); addFx(f.id); openEditor(1); const t = document.querySelector('.tiles'); if (t) t.scrollLeft = 1e5; if (!app.playing && !app.rec && cur().clips.length) startPlay(); } }, h('b.one', null, f.name), h('small', null, f.hint))))))));
 }
 const irName = (x) => (IRS.find((i) => i[0] === x.ir) || [])[1] || x.irn || '불러온 울림';
 

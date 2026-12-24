@@ -63,7 +63,7 @@ small { font-size: 14px; }
 #snap { position: absolute; right: 0; top: 0; height: 39px; background: linear-gradient(to left, var(--bg) 80%, transparent); }
 #snap.on .ic { background: var(--tx); color: var(--bg); }
 #headsWrap { position: absolute; left: 0; top: 40px; bottom: 0; width: var(--head); overflow: hidden; touch-action: none; background: var(--bg); }
-.head { position: absolute; left: 0; width: 100%; height: 83px; border: 0; padding: 0 4px 0 0; background: transparent; color: var(--tc); display: grid; place-items: center; }
+.head { position: absolute; left: 0; width: 100%; height: calc(var(--row, 84px) - 1px); border: 0; padding: 0 4px 0 0; background: transparent; color: var(--tc); display: grid; place-items: center; }
 .head.on { background: color-mix(in srgb, var(--tc) 13%, transparent); }
 .head.off > i { opacity: .35; }
 .head .ic { width: 24px; height: 24px; }
@@ -267,6 +267,8 @@ small { font-size: 14px; }
 @media (min-width: 700px) { .cvs3 { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); } #homeBody, .homebar { width: 100%; max-width: 640px; margin: 0 auto; } .tr { justify-content: center; gap: 24px; } }
 .nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; } .nums .btn { padding: 0; }
 .wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+/* 이펙트가 많아, 갈래를 누르면 그 자리로 간다 */
+.jump { position: sticky; top: 44px; z-index: 1; background: var(--s1); padding-top: 4px; padding-bottom: 8px; margin-top: -4px; } .fxg { scroll-margin-top: 108px; }
 /* 고를 것이 많으면 여러 줄로 */
 .seg.many { flex-wrap: wrap; } .seg.many > button { flex: 1 0 23%; }
 
@@ -280,11 +282,12 @@ small { font-size: 14px; }
   #body { overflow: hidden; }
   #bottom { position: absolute; z-index: 5; top: var(--sat); right: var(--sar); bottom: var(--sab); width: var(--rail); padding: 0 6px; display: grid; grid-template-columns: 1fr 1fr; align-content: space-evenly; justify-items: center; background: var(--bg); border-left: 1px solid var(--line); }
   #pills, #transport, .tr { display: contents; }
-  .level { grid-column: 1 / 3; justify-self: stretch; margin: 4px 6px; }
+  #transport .level { grid-column: 1 / 3; justify-self: stretch; margin: 4px 6px; }
   #mixBtn { order: 1; } #metro { order: 2; } #tunerBtn { order: 3; } #listen { order: 4; }
   #rec { order: 5; grid-column: 1 / 3; } #toStart { order: 6; } #play { order: 7; } #undo { order: 8; } #redo { order: 9; }
   .pill { position: absolute; top: 4px; right: calc(var(--rail) + 48px); margin: 0; padding: 2px; }
-  .full #tunerBtn, .full #listen { display: none; }
+  /* 창이 화면을 덮어도 녹음 버튼 자리가 움직이지 않게 한다 */
+  .full #pills, #pills[hidden] { display: contents !important; } .full .pill, #pills[hidden] .pill { display: none; }
   #modebar { position: absolute; right: var(--rail); bottom: 0; width: calc(100vw - var(--rail) - var(--sal) - var(--sar)); }
   .typing #edit { padding-right: var(--sar); }
   .editing .toast-wrap { right: calc(var(--rail) + var(--sar)); bottom: calc(12px + var(--sab)); }
@@ -300,8 +303,8 @@ small { font-size: 14px; }
   .p-fx[hidden] { display: none !important; }
   .p-fx .ph { grid-area: 1 / 1; height: 44px; } .p-fx .now { grid-area: 2 / 1; margin: 0 8px 4px 12px; } .p-fx .fxtabs, .p-fx .fxq { grid-area: 3 / 1; } .p-fx .fxfoot { grid-area: 4 / 1; padding: 6px 8px 8px 12px; gap: 6px; }
   .p-fx .fxgrid { grid-area: 1 / 2 / 5 / 3; padding: 8px 12px 16px; }
-  .p-fx .fxtabs { display: grid; grid-template-columns: 1fr 1fr; align-content: start; overflow: hidden auto; padding: 0 0 0 4px; }
-  .p-fx .fxtabs button { height: 38px; justify-items: start; } .p-fx .fxtabs button.on::after { right: auto; width: 24px; bottom: 4px; }
+  .p-fx .fxtabs { display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; overflow: hidden auto; padding: 0 0 0 4px; }
+  .p-fx .fxtabs button { height: 36px; justify-items: start; } .p-fx .fxtabs button.on::after { right: auto; width: 24px; bottom: 4px; }
   .p-fx .fxfoot .btn { padding: 0 12px; }
   .cvs3 { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
 
@@ -321,7 +324,7 @@ small { font-size: 14px; }
 
   /* 창은 오른쪽에 세워 트랙이 보이게 */
   .sheet { left: auto; right: calc(8px + var(--sar)); top: auto; bottom: calc(8px + var(--sab)); width: min(440px, calc(100vw - 16px)); max-height: calc(100vh - 16px - var(--sat) - var(--sab)); border-radius: var(--r2); padding-bottom: 16px; }
-  .sheet-h { min-height: 44px; }
+  .sheet-h { min-height: 44px; } .jump { top: 36px; } .fxg { scroll-margin-top: 96px; }
   .tn { font-size: 52px; height: 56px; } .tuner { gap: 6px; padding: 0 0 8px; }
   .dlg { padding: 8px 24px; } .dlg > div { padding: 16px 20px; gap: 12px; }
   #countdown { font-size: 88px; }
@@ -332,4 +335,9 @@ small { font-size: 14px; }
   #homeBody > .box:first-child { grid-row: 1 / 3; } #homeBody > .songs { grid-column: 1 / 3; }
   .homebar { position: absolute; top: calc(2px + var(--sat)); right: calc(56px + var(--sar)); width: auto; max-width: none; margin: 0; padding: 0; } .homebar .btn { width: auto; min-height: 44px; height: 44px; padding: 0 20px; }
   .kind { height: 72px; } .tool span { width: 48px; height: 48px; } .tool img { width: 32px; height: 32px; } .box { padding: 12px 16px; }
+}
+/* 눕힌 높이가 아주 낮은 폰 */
+@media (orientation: landscape) and (max-height: 340px) and (min-width: 560px) {
+  #cmenu { padding: 6px 8px; } #cmenu button { height: 36px; } #cmenu hr { margin: 2px 0; }
+  .kind { height: 60px; padding: 8px 12px; } .tool span { width: 44px; height: 44px; } #homeBody { gap: 8px 12px; } #homeBody .box { gap: 8px; }
 }
