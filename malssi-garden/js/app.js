@@ -203,7 +203,7 @@
     var d = M.modal('<div class="ssheet"><small>' + L.flag + ' ' + esc(L.units[s.unit].title) + '</small><h3>' + esc(s.title) + '</h3>' +
       (st ? '<div class="stars sm">' + [1, 2, 3].map(function (i) { return '<span class="st' + (i <= st ? ' on' : '') + '">★</span>'; }).join('') + '</div>' : '') +
       '<p class="hint">' + (st ? (st < 3 ? '실수 없이 풀면 별 3개를 받아요' : '별을 다 모았어요! 다시 풀어도 물방울을 받아요') : '처음 끝내면 물방울 보너스 +15') + '</p>' +
-      '<div class="chips">' + s.items.map(function (it) { return '<button class="chip lang-' + it.lang + '" data-say="' + esc(it.say || it.t) + '"><b>' + esc(it.t) + '</b><small>' + esc(it.k) + '</small></button>'; }).join('') + '</div>' +
+      '<div class="chips">' + s.items.map(function (it) { return '<button class="chip lang-' + it.lang + '" data-say="' + esc(it.say || it.t) + '"><b>' + (it.kana ? esc(it.t) : M.tz(it.t, it.lang)) + '</b><small>' + esc(it.k) + '</small></button>'; }).join('') + '</div>' +
       '<button class="btn primary wide big" id="sGo">' + (st ? '다시 하기' : '시작하기') + '</button></div>');
     d.addEventListener('click', function (e) {
       var c = e.target.closest('[data-say]'); if (c) { M.say(c.dataset.say, P.lang); return; }
@@ -322,7 +322,7 @@
       if (ll.indexOf(introData.lang) < 0) introData.lang = ll[0];
       var hid = introData.more || kidI ? [] : ll.filter(function (c) { return M.MAIN_LANGS.indexOf(c) < 0 && c !== introData.lang; }); ll = ll.filter(function (c) { return hid.indexOf(c) < 0; });
       h += '<h2>' + (kidI ? '어떤 과목부터 할까요?' : '어떤 말부터 배울까요?') + '</h2><p class="hint">' + (kidI ? '언제든 바꿀 수 있고, 세 가지를 함께 배워도 돼요.' : '언제든 바꿀 수 있고, 여러 말을 함께 배워도 돼요.') + '</p><div class="ilangs">' + ll.map(function (c) {
-        var L = window.LANGS[c]; return '<button class="ilang' + (introData.lang === c ? ' on' : '') + '" data-il="' + c + '"><span>' + L.flag + '</span><b>' + L.name + '</b><small>' + esc(L.hello) + '</small></button>';
+        var L = window.LANGS[c]; return '<button class="ilang' + (introData.lang === c ? ' on' : '') + '" data-il="' + c + '"><span>' + L.flag + '</span><b>' + L.name + '</b><small' + (L.rare ? ' class="lang-' + c + '"' : '') + '>' + esc(L.hello) + '</small></button>';
       }).join('') + '</div>' + (hid.length ? '<button class="btn ghost wide imore" data-imore>언어 더 보기</button>' : '') + '<button class="btn primary wide big" data-next>다음</button>';
     } else if (introStep === 3) {
       var lk = introData.look || 'rabbit';
@@ -372,7 +372,7 @@
   // ---------- 배우는 언어 고르기 ----------
   function langSheet() {
     var pick = M.myLangs().slice(), was = pick.slice();
-    var d = M.modal('<h3>배우는 언어</h3><p class="hint">고른 언어만 배우기 화면 위쪽에 보여요. 끄더라도 공부한 기록은 그대로 남아요.</p><div class="lgpick"></div><button class="btn primary wide" data-lgok>다 골랐어요</button>');
+    var d = M.modal('<h3>배우는 언어</h3><p class="hint">고른 언어만 배우기 화면 위쪽에 보여요.<br>끄더라도 공부한 기록은 그대로 남아요.</p><div class="lgpick"></div><button class="btn primary wide" data-lgok>다 골랐어요</button>');
     var box = d.querySelector('.lgpick');
     function paint() {
       box.innerHTML = M.ADULT_LANGS.map(function (c) { var X = window.LANGS[c], on = pick.indexOf(c) >= 0; return '<button class="lgrow' + (on ? ' on' : '') + '" data-lg="' + c + '" aria-pressed="' + on + '"><span class="lgf">' + X.flag + '</span><b>' + X.name + '</b><small class="lang-' + c + '">' + esc(X.hello) + '</small><i class="lgck">' + (on ? '✓' : '') + '</i></button>'; }).join('');
@@ -413,8 +413,8 @@
         (ios ? '<li>폰 설정에서 <b>손쉬운 사용</b>을 열어요.</li><li>읽어 주는 목소리에서 <b>' + L.name + '</b>를 받아요.</li><li>앱을 껐다가 다시 열어요.</li>'
           : (sam ? '<li>먼저 <b>크롬</b>으로 열어 보세요. 삼성 인터넷은 ' + L.name + '를 못 읽을 수 있어요.</li>' : '') +
             (and || sam ? '<li>폰 설정에서 <b>텍스트 음성 변환</b>을 검색해 열어요.</li><li>기본 엔진을 <b>Google</b>로 바꿔요.</li><li>옆의 톱니바퀴에서 음성 데이터 설치를 열고 <b>' + L.name + '</b>를 받아요.</li>' : '<li>크롬이나 엣지로 열어 보세요.</li>')) + '</ol>' +
-        (sam ? '<button class="btn wide" data-schr>크롬으로 열기</button><p class="hint">공부 기록은 브라우저마다 따로 남아요. 옮기려면 설정의 다른 기기에서 이어하기(핀)를 쓰세요.</p>' : '') +
-        '<button class="btn wide" data-sag>다시 들어 보기</button><button class="btn ghost wide" data-smu>소리 없이 배우기</button><p class="hint">소리 없이 배우면 듣기 문제가 나오지 않아요. 설정에서 다시 켤 수 있어요.</p>';
+        (sam ? '<button class="btn wide" data-schr>크롬으로 열기</button><p class="hint">공부 기록은 브라우저마다 따로 남아요.<br>옮기려면 설정의 ‘다른 기기에서 이어하기’를 쓰세요.</p>' : '') +
+        '<button class="btn wide" data-sag>다시 들어 보기</button><button class="btn ghost wide" data-smu>소리 없이 배우기</button><p class="hint">소리 없이 배우면 듣기 문제가 나오지 않아요.<br>설정에서 다시 켤 수 있어요.</p>';
     }
     ask();
     d.addEventListener('click', function (e) {

@@ -535,7 +535,7 @@
         var ok = (b.dataset.a === '1') === right;
         Array.prototype.forEach.call(document.querySelectorAll('.oxb'), function (x) { x.disabled = true; });
         if (ok) { combo++; setScore(g, g.score + 5 + Math.min(3, Math.floor(combo / 3))); M.sfx('ok'); b.classList.add('ok'); var osi = document.querySelector('.oshimg'); if (osi) osi.src = 'img/w/mg2-shellopen.png'; M.say(it.say, it.lang); setTimeout(round, 650); }
-        else { combo = 0; setScore(g, g.score - 3); M.sfx('bad'); b.classList.add('miss'); $('oMsg').innerHTML = esc(it.t) + ' = <b>' + esc(it.k) + '</b>'; setTimeout(round, 1500); }
+        else { combo = 0; setScore(g, g.score - 3); M.sfx('bad'); b.classList.add('miss'); $('oMsg').innerHTML = M.tz(it.t, it.lang) + ' = <b>' + esc(it.k) + '</b>'; setTimeout(round, 1500); }
       });
     }
     round(); timeBar(g, 60, function () { finish(g, 110); });
@@ -688,7 +688,7 @@
           var it = opts[+b.dataset.i];
           if (it === seq[got]) { got++; b.disabled = true; b.classList.add('ok'); M.sfx('pop'); $('pGot').innerHTML += '<span>' + got + '. ' + esc(it.t) + '</span>';
             if (got === seq.length) { setScore(g, g.score + len * 6); M.sfx('ok'); len = Math.min(6, len + 1); setTimeout(round, 900); } }
-          else { lives--; M.sfx('bad'); b.classList.add('miss'); Array.prototype.forEach.call(document.querySelectorAll('.popt'), function (x) { x.disabled = true; }); $('pTip').innerHTML = '순서: ' + seq.map(function (x) { return esc(x.t); }).join(' → '); setTimeout(round, 1800); }
+          else { lives--; M.sfx('bad'); b.classList.add('miss'); Array.prototype.forEach.call(document.querySelectorAll('.popt'), function (x) { x.disabled = true; }); $('pTip').innerHTML = '순서: ' + seq.map(function (x) { return M.tz(x.t, x.lang); }).join(' → '); setTimeout(round, 1800); }
         });
       }
     }

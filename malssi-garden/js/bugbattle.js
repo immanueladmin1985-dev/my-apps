@@ -384,7 +384,7 @@
       (won ? '<div id="bbQuiz"></div>' : '') + '<button class="btn primary wide" id="bbAgain">다시 도전</button><button class="btn ghost wide" id="bbOut">경기장으로</button></div>';
     if (won) {   // 보너스 문제: 상대가 외친 기술 이름의 뜻
       var ids = Object.keys(G.seen || {}), qm = MOVES.filter(function (m) { return m.id === (ids.length ? M.pick(ids) : 'ram'); })[0], qn = mvName(qm);
-      $('bbQuiz').innerHTML = '<p class="bbq">🎓 보너스 문제: 상대가 외친 <button class="gname lang-' + M.P.lang + '" id="bbQs">🔊 ' + esc(qn.t) + '</button>의 뜻은 무엇일까요?</p><div class="row3">' + M.shuffle(MOVES).map(function (m) { return '<button class="btn" data-qa="' + m.id + '">' + m.ko + '</button>'; }).join('') + '</div>';
+      $('bbQuiz').innerHTML = '<p class="bbq">🎓 보너스 문제: 상대가 외친 <button class="gname lang-' + M.P.lang + '" id="bbQs">🔊 ' + M.tz(qn.t, M.P.lang) + '</button>의 뜻은 무엇일까요?</p><div class="row3">' + M.shuffle(MOVES).map(function (m) { return '<button class="btn" data-qa="' + m.id + '">' + m.ko + '</button>'; }).join('') + '</div>';
       $('bbQs').onclick = function () { M.say(qn.t, sayLang()); };
       $('bbQuiz').onclick = function (e) {
         var a = e.target.closest('[data-qa]'); if (!a) return;

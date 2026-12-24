@@ -668,7 +668,7 @@
         if (res) h += '<div class="hmcur"><b>지난 퀴즈 결과: ' + res.ok + ' / ' + res.n + '</b><small>' + fmtDate(res.at) + (res.wrong && res.wrong.length ? ' · 틀린 낱말: ' + res.wrong.map(esc).join(', ') : ' · 모두 맞혔어요! 🎉') + '</small></div>';
         if (S.quizWait) h += '<p class="hint">보낸 퀴즈를 아직 풀지 않았어요.</p>';
         if (!pool.length) return h + '<p class="hint center">아직 배운 낱말이 없어요.</p>';
-        h += '<div class="qpool">' + pool.map(function (w, i) { return '<label class="qpw' + (qs[i] ? ' on' : '') + '"><input type="checkbox" data-qp="' + i + '"' + (qs[i] ? ' checked' : '') + '><b class="lang-' + (S.qlang || 'ja') + '">' + esc(w.t) + '</b><small>' + (i < (S.qmiss || 0) ? '✏️ ' : '') + esc(w.k) + '</small></label>'; }).join('') + '</div>';
+        h += '<div class="qpool">' + pool.map(function (w, i) { return '<label class="qpw' + (qs[i] ? ' on' : '') + '"><input type="checkbox" data-qp="' + i + '"' + (qs[i] ? ' checked' : '') + '><b class="lang-' + (S.qlang || 'ja') + '">' + M.tz(w.t, S.qlang) + '</b><small>' + (i < (S.qmiss || 0) ? '✏️ ' : '') + esc(w.k) + '</small></label>'; }).join('') + '</div>';
         return h + '<label class="fld">한마디<input id="qMsg" maxlength="60" value="' + esc(mkState.qmsg || '이번 주 공부한 거 확인해 볼까? 화이팅!') + '"></label><button class="btn primary wide" data-x="quiz">퀴즈 보내기 (' + Object.keys(qs).filter(function (k) { return qs[k]; }).length + '개)</button>';
       },
       diary: function () {
@@ -956,7 +956,7 @@
     if (!q) return;
     var ans = (g.ans && g.ans[r]) || {}, mine = ans[F.uid], rev = g.rev && g.rev.r === r ? g.rev : null;
     if (r !== lastR) { lastR = r; setTimeout(function () { M.say(q.say, q.lang); }, 200); }
-    body.innerHTML = '<div class="rq"><small>' + scoreLine(g) + '</small><div class="rword"><b class="w1 lang-' + q.lang + '">' + esc(q.t) + '</b>' + (q.r && q.r !== q.t && q.lang === 'ja' ? '<small>' + esc(q.r) + '</small>' : '') + '</div><button class="btn" id="cSay">🔊 듣기</button></div>' +
+    body.innerHTML = '<div class="rq"><small>' + scoreLine(g) + '</small><div class="rword"><b class="w1 lang-' + q.lang + '">' + esc(q.t) + '</b>' + (q.r && q.r !== q.t && (q.lang === 'ja' || q.lang === 'ne') ? '<small>' + esc(q.r) + '</small>' : '') + '</div><button class="btn" id="cSay">🔊 듣기</button></div>' +
       '<div class="ropts">' + q.opts.map(function (o, i) {
         var cls = rev ? (i === q.a ? ' ok' : '') : (mine && mine.i === i ? ' miss' : '');
         return '<button class="ropt' + cls + '" data-i="' + i + '"' + (rev || mine ? ' disabled' : '') + '><b>' + esc(o) + '</b></button>';
@@ -995,7 +995,7 @@
     body.innerHTML = '<p class="center ' + (myTurn ? 'cturn' : 'hint') + '">' + (myTurn ? '내 차례예요! 카드 두 장을 뒤집어요' : esc(ONAME()) + '의 차례예요…') + '</p><div class="cgrid">' + cards.map(function (c, i) {
       var up = open[i] || flip.indexOf(i) >= 0;
       var len = String(c.t).length, cjk = /[\u3040-\u30ff\u4e00-\u9fff]/.test(c.t), sz = len <= (cjk ? 3 : 6) ? 'l' : len <= (cjk ? 6 : 12) ? 'm' : 's';
-      return '<button class="ccard' + (up ? ' up' : '') + (open[i] ? ' done' : '') + (c.side === 'w' ? ' w' : '') + '" data-i="' + i + '"><span class="cin sz-' + sz + (c.side === 'w' ? ' lang-' + c.lang : '') + '">' + (up ? esc(c.t) : '🌸') + '</span></button>';
+      return '<button class="ccard' + (up ? ' up' : '') + (open[i] ? ' done' : '') + (c.side === 'w' ? ' w' : '') + '" data-i="' + i + '"><span class="cin sz-' + sz + (c.side === 'w' ? ' lang-' + c.lang : '') + '">' + (up ? (c.side === 'w' ? M.tz(c.t, c.lang) : esc(c.t)) : '🌸') + '</span></button>';
     }).join('') + '</div>';
     Array.prototype.forEach.call(body.querySelectorAll('.ccard'), function (b) {
       b.onclick = function () {

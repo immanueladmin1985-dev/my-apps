@@ -306,9 +306,10 @@ small { font-size: .78rem; }
 .tip { background: #fff6d2; border-radius: 14px; padding: 10px 12px; margin-top: 16px; font-size: .95rem; font-weight: 600; text-align: left; }
 .opts { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(82px, auto); gap: 10px; }
 .opts.one { grid-template-columns: 1fr; grid-auto-rows: minmax(58px, auto); }
-/* 네팔 글자는 위아래로 길어서 줄 사이를 넉넉히 둔다 */
-.tt.lang-ne, .teach.lang-ne .tt, .face.lang-ne .ft, .lang-ne .ot { line-height: 1.45; } .ner rt { font-size: .58em; font-weight: 600; white-space: nowrap; }
-.tile .ner, .gl .ner, .opt .ner, .chat .ner, .dl .ner { line-height: 1.7; margin: 0 2px; }
+/* 네팔 글자는 위아래로 길어서 줄 사이를 넉넉히 둔다. .ner: 낱말 아래에 한글 발음(.nr)을 단 묶음 */
+.tt.lang-ne, .teach.lang-ne .tt, .face.lang-ne .ft, .lang-ne .ot { line-height: 1.45; }
+.ner { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.55; margin: 0 1px 2px; }
+.ner .nr { font-family: var(--f-ui, inherit); font-size: max(.62em, 12px); font-weight: 600; line-height: 1.15; letter-spacing: 0; white-space: nowrap; color: var(--mint-d); }
 .opt.lang-ja, .opt.lang-zh { word-break: normal; overflow-wrap: anywhere; }
 .opt .ot { max-width: 100%; }
 .opt { padding: 8px; border-radius: 18px; border: 3px solid var(--line); background: #fff; box-shadow: 0 4px 0 var(--line); font-weight: 700; font-size: .98rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; word-break: keep-all; line-height: 1.25; overflow: hidden; }
@@ -1259,7 +1260,7 @@ img.knot { width: 30px; height: 30px; margin-top: -15px; border: 0; background: 
 .pet { transform: translate(-50%, 0); } .pet[style*="top"] { transform: translate(-50%, -100%); }
 .potshelf.insheet { box-shadow: none; padding: 0; }
 /* 후리가나 */
-ruby { ruby-position: over; } ruby.ner { ruby-position: under; -webkit-ruby-position: after; } rt { font-size: .45em; font-weight: 600; color: var(--mint-d); letter-spacing: 0; }
+ruby { ruby-position: over; } rt { font-size: .45em; font-weight: 600; color: var(--mint-d); letter-spacing: 0; }
 .tt rt, .ft rt { font-size: .32em; } .fr2 { display: block; font-size: .7rem; color: var(--sub); }
 .chat ruby, .dl ruby, .tile ruby, .gl ruby, .opt ruby { line-height: 2.1; }
 

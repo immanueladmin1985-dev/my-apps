@@ -35,7 +35,7 @@
           Array.prototype.forEach.call(document.querySelectorAll('.gox button'), function (x) { x.disabled = true; });
           if (crack) { npc.src = WI + 'mg4-otter-rock.png'; clam.src = WI + 'mg2-shellopen.png'; clam.classList.add('crack'); } else clam.classList.add('toss');
           if (ok) { combo++; X.setScore(g, g.score + 5 + Math.min(3, Math.floor(combo / 3))); M.sfx('ok'); b.classList.add('ok'); react(npc, true); M.say(it.say, it.lang); setTimeout(round, 800); }
-          else { combo = 0; X.setScore(g, g.score - 3); M.sfx('bad'); b.classList.add('miss'); react(npc, false); $('oMsg').innerHTML = esc(it.t) + ' = <b>' + esc(it.k) + '</b>'; setTimeout(round, 1600); }
+          else { combo = 0; X.setScore(g, g.score - 3); M.sfx('bad'); b.classList.add('miss'); react(npc, false); $('oMsg').innerHTML = M.tz(it.t, it.lang) + ' = <b>' + esc(it.k) + '</b>'; setTimeout(round, 1600); }
         };
       });
     }
@@ -180,7 +180,7 @@
             } else {
               lives--; M.sfx('bad'); b.classList.add('miss'); react(document.querySelector('.gwait'), false);
               Array.prototype.forEach.call(document.querySelectorAll('#pOpts .gtile'), function (x) { x.disabled = true; });
-              $('pTip').innerHTML = '순서: ' + seq.map(function (x) { return esc(x.t); }).join(' → '); setTimeout(round, 1900);
+              $('pTip').innerHTML = '순서: ' + seq.map(function (x) { return M.tz(x.t, x.lang); }).join(' → '); setTimeout(round, 1900);
             }
           };
         });

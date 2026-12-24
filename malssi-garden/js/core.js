@@ -85,7 +85,7 @@
     if (M.noRead || (s && s.neRead === false)) return M.esc(text);
     return String(text == null ? '' : text).split(/(\s+)/).map(function (w) {
       var h = R[w.replace(/[\u0964\u0965]|[^\u0900-\u097f]/g, '')];
-      return h ? '<ruby class="ner">' + M.esc(w) + '<rt>' + h + '</rt></ruby>' : M.esc(w);
+      return h ? '<span class="ner">' + M.esc(w) + '<span class="nr">' + h + '</span></span>' : M.esc(w);
     }).join('');
   }
   // 읽기를 따로 붙이지 않는 자리(놀이 문장 등): 네팔어만 발음을 달고, 나머지는 글자 그대로
