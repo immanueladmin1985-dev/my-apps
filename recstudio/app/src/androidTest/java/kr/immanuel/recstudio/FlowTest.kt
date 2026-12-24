@@ -29,6 +29,9 @@ class FlowTest {
     private val dev = UiDevice.getInstance(ins)
     private lateinit var act: MainActivity
     private var shots = 0
+    private val bad = ArrayList<String>()
+    /** 하나가 틀려도 나머지를 끝까지 보고 마지막에 한꺼번에 알린다 */
+    private fun soft(name: String, ok: Boolean) { if (!ok) { bad.add(name); log("BAD $name") } }
 
     private fun log(s: String) { Log.i("FLOW", s) }
     private fun raw(js: String): String {
@@ -77,22 +80,23 @@ class FlowTest {
         val p2 = (js("return app.pos") as Number).toLong(); val dt = SystemClock.elapsedRealtime() - t1
         log("play $p1 -> $p2 in ${dt}ms, ${js("return Nat.info()")}")
         assertTrue("재생이 흐르지 않음 $p1 $p2", p2 - p1 > dt * 48 * 0.7 && p2 - p1 < dt * 48 * 1.3)
-        shot("playing"); js("togglePlay()")
+        shot("playing"); js("if(app.playing)togglePlay();await new Promise(z=>setTimeout(z,300))")
 
         // 손가락으로: 눌러 고르기 → 끌어 옮기기 → 끝 줄이기 → 서서히 작아지기 → 되돌리기
+        val h0 = js("return app.hi").toString()
         js("app.set.snap=false;setPos(0);TL.sx=0;TL.fpp=1400;tlScroll(0,0)")
         fun at(x: String, y: String): Pair<Int, Int> { val a = org.json.JSONArray(js("const r=cv.getBoundingClientRect(),d=devicePixelRatio;return JSON.stringify([Math.round((r.left+$x)*d),Math.round((r.top+$y)*d)])") as String); val o = IntArray(2); ins.runOnMainSync { act.web.getLocationOnScreen(o) }; return a.getInt(0) + o[0] to a.getInt(1) + o[1] }
         val c = "app.song.tracks[1].clips[0]"
         at("xOf($c.start+$c.len/2)", "rowY(1)+45").let { dev.click(it.first, it.second) }; Thread.sleep(400)
-        assertEquals("눌러서 골라지지 않음", true, js("return app.clip===$c.id&&!${'$'}('clipbar').hidden"))
+        log("tap ${js("return JSON.stringify([app.clip,$c.id,app.playing,TL.sx,TL.fpp,xOf($c.start+$c.len/2),rowY(1),app.mode])")}"); soft("눌러서 골라지지 않음", js("return app.clip===$c.id&&!${'$'}('clipbar').hidden") == true); shot("tap")
         val a0 = at("xOf($c.start+$c.len/2)", "rowY(1)+45"); dev.swipe(a0.first, a0.second, a0.first + 150, a0.second, 30); Thread.sleep(400)
-        val moved = (js("return $c.start") as Number).toLong(); log("drag clip start $moved"); assertTrue("끌어서 옮겨지지 않음 $moved", moved > 30000)
+        val moved = (js("return $c.start") as Number).toLong(); log("drag clip start $moved"); soft("끌어서 옮겨지지 않음 $moved", moved > 30000)
         val e0 = at("xOf(clipEnd($c))-4", "rowY(1)+50"); dev.swipe(e0.first, e0.second, e0.first - 120, e0.second, 30); Thread.sleep(400)
-        val cut = (js("return $c.len") as Number).toLong(); log("trim len $cut"); assertTrue("끝이 줄지 않음 $cut", cut < got.getLong("frames") - 20000)
+        val cut = (js("return $c.len") as Number).toLong(); log("trim len $cut"); soft("끝이 줄지 않음 $cut", cut < got.getLong("frames") - 20000)
         val f0 = at("xOf(clipEnd($c))-16", "rowY(1)+15"); dev.swipe(f0.first, f0.second, f0.first - 90, f0.second, 30); Thread.sleep(400); shot("touch-edit")
-        val fo = (js("return $c.fo") as Number).toLong(); log("fade out $fo"); assertTrue("서서히 작아지기 손잡이 $fo", fo > 20000)
+        val fo = (js("return $c.fo") as Number).toLong(); log("fade out $fo"); soft("서서히 작아지기 손잡이 $fo", fo > 20000)
         val r0 = at("xOf(0)+40", "18"); dev.click(r0.first, r0.second); Thread.sleep(300); log("ruler tap ${js("return app.pos")}")
-        js("travel(-1);travel(-1);travel(-1)"); assertEquals(0L, (js("return $c.start") as Number).toLong()); assertEquals(got.getLong("frames"), (js("return $c.len") as Number).toLong())
+        js("while(app.hi>base)travel(-1)".replace("base", h0)); soft("되돌리기", (js("return $c.start") as Number).toLong() == 0L && (js("return $c.len") as Number).toLong() == got.getLong("frames"))
         js("app.set.snap=true;selectClip(0);fitView();setPos(0)")
 
         // 반주에 맞춰 녹음, 중간에 다른 앱으로 나갔다 오고 화면도 꺼 본다
@@ -142,6 +146,7 @@ class FlowTest {
         js("closeSong()"); shot("home-list")
         js("openSong(app.id)"); dev.setOrientationLeft(); Thread.sleep(1500); shot("landscape"); dev.setOrientationNatural(); Thread.sleep(800)
         assertEquals("[]", js("return JSON.stringify(window.__err)"))
+        assertTrue("틀린 것: $bad", bad.isEmpty())
     }
 
     private fun wav(f: File, rate: Int, ch: Int, sec: Int) {
