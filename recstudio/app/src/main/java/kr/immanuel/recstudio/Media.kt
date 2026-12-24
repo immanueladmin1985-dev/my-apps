@@ -29,6 +29,12 @@ object Media {
 
     /** 소리를 풀어 16비트 또는 32비트 실수 WAV 로 쓴다. */
     fun decode(ctx: Context, uri: Uri, out: File) {
+        // WAV 는 풀 것이 없으니 원래 음질 그대로 쓴다 (24비트, 32비트 포함)
+        val wav = ctx.contentResolver.openInputStream(uri)?.use { s -> val h = ByteArray(12); var n = 0; while (n < 12) { val r = s.read(h, n, 12 - n); if (r < 0) break; n += r }; String(h, 0, 4, Charsets.ISO_8859_1) == "RIFF" && String(h, 8, 4, Charsets.ISO_8859_1) == "WAVE" } == true
+        if (wav) {
+            ctx.contentResolver.openInputStream(uri)!!.use { s -> out.outputStream().use { s.copyTo(it) } }
+            if (Native.wavInfo(out.path)[0] > 0) return
+        }
         val ex = MediaExtractor()
         try {
             ctx.contentResolver.openAssetFileDescriptor(uri, "r").use { fd ->
@@ -40,8 +46,9 @@ object Media {
             ex.selectTrack(ti)
             val inFmt = ex.getTrackFormat(ti); val mime = inFmt.getString(MediaFormat.KEY_MIME)!!
             var rate = inFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE); var ch = inFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-            inFmt.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
-            var enc = AudioFormat.ENCODING_PCM_16BIT
+            // 압축을 풀 때는 더 고운 값으로 받는다. 못 하는 변환기는 16비트로 준다고 알려 온다
+            if (mime != MediaFormat.MIMETYPE_AUDIO_RAW) inFmt.setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
+            var enc = if (mime == MediaFormat.MIMETYPE_AUDIO_RAW && inFmt.containsKey(MediaFormat.KEY_PCM_ENCODING)) inFmt.getInteger(MediaFormat.KEY_PCM_ENCODING) else AudioFormat.ENCODING_PCM_16BIT
             val codec = MediaCodec.createDecoderByType(mime)
             var bytes = 0L
             try {
@@ -75,14 +82,15 @@ object Media {
                 }
             } finally { runCatching { codec.stop() }; codec.release() }
             check(bytes > 0) { "이 파일의 소리를 풀지 못했습니다" }
-            val bits = if (enc == AudioFormat.ENCODING_PCM_FLOAT) 32 else 16
-            RandomAccessFile(out, "rw").use { it.write(header(ch, rate, bits, bytes)) }
+            // 21 = 24비트 묶음, 22 = 32비트 정수 (안드로이드 12부터 이름이 있다)
+            val bits = when (enc) { AudioFormat.ENCODING_PCM_FLOAT, 22 -> 32; 21 -> 24; AudioFormat.ENCODING_PCM_8BIT -> 8; else -> 16 }
+            RandomAccessFile(out, "rw").use { it.write(header(ch, rate, bits, bytes, enc == AudioFormat.ENCODING_PCM_FLOAT)) }
         } finally { ex.release() }
     }
 
-    private fun header(ch: Int, rate: Int, bits: Int, bytes: Long): ByteArray = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
+    private fun header(ch: Int, rate: Int, bits: Int, bytes: Long, float: Boolean): ByteArray = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN).apply {
         put("RIFF".toByteArray()); putInt((bytes + 36).toInt()); put("WAVEfmt ".toByteArray()); putInt(16)
-        putShort(if (bits == 32) 3 else 1); putShort(ch.toShort()); putInt(rate); putInt(rate * ch * bits / 8); putShort((ch * bits / 8).toShort()); putShort(bits.toShort())
+        putShort(if (float) 3 else 1); putShort(ch.toShort()); putInt(rate); putInt(rate * ch * bits / 8); putShort((ch * bits / 8).toShort()); putShort(bits.toShort())
         put("data".toByteArray()); putInt(bytes.toInt())
     }.array()
 

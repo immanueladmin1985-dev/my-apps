@@ -29,13 +29,13 @@ function trackSheet() {
 let fxOpen = '';
 function fxSheet() {
   const t = cur(), again = () => { const y = document.querySelector('.sheet').scrollTop; fxSheet(); document.querySelector('.sheet').scrollTop = y; };
-  const row = (id, name, on, flip, body) => h('div.fx' + (fxOpen === id ? '.open' : ''), null,
-    h('div.fx-h', null, h('button', { onclick: (e) => { const f = e.currentTarget.closest('.fx'), o = f.classList.contains('open'); document.querySelectorAll('.fx.open').forEach((x) => x.classList.remove('open')); fxOpen = o ? '' : id; if (!o) { f.classList.add('open'); f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } } }, h('span.one', null, name), h('i', { html: ic('chevron-down'), style: 'display:contents' })), toggle(on, flip)),
+  const row = (id, name, hint, on, flip, body) => h('div.fx' + (fxOpen === id ? '.open' : ''), null,
+    h('div.fx-h', null, h('button', { onclick: (e) => { const f = e.currentTarget.closest('.fx'), o = f.classList.contains('open'); document.querySelectorAll('.fx.open').forEach((x) => x.classList.remove('open')); fxOpen = o ? '' : id; if (!o) { f.classList.add('open'); f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } } }, h('span.one', null, name, h('small', null, hint)), h('i', { html: ic('chevron-down'), style: 'display:contents' })), toggle(on, flip)),
     h('div.fx-b', null, body));
   const live = FX.map((f) => {
     const x = t.fx[f.id] || Object.assign({ on: false }, fxDefaults(f.id));
     const put = () => { t.fx[f.id] = x; };
-    return row(f.id, f.name, x.on, (v) => { x.on = v; put(); t.preset = '직접 고름'; fxOpen = v ? f.id : fxOpen; commit(1); again(); }, f.sub.map((s) => s.beat
+    return row(f.id, f.name, f.hint, x.on, (v) => { x.on = v; put(); t.preset = '직접 고름'; fxOpen = v ? f.id : fxOpen; commit(1); again(); }, f.sub.map((s) => s.beat
       ? h('div.field', null, h('span', null, s.name + ' (박자에 맞춤)'), seg(BEATS, x[s.k], (v) => { x[s.k] = v; put(); commit(1); }))
       : slider(s.name, { min: s.min, max: s.max, step: s.step, value: x[s.k], fmt: s.fmt, input: (v) => { x[s.k] = v; x.on = true; put(); pushSoon(); }, change: () => { t.preset = '직접 고름'; commit(1); again(); } })));
   });
@@ -43,11 +43,11 @@ function fxSheet() {
   const c = Object.assign({ on: false, mode: 0, amount: 0.7 }, t.clean), u = Object.assign({ on: false, key: 0, scale: 0, amount: 1, robot: false }, t.tune);
   const apply = async () => { closeSheet(); commit(1); if (!(await runNeeds())) travel(-1); };
   const slow = [
-    row('clean', '잡음 줄이기', c.on, (v) => { if (v) { fxOpen = 'clean'; t.clean = Object.assign(c, { on: true }); apply(); } else { t.clean = Object.assign(c, { on: false }); commit(1); again(); } }, [
+    row('clean', '잡음 줄이기', '배경 소리 지우기', c.on, (v) => { if (v) { fxOpen = 'clean'; t.clean = Object.assign(c, { on: true }); apply(); } else { t.clean = Object.assign(c, { on: false }); commit(1); again(); } }, [
       h('div.field', null, h('span', null, '어떤 소리인가요'), seg([[0, '노래·악기'], [1, '말소리']], c.mode, (v) => { c.mode = v; })),
       slider('세기', { min: 0.2, max: 1, step: 0.1, value: c.amount, fmt: pct, input: (v) => { c.amount = v; } }),
       h('button.btn.wide', { onclick: () => { t.clean = Object.assign(c, { on: true }); apply(); } }, '적용')]),
-    row('tune', '음정 보정', u.on, (v) => { if (v) { fxOpen = 'tune'; t.tune = u; again(); toast('노래의 조를 고르고 적용을 눌러 주세요.'); } else { t.tune = Object.assign(u, { on: false }); commit(1); again(); } }, [
+    row('tune', '음정 보정', '고른 조에 맞추기', u.on, (v) => { if (v) { fxOpen = 'tune'; t.tune = u; again(); toast('노래의 조를 고르고 적용을 눌러 주세요.'); } else { t.tune = Object.assign(u, { on: false }); commit(1); again(); } }, [
       h('div.field', null, h('span', null, '노래의 조'), keyGrid(u)),
       seg(SCALE_NAMES, u.scale, (v) => { u.scale = v; }),
       seg([[false, '자연스럽게'], [true, '로봇처럼']], u.robot, (v) => { u.robot = v; }),
