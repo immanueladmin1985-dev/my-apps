@@ -70,7 +70,7 @@
   function words(n, ok) {
     var lang = M.P.lang, L = window.LANGS[lang], seen = {}, out = [];
     ok = ok || function () { return true; };
-    var good = function (it) { return it.k && it.t && it.t.length <= 12 && ok(it); };
+    var good = function (it) { return it.k && it.t && !it.nol && it.t.length <= 12 && ok(it); };
     var learned = M.learnedItems(lang).filter(good), nonKana = learned.filter(function (it) { return !it.kana; });
     var src = nonKana.length >= n ? nonKana : learned;
     if (src.length < n) { var extra = []; L.stages.forEach(function (st) { if (!st.kana && !st.gram && extra.length < n * 3) extra = extra.concat(st.items.filter(good)); }); src = src.concat(extra); }

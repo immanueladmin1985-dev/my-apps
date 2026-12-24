@@ -38,9 +38,12 @@
   // 짝 맞추기용: 뜻·글자·소리가 겹치지 않는 낱말만 n개 고른다
   function matchSet(list, n) { var seen = {}, out = []; M.shuffle(list).forEach(function (x) { var s = 's:' + M.sndKey(x); if (out.length < n && !seen['k:' + x.k] && !seen['t:' + x.t] && !seen[s]) { seen['k:' + x.k] = seen['t:' + x.t] = seen[s] = 1; out.push(x); } }); return out; }
   // 소리 낼 글자가 없는 낱말(문장 부호 . ? ! 같은 것)은 듣기·말하기로 내지 않는다
+  // 중국어에서 혼자 읽으면 다른 소리가 나는 짧은 말(了 → liǎo, 的 → dì 처럼). 문장 조각·낱말 풀이에서 혼자 읽지 않는다
+  var ZH_SOLO = /^[了的得地着吗呢吧啊呀嘛么还]$/;
+  function soloOK(w, lang) { return !(lang === 'zh' && ZH_SOLO.test(w)); }
   function silent(it) { return !/[\p{L}\p{N}]/u.test(String(it.say || it.t || '')); }
   function pickQ(it, type) {
-    if (type === 'listen' && (!M.ttsOK() || silent(it))) type = 'target';
+    if (type === 'listen' && (!M.ttsOK() || silent(it) || it.nol)) type = 'target';
     return { type: type, item: it, opts: null };   // 보기는 show() 에서 만든다
   }
   function buildQ(sent, lang) {
@@ -323,7 +326,7 @@
       h = '<div class="qt"><span class="newtag">문장을 배워요</span></div><div class="teach steach lang-' + sn.lang + '">' +
         '<div class="tk">' + esc(sn.k) + '</div>' +
         '<button class="tt sm" data-say="' + esc(sn.say) + '">' + M.fz(sn.t, sn.lang) + '</button>' +
-        '<div class="gls">' + sn.w.map(function (w, wi) { var g = (sn.g && sn.g[wi]) || gloss(w, sn.lang); return '<button class="gl" data-say="' + esc(stg.kana && sn.lang === 'zh' ? '' : w) + '"><b>' + M.fz(w, sn.lang) + '</b><small>' + esc(g || '·') + '</small></button>'; }).join('') + '</div>' +
+        '<div class="gls">' + sn.w.map(function (w, wi) { var g = (sn.g && sn.g[wi]) || gloss(w, sn.lang); return '<button class="gl" data-say="' + esc((stg.kana && sn.lang === 'zh') || !soloOK(w, sn.lang) ? '' : w) + '"><b>' + M.fz(w, sn.lang) + '</b><small>' + esc(g || '·') + '</small></button>'; }).join('') + '</div>' +
         '<div class="tsay">' + sayBtn(sn.say, true) + '</div>' +
         (!stg.kana && window.ORDER_TIP && window.ORDER_TIP[sn.lang] ? '<div class="tip">💡 ' + esc(window.ORDER_TIP[sn.lang]) + '</div>' : '') + '</div>';
     } else if (q.type === 'meaning') {
@@ -436,7 +439,7 @@
     if (t.closest('[data-rdk]')) { var rc = t.closest('.rdcard'); Array.prototype.forEach.call(rc.querySelectorAll('.rdk'), function (k) { k.classList.toggle('hid'); }); return; }
     if (t.closest('[data-sayall]')) { M.sayList(q.stage.dlg.map(function (d) { return d.t; }), S.lang, q.stage.dlg.map(function (d) { return d.who; })); return; }
     var sayB = t.closest('[data-say]');
-    if (sayB) { M.say(sayB.dataset.say, S.lang, !!sayB.dataset.slow, false, sayB.dataset.who || (q.pw && q.audio && sayB.dataset.say === q.audio ? q.pw : q.pw && sayB.dataset.say === q.p ? q.pw : undefined)); return; }
+    if (sayB) { if (!sayB.dataset.say) { M.sfx('tap'); return; } M.say(sayB.dataset.say, S.lang, !!sayB.dataset.slow, false, sayB.dataset.who || (q.pw && q.audio && sayB.dataset.say === q.audio ? q.pw : q.pw && sayB.dataset.say === q.p ? q.pw : undefined)); return; }
     var opt = t.closest('.opt');
     // 먼저 고르기만 한다. 외국어 보기는 소리를 들려주되, 듣고 고르는 문제는 보기 소리로 정답을 맞혀 볼 수 있으니 확인 뒤에만 들려준다
     if (opt && !S.answered) {
@@ -505,7 +508,7 @@
       var w = tileOf(q, id).w;
       var c = document.createElement('button'); c.className = 'tile'; c.dataset.id = id; c.innerHTML = q.type === 'spell' ? esc(w) : M.fz(w, S.lang);
       $('bSlots').appendChild(c);
-      if (q.mute) M.sfx('tap'); else M.say(w, S.lang);
+      if (q.mute || !soloOK(w, S.lang)) M.sfx('tap'); else M.say(w, S.lang);
     }
     $('bCheck').disabled = q.chosen.length === 0;
   }

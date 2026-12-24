@@ -535,9 +535,18 @@
   M.ttsOK = function () { return !!window.speechSynthesis; };
   // who: 회화에서 말하는 사람('A' 또는 'B'). 기기에 목소리가 둘 이상 있으면 서로 다른 목소리를 쓰고,
   // 하나뿐이어도 높낮이를 바꿔 A 는 여자 목소리처럼(높게), B 는 남자 목소리처럼(낮게) 들리게 한다
+  function vLang(x) { return String(x.lang || '').replace(/_/g, '-'); }
   function langVoices(code) {
-    var pre = code.slice(0, 2), exact = voices.filter(function (x) { return x.lang && x.lang.replace('_', '-').indexOf(code) === 0; });
-    return exact.length ? exact : voices.filter(function (x) { return x.lang && x.lang.slice(0, 2) === pre; });
+    var pre = code.slice(0, 2), exact = voices.filter(function (x) { return vLang(x).indexOf(code) === 0; });
+    if (exact.length) return exact;
+    if (code === 'zh-CN') {
+      // 중국어: 표준어(보통화) 목소리만 쓴다. 광둥어(홍콩·마카오) 목소리는 성조가 전혀 달라서 고르지 않는다
+      var canton = function (x) { return /hk|mo|yue|canton|粤|廣東|广东/i.test(vLang(x) + ' ' + (x.name || '')); };
+      var md = voices.filter(function (x) { var l = vLang(x).toLowerCase(); return (/^(cmn|zh)(-|$)/.test(l)) && !canton(x); });
+      md.sort(function (p, q) { var r = function (x) { var l = vLang(x).toLowerCase(); return /cn|hans|sg/.test(l) ? 0 : /tw|hant/.test(l) ? 2 : 1; }; return r(p) - r(q); });
+      return md;   // 없으면 목소리를 고르지 않고 기기가 zh-CN 으로 알아서 읽게 둔다
+    }
+    return voices.filter(function (x) { return vLang(x).slice(0, 2) === pre; });
   }
   function genderOf(v) { var n = (v.name + ' ' + (v.voiceURI || '')).toLowerCase(); return /female|woman|女|kyoko|haruka|ayumi|nanami|samantha|zira|ting-ting|tingting|huihui|xiaoxiao|yuna|sora|-x-[a-z]*f|#female/.test(n) ? 'f' : /male|man|男|otoya|ichiro|keita|daniel|david|alex|yunyang|kangkang|-x-[a-z]*m|#male/.test(n) ? 'm' : ''; }
   // 주민 목소리: 몸집에 따라 높낮이를 다르게 (작은 동물은 높게, 큰 동물은 낮게)
@@ -574,6 +583,7 @@
       if (who && who.indexOf('c:') === 0) u.pitch = CUST_PITCH[who.slice(2)] || 1;
       else if (who === 'N') u.pitch = 1;
       else if (who) { var g2 = v && genderOf(v), vs2 = langVoices(code); u.pitch = who === 'A' ? (g2 === 'f' || vs2.length > 1 ? 1.12 : 1.3) : (g2 === 'm' || vs2.length > 1 ? 0.9 : 0.72); }
+      if (lang === 'zh' && u.pitch && u.pitch !== 1) u.pitch = 1 + (u.pitch - 1) * 0.35;   // 중국어는 성조가 높낮이라서 목소리 높낮이는 조금만 바꾼다 (0.88~1.16배)
       speechSynthesis.speak(u); return u;
     } catch (e) {}
   };
