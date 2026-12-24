@@ -930,6 +930,8 @@ window.parseLangs = function () {
     var GENERIC = /감사|고마|고맙|여기 있|여기요|이거예요|천만에|물론|당연|^돼요|^좋아|^그럼요|^네\.?$|^네, 조금|알겠|괜찮아요|맞아요|문제없/;
     // "네, ~" 하고 긍정하는 대답은 다른 예/아니요 질문에도 들어맞기 쉬우므로 오답으로 쓰지 않는다 (예: 지금 괜찮아요? ← 네, 한가해요)
     var YES = /^(हो[ ।]|हुन्छ|はい|ええ|うん|いいですよ|いいですね|是|对|有|可以|好|行|没问题|yes|sure|okay|of course|no problem|i'd love)/i;
+    // 네팔어: 어느 자리에서나 할 수 있는 안부·인사말은 오답으로 쓰지 않는다. 물음이 아닌 말 뒤에는 되묻는 말도 어울리기 쉬워서 뺀다.
+    var NE_ANY = /^(무슨 일을 하세요|만나서 반가워요|말씀을 잘하시네요|몸 잘 챙기세요|어디에서 오셨어요|내일 우리 집에|정말 기뻐요|한국말이|쉬는 날에 뭐|저도 잘 지내요|잘 지내요|내일 또|약|더 드세요|가족에게|네, 또|네, 안녕히|같이 밥|멀지|안녕하세요|오늘은 일이|아주 맛있어요|이 점퍼|따뜻한 옷|잘 다녀오)/;
     var isQ = function (t) { return /[?？]\s*$|か[。？]?\s*$|吗[？?]?\s*$/.test(t); };
     var allB = [];
     L.stages.forEach(function (s) { if (s.conv) s.xf.forEach(function (x) { allB.push({ a: x.a, k: x.k, sid: s.id }); }); });
@@ -939,7 +941,7 @@ window.parseLangs = function () {
       s.xf.forEach(function (x, xi) {
         var head = x.a.replace(/^[¿¡]/, '').slice(0, 2).toLowerCase();
         // 정답이 내가 묻는 말이면 다른 질문은 오답으로 쓰지 않는다(그 자리에서 물어도 말이 되므로)
-        var cand = allB.filter(function (b) { return b.sid !== s.id && lines.indexOf(b.a) < 0 && b.k !== x.k && b.a !== x.a && !(isQ(x.a) && isQ(b.a)) && !GENERIC.test(b.k) && !YES.test(b.a); });
+        var cand = allB.filter(function (b) { return b.sid !== s.id && lines.indexOf(b.a) < 0 && b.k !== x.k && b.a !== x.a && !(isQ(x.a) && isQ(b.a)) && !GENERIC.test(b.k) && !YES.test(b.a) && !(L === window.LANGS.ne && (NE_ANY.test(b.k) || (isQ(b.a) && !isQ(x.p)))); });
         cand.forEach(function (b, bi) { b.sc = (b.a.slice(0, 2).toLowerCase() === head ? 0 : 10) + Math.abs(b.a.length - x.a.length) / 4 + ((bi * 13 + si * 7 + xi * 5) % 11) / 2; });
         cand.sort(function (p, q) { return p.sc - q.sc; });
         var w = [];

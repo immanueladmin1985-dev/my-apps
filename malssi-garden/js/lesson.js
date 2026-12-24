@@ -108,7 +108,7 @@
     return { type: 'spell', item: it, ans: ch, tiles: M.shuffle(ch.concat(extra)).map(function (c, i) { return { w: c, id: i }; }), mute: true };
   }
   // 그림만 보고 알 수 있는 낱말(짧은 이름씨)만 그림 문제로 낸다. 인사말·움직임처럼 그림이 여러 뜻으로 읽히는 것은 뺀다
-  var NE_NOPIC = ' 어떤 얼마 당신 그분 나의 당신의 이름 조금 다시 아주 지금 말 ';
+  var NE_NOPIC = ' 어떤 얼마 당신 그분 나의 당신의 이름 조금 다시 아주 지금 말 매운 휴식 피로 목마름 도움 그리움 곳 나라 이웃 친척 따뜻한 똑바로 값 싱싱한 번호 시간 함께 명절 축하 날 달 언제나 ';
   function picOK(x) { if (x.lang === 'ne' && NE_NOPIC.indexOf(' ' + String(x.k || '').split(/[,·/;(]/)[0].trim() + ' ') >= 0) return false; var k = String(x.k || '').split(/[,·/;(]/)[0].trim(); return !!x.e && !silent(x) && /^[가-힣]{1,4}$/.test(k) && ' 나 저 너 우리 그 이것 저것 그것 여기 저기 거기 어디 무엇 누구 '.indexOf(' ' + k + ' ') < 0 && !/(다|요|해|봐|네|죠|지)$/.test(k); }
   function spellOf(list) { if (!M.ttsOK()) return null; var c = M.shuffle(list).filter(function (x) { return spellWord(x); }); return c.length ? spellQ(c[0]) : null; }
   function flat(a) { var o = []; a.forEach(function (x) { if (Array.isArray(x)) o = o.concat(x); else o.push(x); }); return o; }
