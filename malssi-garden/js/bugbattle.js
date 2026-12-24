@@ -71,9 +71,10 @@
     return { cust: ['lion', 'owl', 'bear', 'monkey', 'fox', 'cat'][n % 6], bug: pool[(Math.imul(n, 2654435761) >>> 0) % pool.length], lv: Math.min(20, 14 + 2 * bb.wins), won: bb.won };
   }
   M.bugBoss = bossOpp;
+  if (window.NE) MOVES.forEach(function (m, i) { m.ne = window.NE.moves[i]; });
   function mvName(m) { var L = M.P.lang, v = m[L] || m.en; if (L === 'kor' || L === 'math') return { t: m.ko, r: '' }; if (L === 'ken') v = m.en; return { t: v[0], r: L === 'en' || L === 'ken' ? '' : v[1] }; }
   function sayLang() { return M.P.lang === 'ken' ? 'en' : M.P.lang; }
-  function bugName(id) { var it = item(id), L = M.P.lang; if (L === 'kor' || L === 'math') return it.ko; var v = it[L === 'ken' ? 'en' : L] || it.en; return v[0]; }
+  function bugName(id) { var it = item(id), L = M.P.lang; if (L === 'kor' || L === 'math' || (L === 'ne' && !it.ne)) return it.ko; var v = it[L === 'ken' ? 'en' : L] || it.en; return v[0]; }
   function myBugs() { var bag = (M.P.gather && M.P.gather.bag) || {}; return Object.keys(bag).filter(function (k) { return bag[k] > 0 && item(k) && item(k).cat === 'bug'; }); }
 
   // ---------- 한 턴 계산 (직접 싸우기와 자동 대결이 같이 쓴다) ----------

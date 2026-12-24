@@ -7,8 +7,8 @@
   function X() { var x = M.P.extra = M.P.extra || { mailDay: '', mail: [], dishes: {}, fed: {}, fedDay: '', marketBought: {} }; if (x.fedDay !== M.today()) { x.fedDay = M.today(); x.fed = {}; } return x; }
 
   // ---------- 편지 ----------
-  var OPEN = { ja: ['こんにちは！', '안녕하세요!'], zh: ['你好！', '안녕하세요!'], en: ['Hello!', '안녕하세요!'] };
-  var CLOSE = { ja: ['またね。', '또 봐요.'], zh: ['再见！', '또 봐요!'], en: ['See you!', '또 봐요!'] };
+  var OPEN = { ja: ['こんにちは！', '안녕하세요!'], zh: ['你好！', '안녕하세요!'], en: ['Hello!', '안녕하세요!'], ne: window.NE2('open') };
+  var CLOSE = { ja: ['またね。', '또 봐요.'], zh: ['再见！', '또 봐요!'], en: ['See you!', '또 봐요!'], ne: window.NE2('close') };
   function makeMail() {
     var x = X(); if (x.mailDay === M.today() || !M.V) return;
     x.mailDay = M.today();
@@ -117,7 +117,7 @@
   }
   // 받아쓰기 편지: 문장을 듣고 빠진 낱말을 차례로 채운다
   function dictMail(i) {
-    var x = X(), m = x.mail[i], c = M.custOf(m.from), lang = M.P.lang, o = OPEN[lang] || OPEN.en, cl = CLOSE[lang] || CLOSE.en, sep = lang === 'en' ? ' ' : '';
+    var x = X(), m = x.mail[i], c = M.custOf(m.from), lang = M.P.lang, o = OPEN[lang] || OPEN.en, cl = CLOSE[lang] || CLOSE.en, sep = M.sepOf(lang);
     var PUNC = /^[\s.,!?。、？！]+$/, idx = m.w.map(function (w, j) { return j; }).filter(function (j) { return !PUNC.test(m.w[j]); });
     var holes = M.shuffle(idx).slice(0, m.w.length >= 5 ? 2 : 1).sort(function (a, b) { return a - b; });
     var ans = holes.map(function (j) { return m.w[j]; }), decoy = M.shuffle((m.others || []).filter(function (w) { return ans.indexOf(w) < 0 && !PUNC.test(w); })).filter(function (w, j, a) { return a.indexOf(w) === j; }).slice(0, 3);
@@ -429,7 +429,7 @@
       var b = e.target.closest('[data-cook]'); if (!b || b.disabled) return;
       var id = b.dataset.cook, r = DISH[id]; Object.keys(r[2]).forEach(function (k) { take(k, r[2][k]); });
       x.dishes[id] = (x.dishes[id] || 0) + 1; x.cooked = (x.cooked || 0) + 1; M.save(); M.sfx('win');
-      var L = M.P.lang, nm = L === 'ja' ? r[3] : L === 'zh' ? r[4] : r[5]; M.say(nm, L);
+      var L = M.P.lang, nm = L === 'ja' ? r[3] : L === 'zh' ? r[4] : L === 'ne' ? r[0] : r[5]; M.say(nm, L);
       M.modal('<div class="center"><span class="gbig dbig">' + dishIcon(id) + '</span><h3>' + r[0] + ' 완성!</h3><button class="gname lang-' + L + '" data-gsay="' + esc(nm) + '">🔊 ' + esc(nm) + '</button><p class="hint">주민에게 선물하면 친밀도가 올라요. 좋아하는 맛이면 더 많이 올라요</p><button class="btn primary wide" data-close>좋아요</button></div>'); paint();
     });
   };
@@ -438,7 +438,7 @@
     function paint() {
       var L = M.P.lang;
       d.querySelector('#pnList').innerHTML = Object.keys(PANTRY).map(function (k) {
-        var r = PANTRY[k], z = r[4].split('|'), nm = L === 'ja' ? r[3] : L === 'zh' ? z[0] : r[5];
+        var r = PANTRY[k], z = r[4].split('|'), nm = L === 'ja' ? r[3] : L === 'zh' ? z[0] : L === 'ne' ? r[0] : r[5];
         return '<div class="litem"><span class="le dishe"><img src="img/w/pan-' + k + '.png" alt=""></span><span class="ln">' + r[0] + ' <button class="gname lang-' + L + '" data-gsay="' + esc(nm) + '">🔊 ' + esc(nm) + '</button><small>가진 것 ' + (pan()[k] || 0) + '</small></span><button class="btn primary" data-pbuy="' + k + '"><img class="inl" src="img/coin.png" alt="">' + r[2] + '</button></div>';
       }).join('');
     }
@@ -502,7 +502,7 @@
   }
   M.dishReaction = reaction;
   M.tasteLine = function (cid) { var T = TASTE[cid]; if (!T) return ''; return '<p class="taste">❤️ ' + T.love.concat(T.like).map(function (t) { return TAG[t]; }).join(' · ') + '<br>💔 ' + T.hate.map(function (t) { return TAG[t]; }).join(' · ') + '</p>'; };
-  var YUM = { ja: 'おいしい！', en: 'Delicious!', zh: '好吃！' }, MEH = { ja: 'うーん…', en: 'Hmm…', zh: '嗯……' };
+  var YUM = { ja: 'おいしい！', en: 'Delicious!', zh: '好吃！', ne: window.NE.yum[0][0] }, MEH = { ja: 'うーん…', en: 'Hmm…', zh: '嗯……', ne: window.NE.meh[0][0] };
 
   // ---------- 요리 먹기: 맛에 따라 30분 동안 도움이 되는 효과 ----------
   var BUFF = {
@@ -528,7 +528,7 @@
     if (tg.indexOf('sweet') >= 0) { if (M.petExp) M.petExp(6); got.push('💗 ' + M.P.petName + ' 친밀도 +6'); }
     if (!got.length) { M.give({ water: 5 }); got.push('💧 물방울 +5'); }
     x.dishes[id]--; M.save(); M.sfx('win'); if (M.paintTop) M.paintTop();
-    var L = M.P.lang; M.say(L === 'ja' ? 'いただきます！' : L === 'zh' ? '我开动了！' : "Let's eat!", L);
+    var L = M.P.lang; M.say(L === 'ja' ? 'いただきます！' : L === 'zh' ? '我开动了！' : L === 'ne' ? window.NE.eat[0][0] : "Let's eat!", L);
     M.fxPop({ bg: 'fx-hearts', img: 'img/w/dish-' + id + '.png', title: DISH[id][0] + ' 냠냠!', sub: got.join('<br>'), ms: 2800 });
     if (after) after();
   };
@@ -651,7 +651,7 @@
       if (e.target.closest('[data-mq]')) {
         var items = M.learnedItems(lang).filter(function (it) { return it.k && !it.kana; }); if (items.length < 3) { M.toast('낱말을 조금 더 배우고 와요!'); return; }
         var three = M.shuffle(items).slice(0, 3), t = three[0]; d.close();
-        var q = M.modal('<div class="center"><img class="mface" src="img/w/cust-raccoon.png" alt=""><h3 class="lang-' + lang + '">' + esc(t.t) + ' <button class="csay mqsay" aria-label="듣기">🔊</button></h3><p>이 말의 뜻은?</p></div><div class="copts">' + M.shuffle(three).map(function (it) { return '<button class="copt" data-k="' + esc(it.k) + '">' + esc(it.k) + '</button>'; }).join('') + '</div>');
+        var q = M.modal('<div class="center"><img class="mface" src="img/w/cust-raccoon.png" alt=""><h3 class="lang-' + lang + '">' + esc(t.t) + (lang === 'ne' && t.r ? ' <small>' + esc(t.r) + '</small>' : '') + ' <button class="csay mqsay" aria-label="듣기">🔊</button></h3><p>이 말의 뜻은?</p></div><div class="copts">' + M.shuffle(three).map(function (it) { return '<button class="copt" data-k="' + esc(it.k) + '">' + esc(it.k) + '</button>'; }).join('') + '</div>');
         M.say(t.say, lang); q.querySelector('.mqsay').onclick = function () { M.say(t.say, lang); };
         q.addEventListener('click', function (e2) { var b = e2.target.closest('[data-k]'); if (!b) return; q.close(); if (b.dataset.k === t.k) { x.marketDisc.rate = 0.7; M.sfx('win'); M.toast('정답! 오늘은 30% 할인이에요'); } else { M.sfx('bad'); M.toast('아쉬워요! 뜻은 「' + t.k + '」'); x.marketDisc.tried = true; } M.save(); M.marketSheet(); });
         return;

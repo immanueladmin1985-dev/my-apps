@@ -30,7 +30,7 @@
       var sn = list[n++], tries = 0;
       var opts = M.shuffle([sn.k].concat(M.shuffle(others.filter(function (x) { return x.k !== sn.k; }).map(function (x) { return x.k; })).slice(0, 2)));
       $('mBody').innerHTML = '<div class="gsleep"><div class="gtreebox"><button class="gnpcbtn" id="kP" aria-label="다시 듣기"><img class="gnpc gkoala" id="kN" src="' + WI + 'mg4-koala-sleep.png" alt=""></button><span class="gzz">z<br>Z</span>' +
-        '<div class="gbub dream"><small>잠꼬대 ' + n + ' / ' + list.length + ' · 코알라를 누르면 다시 들려요</small>' + (tts ? '<b>💭 쿨… 쿨…</b>' : '<b class="lang-' + sn.lang + '">' + esc(sn.w.join(sn.lang === 'en' ? ' ' : '')) + '</b>') + '<em id="kT"></em></div></div>' +
+        '<div class="gbub dream"><small>잠꼬대 ' + n + ' / ' + list.length + ' · 코알라를 누르면 다시 들려요</small>' + (tts ? '<b>💭 쿨… 쿨…</b>' : '<b class="lang-' + sn.lang + '">' + M.tz(sn.w.join(M.sepOf(sn.lang)), sn.lang) + '</b>') + '<em id="kT"></em></div></div>' +
         '<div class="gsopts">' + opts.map(function (o, i) { return '<button class="gtile big" data-i="' + i + '"><b>' + esc(o) + '</b></button>'; }).join('') + '</div></div>';
       var npc = $('kN'), say = function () { M.say(sn.say, sn.lang); npc.classList.remove('mumble'); void npc.offsetWidth; npc.classList.add('mumble'); };
       $('kP').onclick = say; if (tts) setTimeout(function () { if (alive(g)) say(); }, 400);
@@ -39,7 +39,7 @@
           if (!alive(g) || b.disabled) return;
           if (opts[+b.dataset.i] === sn.k) {
             Array.prototype.forEach.call(document.querySelectorAll('.gsopts .gtile'), function (x) { x.disabled = true; }); X.setScore(g, g.score + (tries ? 7 : 15)); b.classList.add('ok'); M.sfx('ok'); react(npc, true);
-            $('kT').innerHTML = '<span class="lang-' + sn.lang + '">' + esc(sn.w.join(sn.lang === 'en' ? ' ' : '')) + '</span>';
+            $('kT').innerHTML = '<span class="lang-' + sn.lang + '">' + M.tz(sn.w.join(M.sepOf(sn.lang)), sn.lang) + '</span>';
             setTimeout(round, 1600);
           } else { tries++; b.disabled = true; b.classList.add('miss'); M.sfx('bad'); if (tts) say(); }
         };
@@ -56,7 +56,8 @@
     en: [['one peanut'], ['two peanuts'], ['three peanuts'], ['four peanuts'], ['five peanuts'], ['six peanuts'], ['seven peanuts'], ['eight peanuts'], ['nine peanuts'], ['ten peanuts']]
   };
   NUM.kor = NUM.math = ['한 개', '두 개', '세 개', '네 개', '다섯 개', '여섯 개', '일곱 개', '여덟 개', '아홉 개', '열 개'].map(function (w) { return [w]; }); NUM.ken = NUM.en;
-  function numItem(lang, k) { var x = (NUM[lang] || NUM.en)[k - 1]; return { t: x[0], r: lang === 'zh' ? x[1] : '', k: k + '개', lang: lang, say: x[0] }; }
+  if (window.NE) NUM.ne = window.NE.num;
+  function numItem(lang, k) { var x = (NUM[lang] || NUM.en)[k - 1]; return { t: x[0], r: lang === 'zh' || lang === 'ne' ? x[1] : '', k: k + '개', lang: lang, say: x[0] }; }
   // 땅콩은 한 줄에 5개씩 (5개 묶음으로 세기 쉽게)
   function pile(k) { var rows = ''; for (var i = 0; i < k; i += 5) rows += '<span class="gpline">' + ('<img src="' + WI + 'mg4-peanut.png" alt="">').repeat(Math.min(5, k - i)) + '</span>'; return '<span class="gpile">' + rows + '</span>'; }
   G.seeds = function (g) {

@@ -15,8 +15,18 @@
 
   // ---------- 아이 모드 ----------
   // 켜면: 집 모양을 닌자 도장으로 바꾸고 글씨를 키운다
-  M.KID_LANGS = ['math', 'kor', 'ken']; M.ADULT_LANGS = ['ja', 'en', 'zh'];
+  M.KID_LANGS = ['math', 'kor', 'ken']; M.ADULT_LANGS = ['ja', 'en', 'zh', 'ne'];
+  M.MAIN_LANGS = ['ja', 'en', 'zh'];   // 처음부터 보이는 말. 나머지는 '언어 더 보기'에서 고른다
   M.langList = function () { if (M.testMode) return M.ADULT_LANGS.concat(M.KID_LANGS); return M.P && M.P.kid ? M.KID_LANGS : M.ADULT_LANGS; };   // 시험 모드는 여섯 과목을 모두 보여 준다
+  // 배우기 화면 위쪽에 보일 말: 고른 것만. 고른 적이 없으면 예전처럼 세 가지
+  M.myLangs = function () {
+    var P = M.P; if (M.testMode || P.kid) return M.langList();
+    var s = P.set.langs, o = M.ADULT_LANGS.filter(function (c) { return Array.isArray(s) && s.length ? s.indexOf(c) >= 0 : M.MAIN_LANGS.indexOf(c) >= 0; });
+    if (o.indexOf(P.lang) < 0 && M.ADULT_LANGS.indexOf(P.lang) >= 0) o.push(P.lang);
+    return o;
+  };
+  // 익힌 낱말 표: 적게 쓰는 말은 배운 것이 있을 때만 보인다
+  M.showLang = function (c, n) { var L = window.LANGS[c]; return !!L && !(L.rare && !n); };
   M.setKid = function (on) {
     var P = M.P; P.kid = !!on;
     // 아이 모드는 수학·국어·영어, 끄면 원래 배우던 말로 돌아간다

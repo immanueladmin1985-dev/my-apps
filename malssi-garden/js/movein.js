@@ -5,7 +5,8 @@
   var HELLO = {
     ja: ['はじめまして！今日から となりに すみます。', '처음 뵙겠습니다! 오늘부터 이웃에 살아요.', 'よろしくね！', '잘 부탁해!'],
     zh: ['你好！我今天搬到这里了。', '안녕하세요! 오늘 여기로 이사 왔어요.', '以后请多关照！', '앞으로 잘 부탁해요!'],
-    en: ['Hi! I just moved in next door.', '안녕하세요! 방금 옆집으로 이사 왔어요.', 'Nice to meet you, neighbor!', '만나서 반가워요, 이웃!']
+    en: ['Hi! I just moved in next door.', '안녕하세요! 방금 옆집으로 이사 왔어요.', 'Nice to meet you, neighbor!', '만나서 반가워요, 이웃!'],
+    ne: window.NE2('move', 0).concat(window.NE2('move', 1))
   };
   function st() { var v = M.P.village = M.P.village || {}; return v; }
   // 처음 이 기능을 만났을 때 이미 살고 있던 주민은 환영한 것으로 친다

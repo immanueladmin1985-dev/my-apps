@@ -516,7 +516,7 @@
     M.toast('❄️ 눈뭉치 ' + s.balls + '개' + (s.balls >= 3 ? ' · 눈사람을 만들 수 있어요!' : ' · 세 개 모으면 눈사람을 만들어요'));
     refreshSide();
   };
-  var SNOWMAN = { ja: ['ゆきだるま', ''], en: ['snowman', ''], zh: ['雪人', 'xuěrén'], ken: ['snowman', ''], kor: ['눈사람', ''], math: ['눈사람', ''] };
+  var SNOWMAN = { ja: ['ゆきだるま', ''], en: ['snowman', ''], zh: ['雪人', 'xuěrén'], ken: ['snowman', ''], kor: ['눈사람', ''], math: ['눈사람', ''], ne: window.NE.snowman[0] };
   function snowMake() {
     var s = SN(); if ((s.balls || 0) < 3) { M.toast('눈뭉치가 세 개 있어야 해요. 눈 오는 날 풀밭의 눈뭉치를 주워요'); return; }
     s.balls -= 3; s.made = (s.made || 0) + 1; M.decoGive('ev-snowman', 1); M.give({ coins: 30 }); M.save();
@@ -553,6 +553,7 @@
     if (L === 'ja') { p = w[2].split('|'); return { t: p[0], r: p[1], lang: 'ja' }; }
     if (L === 'zh') { p = w[4].split('|'); return { t: p[0], r: p[1], lang: 'zh' }; }
     if (L === 'en' || L === 'ken') return { t: w[3], r: '', lang: L };
+    if (L === 'ne') { p = window.NE.sky.filter(function (x) { return x[2] === w[0]; })[0]; if (p) return { t: p[0], r: p[1], lang: 'ne' }; }
     if (L === 'kor' || L === 'math') return { t: w[0], r: '', lang: 'kor' };
     return { t: w[3], r: '', lang: 'en' };
   }

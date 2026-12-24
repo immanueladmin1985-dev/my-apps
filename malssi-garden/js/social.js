@@ -355,7 +355,7 @@
   };
 
   // ---------- 친구 한 명 ----------
-  var HELLO = { ja: ['やっほー！', '안녕!'], en: ['Hi there!', '안녕!'], zh: ['你好呀！', '안녕!'] };
+  var HELLO = { ja: ['やっほー！', '안녕!'], en: ['Hi there!', '안녕!'], zh: ['你好呀！', '안녕!'], ne: window.NE2('hello') };
   M.Social.personSheet = function (u) {
     var p = ppl[u] || {}, here = roomHost() && M.World && M.World.others && M.World.others().indexOf(u) >= 0, isF = !!friends[u];
     var h0 = HELLO[M.P.lang] || HELLO.en;

@@ -109,6 +109,12 @@
     if (key === 'main' && nx) { P.ui.lv = P.ui.lv || {}; P.ui.lv[lang] = L.units[nx.unit].level || 'base'; }
     return true;
   };
+  // 언어 줄: 고른 말만 보이고, 옆 단추로 같은 화면에서 고른 말을 바꾼다 (아이 모드·시험 모드는 과목 전부)
+  function langBar() {
+    var ls = M.myLangs(), plus = !P.kid && !M.testMode, n = ls.length;
+    return '<div class="langbar' + (plus ? ' lp n' + n : '') + '">' + ls.map(function (c) { var X = window.LANGS[c]; return '<button data-lang="' + c + '" class="' + (c === P.lang ? 'on' : '') + '"><i>' + X.flag + '</i> ' + X.name + '</button>'; }).join('') +
+      (plus ? '<button class="lplus" data-langs aria-label="배우는 언어 고르기">' + (n < 3 ? '＋ 언어' : '＋') + '</button>' : '') + '</div>';
+  }
   function renderMap(root) {
     var L = window.LANGS[P.lang], prog = P.prog[P.lang];
     var cur = firstOpen(L, prog, false);
@@ -122,10 +128,10 @@
     P.ui.lv = P.ui.lv || {};
     var tab = P.ui.lv[P.lang]; if (levels.indexOf(tab) < 0) tab = L.kid ? levels[0] : cur < L.stages.length ? lvOf(L.stages[cur]) : levels[levels.length - 1];   // 아이 과목은 첫 수준부터
     var h = '<div class="map theme-' + P.lang + '">' +
-      '<div class="langbar">' + M.langList().map(function (c) { var X = window.LANGS[c]; return '<button data-lang="' + c + '" class="' + (c === P.lang ? 'on' : '') + '">' + X.flag + ' ' + X.name + '</button>'; }).join('') + '</div>' +
+      langBar() +
       '<div class="mleft">' +
       // 오늘 카드: 오늘 목표·연속 기록·이어서 하기를 한 장에 모은다
-      '<div class="todaycard"><img class="tscene" src="img/bg-map-' + (L.kid ? 'en' : P.lang) + '.png" alt="">' +
+      '<div class="todaycard"><img class="tscene" src="img/bg-map-' + (L.kid || L.rare ? 'en' : P.lang) + '.png" alt="">' +
       '<button class="tgoal" id="dGoal"><div class="ring" style="--p:' + goalPct + '"><span>' + today + '/' + P.set.goal + '</span></div><span class="tgt"><b>' + (today >= P.set.goal ? '오늘 목표 달성! 🎉' : '오늘 목표 ' + P.set.goal + '판') + '</b><small>🔥 ' + (P.streak || 0) + '일 연속 공부 중</small>' + (due ? '<small>🔁 오늘 복습 ' + due + '개 남음</small>' : revDone ? '<small>✔ 오늘 복습 끝</small>' : '') + '</span></button>' +
       '<div class="tchips"><button class="tchip" id="dQuest">' + (ready ? '<i class="dot">' + ready + '</i>' : '') + '<img src="img/chest-closed.png" alt="" class="' + (ready ? 'wiggle' : '') + '">퀘스트</button><button class="tchip" id="dWords"><span>📒</span>단어장</button><button class="tchip" id="dDiary">' + (M.diaryReady && M.diaryReady() ? '<i class="dot">!</i>' : '') + '<span>📔</span>일기</button></div>' +
       contBtn(L, prog, cur) + '</div>' +
@@ -159,7 +165,7 @@
         var cT = (tab === 'GR' || tab === 'CV' || tab === 'CO' || tab === 'RD' || tab === 'PR' || /^K\d$/.test(tab)) ? L.stages.findIndex(function (x) { return !prog[x.id] && lvOf(x) === tab; }) : cur; if (cT < 0) cT = L.stages.length;
         var st = prog[s.id] || 0, state = st ? 'done' : (s.idx === cT ? 'cur' : (s.idx < cT ? 'done' : M.testMode ? 'open' : 'lock'));
         var x = SHIFT[n % 4] * 62; n++;
-        var DECO = { ja: ['🌸', '🗻', '🍡', '⛩️'], en: ['🎈', '🏰', '🌷', '☕'], zh: ['🎋', '🏮', '🐼', '🥟'], math: ['➕', '🔢', '✖️', '📐'], kor: ['📖', '✏️', 'ㄱ', '🌱'], ken: ['🔤', '🍎', '⭐', '🎈'] }[P.lang] || ['⭐', '🌸', '🎈', '🌱'];
+        var DECO = { ja: ['🌸', '🗻', '🍡', '⛩️'], en: ['🎈', '🏰', '🌷', '☕'], zh: ['🎋', '🏮', '🐼', '🥟'], ne: ['🏔️', '🪷', '🍛', '🪁'], math: ['➕', '🔢', '✖️', '📐'], kor: ['📖', '✏️', 'ㄱ', '🌱'], ken: ['🔤', '🍎', '⭐', '🎈'] }[P.lang] || ['⭐', '🌸', '🎈', '🌱'];
         var deco = n % 3 === 1 ? '<span class="deco" style="' + (x > 0 ? 'left:-' : x < 0 ? 'right:-' : (n % 2 ? 'left:-' : 'right:-')) + '95px">' + DECO[(n >> 1) % 4] + '</span>' : '';
         h += '<div class="nodewrap" style="transform:translateX(' + x + 'px)">' + deco +
           (state === 'cur' ? '<img class="mpet" src="' + M.petImg('happy') + '" alt=""><span class="go">시작!</span>' : '') +
@@ -251,7 +257,7 @@
     return '<div class="wrep"><p class="hint">' + esc(r.week) + ' 주 · ' + L.flag + ' ' + L.name + (who ? ' · ' + esc(who) : '') + '</p>' +
       '<div class="astats"><div><b>' + r.studyDays + '/7</b><small>공부한 날</small></div><div><b>' + r.lessons + '판</b><small>레슨</small></div><div><b>+' + r.fresh + '</b><small>새 낱말</small></div><div><b>' + r.strong + '</b><small>잘 외운 낱말</small></div></div>' +
       '<div class="chart c7">' + r.days.map(function (x, i) { return '<div class="cb"><i style="height:' + Math.round(x / mx * 100) + '%"></i><span>' + (x || '') + '</span><small>' + W[i] + '</small></div>'; }).join('') + '</div>' +
-      (r.freshList.length ? '<h4>🌱 이번 주 새로 배운 낱말</h4><p class="wlist lang-' + r.lang + '">' + r.freshList.map(esc).join(' · ') + '</p>' : '') +
+      (r.freshList.length ? '<h4>🌱 이번 주 새로 배운 낱말</h4><p class="wlist lang-' + r.lang + '">' + r.freshList.map(function (w) { return M.tz(w, r.lang); }).join(' · ') + '</p>' : '') +
       (r.missed.length ? '<h4>✏️ 자주 틀리는 낱말</h4><div class="wmiss">' + r.missed.map(function (m) { return '<span class="lang-' + r.lang + '"><b>' + esc(m.t) + '</b>' + (m.r && m.r !== m.t ? '<small>' + esc(m.r) + '</small>' : '') + '<em>' + esc(m.k) + ' · ' + m.n + '번</em></span>'; }).join('') + '</div>' : '<p class="hint">자주 틀리는 낱말이 없어요. 아주 잘하고 있어요! 👏</p>') + '</div>';
   };
   M.openReport = function () {
@@ -314,9 +320,10 @@
       // 2단계: 배울 말(아이는 과목)
       var kidI = /^(아들|딸)\|/.test(introData.who || ''), ll = kidI ? M.KID_LANGS : M.ADULT_LANGS;
       if (ll.indexOf(introData.lang) < 0) introData.lang = ll[0];
-      h += '<h2>' + (kidI ? '어떤 과목부터 할까요?' : '어떤 말부터 배울까요?') + '</h2><p class="hint">언제든 바꿀 수 있고, 세 가지를 함께 배워도 돼요.</p><div class="ilangs">' + ll.map(function (c) {
+      var hid = introData.more || kidI ? [] : ll.filter(function (c) { return M.MAIN_LANGS.indexOf(c) < 0 && c !== introData.lang; }); ll = ll.filter(function (c) { return hid.indexOf(c) < 0; });
+      h += '<h2>' + (kidI ? '어떤 과목부터 할까요?' : '어떤 말부터 배울까요?') + '</h2><p class="hint">' + (kidI ? '언제든 바꿀 수 있고, 세 가지를 함께 배워도 돼요.' : '언제든 바꿀 수 있고, 여러 말을 함께 배워도 돼요.') + '</p><div class="ilangs">' + ll.map(function (c) {
         var L = window.LANGS[c]; return '<button class="ilang' + (introData.lang === c ? ' on' : '') + '" data-il="' + c + '"><span>' + L.flag + '</span><b>' + L.name + '</b><small>' + esc(L.hello) + '</small></button>';
-      }).join('') + '</div><button class="btn primary wide big" data-next>다음</button>';
+      }).join('') + '</div>' + (hid.length ? '<button class="btn ghost wide imore" data-imore>언어 더 보기</button>' : '') + '<button class="btn primary wide big" data-next>다음</button>';
     } else if (introStep === 3) {
       var lk = introData.look || 'rabbit';
       h += '<img class="ilogo" src="' + M.lookImg(lk) + '" alt=""><h3>함께할 친구를 골라 주세요</h3><p class="hint">🌱 자라는 토끼는 레벨이 오르면 모습이 바뀌어요. 다른 친구는 레벨만 올라요.</p>' + M.lookGrid(lk) +
@@ -332,6 +339,7 @@
   function el0() { return $('intro'); }
   $('intro').addEventListener('click', function (e) {
     var t = e.target;
+    if (t.closest('[data-imore]')) { introData.more = true; intro(); return; }
     var il = t.closest('[data-il]'); if (il) { introData.lang = il.dataset.il; M.say(window.LANGS[il.dataset.il].hello, il.dataset.il); intro(); return; }
     var lkb = t.closest('[data-look]'); if (lkb) {   // 다시 그리지 않고 고른 표시만 바꾼다 (격자 스크롤이 맨 위로 돌아가지 않게)
       introData.look = lkb.dataset.look; introData.picked = true;
@@ -350,16 +358,75 @@
       if (introStep === 3) {
         P.petName = (($('iName') || {}).value || '').trim() || '말랑이';
         P.lang = introData.lang; P.set.goal = introData.goal; P.started = true;
-        P.look = { ch: introData.look || 'rabbit', grow: (introData.look || 'rabbit') === 'rabbit' }; var iwv = (introData.who || '아내|남편').split('|'); M.setWho(iwv[0], iwv[1]); M.setKid(/^(아들|딸)$/.test(iwv[0])); if (M.langList().indexOf(introData.lang) >= 0) P.lang = introData.lang;
+        P.look = { ch: introData.look || 'rabbit', grow: (introData.look || 'rabbit') === 'rabbit' }; var iwv = (introData.who || '아내|남편').split('|'); M.setWho(iwv[0], iwv[1]); M.setKid(/^(아들|딸)$/.test(iwv[0])); if (M.langList().indexOf(introData.lang) >= 0) P.lang = introData.lang; if (!P.kid) P.set.langs = [P.lang];
         $('view').insertBefore($('banner'), $('view').firstChild);
         M.save(); M.render();
-        M.modal('<div class="center"><img class="bigpet popin" src="' + M.petImg('happy') + '" alt=""><h3>' + esc(M.j(P.petName, '과', '와')) + ' 함께 시작해요!</h3><p>첫 레슨을 끝내면 물방울을 받아요.<br>물방울은 🏡 마을의 정원 가게에서 재료를 만드는 데 써요 🌱</p><button class="btn primary wide" data-close>좋아요</button></div>');
+        M.modal('<div class="center"><img class="bigpet popin" src="' + M.petImg('happy') + '" alt=""><h3>' + esc(M.j(P.petName, '과', '와')) + ' 함께 시작해요!</h3><p>첫 레슨을 끝내면 물방울을 받아요.<br>물방울은 🏡 마을의 정원 가게에서 재료를 만드는 데 써요 🌱</p><button class="btn primary wide" data-close>좋아요</button></div>', { onClose: function () { soundCheck(P.lang); } });
         dayCheck();
         return;
       }
       introStep++; intro();
     }
   });
+
+  // ---------- 배우는 언어 고르기 ----------
+  function langSheet() {
+    var pick = M.myLangs().slice(), was = pick.slice();
+    var d = M.modal('<h3>배우는 언어</h3><p class="hint">고른 언어만 배우기 화면 위쪽에 보여요. 끄더라도 공부한 기록은 그대로 남아요.</p><div class="lgpick"></div><button class="btn primary wide" data-lgok>다 골랐어요</button>');
+    var box = d.querySelector('.lgpick');
+    function paint() {
+      box.innerHTML = M.ADULT_LANGS.map(function (c) { var X = window.LANGS[c], on = pick.indexOf(c) >= 0; return '<button class="lgrow' + (on ? ' on' : '') + '" data-lg="' + c + '" aria-pressed="' + on + '"><span class="lgf">' + X.flag + '</span><b>' + X.name + '</b><small class="lang-' + c + '">' + esc(X.hello) + '</small><i class="lgck">' + (on ? '✓' : '') + '</i></button>'; }).join('');
+    }
+    paint();
+    d.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-lg]');
+      if (b) {
+        var c = b.dataset.lg, i = pick.indexOf(c);
+        if (i >= 0) { if (pick.length < 2) { M.toast('언어를 하나는 골라야 해요'); return; } pick.splice(i, 1); } else pick.push(c);
+        M.sfx('tap'); paint(); return;
+      }
+      if (!e.target.closest('[data-lgok]')) return;
+      var fresh = pick.filter(function (c) { return was.indexOf(c) < 0; });
+      P.set.langs = M.ADULT_LANGS.filter(function (c) { return pick.indexOf(c) >= 0; });
+      // 새로 고른 말이 있으면 그 말부터 보여 준다
+      if (fresh.length) P.lang = fresh[fresh.length - 1]; else if (pick.indexOf(P.lang) < 0) P.lang = P.set.langs[0];
+      M.save(); mapScrolled = false; d.close(); M.render(); soundCheck(P.lang);
+    });
+  }
+  M.langSheet = langSheet;
+
+  // ---------- 소리 들어 보기 ----------
+  // 폰과 브라우저마다 있는 목소리가 달라서, 적게 쓰는 말은 처음 고를 때 소리가 나는지 직접 들어 보게 한다
+  function soundCheck(lang, again) {
+    var L = window.LANGS[lang]; if (!L || !L.rare || M.fast) return;
+    P.set.snd = P.set.snd || {}; if (P.set.snd[lang] && !again) return;
+    var done = function (mute) { P.set.snd[lang] = 1; P.set.mute = P.set.mute || {}; if (mute) P.set.mute[lang] = 1; else delete P.set.mute[lang]; M.save(); };
+    var d = M.modal('<div class="center sndck"></div>', { sticky: true, pop: true }), box = d.querySelector('.sndck');
+    var play = function () { if (P.set.mute) delete P.set.mute[lang]; M.say(L.hello, lang); };
+    function ask() {
+      box.innerHTML = '<h3>' + L.name + ' 소리 들어 보기</h3><p class="hint">폰마다 읽어 주는 목소리가 달라요.<br>아래 단추를 눌러 들어 보세요.</p>' +
+        '<button class="fname lang-' + lang + '" data-sp>🔊 <b>' + M.fz(L.hello, lang) + '</b></button><div class="row2"><button class="btn" data-sno>안 들려요</button><button class="btn primary" data-sok>잘 들려요</button></div>';
+    }
+    function help() {
+      var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), and = /Android/.test(ua), sam = /SamsungBrowser/.test(ua);
+      box.innerHTML = '<h3>소리가 안 들릴 때</h3><ol class="sndol">' +
+        (ios ? '<li>폰 설정에서 <b>손쉬운 사용</b>을 열어요.</li><li>읽어 주는 목소리에서 <b>' + L.name + '</b>를 받아요.</li><li>앱을 껐다가 다시 열어요.</li>'
+          : (sam ? '<li>먼저 <b>크롬</b>으로 열어 보세요. 삼성 인터넷은 ' + L.name + '를 못 읽을 수 있어요.</li>' : '') +
+            (and || sam ? '<li>폰 설정에서 <b>텍스트 음성 변환</b>을 검색해 열어요.</li><li>기본 엔진을 <b>Google</b>로 바꿔요.</li><li>옆의 톱니바퀴에서 음성 데이터 설치를 열고 <b>' + L.name + '</b>를 받아요.</li>' : '<li>크롬이나 엣지로 열어 보세요.</li>')) + '</ol>' +
+        (sam ? '<button class="btn wide" data-schr>크롬으로 열기</button><p class="hint">공부 기록은 브라우저마다 따로 남아요. 옮기려면 설정의 다른 기기에서 이어하기(핀)를 쓰세요.</p>' : '') +
+        '<button class="btn wide" data-sag>다시 들어 보기</button><button class="btn ghost wide" data-smu>소리 없이 배우기</button><p class="hint">소리 없이 배우면 듣기 문제가 나오지 않아요. 설정에서 다시 켤 수 있어요.</p>';
+    }
+    ask();
+    d.addEventListener('click', function (e) {
+      if (e.target.closest('[data-sp]')) { play(); return; }
+      if (e.target.closest('[data-sok]')) { done(false); d.close(); M.render(); return; }
+      if (e.target.closest('[data-sno]')) { help(); return; }
+      if (e.target.closest('[data-sag]')) { ask(); play(); return; }
+      if (e.target.closest('[data-schr]')) { location.href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end'; return; }
+      if (e.target.closest('[data-smu]')) { done(true); d.close(); M.render(); }
+    });
+  }
+  M.soundCheck = soundCheck;
 
   // ---------- 설정 ----------
   function fontSel(kind, key, label, sample, lang) {
@@ -369,14 +436,18 @@
   }
   function settings() {
     var tg = function (k, label, sub) { return '<label class="tg"><span>' + label + (sub ? '<small>' + sub + '</small>' : '') + '</span><input type="checkbox" data-s="' + k + '"' + (P.set[k] ? ' checked' : '') + '><i></i></label>'; };
+    var ml = M.myLangs(), rare = P.kid || M.testMode ? [] : ml.filter(function (c) { return window.LANGS[c].rare; });
     var h = '<h3>⚙️ 설정</h3>' +
+      (P.kid || M.testMode ? '' : '<button class="btn wide" data-a="langs">🌏 배우는 언어 <small>(' + (ml.length < 3 ? ml.map(function (c) { return window.LANGS[c].name; }).join(' · ') : ml.length + '개') + ')</small></button>') +
+      rare.map(function (c) { return '<button class="btn wide" data-a="snd" data-lc="' + c + '">🔊 ' + window.LANGS[c].name + ' 소리 들어 보기' + (M.muted(c) ? ' <small>(꺼짐)</small>' : '') + '</button>'; }).join('') +
       tg('sound', '효과음') +
       '<label class="sel"><span>효과음 느낌</span><select data-sfx>' + M.SFX_THEMES.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('') + '</select></label>' +
       tg('bgm', '배경음악', '배우기 화면과 마을에서 작게 흘러요') +
       '<label class="sel"><span>배경음악 크기</span><select data-v="bgmVol"><option value="0.1">작게</option><option value="0.2">보통</option><option value="0.35">크게</option></select></label>' +
       tg('autoAudio', '발음 자동으로 듣기') +
       tg('furi', '한자 위에 읽기(후리가나) 표시', '일본어 한자 위에 히라가나를 작게 달아요') +
-      tg('speak', '따라 말하기 문제', M.speechOK() ? '마이크로 발음을 확인해요' : '이 브라우저는 음성 인식을 지원하지 않아요') +
+      (ml.indexOf('ne') >= 0 ? tg('neRead', '네팔 글자 아래 한글 발음', '문장에 한글 발음을 작게 달아요') : '') +
+      tg('speak', '따라 말하기 문제', window.LANGS[P.lang].nospeak ? window.LANGS[P.lang].name + '에는 아직 없어요' : M.speechOK() ? '마이크로 발음을 확인해요' : '이 브라우저는 음성 인식을 지원하지 않아요') +
       '<label class="sel"><span>영어 발음 표시</span><select data-enpr><option value="both">한글 발음 · 발음기호</option><option value="ko">한글 발음만</option><option value="ipa">발음기호만</option></select></label>' +
       '<label class="sel"><span>발음 빠르기</span><select data-v="rate"><option value="0.7">느리게</option><option value="0.9">보통</option><option value="1.05">빠르게</option></select></label>' +
       '<label class="sel"><span>하루 목표</span><select data-v="goal"><option value="1">1판</option><option value="2">2판</option><option value="3">3판</option><option value="5">5판</option></select></label>' +
@@ -423,7 +494,9 @@
     d.addEventListener('click', function (e) {
       var b = e.target.closest('[data-a]'); if (!b) return;
       var a = b.dataset.a;
-      if (a === 'fs') { d.close(); FS.toggle(); }
+      if (a === 'langs') { d.close(); langSheet(); }
+      else if (a === 'snd') { d.close(); soundCheck(b.dataset.lc, true); }
+      else if (a === 'fs') { d.close(); FS.toggle(); }
       else if (a === 'inst') { d.close(); installSheet(); }
       else if (a === 'who') { d.close(); M.whoSheet(); }
       else if (a === 'export') exportBackup();
@@ -567,7 +640,8 @@
     if (t.closest('#bSet')) { settings(); return; }
     if (t.closest('#tStreakBox')) { quests(); return; }
     if (!t.closest('#learnView')) return;
-    var lb = t.closest('[data-lang]'); if (lb) { if (M.testMode) { var kl = M.KID_LANGS.indexOf(lb.dataset.lang) >= 0; if (!!P.kid !== kl) M.setKid(kl); } P.lang = lb.dataset.lang; M.save(); mapScrolled = false; M.render(); return; }
+    if (t.closest('[data-langs]')) { langSheet(); return; }
+    var lb = t.closest('[data-lang]'); if (lb) { if (M.testMode) { var kl = M.KID_LANGS.indexOf(lb.dataset.lang) >= 0; if (!!P.kid !== kl) M.setKid(kl); } P.lang = lb.dataset.lang; M.save(); mapScrolled = false; M.render(); soundCheck(P.lang); return; }
     var nd = t.closest('.node'); if (nd) { stageSheet(nd.dataset.sid); return; }
     var ub = t.closest('[data-unit]'); if (ub) { P.ui.open = P.ui.open || {}; P.ui.open[ub.dataset.unit] = !P.ui.open[ub.dataset.unit]; M.save(); M.render(); return; }
     if (t.closest('#dCont')) { var L0 = window.LANGS[P.lang], pr0 = P.prog[P.lang], c0 = firstOpen(L0, pr0, false); var tg = contTarget(L0, pr0, c0); if (tg) M.startLesson(P.lang, tg); return; }

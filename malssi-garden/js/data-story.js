@@ -34,3 +34,4 @@ window.STORY_LINES = {
   zh: [['谢谢你！', '고마워요!', 'xièxie nǐ!'], ['我还会再来的。', '또 올게요.', 'wǒ hái huì zài lái de.'], ['你的花真漂亮。', '꽃이 정말 예뻐요.', 'nǐ de huā zhēn piàoliang.'], ['我们做朋友吧。', '우리 친구 해요.', 'wǒmen zuò péngyou ba.'], ['我们永远是朋友。', '우리는 영원한 친구예요.', 'wǒmen yǒngyuǎn shì péngyou.']],
   en: [['Thank you so much!', '정말 고마워요!'], ['I\'ll come again.', '또 올게요.'], ['Your shop is lovely.', '가게가 정말 예뻐요.'], ['Let\'s be friends.', '우리 친구 해요.'], ['Friends forever!', '영원한 친구!']]
 };
+if (window.NE) window.STORY_LINES.ne = window.NE.story.map(function (x) { return [x[0], x[2], x[1]]; });

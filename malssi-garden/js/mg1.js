@@ -133,7 +133,7 @@
       four = M.shuffle(four);
       var cards = [
         { k: 'snd', ico: '🔊', name: '소리', html: '<span class="gsay">🔊 다시 듣기</span>', on: function () { M.say(target.say, target.lang); }, ok: tts },
-        { k: 'pic', ico: '🖼️', name: target.e ? '그림' : '첫 글자', html: target.e ? '<span class="gpic">' + target.e + '</span>' : '<span class="gfirst lang-' + target.lang + '">' + esc(Array.from(target.t)[0]) + '…</span>', ok: true },
+        { k: 'pic', ico: '🖼️', name: target.e ? '그림' : '첫 글자', html: target.e ? '<span class="gpic">' + target.e + '</span>' : '<span class="gfirst lang-' + target.lang + '">' + esc(M.chars(target.t, target.lang)[0]) + '…</span>', ok: true },
         { k: 'mean', ico: '📖', name: '뜻', html: '<b class="gmean">' + esc(target.k) + '</b>', ok: true }
       ].filter(function (c) { return c.ok; });
       $('mBody').innerHTML = '<div class="griddle"><div class="grstage"><img class="gnpc" id="rN" src="' + WI + 'mg3-fox-magic.png" alt=""><img class="gstage" src="' + WI + 'mg2-stage.png" alt=""><div class="gbub" id="rQ"><small>수수께끼 ' + n + ' / 8' + (combo > 1 ? ' · 🔥' + combo + '연속' : '') + '</small>카드를 적게 뒤집을수록 점수가 커요!</div></div>' +
@@ -169,11 +169,16 @@
     { id: 'cookie', e: '🍪', ko: '쿠키', img: 'dish-seedcookie', ja: 'クッキー', en: ['cookie', 'cookies'], zh: '饼干', zm: '块' }
   ];
   var REPLY = { kor: ['네, 바로 준비할게요!', ''], math: ['네, 바로 준비할게요!', ''], ja: ['かしこまりました。', '알겠습니다(주문 받을 때).'], en: ['Sure, coming right up!', '네, 바로 준비할게요!'], zh: ['好的，马上来！', '네, 바로 나와요!'] };
+  if (window.NE) { MENU.forEach(function (m, i) { m.ne = window.NE.menu[i][0]; }); REPLY.ne = window.NE2('reply'); }
   function orderText(lang, o) {
     var it = o.m, n = o.n, t = o.t, sz = o.s ? { s: 0, m: 1, l: 2 }[o.s] : -1;
     if (lang === 'ja') return (sz >= 0 ? ['S', 'M', 'L'][sz] + 'サイズの' : '') + (t ? (t === 'hot' ? 'ホット' : 'アイス') : '') + it.ja + 'を' + ['ひとつ', 'ふたつ', 'みっつ'][n - 1] + (o.v ? 'おねがいします。' : 'ください。');
     if (lang === 'kor' || lang === 'math') return (t ? (t === 'hot' ? '따뜻한 ' : '차가운 ') : '') + (sz >= 0 ? ['작은 ', '보통 ', '큰 '][sz] : '') + it.ko + ' ' + ['한', '두', '세'][n - 1] + (it.zm === '杯' ? ' 잔' : ' 개') + (o.v ? ' 부탁해요.' : ' 주세요.');
     if (lang === 'zh') return (o.v ? '请给我' : '我要') + ['一', '两', '三'][n - 1] + (sz >= 0 ? ['小', '中', '大'][sz] : '') + it.zm + (t ? (t === 'hot' ? '热' : '冰') : '') + it.zh + '。';
+    if (lang === 'ne') {   // 두 잔 큰 뜨거운 커피 주세요 → दुई कप ठूलो तातो कफी दिनुहोस्।
+      var O = window.NE.order, ns = it.zm === '杯' ? window.NE.hour[n - 1][0] + ' ' + O[5][0] : window.NE.num[n - 1][0];
+      return (o.v ? O[7][0] + ' ' : '') + ns + ' ' + (sz >= 0 ? O[sz][0] + ' ' : '') + (t ? O[t === 'hot' ? 3 : 4][0] + ' ' : '') + it.ne + ' ' + (o.v ? O[8][0] : O[6][0]);
+    }
     var w = (sz >= 0 ? ['small ', 'medium ', 'large '][sz] : '') + (t ? (t === 'hot' ? 'hot ' : 'iced ') : '') + it.en[n > 1 ? 1 : 0], num = ['one', 'two', 'three'][n - 1];
     return o.v ? 'Can I have ' + num + ' ' + w + ', please?' : num.charAt(0).toUpperCase() + num.slice(1) + ' ' + w + ', please.';
   }
@@ -188,7 +193,7 @@
       n++;
       var m = M.pick(MENU), o = { m: m, n: 1 + Math.floor(Math.random() * 3), t: m.hot ? M.pick(['hot', 'iced']) : '', v: Math.random() < 0.4, s: n >= 3 && m.zm === '杯' && Math.random() < 0.75 ? M.pick(['s', 'm', 'l']) : '' };   // 셋째 손님부터는 컵 크기도 말한다
       var text = orderText(lang, o), guest = guests[(n * 5 + Math.floor(Math.random() * 3)) % guests.length], pick = { n: 0, t: '', m: '', s: '' }, tries = 0;
-      $('mBody').innerHTML = '<div class="gcafe"><div class="gcounter"><img class="gnpc gcat" id="cN" src="' + WI + 'mg4-cat-order.png" alt=""><img class="gguest" src="' + sprite(guest) + '" alt=""><button class="gbub gorder lang-' + lang + '" id="cQ"><small>손님 ' + n + ' / ' + total + ' · 눌러서 다시 듣기</small><b>' + esc(text) + '</b><em id="cK"></em></button></div>' +
+      $('mBody').innerHTML = '<div class="gcafe"><div class="gcounter"><img class="gnpc gcat" id="cN" src="' + WI + 'mg4-cat-order.png" alt=""><img class="gguest" src="' + sprite(guest) + '" alt=""><button class="gbub gorder lang-' + lang + '" id="cQ"><small>손님 ' + n + ' / ' + total + ' · 눌러서 다시 듣기</small><b>' + M.tz(text, lang) + '</b><em id="cK"></em></button></div>' +
         '<div class="gpad"><img class="gpadtop" src="' + WI + 'mg3-order-pad.png" alt=""><div class="gprow"><span>개수</span>' + [1, 2, 3].map(function (k) { return '<button data-n="' + k + '">' + k + '</button>'; }).join('') + '</div>' +
         '<div class="gprow"><span>온도</span><button data-t="hot"><img src="' + WI + 'mg3-steam.png" alt="">따뜻하게</button><button data-t="iced"><img src="' + WI + 'mg3-ice.png" alt="">차갑게</button><button data-t="">그대로</button></div>' +
         (n >= 3 ? '<div class="gprow cups"><span>크기</span>' + [['s', '작게'], ['m', '보통'], ['l', '크게']].map(function (c) { return '<button data-s="' + c[0] + '"><img src="' + WI + 'mg3-cup-' + c[0] + '.png" alt="">' + c[1] + '</button>'; }).join('') + '<button data-s="" class="on">말 안 함</button></div>' : '') +

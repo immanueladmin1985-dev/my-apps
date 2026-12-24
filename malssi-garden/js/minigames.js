@@ -84,7 +84,7 @@
     focus.concat(M.shuffle(src)).forEach(function (it) { if (out.length < n && !seen[it.k] && !seen[it.t] && !seen[snd(it)]) { seen[it.k] = seen[it.t] = seen[snd(it)] = 1; out.push(it); } });
     return out;
   }
-  function wordHtml(it) { var n = it.t.length, sz = it.lang === 'en' ? (n <= 5 ? 'w1' : n <= 9 ? 'w2' : 'w3') : (n <= 3 ? 'w1' : n <= 5 ? 'w2' : 'w3'); return '<b class="' + sz + ' lang-' + it.lang + '">' + esc(it.t) + '</b>' + (it.lang === 'ja' && it.r && HAN.test(it.t) ? '<small>' + esc(it.r) + '</small>' : it.lang === 'zh' && it.r && !it.kana ? '<small>' + esc(it.r.split(' · ')[0]) + '</small>' : ''); }
+  function wordHtml(it) { var n = M.chars(it.t, it.lang).length, sz = it.lang === 'en' ? (n <= 5 ? 'w1' : n <= 9 ? 'w2' : 'w3') : (n <= 3 ? 'w1' : n <= 5 ? 'w2' : 'w3'); return '<b class="' + sz + ' lang-' + it.lang + '">' + esc(it.t) + '</b>' + (it.lang === 'ja' && it.r && HAN.test(it.t) ? '<small>' + esc(it.r) + '</small>' : (it.lang === 'zh' || it.lang === 'ne') && it.r && !it.kana ? '<small>' + esc(it.r.split(' · ')[0]) + '</small>' : ''); }
 
   // ---------- 화면 ----------
   var cur = null, pendingExp = 0;   // 지금 하는 놀이, 나갈 때 줄 토끼 경험치
@@ -355,10 +355,10 @@
   // 받아쓰기: 소리를 듣고 글자 조각을 순서대로 눌러 낱말을 쓴다 (6낱말)
   GAMES.dict = function (g) {
     var lang = M.P.lang;
-    var pool = words(12, function (it) { var t = lang === 'ja' && it.r && HAN.test(it.t) ? it.r : it.t; return t.replace(/[\s~～]/g, '').length >= 2 && t.length <= 8; });
+    var pool = words(12, function (it) { if (lang === 'ne') { var nu = M.neUnits(it); return !!nu && nu.length >= 2 && nu.length <= 6; } var t = lang === 'ja' && it.r && HAN.test(it.t) ? it.r : it.t; return t.replace(/[\s~～]/g, '').length >= 2 && t.length <= 8; });
     if (pool.length < 3) { $('mBody').innerHTML = '<p class="center">낱말을 조금 더 배우고 와 주세요!</p>'; return; }
     var list = pool.slice(0, 6), n = 0;
-    function chars(it) { var t = lang === 'ja' && it.r && HAN.test(it.t) ? it.r.split(' · ')[0] : it.t; return Array.from(t.replace(/[\s~～]/g, '')); }
+    function chars(it) { if (lang === 'ne') return M.neUnits(it) || []; var t = lang === 'ja' && it.r && HAN.test(it.t) ? it.r.split(' · ')[0] : it.t; return Array.from(t.replace(/[\s~～]/g, '')); }
     function round() {
       if (!g.alive || !$('mBody')) return;
       if (n >= list.length) { finish(g, list.length * 15); return; }
@@ -549,14 +549,14 @@
     function round() {
       if (!g.alive || !$('mBody')) return;
       if (n >= list.length) { finish(g, list.length * 20); return; }
-      var sn = list[n++], lang = sn.lang, sp = lang === 'en' ? ' ' : '';
+      var sn = list[n++], lang = sn.lang, sp = M.sepOf(lang);
       var idxs = sn.w.map(function (w, i) { return i; }).filter(function (i) { return !/^[\s.,!?。、？！]+$/.test(sn.w[i]); });
       var bi = M.pick(idxs.length ? idxs : [0]), ans = sn.w[bi], tries = 0;
       var opts = [ans].concat(M.shuffle(allW.filter(function (w) { return w !== ans && !/^[\s.,!?。、？！]+$/.test(w); })).slice(0, 2));
       opts = M.shuffle(opts);
       $('mBody').innerHTML = headHtml(g, '<small>' + n + ' / ' + list.length + '</small><p>' + esc(sn.k) + '</p>') +
-        '<div class="csent lang-' + lang + '">' + sn.w.map(function (w, i) { return i === bi ? '<span class="cblank" id="cB">？</span>' : esc(w); }).join(sp) + '</div>' +
-        '<div class="ropts c3">' + opts.map(function (w, i) { return '<button class="ropt cmush" data-i="' + i + '"><img class="cm" src="img/w/mg2-mush.png" alt=""><b class="lang-' + lang + '">' + esc(w) + '</b></button>'; }).join('') + '</div>';
+        '<div class="csent lang-' + lang + '">' + sn.w.map(function (w, i) { return i === bi ? '<span class="cblank" id="cB">？</span>' : M.tz(w, lang); }).join(sp) + '</div>' +
+        '<div class="ropts c3">' + opts.map(function (w, i) { return '<button class="ropt cmush" data-i="' + i + '"><img class="cm" src="img/w/mg2-mush.png" alt=""><b class="lang-' + lang + '">' + M.tz(w, lang) + '</b></button>'; }).join('') + '</div>';
       bindOpts('.cmush', function (b) {
         if (!g.alive || !$('mBody')) return;
         if (opts[+b.dataset.i] === ans) { setScore(g, g.score + (tries ? 8 : 20)); b.classList.add('ok'); $('cB').textContent = ans; $('cB').classList.add('fill'); M.sfx('ok'); M.say(sn.say, lang); setTimeout(round, 1500); }
@@ -639,7 +639,7 @@
   // 시장 놀이: 값을 듣고 같은 숫자 동전을 고른다 (10번, 숫자가 점점 커진다)
   GAMES.bazaar = function (g) {
     var lang = M.P.lang, n = 0, combo = 0;
-    var unit = function (v) { return lang === 'ja' ? v + '円' : lang === 'zh' ? v + '块钱' : (lang === 'kor' || lang === 'math') ? v + '원' : v + ' dollars'; };
+    var unit = function (v) { return lang === 'ja' ? v + '円' : lang === 'zh' ? v + '块钱' : lang === 'ne' ? v + ' ' + window.NE.order[9][0] : (lang === 'kor' || lang === 'math') ? v + '원' : v + ' dollars'; };
     function round() {
       if (!g.alive || !$('mBody')) return;
       if (n >= 10) { finish(g, 140); return; }

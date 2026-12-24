@@ -112,7 +112,7 @@
   M.FISH = FISH;
   function slot() { var h = new Date().getHours(); return h >= 5 && h < 10 ? 'm' : h < 17 && h >= 10 ? 'd' : h >= 17 && h < 20 ? 'e' : 'n'; }
   function dex() { M.P.fishDex = M.P.fishDex || {}; return M.P.fishDex; }
-  function nameOf(f, lang) { if (lang === 'kor' || lang === 'math') return { t: f.ko, r: '' }; if (lang === 'ken') lang = 'en'; var v = f[lang] || f.en; return { t: v[0], r: lang === 'en' ? '' : v[1] || '' }; }
+  function nameOf(f, lang) { if (lang === 'kor' || lang === 'math' || (lang === 'ne' && !f.ne)) return { t: f.ko, r: '' }; if (lang === 'ken') lang = 'en'; var v = f[lang] || f.en; return { t: v[0], r: lang === 'en' ? '' : v[1] || '' }; }
   // ---------- 장비: 낚싯대·찌 ----------
   // 낚싯대: 잡은 물고기 수를 채우고 코인을 내면 산다. 좋을수록 귀한 물고기가 잘 물고(luck), 빨리 감고(power), 줄이 튼튼하다(line)
   var RODS = [

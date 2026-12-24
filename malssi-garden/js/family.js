@@ -345,7 +345,7 @@
     FX.set('family/emote/' + F.uid, { t: t, k: k || '', at: FX.now() });
     if (M.World && M.World.emote) M.World.emote('me', t, k);
   };
-  var HELLO = { ja: ['やっほー！', '안녕!'], en: ['Hi there!', '안녕!'], zh: ['你好呀！', '안녕!'] };
+  var HELLO = { ja: ['やっほー！', '안녕!'], en: ['Hi there!', '안녕!'], zh: ['你好呀！', '안녕!'], ne: window.NE2('hello') };
   M.Family.mateSheet = function () {
     var nm = M.Family.mateName(), lang = M.P.lang, h = HELLO[lang] || HELLO.en;
     var d = M.modal('<h3>💕 ' + esc(nm) + '</h3><p class="hint">' + esc(nm) + '도 지금 마을에 있어요.</p>' +
@@ -689,7 +689,7 @@
         var mx = Math.max(1, Math.max.apply(null, S.days.map(function (x) { return x.l; })));
         return '<div class="astats"><div><b>' + S.streak + '일</b><small>연속 공부</small></div><div><b>' + S.best + '일</b><small>최고 기록</small></div><div><b>' + S.week + '/7</b><small>이번 주</small></div><div><b>' + S.lessons + '판</b><small>전체 레슨</small></div></div>' +
           '<h4>최근 2주 레슨 수</h4><div class="chart">' + S.days.map(function (x) { return '<div class="cb"><i style="height:' + Math.round(x.l / mx * 100) + '%"></i><span>' + (x.l || '') + '</span><small>' + (+String(x.d).slice(8)) + '</small></div>'; }).join('') + '</div>' +
-          '<h4>익힌 단어</h4><div class="astats">' + Object.keys(S.learned || { ja: 0, en: 0, zh: 0 }).filter(function (c) { return window.LANGS[c]; }).map(function (c) { var L = window.LANGS[c]; return '<div><b>' + ((S.learned || {})[c] || 0) + '개</b><small>' + L.flag + ' ' + L.name + '</small></div>'; }).join('') + '</div>' +
+          '<h4>익힌 단어</h4><div class="astats">' + Object.keys(S.learned || { ja: 0, en: 0, zh: 0 }).filter(function (c) { return M.showLang(c, (S.learned || {})[c]); }).map(function (c) { var L = window.LANGS[c]; return '<div><b>' + ((S.learned || {})[c] || 0) + '개</b><small>' + L.flag + ' ' + L.name + '</small></div>'; }).join('') + '</div>' +
           '<p class="hint">보유 꽃 포인트 ' + M.fmt(S.fp) + '점 · 코인 ' + M.fmt(S.coins) + '</p>' + (S.report && M.reportHtml ? '<h4>📊 이번 주 리포트</h4>' + M.reportHtml(S.report, TN()) + '<button class="btn primary wide" data-qfromrep>💌 이 낱말로 ' + M.quizWord() + ' 퀴즈 내기</button>' : '');
       },
       market: function () {
@@ -1017,6 +1017,7 @@
   // 같이 하는 곤충 배틀: 각자 가방의 곤충을 골라 기술을 동시에 고른다. 초대한 쪽이 판정한다.
   // 계산은 경기장과 같다(M.bugResolve): 특성별 필살기, 게이지(맞을수록·약한 곤충일수록 빨리 참), 막기·피하기·독 같은 상태
   var BMV = { ram: { em: '💥', ko: '들이받기', beats: 'grab', ja: 'たいあたり', en: 'Tackle', zh: '冲撞' }, grab: { em: '🦀', ko: '붙잡기', beats: 'fly', ja: 'つかむ', en: 'Grab', zh: '抓住' }, fly: { em: '🌪️', ko: '날아오르기', beats: 'ram', ja: 'とびあがる', en: 'Fly up', zh: '飞起' } };
+  if (window.NE) ['ram', 'grab', 'fly'].forEach(function (k, i) { BMV[k].ne = window.NE.moves[i][0]; });
   var bbPow = 0.5, bbRaf = 0, lastLog = -1, coopAim = null;   // coopAim: 고른 기술과 막대가 움직이기 시작한 때
   function mvLabel(k, lang) { var m = BMV[k]; if (!m) return ''; if (lang === 'kor' || lang === 'math') return m.ko; return m[lang === 'ken' ? 'en' : lang] || m.en; }
   function sayL(lang) { return lang === 'ken' ? 'en' : lang; }

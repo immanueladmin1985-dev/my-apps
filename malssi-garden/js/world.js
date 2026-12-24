@@ -770,15 +770,17 @@
   var CHAT = {
     ja: [['いい天気！', '날씨 좋다!'], ['おなかすいた…', '배고파…'], ['こんにちは！', '안녕!'], ['♪ ラララ', '♪ 랄랄라'], ['ねむい…', '졸려…'], ['あそぼう！', '놀자!'], ['おはよう！', '좋은 아침!'], ['きれいな花！', '예쁜 꽃!']],
     zh: [['天气真好！', '날씨 좋다!'], ['我饿了…', '배고파…'], ['你好！', '안녕!'], ['♪ 啦啦啦', '♪ 랄랄라'], ['好困…', '졸려…'], ['一起玩吧！', '같이 놀자!'], ['早上好！', '좋은 아침!'], ['花真漂亮！', '꽃이 예뻐!']],
-    en: [['Nice weather!', '날씨 좋다!'], ["I'm hungry…", '배고파…'], ['Hello!', '안녕!'], ['♪ La la la', '♪ 랄랄라'], ['So sleepy…', '졸려…'], ["Let's play!", '놀자!'], ['Good morning!', '좋은 아침!'], ['Pretty flowers!', '예쁜 꽃!']]
+    en: [['Nice weather!', '날씨 좋다!'], ["I'm hungry…", '배고파…'], ['Hello!', '안녕!'], ['♪ La la la', '♪ 랄랄라'], ['So sleepy…', '졸려…'], ["Let's play!", '놀자!'], ['Good morning!', '좋은 아침!'], ['Pretty flowers!', '예쁜 꽃!']],
+    ne: window.NE.chat.map(function (x, i) { return window.NE2('chat', i); })
   };
   // 루돌프 혼잣말
   var RCHAT = {
     ja: [['メリークリスマス！', '메리 크리스마스!'], ['プレゼントだよ！', '선물이야!'], ['ゆきだ！', '눈이다!'], ['さむいね！', '춥다!']],
     zh: [['圣诞快乐！', '메리 크리스마스!'], ['礼物来了！', '선물 왔어요!'], ['下雪了！', '눈이 와요!'], ['好冷啊！', '춥다!']],
-    en: [['Merry Christmas!', '메리 크리스마스!'], ['Presents!', '선물이에요!'], ["It's snowing!", '눈이 와요!'], ["It's cold!", '춥다!']]
+    en: [['Merry Christmas!', '메리 크리스마스!'], ['Presents!', '선물이에요!'], ["It's snowing!", '눈이 와요!'], ["It's cold!", '춥다!']],
+    ne: window.NE.rchat.map(function (x, i) { return window.NE2('rchat', i); })
   };
-  var SLEEPY = { ja: ['ねむい…', '졸려…'], zh: ['好困…', '졸려…'], en: ['So sleepy…', '졸려…'] };
+  var SLEEPY = { ja: ['ねむい…', '졸려…'], zh: ['好困…', '졸려…'], en: ['So sleepy…', '졸려…'], ne: window.NE2('sleepy') };
   function npcThink(n, dt) {
     if (n.asleep) {
       var zz = sleepy(n);

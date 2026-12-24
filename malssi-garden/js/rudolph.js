@@ -90,7 +90,7 @@
   })();
 
   // ---------- 루돌프 상점 ----------
-  var GREET = { ja: ['メリークリスマス！', '메리 크리스마스!'], zh: ['圣诞快乐！', '메리 크리스마스!'], en: ['Merry Christmas!', '메리 크리스마스!'] };
+  var GREET = { ja: ['メリークリスマス！', '메리 크리스마스!'], zh: ['圣诞快乐！', '메리 크리스마스!'], en: ['Merry Christmas!', '메리 크리스마스!'], ne: window.NE2('xmas') };
   function greet() { return GREET[M.P.lang] || ['메리 크리스마스!', '']; }
   var tab = 'furn';
   function furnList() { return (M.FURN || []).filter(function (f) { return f.bell; }); }

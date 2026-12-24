@@ -59,7 +59,7 @@
     var gone = setTimeout(function () { b.remove(); }, 3800);
     b.onclick = function (e) {
       e.stopPropagation(); clearTimeout(gone); b.remove();
-      var L = M.P.lang, wish = { ja: ['ねがいがかないますように', '소원이 이루어지길'], en: ['I wish upon a star', '별에게 소원을 빌어요'], zh: ['许个愿吧', '소원을 빌어요'], ken: ['I wish upon a star', '별에게 소원을 빌어요'] }[L] || ['소원을 빌어요', '소원을 빌어요'];
+      var L = M.P.lang, wish = { ja: ['ねがいがかないますように', '소원이 이루어지길'], en: ['I wish upon a star', '별에게 소원을 빌어요'], zh: ['许个愿吧', '소원을 빌어요'], ne: window.NE2('wish'), ken: ['I wish upon a star', '별에게 소원을 빌어요'] }[L] || ['소원을 빌어요', '소원을 빌어요'];
       var items = ['min-starpiece', 'sea-pinkpearl', 'gem', 'for-fairywing'], gotItem = Math.random() < 0.3 ? M.pick(items) : null, coins = 30 + Math.floor(Math.random() * 70);
       if (gotItem) M.gatherGot(gotItem); else M.give({ coins: coins });
       M.say(wish[0], L);
@@ -71,9 +71,9 @@
   // 놓을 자리(칸)는 광장 둘레와 길가. 달에 맞는 장식만 놓는다
   var SPOTS = [[15, 22, 1.6], [28, 22, 1.6], [14, 13, 1.4], [29, 13, 1.3], [24, 22, 1.2], [19, 22, 1.2], [8, 13, 1.3], [33, 23, 1.3]];
   function setFor(m) {
-    if (m >= 9 && m <= 11) return { name: '가을 수확제', items: ['ev-scarecrow', 'ev-pumpkin', 'ev-leaves', 'ev-chestnut', 'ev-flags', 'ev-pumpkin', 'ev-leaves', 'ev-scarecrow'], greet: { ja: ['しゅうかくさい、おめでとう！', '수확제 축하해요!'], en: ['Happy harvest festival!', '수확제 축하해요!'], zh: ['丰收节快乐！', '수확제 축하해요!'] } };
-    if (m === 12) return { name: '크리스마스', items: ['ev-tree', 'ev-gift', 'ev-snowman', 'ev-gift', 'ev-flags', 'ev-snowman', 'ev-gift', 'ev-tree'], greet: { ja: ['メリークリスマス！', '메리 크리스마스!'], en: ['Merry Christmas!', '메리 크리스마스!'], zh: ['圣诞快乐！', '메리 크리스마스!'] } };
-    if (m <= 2) return { name: '새해', items: ['ev-kite', 'ev-pouch', 'ev-snowman', 'ev-flags', 'ev-pouch', 'ev-kite', 'ev-snowman', 'ev-pouch'], greet: { ja: ['あけましておめでとう！', '새해 복 많이 받아요!'], en: ['Happy New Year!', '새해 복 많이 받아요!'], zh: ['新年快乐！', '새해 복 많이 받아요!'] } };
+    if (m >= 9 && m <= 11) return { name: '가을 수확제', items: ['ev-scarecrow', 'ev-pumpkin', 'ev-leaves', 'ev-chestnut', 'ev-flags', 'ev-pumpkin', 'ev-leaves', 'ev-scarecrow'], greet: { ja: ['しゅうかくさい、おめでとう！', '수확제 축하해요!'], en: ['Happy harvest festival!', '수확제 축하해요!'], zh: ['丰收节快乐！', '수확제 축하해요!'], ne: window.NE2('harvest') } };
+    if (m === 12) return { name: '크리스마스', items: ['ev-tree', 'ev-gift', 'ev-snowman', 'ev-gift', 'ev-flags', 'ev-snowman', 'ev-gift', 'ev-tree'], greet: { ja: ['メリークリスマス！', '메리 크리스마스!'], en: ['Merry Christmas!', '메리 크리스마스!'], zh: ['圣诞快乐！', '메리 크리스마스!'], ne: window.NE2('xmas') } };
+    if (m <= 2) return { name: '새해', items: ['ev-kite', 'ev-pouch', 'ev-snowman', 'ev-flags', 'ev-pouch', 'ev-kite', 'ev-snowman', 'ev-pouch'], greet: { ja: ['あけましておめでとう！', '새해 복 많이 받아요!'], en: ['Happy New Year!', '새해 복 많이 받아요!'], zh: ['新年快乐！', '새해 복 많이 받아요!'], ne: window.NE2('newyear') } };
     return null;
   }
   M.seasonSet = function () { return setFor(month()); };

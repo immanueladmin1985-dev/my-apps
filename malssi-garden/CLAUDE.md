@@ -68,3 +68,12 @@
 - 방울(`P.rudolf.bell`)은 선물 배달(xmas.js, 듣기)·굴뚝 배달(`chimney`, 읽기)에서 점수 10점마다 1개(한 판 최대 8개) + 그날 첫 판 3개, 상점의 "오늘의 방울" 3개. 하루 최대 `DAY_MAX`(36). 친구 마을 방문 중에는 주지 않는다.
 - 놀이는 `M.rudolphGame(id)`로 연다. minigames.js `finish`는 `m.who`(손님이 아닌 얼굴)·`m.face`·`m.after`(덧붙는 보상 글)를 받는다.
 - 방울로 바꾸는 것: 크리스마스 가구(home.js `FURN`의 `xf-*`, 마지막 칸이 방울 값, 가구 분류 `xmas`), 겨울 장식(village2.js `DECO`의 `kind: 'bell'`), 크리스마스 음식(`M.XFOODS`, `P.rudolf.food`, 먹이 주기 창 아래), 벽지(`WALLS[6]`, `bell: 30`). 코인으로는 살 수 없고, 기간 밖에는 안내만 한다. 너구리 장터에는 `f.bell` 가구를 올리지 않는다.
+
+## 네팔어와 "적게 쓰는 말" (`js/data-ne.js`)
+- `window.LANGS.ne`는 `rare: 1`(처음 화면에서 '언어 더 보기'를 눌러야 보이고, 처음 고를 때 소리 들어 보기 창이 뜬다), `nospeak: 1`(따라 말하기 문제 없음)이다. 비슷한 말을 더 넣을 때도 이 두 값을 쓰고 `M.ADULT_LANGS`(roles.js)에 넣는다.
+- 배우기 화면 위쪽 언어 줄은 `M.myLangs()`(고른 말 `P.set.langs`, 고른 적이 없으면 `M.MAIN_LANGS` 세 가지)만 보인다. 고르는 창은 app.js `langSheet()`, 소리 확인은 `soundCheck()`, 소리 없이 배우기는 `P.set.mute[언어]`(`M.ttsOK`가 거짓이 되어 듣기 문제가 빠진다).
+- `data-ne.js`는 자동으로 만든 파일이다. 낱말·문장 원본과 만드는 코드(`draft-source.txt`, `letters-source.txt`, `gen.py`)는 프로젝트 폴더 `malssi-garden/nepali/`에 있다. 한글 발음은 로마자 표기에서 규칙으로 바꾸므로 원본을 고치고 다시 만든다.
+- `window.NE_R`: 문장 조각 → 한글 발음. `M.fz(글, 'ne')`가 낱말 아래에 발음을 단다(설정 `P.set.neRead`). 읽기를 따로 붙이지 않던 자리는 `M.tz`를 쓴다. 글자 단계에서는 `M.noRead`로 끈다.
+- `window.NE`: 놀이·마을에서 쓰는 말(숫자, 시각, 주문, 날씨, 주민 인사, 반대말). 물고기·재료처럼 네팔어 이름이 없는 물건은 한국어로 나온다.
+- 네팔 글자는 `Array.from`이나 `split('')`으로 나누지 말고 `M.chars(글, 언어)`로 나눈다(모음표가 떨어진다). 놀이에 쓸 조각은 `M.neUnits(낱말)`: 글자 단계를 10개 끝내기 전에는 한글 발음을, 그 뒤에는 네팔 글자를 쓴다.
+- 네팔 글자(म)와 낱말(म 나)은 모양이 같아서 `M.itemKey`가 글자 단계 것에 `~`를 붙인다.

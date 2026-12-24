@@ -9,7 +9,9 @@
     { id: 'rain', e: '🌧️', ko: '비', kos: '오늘은 비가 왔어요.', ja: 'あめ', en: 'rainy', zh: '下雨' },
     { id: 'snow', e: '❄️', ko: '눈', kos: '오늘은 눈이 왔어요.', ja: 'ゆき', en: 'snowy', zh: '下雪' }
   ];
+  if (window.NE) WX.forEach(function (w, i) { w.ne = window.NE.wx[i][0]; w.neL = window.NE.wxline[i][0]; });
   function wxLine(lang, w) {
+    if (lang === 'ne') return w.neL;
     if (lang === 'ja') return 'きょうは' + w.ja + 'でした。';
     if (lang === 'zh') return '今天' + w.zh + '。';
     if (lang === 'kor' || lang === 'math') return w.kos;
@@ -52,7 +54,7 @@
     var d = M.modal('<h3>📔 오늘의 그림일기' + (desk ? '<img class="dydesk" id="dyDesk" src="' + desk + '.png" alt="">' : '') + '</h3><div id="dyBody"></div>', { cls: 'bagsheet dysheet' });
     var body = d.querySelector('#dyBody');
     function step1() {
-      body.innerHTML = '<p class="dyq">1. 오늘 날씨는 어땠나요?</p><div class="dywx">' + WX.map(function (w) { return '<button data-wx="' + w.id + '"><span>' + w.e + '</span><b class="lang-' + lang + '">' + esc(w[lang]) + '</b><small>' + w.ko + '</small></button>'; }).join('') + '</div><button class="btn ghost wide" data-close>다음에 쓸게요</button>';
+      body.innerHTML = '<p class="dyq">1. 오늘 날씨는 어땠나요?</p><div class="dywx">' + WX.map(function (w) { return '<button data-wx="' + w.id + '"><span>' + w.e + '</span><b class="lang-' + lang + '">' + M.tz(w[lang] || '', lang) + '</b><small>' + w.ko + '</small></button>'; }).join('') + '</div><button class="btn ghost wide" data-close>다음에 쓸게요</button>';
     }
     function step2() {
       body.innerHTML = '<p class="dyq">2. 오늘 하고 싶은 말을 골라요</p><div class="dycands">' + cands.map(function (x, i) { return '<button data-sn="' + i + '"><b>' + esc(x.k) + '</b></button>'; }).join('') + '</div>';

@@ -55,6 +55,8 @@
       if (s.kana) s.items.forEach(function (it) { if (!have[it.t] && it.t.length <= 4) others.push(it.t); });
     });
     var extra = [], seen = {};
+    // 네팔 글자 단계: 소리가 같은 글자(इ·ई)가 섞이면 답이 둘처럼 보이므로 뺀다
+    if (st.kana && lang === 'ne') { var ns = function (w) { return M.sndKey({ t: w, lang: 'ne' }); }, hs = sent.w.map(ns); others = others.filter(function (w) { return hs.indexOf(ns(w)) < 0; }); }
     M.shuffle(others).forEach(function (w) { if (extra.length < (sent.w.length > 3 ? 3 : 2) && !seen[w]) { seen[w] = 1; extra.push(w); } });
     var tiles = M.shuffle(sent.w.concat(extra)).map(function (w, i) { return { w: w, id: i }; });
     // 병음 조각은 기계 음성이 제대로 못 읽으므로 조각 하나씩은 읽지 않는다
@@ -92,19 +94,22 @@
     if (it.lang === 'en') return /^[a-z]{3,8}$/.test(it.t) ? it.t : '';
     if (it.lang === 'ja') { var r = jaKanji(it) ? String(it.r).split(' · ')[0] : it.t; return /^[\u3041-\u3096\u30fc]{2,6}$/.test(r) ? r : ''; }
     if (it.lang === 'zh') return /^[\u4e00-\u9fff]{2,4}$/.test(it.t) ? it.t : '';
+    if (it.lang === 'ne') { var nu = M.neUnits(it); return nu && nu.length >= 2 && nu.length <= 5 ? nu.join('') : ''; }
     return '';
   }
   function spellQ(it) {
     var w = spellWord(it); if (!w) return null;
-    var ch = Array.from(w), extra = [], pool2;
+    var ch = M.chars(w, it.lang), extra = [], pool2;
     if (it.lang === 'en') pool2 = Array.from('abcdefghijklmnoprstuwy');
     else if (it.lang === 'ja') pool2 = Array.from(KANA);
+    else if (it.lang === 'ne') { pool2 = []; M.shuffle(pool('ne', false)).slice(0, 12).forEach(function (x) { pool2 = pool2.concat(M.neUnits(x) || []); }); }
     else { pool2 = []; M.learnedItems(it.lang).forEach(function (x) { if (/^[\u4e00-\u9fff]+$/.test(x.t)) pool2 = pool2.concat(Array.from(x.t)); }); if (pool2.length < 6) pool2 = Array.from('的一是不了人我在有他这中大来上个们到说'); }
     M.shuffle(pool2).forEach(function (c) { if (extra.length < 2 && ch.indexOf(c) < 0 && extra.indexOf(c) < 0) extra.push(c); });
     return { type: 'spell', item: it, ans: ch, tiles: M.shuffle(ch.concat(extra)).map(function (c, i) { return { w: c, id: i }; }), mute: true };
   }
   // 그림만 보고 알 수 있는 낱말(짧은 이름씨)만 그림 문제로 낸다. 인사말·움직임처럼 그림이 여러 뜻으로 읽히는 것은 뺀다
-  function picOK(x) { var k = String(x.k || '').split(/[,·/;(]/)[0].trim(); return !!x.e && !silent(x) && /^[가-힣]{1,4}$/.test(k) && ' 나 저 너 우리 그 이것 저것 그것 여기 저기 거기 어디 무엇 누구 '.indexOf(' ' + k + ' ') < 0 && !/(다|요|해|봐|네|죠|지)$/.test(k); }
+  var NE_NOPIC = ' 어떤 얼마 당신 그분 나의 당신의 이름 조금 다시 아주 지금 말 ';
+  function picOK(x) { if (x.lang === 'ne' && NE_NOPIC.indexOf(' ' + String(x.k || '').split(/[,·/;(]/)[0].trim() + ' ') >= 0) return false; var k = String(x.k || '').split(/[,·/;(]/)[0].trim(); return !!x.e && !silent(x) && /^[가-힣]{1,4}$/.test(k) && ' 나 저 너 우리 그 이것 저것 그것 여기 저기 거기 어디 무엇 누구 '.indexOf(' ' + k + ' ') < 0 && !/(다|요|해|봐|네|죠|지)$/.test(k); }
   function spellOf(list) { if (!M.ttsOK()) return null; var c = M.shuffle(list).filter(function (x) { return spellWord(x); }); return c.length ? spellQ(c[0]) : null; }
   function flat(a) { var o = []; a.forEach(function (x) { if (Array.isArray(x)) o = o.concat(x); else o.push(x); }); return o; }
   function gloss(w, lang) {
@@ -195,7 +200,7 @@
       var rest = [];
       M.shuffle(stage.sents).slice(0, 2).forEach(function (s) { rest.push(sentPair(s, lang)); });
       // 그림 보고 고르기 · 받아쓰기 (일본어·중국어·영어)
-      if (lang === 'ja' || lang === 'zh' || lang === 'en') {
+      if (lang === 'ja' || lang === 'zh' || lang === 'en' || lang === 'ne') {
         var pics = M.shuffle(stage.items).filter(picOK);
         if (pics.length) rest.push({ type: 'pic', item: pics[0], opts: null });
         var sq = spellOf(stage.items);
@@ -218,7 +223,7 @@
       var ss = [];
       window.LANGS[lang].stages.forEach(function (s) { if (M.P.prog[lang][s.id]) ss = ss.concat(s.sents); });
       M.shuffle(ss).slice(0, 2).forEach(function (s, k) { var pr = sentPair(s, lang); qs.splice.apply(qs, [Math.min(qs.length, 5 + k * 3), 0].concat(Array.isArray(pr) ? pr : [pr])); });
-      var sq2 = (lang === 'ja' || lang === 'zh' || lang === 'en') ? spellOf(its) : null;
+      var sq2 = (lang === 'ja' || lang === 'zh' || lang === 'en' || lang === 'ne') ? spellOf(its) : null;
       if (sq2) qs.splice(Math.min(qs.length, 4), 0, sq2);
       if (canSpeak) {
         var sp2 = its.filter(function (it) { return !stageOf(it).nospeak && !silent(it); });
@@ -255,8 +260,10 @@
       (big ? '<button class="say slow" data-say="' + esc(text) + '" data-slow="1" aria-label="천천히 듣기">' + M.ic('ic-slow') + '</button>' : '');
   }
   // 긴 낱말은 글씨를 줄여서 잘리지 않게 한다
-  function sizeCls(t) { var n = String(t).replace(/\s/g, '').length; return n > 9 ? ' xl' : n > 5 ? ' lg' : n > 3 ? ' md' : ''; }
+  function sizeCls(t) { t = String(t).replace(/\s/g, ''); var n = M.chars(t, /[\u0900-\u097f]/.test(t) ? 'ne' : '').length; return n > 9 ? ' xl' : n > 5 ? ' lg' : n > 3 ? ' md' : ''; }
   var HAN = /[\u4e00-\u9fff]/;
+  // 중국어 병음·네팔어 한글 발음: 낱말 보기 아래에 작게 붙인다
+  function smRead(o) { return (o.lang === 'zh' || o.lang === 'ne') && !o.kana && o.r ? '<small>' + esc(String(o.r).split(' · ')[0]) + '</small>' : ''; }
   function jaKanji(o) { return o.lang === 'ja' && o.r && HAN.test(o.t); }   // 한자 단어는 읽는 법을 같이 보여 준다
   // 한자 낱말 하나: 읽기 전체를 위에 단다 (食べる → たべる)
   function rubyW(it) { var r = String(it.r).split(' · ')[0]; if (M.P.set.furi === false) return esc(it.t) + '<small class="fr2">' + esc(r) + '</small>'; return '<ruby>' + esc(it.t) + '<rt>' + esc(r) + '</rt></ruby>'; }
@@ -282,7 +289,8 @@
         q.opts = M.shuffle(q.opts); M.lowOpts = (M.lowOpts || 0) + 1;
       }
     }
-    var body = $('lBody');
+    var body = $('lBody'), qs0 = q.sent || q.item, qst = qs0 && qs0.lang === 'ne' && qs0.sid ? stageOf(qs0) : null;
+    M.noRead = !!(qst && qst.kana);   // 글자를 배우는 단계의 조각에는 발음을 달지 않는다
     var kidT = { math: { meaning: '답을 골라 보세요', target: '이 답이 나오는 것을 골라 보세요', match: '문제와 답을 짝지어 보세요' }, kor: { meaning: '알맞은 것을 골라 보세요', target: '알맞은 낱말을 골라 보세요', listen: '잘 듣고 낱말을 골라 보세요' }, ken: { meaning: '뜻을 골라 보세요', target: '알맞은 영어를 골라 보세요' } }[S.lang] || {};
     var h = '<div class="qt">' + (kidT[q.type] || (q.ear ? '잘 듣고 순서대로 눌러 보세요' : TITLES[q.type])) + '</div>';
     var it = q.item;
@@ -334,23 +342,23 @@
       h += '<div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt" data-i="' + i + '">' + (o.e ? '<span class="oe">' + o.e + '</span>' : '') + '<span>' + esc(o.k) + '</span></button>'; }).join('') + '</div>';
     } else if (q.type === 'target') {
       h += '<div class="qcard ko">' + (it.e ? '<div class="bigE">' + it.e + '</div>' : '') + '<div class="fk">' + esc(it.k) + '</div></div>';
-      h += '<div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt tgt lang-' + o.lang + '" data-i="' + i + '"><span class="ot">' + (jaKanji(o) ? rubyW(o) : esc(o.t)) + '</span>' + (o.lang === 'zh' && !o.kana ? '<small>' + esc(o.r.split(' · ')[0]) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+      h += '<div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt tgt lang-' + o.lang + '" data-i="' + i + '"><span class="ot">' + (jaKanji(o) ? rubyW(o) : esc(o.t)) + '</span>' + smRead(o) + '</button>'; }).join('') + '</div>';
     } else if (q.type === 'listen') {
       h += '<div class="qcard listen">' + sayBtn(it.say, true) + '</div>';
-      h += '<div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt tgt lang-' + o.lang + '" data-i="' + i + '"><span class="ot">' + esc(jaKanji(o) ? o.r : o.t) + '</span>' + (jaKanji(o) ? '<small>' + esc(o.t) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+      h += '<div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt tgt lang-' + o.lang + '" data-i="' + i + '"><span class="ot">' + esc(jaKanji(o) ? o.r : o.t) + '</span>' + (jaKanji(o) ? '<small>' + esc(o.t) + '</small>' : o.lang === 'ne' ? smRead(o) : '') + '</button>'; }).join('') + '</div>';
     } else if (q.type === 'match') {
       var left = M.shuffle(q.items), right = M.shuffle(q.items);
       // 긴 문장이 섞여도 두 줄이 화면 안에 나란히 들어오도록: 칸마다 길이를 보고 글씨를 줄이고, 같은 줄은 높이를 맞춘다
       var mlong = function (s, cjk) { return String(s || '').length > (cjk ? 7 : 12); };
       h += '<div class="match" style="grid-template-rows:repeat(' + q.items.length + ',auto)"><div class="mcol">' + left.map(function (x) {
         var cjk = x.lang === 'ja' || x.lang === 'zh', lg = mlong(x.t, cjk);
-        var body = jaKanji(x) ? (lg ? esc(x.t) + '<small class="fr2">' + esc(String(x.r).split(' · ')[0]) + '</small>' : rubyW(x)) : esc(x.t);
+        var body = jaKanji(x) ? (lg ? esc(x.t) + '<small class="fr2">' + esc(String(x.r).split(' · ')[0]) + '</small>' : rubyW(x)) : esc(x.t) + (x.lang === 'ne' && smRead(x) ? smRead(x).replace('<small>', '<small class="fr2">') : '');
         return '<button class="mt lang-' + x.lang + (lg ? ' long' : '') + '" data-side="l" data-k="' + esc(x.t) + '" data-say="' + esc(x.say) + '">' + body + '</button>'; }).join('') + '</div>' +
         '<div class="mcol">' + right.map(function (x) { return '<button class="mt' + (mlong(x.k, false) ? ' long' : '') + '" data-side="r" data-k="' + esc(x.t) + '">' + (x.e ? x.e + ' ' : '') + esc(x.k) + '</button>'; }).join('') + '</div></div>';
       q.left = q.items.length; q.sel = null;
     } else if (q.type === 'pic') {
       h += '<div class="qcard ko pic"><div class="bigE picE">' + it.e + '</div></div>';
-      h += '<div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt tgt lang-' + o.lang + '" data-i="' + i + '"><span class="ot">' + (jaKanji(o) ? rubyW(o) : esc(o.t)) + '</span>' + (o.lang === 'zh' && !o.kana ? '<small>' + esc(String(o.r).split(' · ')[0]) + '</small>' : '') + '</button>'; }).join('') + '</div>';
+      h += '<div class="opts">' + q.opts.map(function (o, i) { return '<button class="opt tgt lang-' + o.lang + '" data-i="' + i + '"><span class="ot">' + (jaKanji(o) ? rubyW(o) : esc(o.t)) + '</span>' + smRead(o) + '</button>'; }).join('') + '</div>';
     } else if (q.type === 'spell') {
       h += '<div class="qcard listen spellq">' + sayBtn(it.say, true) + '<div class="fk sm">' + (it.e ? it.e + ' ' : '') + esc(it.k) + '</div></div>';
       h += '<div class="slots lang-' + S.lang + '" id="bSlots"></div><div class="tiles lang-' + S.lang + '" id="bTiles">' + q.tiles.map(function (t) { return '<button class="tile" data-id="' + t.id + '">' + esc(t.w) + '</button>'; }).join('') + '</div>';
@@ -416,7 +424,7 @@
     if (sayText) M.say(sayText, S.lang);
   }
   function answerInfo(it) {
-    return (it.e ? it.e + ' ' : '') + '<b class="lang-' + it.lang + '">' + esc(it.t) + '</b>' + (it.r ? ' <small>' + esc(it.r) + '</small>' : '') + ' = ' + esc(it.k);
+    return (it.e ? it.e + ' ' : '') + '<b class="lang-' + it.lang + '">' + (it.r ? esc(it.t) : M.tz(it.t, it.lang)) + '</b>' + (it.r ? ' <small>' + esc(it.r) + '</small>' : '') + ' = ' + esc(it.k);
   }
   function next() {
     S.i++;
@@ -459,7 +467,7 @@
       if (q.di != null) { S.alt = S.alt || {}; S.alt[q.di] = ok ? { t: o.t, k: o.k || q.item.k, r: o.r || '', me: true } : null; }   // 고른 대답대로 다음 대화를 보여 준다
       var shown = ok ? (o.ok ? o : q.item) : q.item;
       if (q.read) { judge(ok, q, '정답: <b>' + esc(q.item.t) + '</b>'); return; }
-      judge(ok, q, answerInfo(shown) + (others.length ? '<br><small>' + (ok ? '이렇게도 말할 수 있어요' : '이것도 정답') + ': <b class="lang-' + S.lang + '">' + esc(others[0].t) + '</b> = ' + esc(others[0].k) + '</small>' : ''), shown.say);
+      judge(ok, q, answerInfo(shown) + (others.length ? '<br><small>' + (ok ? '이렇게도 말할 수 있어요' : '이것도 정답') + ': <b class="lang-' + S.lang + '">' + M.tz(others[0].t, S.lang) + '</b> = ' + esc(others[0].k) + '</small>' : ''), shown.say);
       return;
     }
     var tile = t.closest('.tile');
@@ -472,7 +480,7 @@
     if (t.closest('#bCheck') && !S.answered) {
       var got = q.chosen.map(function (id) { return tileOf(q, id).w; }).join('\u0001');
       var ok2 = got === q.sent.w.join('\u0001');
-      judge(ok2, q, (ok2 ? '' : '정답: ') + '<b class="lang-' + S.lang + '">' + esc(q.sent.t) + '</b> = ' + esc(q.sent.k), q.sent.say);
+      judge(ok2, q, (ok2 ? '' : '정답: ') + '<b class="lang-' + S.lang + '">' + M.tz(q.sent.t, S.lang) + '</b> = ' + esc(q.sent.k), q.sent.say);
       return;
     }
     if (t.closest('#mic')) { speak(q); return; }
@@ -646,7 +654,7 @@
     $('lAgain').addEventListener('click', function () { afterOnce(); M.startLesson(lang, st || null, wasWrong); });
   }
   function closeLesson() {
-    S = null;
+    S = null; M.noRead = false;
     $('lesson').classList.add('hidden');
     document.body.classList.remove('in-lesson');
     if (M.wake) M.wake.off();

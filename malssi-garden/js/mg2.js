@@ -12,7 +12,7 @@
     if (cust && ok) { el.src = sprite(cust, 'happy'); clearTimeout(el._t); el._t = setTimeout(function () { el.src = sprite(cust, 'front'); }, 800); }
   }
   function hearts(n) { return ('<img class="mh" src="' + WI + 'mg2-heart.png" alt="">').repeat(Math.max(0, n)) + ('<img class="mh off" src="' + WI + 'mg2-heart.png" alt="">').repeat(Math.max(0, 3 - n)); }
-  function sep(lang) { return lang === 'en' ? ' ' : ''; }
+  function sep(lang) { return M.sepOf(lang); }
 
   // ---------- 수달 · 조개 깨기 ----------
   // 수달이 배 위에 조개를 올려 둔다. 낱말과 뜻이 맞는 짝이면 돌로 깨고, 틀린 짝이면 바다로 던진다
@@ -114,7 +114,7 @@
   // 손님이 값을 말하면 100·10·1 동전을 쟁반에 올려 값을 맞춘다
   G.bazaar = function (g) {
     var lang = M.P.lang, n = 0, combo = 0, tts = M.ttsOK ? M.ttsOK() : true;
-    var unit = function (v) { return lang === 'ja' ? v + '円' : lang === 'zh' ? v + '块钱' : (lang === 'kor' || lang === 'math') ? v + '원' : v + ' dollars'; };
+    var unit = function (v) { return lang === 'ja' ? v + '円' : lang === 'zh' ? v + '块钱' : lang === 'ne' ? v + ' ' + window.NE.order[9][0] : (lang === 'kor' || lang === 'math') ? v + '원' : v + ' dollars'; };
     var guests = ['bear', 'squirrel', 'chick', 'hedgehog', 'panda', 'fox', 'koala', 'hamster'];
     function round() {
       if (!alive(g)) return;
@@ -123,7 +123,7 @@
       var max = n <= 2 ? 10 : n <= 5 ? 99 : 999, v = 1 + Math.floor(Math.random() * max), tray = { 100: 0, 10: 0, 1: 0 }, tries = 0;
       var say = function () { M.say(unit(v), lang); };
       $('mBody').innerHTML = '<div class="gbazaar"><div class="gstall"><img class="gnpc gcamel" id="zN" src="' + WI + 'mg4-camel-stall.png" alt=""><img class="gguest2" src="' + sprite(guests[n % guests.length]) + '" alt="">' +
-        '<button class="gbub" id="zQ"><small>손님 ' + n + ' / 8' + (combo > 1 ? ' · 🔥' + combo + '연속' : '') + ' · 눌러서 다시 듣기</small>' + (tts ? '🔊 <b>얼마일까요?</b>' : '<b class="lang-' + lang + '">' + esc(unit(v)) + '</b>') + '</button></div>' +
+        '<button class="gbub" id="zQ"><small>손님 ' + n + ' / 8' + (combo > 1 ? ' · 🔥' + combo + '연속' : '') + ' · 눌러서 다시 듣기</small>' + (tts ? '🔊 <b>얼마일까요?</b>' : '<b class="lang-' + lang + '">' + M.tz(unit(v), lang) + '</b>') + '</button></div>' +
         '<div class="gtray" id="zT"><span class="gtsum" id="zS">0</span><div class="gtcoins" id="zC"></div></div>' +
         '<div class="gcoins">' + [100, 10, 1].map(function (c) { return '<button class="gcoinb" data-c="' + c + '"><img src="' + WI + 'mg4-coin-' + { 100: 'gold', 10: 'silver', 1: 'copper' }[c] + '.png" alt=""><b>' + c + '</b></button>'; }).join('') + '</div>' +
         '<div class="gox"><button class="gtile big" id="zU">↩ 하나 빼기</button><button class="btn primary" id="zGo">값 내기</button></div><p class="ghint" id="zM"></p></div>';
@@ -137,8 +137,8 @@
       $('zGo').onclick = function () {
         if (!alive(g)) return;
         var s = tray[100] * 100 + tray[10] * 10 + tray[1];
-        if (s === v) { combo++; X.setScore(g, g.score + Math.max(6, 14 - tries * 4) + Math.min(3, combo)); M.sfx('coin'); react(npc, true); $('zM').innerHTML = '딸랑! <b class="lang-' + lang + '">' + esc(unit(v)) + '</b>'; $('zGo').disabled = true; setTimeout(round, 1100); }
-        else { combo = 0; tries++; M.sfx('bad'); react(npc, false); $('zM').innerHTML = s > v ? '조금 많아요. 다시 들어 볼까요?' : '조금 모자라요. 다시 들어 볼까요?'; if (tries >= 2) { $('zM').innerHTML += '<br>정답: <b class="lang-' + lang + '">' + esc(unit(v)) + '</b>'; } say(); }
+        if (s === v) { combo++; X.setScore(g, g.score + Math.max(6, 14 - tries * 4) + Math.min(3, combo)); M.sfx('coin'); react(npc, true); $('zM').innerHTML = '딸랑! <b class="lang-' + lang + '">' + M.tz(unit(v), lang) + '</b>'; $('zGo').disabled = true; setTimeout(round, 1100); }
+        else { combo = 0; tries++; M.sfx('bad'); react(npc, false); $('zM').innerHTML = s > v ? '조금 많아요. 다시 들어 볼까요?' : '조금 모자라요. 다시 들어 볼까요?'; if (tries >= 2) { $('zM').innerHTML += '<br>정답: <b class="lang-' + lang + '">' + M.tz(unit(v), lang) + '</b>'; } say(); }
       };
     }
     round(); X.timeBar(g, 120, function () { X.finish(g, 8 * 14); });

@@ -41,6 +41,11 @@
       var zt = ZH_H[h - 1] + '点' + (m === 30 ? '半' : m === 15 ? '十五分' : m === 45 ? '四十五分' : '');
       return { t: zt, r: ZH_P[h - 1] + ' diǎn' + (m === 30 ? ' bàn' : m === 15 ? ' shíwǔ fēn' : m === 45 ? ' sìshíwǔ fēn' : ''), k: k, lang: lang, say: zt };
     }
+    if (lang === 'ne') {   // 1시 반은 डेढ, 나머지 반은 साढे, 15분은 सवा, 45분은 다음 시 앞에 पौने
+      var H = window.NE.hour, C = window.NE.clock, a = m === 45 ? [C[3], H[h % 12]] : m === 15 ? [C[2], H[h - 1]] : m === 30 ? (h === 1 ? [C[4]] : [C[1], H[h - 1]]) : [H[h - 1]];
+      a = a.concat([C[0]]); var nt = a.map(function (x) { return x[0]; }).join(' ');
+      return { t: nt, r: a.map(function (x) { return x[1]; }).join(' '), k: k, lang: lang, say: nt };
+    }
     if (lang === 'kor') { var kt = KO_H[h - 1] + ' 시' + (m === 30 ? ' 반' : m === 15 ? ' 십오 분' : m === 45 ? ' 사십오 분' : ''); return { t: kt, r: '', k: k, lang: lang, say: kt }; }
     if (lang === 'math') { var mt = h + '시' + (m ? ' ' + m + '분' : ''); return { t: mt, r: '', k: '', lang: lang, say: mt }; }
     var et = m === 30 ? 'half past ' + EN_N[h - 1] : m === 15 ? 'quarter past ' + EN_N[h - 1] : m === 45 ? 'quarter to ' + EN_N[h % 12] : EN_N[h - 1] + ' o\'clock';
@@ -151,6 +156,7 @@
       ['clean||깨끗한', 'dirty||더러운'], ['old||늙은', 'young||어린'], ['long||긴', 'short||짧은']
     ]
   };
+  if (window.NE) OPP.ne = window.NE.opp;
   M.OPP_DATA = OPP;   // 자동 점검용
   function oppItem(s, lang) { var p = s.split('|'); return { t: p[0], r: p[1] || '', k: p[2] || '', lang: lang, say: lang === 'ja' && p[1] ? p[1] : p[0] }; }
   // 배운 낱말이 들어 있는 짝을 먼저 내고, 모자라면 쉬운 짝부터 채운다

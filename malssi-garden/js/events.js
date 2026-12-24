@@ -12,7 +12,7 @@
   function bdKey(id) { return M.now().getFullYear() + ':' + id; }
   function celebrated(id) { return !!(M.P.bday || {})[bdKey(id)]; }
   M.bdayToday = function () { return M.V ? M.V.residents().filter(function (c) { return M.isBday(c.id); }) : []; };
-  var HB = { ja: ['おたんじょうび、おめでとう！', '생일 축하해요!'], en: ['Happy birthday!', '생일 축하해요!'], zh: ['生日快乐！', '생일 축하해요!'] };
+  var HB = { ja: ['おたんじょうび、おめでとう！', '생일 축하해요!'], en: ['Happy birthday!', '생일 축하해요!'], zh: ['生日快乐！', '생일 축하해요!'], ne: window.NE2('hb') };
   // 주민 창에 넣을 줄과 단추
   M.bdayLine = function (id) {
     var b = M.bdayOf(id);

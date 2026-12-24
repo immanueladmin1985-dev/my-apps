@@ -147,7 +147,7 @@
   function lucky(list) { if (!M.luckOn || !M.luckOn()) return list; return list.map(function (x) { return [x[0], x[1] < 2 ? x[1] * 3 : x[1]]; }); }
   M.gatherLucky = lucky;
   function pickW(list) { var s = list.reduce(function (a, x) { return a + x[1]; }, 0), r = Math.random() * s; for (var i = 0; i < list.length; i++) { r -= list[i][1]; if (r <= 0) return list[i][0]; } return list[0][0]; }
-  function nm(it) { var L = M.P.lang; if (L === 'kor' || L === 'math') return [it.ko, '']; var v = it[L === 'ken' ? 'en' : L] || it.en; return v; }
+  function nm(it) { var L = M.P.lang; if (L === 'kor' || L === 'math' || (L === 'ne' && !it.ne)) return [it.ko, '']; var v = it[L === 'ken' ? 'en' : L] || it.en; return v; }
 
   // ---------- 얻기 ----------
   var popT = 0;
@@ -318,7 +318,7 @@
     var d = M.modal('<div class="dexcard"><img src="' + img + '" alt=""><h3>' + esc(ko) + '</h3>' + (extra ? '<p class="hint">' + extra + '</p>' : '') +
       '<div class="dnames">' + L.map(function (l) { var v = names[l[0]] || ['']; return '<div class="dn"><span class="dlang lang-' + l[0] + '"><b>' + esc(v[0]) + '</b>' + (v[1] ? '<small>' + esc(v[1]) + '</small>' : '') + '</span><button class="dsay" data-dl="' + l[0] + '" data-dt="' + esc(v[0]) + '">🔊 ' + l[1] + '</button></div>'; }).join('') + '</div></div><button class="btn ghost wide" data-close>닫기</button>');
     d.addEventListener('click', function (e) { var b = e.target.closest('[data-dl]'); if (b) M.say(b.dataset.dt, b.dataset.dl); });
-    M.say((names[M.P.lang] || names.en)[0], M.P.lang);
+    M.say((names[M.P.lang] || names.en)[0], names[M.P.lang] ? M.P.lang : 'en');
   };
   document.addEventListener('click', function (e) {
     var c = e.target.closest && e.target.closest('[data-card]'); if (!c) return;

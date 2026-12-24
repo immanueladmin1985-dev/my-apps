@@ -240,7 +240,7 @@
       var items = M.learnedItems(lang).filter(function (it) { return it.k && !it.kana; });
       if (items.length < 4) { done(); return; }
       var four = M.shuffle(items).slice(0, 4), t = four[0]; total++;
-      bubble((lang === 'ja' ? 'ところで、「' + t.t + '」って わかる?' : lang === 'zh' ? '对了，你知道“' + t.t + '”吗？' : 'By the way, do you know "' + t.t + '"?'), '그런데 「' + t.t + '」 알아요?', false);
+      bubble((lang === 'ja' ? 'ところで、「' + t.t + '」って わかる?' : lang === 'zh' ? '对了，你知道“' + t.t + '”吗？' : lang === 'ne' ? window.NE.quiz[0][0] + ' “' + t.t + '” ' + window.NE.quiz[1][0] : 'By the way, do you know "' + t.t + '"?'), '그런데 「' + t.t + '」 알아요?', false);
       M.say(t.say, lang, false, false, 'A');
       opts.innerHTML = '<div class="cme">🤔 무슨 뜻일까요?</div>' + M.shuffle(four).map(function (it) { return '<button class="copt" data-k="' + esc(it.k) + '">' + esc(it.k) + '</button>'; }).join('');
       var tries = 0;

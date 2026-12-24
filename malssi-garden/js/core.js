@@ -68,15 +68,44 @@
   M.applyFonts = function () {
     var s = (M.P && M.P.set) || {}, ui = fontOf('ui', s.fontUI), ja = fontOf('ja', s.fontJa), zh = fontOf('zh', s.fontZh);
     [ui, ja, zh].forEach(function (f) { fontLink(f[0]); });
+    fontLink('baloo2');   // 네팔 글자 (화면에 나올 때만 내려받는다)
     var q = function (f) { return f[1] ? '"' + f[1] + '", ' : ''; }, root = document.documentElement.style;
     root.setProperty('--f-ui', q(ui) + q(ja) + 'system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif');
     root.setProperty('--f-ja', q(ja) + q(ui) + '"Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif');
     root.setProperty('--f-zh', '"Malssi Pinyin", ' + q(zh) + '"PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif');
+    root.setProperty('--f-ne', '"Baloo 2", ' + q(ui) + '"Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", system-ui, sans-serif');
     var sz = M.FONT_SIZES.filter(function (x) { return x[0] === s.fontSize; })[0] || M.FONT_SIZES[1];
     root.setProperty('--fs', sz[1]);
     M.uiFont = q(ui) + q(ja) + 'system-ui, sans-serif';
   };
-  M.fz = function (text, lang) { return lang === 'ja' ? M.furi(text) : M.esc(text); };
+  M.fz = function (text, lang) { return lang === 'ja' ? M.furi(text) : lang === 'ne' ? neRuby(text) : M.esc(text); };
+  // 네팔어: 낱말 아래에 한글 발음을 단다 (설정에서 끌 수 있다. 글자를 배우는 단계에서는 M.noRead 로 끈다)
+  function neRuby(text) {
+    var R = window.NE_R || {}, s = M.P && M.P.set;
+    if (M.noRead || (s && s.neRead === false)) return M.esc(text);
+    return String(text == null ? '' : text).split(/(\s+)/).map(function (w) {
+      var h = R[w.replace(/[\u0964\u0965]|[^\u0900-\u097f]/g, '')];
+      return h ? '<ruby class="ner">' + M.esc(w) + '<rt>' + h + '</rt></ruby>' : M.esc(w);
+    }).join('');
+  }
+  // 읽기를 따로 붙이지 않는 자리(놀이 문장 등): 네팔어만 발음을 달고, 나머지는 글자 그대로
+  M.tz = function (text, lang) { return lang === 'ne' ? neRuby(text) : M.esc(text); };
+  // 낱말 사이 띄어쓰기
+  M.sepOf = function (lang) { return ((window.LANGS || {})[lang] || {}).sep || ''; };
+  // 글자 단위로 나누기. 네팔 글자는 모음표와 붙여 쓴 글자가 떨어지지 않게 한 덩어리씩 나눈다
+  var NE_CH = /[\u0904-\u0939\u0958-\u0961](?:\u094d[\u200c\u200d]?[\u0915-\u0939])*(?:[\u093e-\u094c])?(?:\u094d)?[\u0901-\u0903]*|[\s\S]/g;
+  M.chars = function (text, lang) { text = String(text || ''); return lang === 'ne' ? text.match(NE_CH) || [] : Array.from(text); };
+  // 네팔 글자 단계를 웬만큼 끝냈는지. 그 전에는 받아쓰기·글자 놀이를 한글 소리로 낸다
+  M.neLetters = function () {
+    var L = (window.LANGS || {}).ne, pr = (M.P.prog || {}).ne || {}; if (!L) return false;
+    return L.stages.filter(function (s) { return s.kana && pr[s.id]; }).length >= 10;
+  };
+  // 받아쓰기·글자 놀이에 쓸 네팔 낱말 조각. 알맞지 않으면 null
+  M.neUnits = function (it) {
+    if (!it || it.kana) return null;
+    if (M.neLetters()) return /^[\u0900-\u0963\u0970-\u097f]+$/.test(it.t) ? M.chars(it.t, 'ne') : null;
+    var h = String(it.r || '').split(' · ')[0]; return /^[가-힣]+$/.test(h) ? h.split('') : null;
+  };
   // 희귀도: 값(또는 물고기 등급)으로 ★1~4
   M.rarity = function (price, r) {
     var n = r ? (r >= 3 ? (price >= 300 ? 4 : 3) : r) : price >= 400 ? 4 : price >= 150 ? 3 : price >= 40 ? 2 : 1;
@@ -132,7 +161,7 @@
       admin: { pin: '', weekBonus: 30, rate: 10 },
       requests: [],
       gifts: [],
-      set: { sound: true, autoAudio: true, speak: true, furi: true, fontUI: 'jua', fontJa: 'mplus', fontZh: 'kuaile', fontSize: 'm', rate: 0.9, autoFS: true, wake: true, goal: 2, bgm: true, bgmVol: 0.2 },
+      set: { sound: true, autoAudio: true, speak: true, furi: true, fontUI: 'jua', fontJa: 'mplus', fontZh: 'kuaile', fontSize: 'm', neRead: true, rate: 0.9, autoFS: true, wake: true, goal: 2, bgm: true, bgmVol: 0.2 },
       ui: { installDismissed: false, seenGarden: false, seenHome: false, seenShop: false },
       stats: { lessons: 0, perfect: 0, merges: 0, harvest: 0, golden: 0, speak: 0, correct: 0 }
     };
@@ -298,7 +327,7 @@
   };
 
   // ---------- 오늘의 퀘스트 ----------
-  M.speechOK = function () { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); };
+  M.speechOK = function () { if (M.P && ((window.LANGS || {})[M.P.lang] || {}).nospeak) return false; return !!(window.SpeechRecognition || window.webkitSpeechRecognition); };
   var QUESTS = {
     lesson: { needs: [2, 3], text: function (n) { return '레슨 ' + n + '판 끝내기'; }, icon: '📖' },
     perfect: { needs: [1], text: function () { return '실수 없이 레슨 끝내기'; }, icon: '⭐' },
@@ -360,7 +389,8 @@
 
   // ---------- 복습 (간격 반복) ----------
   var GAP = [0, 1, 2, 4, 7, 15, 30];
-  M.itemKey = function (it) { return it.lang + ':' + it.t; };
+  // 네팔 글자(म)와 낱말(म 나)은 모양이 같아서 글자 단계 것은 이름을 다르게 한다
+  M.itemKey = function (it) { return it.lang + ':' + (it.kana && it.lang === 'ne' ? '~' : '') + it.t; };
   // 소리 비교용 열쇠: 보기·짝 맞추기에서 똑같이 들리는 낱말을 거른다.
   // 중국어는 한자가 달라도 병음이 같으면(他·她, 在·再) 같은 소리로 본다.
   // 영어 발음 표시: 'ko' 한글 발음, 'ipa' 발음기호, 'both' 둘 다(기본). 낱말의 r(읽기)을 골라 둔다
@@ -371,6 +401,8 @@
   M.sndKey = function (x) {
     var b = x.say || x.t || '';
     if (x.lang === 'zh' && x.r && !x.kana) { var r0 = String(x.r).split(' · ')[0]; if (/[a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/i.test(r0)) b = r0; }
+    // 네팔어: 글자가 달라도 소리가 같은 것(इ·ई, उ·ऊ, श·ष·स)은 같은 소리로 본다
+    if (x.lang === 'ne') b = String(b).replace(/ई/g, 'इ').replace(/ऊ/g, 'उ').replace(/[शष]/g, 'स').replace(/ी/g, 'ि').replace(/ू/g, 'ु');
     return String(b).toLowerCase().replace(/[\s。.!?？！、,~～]/g, '');
   };
   M.srsHit = function (it, ok) {
@@ -532,7 +564,9 @@
   if (window.speechSynthesis) { loadVoices(); try { speechSynthesis.onvoiceschanged = loadVoices; } catch (e) {} }
   // 여러 문장을 차례로 읽는다 (대화 전체 듣기)
   M.sayList = function (list, lang, whos) { try { speechSynthesis.cancel(); } catch (e) {} list.forEach(function (t, i) { M.say(t, lang, false, true, whos && whos[i]); }); };
-  M.ttsOK = function () { return !!window.speechSynthesis; };
+  // 소리가 안 나오는 말(설정 › 소리 들어 보기에서 '소리 없이 배우기')은 듣기 문제를 내지 않는다
+  M.muted = function (lang) { var m = M.P && M.P.set && M.P.set.mute; return !!(m && m[lang || M.P.lang]); };
+  M.ttsOK = function () { return !!window.speechSynthesis && !M.muted(); };
   // who: 회화에서 말하는 사람('A' 또는 'B'). 기기에 목소리가 둘 이상 있으면 서로 다른 목소리를 쓰고,
   // 하나뿐이어도 높낮이를 바꿔 A 는 여자 목소리처럼(높게), B 는 남자 목소리처럼(낮게) 들리게 한다
   function vLang(x) { return String(x.lang || '').replace(/_/g, '-'); }
@@ -564,14 +598,15 @@
   // 다 읽은 뒤에 다음 일을 한다 (읽기가 안 되거나 소식이 없으면 글자 수만큼 기다린다)
   M.sayThen = function (text, lang, who, then) {
     var done = false, fin = function () { if (done) return; done = true; setTimeout(then, 250); };
-    var guess = 900 + String(text).length * (lang === 'en' ? 90 : 230);
+    var guess = 900 + String(text).length * (lang === 'en' || lang === 'ne' ? 90 : 230);
     if (M.fast) { then(); return; }
     var u = M.say(text, lang, false, false, who);
     if (u) { u.onend = fin; u.onerror = fin; setTimeout(fin, guess * 2.2); } else setTimeout(fin, guess);
   };
   M.say = function (text, lang, slow, keep, who) {
     if ((lang === 'kor' || lang === 'math') && /[a-z]/i.test(text || '') && /^[\x00-\x7F’]+$/.test(text || '')) lang = 'en';   // 아이 과목에서 영어 문장(주민 인사 등)은 영어 목소리로
-    if (!window.speechSynthesis) return;
+    if (lang === 'ne' && !/[\u0900-\u097f]/.test(text || '') && /[a-z가-힣]/i.test(text || '')) lang = /[가-힣]/.test(text) ? 'kor' : 'en';   // 네팔어 이름이 없는 물건은 한국어로 읽는다
+    if (!window.speechSynthesis || M.muted(lang)) return;
     try {
       var code = window.LANGS[lang].voice;
       if (!keep) speechSynthesis.cancel();
@@ -606,7 +641,7 @@
     });
   };
   M.norm = function (s, lang) {
-    s = String(s || '').toLowerCase().replace(/[\s.,!?！？。、，'’"・~]/g, '');
+    s = String(s || '').toLowerCase().replace(/[\s।.,!?！？。、，'’"・~]/g, '');
     if (lang === 'ja') s = s.replace(/[\u30a1-\u30f6]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });   // 가타카나로 알아들어도 히라가나와 같게 본다
     return s;
   };

@@ -19,7 +19,7 @@
       if (k >= words.length) return done();
       var w = words[k], others = M.shuffle(words.map(function (x) { return x.k; }).concat(extra).filter(function (x, i, a) { return x !== w.k && a.indexOf(x) === i; })).slice(0, 3), opts = M.shuffle([w.k].concat(others));
       box.innerHTML = '<div class="ltbar"><i style="width:' + Math.round(k / words.length * 100) + '%"></i></div><p class="hint">💌 ' + M.quizWord() + ' 퀴즈 ' + (k + 1) + ' / ' + words.length + '</p>' +
-        '<button class="lttop lang-' + lang + '" data-cqs>' + M.fz(w.t, lang) + (w.r && lang !== 'en' ? '<small>' + esc(w.r.split(' · ')[0]) + '</small>' : '') + '</button>' +
+        '<button class="lttop lang-' + lang + '" data-cqs>' + (lang === 'ne' ? M.esc(w.t) : M.fz(w.t, lang)) + (w.r && lang !== 'en' ? '<small>' + esc(w.r.split(' · ')[0]) + '</small>' : '') + '</button>' +
         '<div class="ltopts">' + opts.map(function (o, i) { return '<button class="opt" data-i="' + i + '">' + esc(o) + '</button>'; }).join('') + '</div>';
       box.dataset.ans = w.k;
       box.querySelector('[data-cqs]').onclick = function () { M.say(w.t, lang); };

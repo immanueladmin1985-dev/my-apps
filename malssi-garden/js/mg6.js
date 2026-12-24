@@ -50,6 +50,7 @@
   var KATA = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワン'.split('');
   var ABC = 'abcdefghijklmnopqrstuvwxyz'.split('');
   var ZHC = '人大小中天日月水火山上下口手心手门马米鱼牛花草书车白红'.split('');
+  var NEC = 'क ख ग घ च छ ज ट ठ ड त थ द न प फ ब भ म य र ल व स ह मा का ना पा ता नी री ली रो को मो'.split(' ');
   var KOC = '가나다라마바사아자차카타파하고노도로모보소오조호구누두루무부수우주후기니디리미비시이지치'.split('');
   // 한국어 모드에서 배운 말이 모자랄 때 쓰는 쉬운 낱말
   var KO_WORDS = [['사과', '빨간 과일'], ['바다', '넓고 짠 물'], ['나무', '숲에 사는 키 큰 식물'], ['학교', '공부하는 곳'], ['우유', '하얀 마실 것'], ['토끼', '귀가 긴 동물'],
@@ -75,6 +76,7 @@
     if (lang === 'ja') { if (kind === 'search' ? /^[ぁ-ヿ一-鿿]{2,5}$/.test(t) && readsOf(it, lang) : /^[ぁ-ゖァ-ヺー]{2,6}$/.test(t)) return t.split(''); return null; }
     if (lang === 'zh') return /^[一-鿿]{2,4}$/.test(t) && (kind !== 'search' || readsOf(it, lang)) ? t.split('') : null;
     if (lang === 'kor') return /^[가-힣]{2,4}$/.test(t) ? t.split('') : null;
+    if (lang === 'ne') { var nu = M.neUnits(it); return nu && nu.length >= 2 && nu.length <= 4 ? nu : null; }
     if (lang === 'en' || lang === 'ken') return (kind === 'search' ? /^[a-zA-Z]{3,5}$/ : /^[a-zA-Z]{3,7}$/).test(t) ? t.toLowerCase().split('') : null;
     return null;
   }
@@ -85,7 +87,7 @@
   }
   // 글자 하나와 같은 갈래(히라가나·가타카나·한자·알파벳·한글)의 다른 글자들
   function sameKind(ch, lang, from) {
-    var base = lang === 'ja' ? (/[ァ-ヺー]/.test(ch) ? KATA : /[ぁ-ゖ]/.test(ch) ? HIRA : ZHC) : lang === 'zh' ? ZHC : lang === 'kor' ? KOC : ABC;
+    var base = lang === 'ja' ? (/[ァ-ヺー]/.test(ch) ? KATA : /[ぁ-ゖ]/.test(ch) ? HIRA : ZHC) : lang === 'zh' ? ZHC : lang === 'kor' || (lang === 'ne' && /[가-힣]/.test(ch)) ? KOC : lang === 'ne' ? NEC : ABC;
     var test = function (c) { return lang === 'ja' ? (base === KATA ? /[ァ-ヺ]/.test(c) : base === HIRA ? /[ぁ-ゖ]/.test(c) : /[一-鿿]/.test(c)) : true; };
     var out = [], seen = {}; seen[ch] = 1;
     M.shuffle((from || []).filter(test)).concat(M.shuffle(base.slice())).forEach(function (c) { if (!seen[c]) { seen[c] = 1; out.push(c); } });
@@ -334,7 +336,7 @@
         if (lang === 'ja' || lang === 'zh') { fill = fill.filter(function (c) { return !/[一-鿿]/.test(c) || rmap[c]; }); if (lang === 'ja' && /[一-鿿]/.test(units[0])) fill = fill.concat(M.shuffle(HIRA.slice()).slice(0, 8)); }
         prompt = '<b class="g6mean">' + esc(it.k) + '</b><em>숨은 낱말의 첫 글자와 끝 글자를 눌러요</em>';
       }
-      var b = buildGrid(units, fill) || buildGrid(units, (lang === 'en' || lang === 'ken') ? ABC : lang === 'kor' ? KOC : isMath ? '0123456789'.split('') : HIRA);
+      var b = buildGrid(units, fill) || buildGrid(units, (lang === 'en' || lang === 'ken') ? ABC : lang === 'kor' ? KOC : lang === 'ne' ? (M.neLetters() ? NEC : KOC) : isMath ? '0123456789'.split('') : HIRA);
       if (!b) { later(g, round, 10); return; }
       var first = b.cells[0], last = b.cells[b.cells.length - 1], tRd = isMath ? null : readsOf(it, lang), at = {};
       b.cells.forEach(function (ci, k) { at[ci] = k; });
@@ -354,7 +356,7 @@
             b.cells.forEach(function (ci, k) { var el = document.querySelector('.g6cell[data-i="' + ci + '"]'); if (el) setTimeout(function () { el.classList.add('found'); }, k * 70); });
             combo = tries ? 0 : combo + 1; X.setScore(g, g.score + (tries ? 9 : 15 + Math.min(3, combo)));
             M.sfx('ok'); react(npc, true, 'eagle'); if (!isMath) sayIt(it);
-            var em = document.querySelector('.g6 .gbub em'); if (em && !isMath) em.innerHTML = '<span class="lang-' + lang + '">' + esc(it.t) + '</span>' + (it.r && lang === 'ja' && /[一-鿿]/.test(it.t) ? ' (' + esc(it.r) + ')' : '');
+            var em = document.querySelector('.g6 .gbub em'); if (em && !isMath) em.innerHTML = '<span class="lang-' + lang + '">' + esc(it.t) + '</span>' + (it.r && (lang === 'ne' || (lang === 'ja' && /[一-鿿]/.test(it.t))) ? ' (' + esc(it.r) + ')' : '');
             later(g, round, 1600);
           } else {
             tries++; combo = 0; M.sfx('bad'); react(npc, false);

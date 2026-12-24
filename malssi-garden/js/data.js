@@ -929,7 +929,7 @@ window.parseLangs = function () {
     // 고맙다·여기 있어요 같은 말은 어느 자리에서나 말이 되므로 오답으로 쓰지 않는다
     var GENERIC = /감사|고마|고맙|여기 있|여기요|이거예요|천만에|물론|당연|^돼요|^좋아|^그럼요|^네\.?$|^네, 조금|알겠|괜찮아요|맞아요|문제없/;
     // "네, ~" 하고 긍정하는 대답은 다른 예/아니요 질문에도 들어맞기 쉬우므로 오답으로 쓰지 않는다 (예: 지금 괜찮아요? ← 네, 한가해요)
-    var YES = /^(はい|ええ|うん|いいですよ|いいですね|是|对|有|可以|好|行|没问题|yes|sure|okay|of course|no problem|i'd love)/i;
+    var YES = /^(हो[ ।]|हुन्छ|はい|ええ|うん|いいですよ|いいですね|是|对|有|可以|好|行|没问题|yes|sure|okay|of course|no problem|i'd love)/i;
     var isQ = function (t) { return /[?？]\s*$|か[。？]?\s*$|吗[？?]?\s*$/.test(t); };
     var allB = [];
     L.stages.forEach(function (s) { if (s.conv) s.xf.forEach(function (x) { allB.push({ a: x.a, k: x.k, sid: s.id }); }); });

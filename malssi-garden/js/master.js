@@ -192,7 +192,7 @@
         var days = pub.days || [], mx = Math.max(1, Math.max.apply(null, days.map(function (x) { return x.l || 0; }).concat([1])));
         h += '<div class="astats"><div><b>' + (pub.streak || 0) + '일</b><small>연속 공부</small></div><div><b>' + (pub.best || 0) + '일</b><small>최고 기록</small></div><div><b>' + (pub.week || 0) + '/7</b><small>이번 주</small></div><div><b>' + (pub.lessons || 0) + '판</b><small>모든 레슨</small></div></div>' +
           (days.length ? '<h4>최근 2주 레슨 수</h4><div class="chart">' + days.map(function (x) { return '<div class="cb"><i style="height:' + Math.round((x.l || 0) / mx * 100) + '%"></i><span>' + (x.l || '') + '</span><small>' + (+String(x.d).slice(8)) + '</small></div>'; }).join('') + '</div>' : '') +
-          '<h4>익힌 단어</h4><div class="astats">' + Object.keys(pub.learned || {}).filter(function (c) { return window.LANGS[c]; }).map(function (c) { var L = window.LANGS[c]; return '<div><b>' + (pub.learned[c] || 0) + '개</b><small>' + (L.flag || '') + ' ' + L.name + '</small></div>'; }).join('') + '</div>' +
+          '<h4>익힌 단어</h4><div class="astats">' + Object.keys(pub.learned || {}).filter(function (c) { return M.showLang(c, pub.learned[c]); }).map(function (c) { var L = window.LANGS[c]; return '<div><b>' + (pub.learned[c] || 0) + '개</b><small>' + (L.flag || '') + ' ' + L.name + '</small></div>'; }).join('') + '</div>' +
           (pub.report && M.reportHtml ? '<h4>📊 이번 주 리포트</h4>' + M.reportHtml(pub.report, nameOf(u)) : '');
       }
       // 선물
