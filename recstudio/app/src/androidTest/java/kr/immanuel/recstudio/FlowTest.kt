@@ -69,9 +69,9 @@ class FlowTest {
         val id = js("return app.id") as String
 
         // 음악 파일 불러오기: 44.1kHz 스테레오 → 48kHz
-        val src = File(ctx.cacheDir, "music.wav"); wav(src, 44100, 2, 6)
+        val src = File(ctx.cacheDir, "music.wav"); wav(src, 44100, 2, 12)
         val got = act.importAll(id, listOf(Uri.fromFile(src))).getJSONObject(0); log("import $got")
-        assertTrue(got.optString("error"), got.has("file")); assertEquals(6.0 * 48000, got.getDouble("frames"), 4000.0)
+        assertTrue(got.optString("error"), got.has("file")); assertEquals(12.0 * 48000, got.getDouble("frames"), 4000.0)
         js("const s=app.song;s.srcs['${got.getString("file")}']={frames:${got.getLong("frames")},ch:2,name:'반주'};const t=newTrack(s.nextId++,'반주',1);s.tracks.push(t);t.clips.push(clipFor(s,'${got.getString("file")}',0,0,${got.getLong("frames")}));fitView();commit()")
 
         // 재생: 위치가 실제 시간만큼 흐르는지
@@ -84,7 +84,7 @@ class FlowTest {
 
         // 손가락으로: 눌러 고르기 → 끌어 옮기기 → 끝 줄이기 → 서서히 작아지기 → 되돌리기
         val h0 = js("return app.hi").toString()
-        js("app.set.snap=false;setPos(0);TL.sx=0;TL.fpp=2400;tlScroll(0,0)")
+        js("app.set.snap=false;setPos(0);TL.sx=0;TL.fpp=4800;tlScroll(0,0)")
         fun at(x: String, y: String): Pair<Int, Int> { val a = org.json.JSONArray(js("const r=cv.getBoundingClientRect(),d=devicePixelRatio;return JSON.stringify([Math.round((r.left+$x)*d),Math.round((r.top+$y)*d)])") as String); val o = IntArray(2); ins.runOnMainSync { act.web.getLocationOnScreen(o) }; return a.getInt(0) + o[0] to a.getInt(1) + o[1] }
         val c = "app.song.tracks[1].clips[0]"
         at("xOf($c.start+$c.len/2)", "rowY(1)+45").let { dev.click(it.first, it.second) }; Thread.sleep(400)
@@ -121,7 +121,7 @@ class FlowTest {
         js("closeSheet();const t=cur();t.clean={on:true,mode:0,amount:.7};t.tune={on:true,key:9,scale:1,amount:1,robot:false};commit(1);if(!(await runNeeds()))throw new Error('처리 실패')", 120)
         assertEquals(2, (js("return Object.keys(app.song.proc).length") as Number).toInt())
         js("const [t,c]=[app.song.tracks[1],app.song.tracks[1].clips[0]];selectClip(c.id);await applySpeed(false,t,c,1.25,2,true)", 120); shot("clip")
-        assertEquals(6.0 * 48000 / 1.25, (js("return app.song.tracks[1].clips[0].len") as Number).toDouble(), 4000.0)
+        assertEquals(12.0 * 48000 / 1.25, (js("return app.song.tracks[1].clips[0].len") as Number).toDouble(), 4000.0)
         js("travel(-1);travel(1)")
         js("trackSheet()"); shot("track"); js("recSheet()"); shot("rec-settings"); js("calSheet()"); shot("calibrate"); js("beatSheet()"); shot("beat"); js("mixSheet()"); shot("mix"); js("exportSheet()"); shot("export"); js("closeSheet();setMode('auto')"); shot("volume-line"); js("setMode('')")
 
@@ -131,7 +131,7 @@ class FlowTest {
             val u = Uri.parse(r.getJSONArray("uris").getString(0)); assertEquals(m, r.getString("mime"))
             val back = File(ctx.cacheDir, "back.wav"); Media.decode(ctx, u, back)
             val i = Native.wavInfo(back.path); log("export $f size ${ctx.contentResolver.openFileDescriptor(u, "r")!!.use { it.statSize }} -> ${i.toList()}")
-            assertTrue("$f 길이", i[0] > 4 * 48000)
+            assertTrue("$f 길이", i[0] > 8 * 48000)
             ctx.contentResolver.query(u, arrayOf(MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)!!.use { it.moveToFirst(); log("saved ${it.getString(0)}${it.getString(1)}") }
         }
         val b = JSONObject(js("saveNow();return JSON.stringify(await call('backup',app.id,'시험'))", 60) as String)

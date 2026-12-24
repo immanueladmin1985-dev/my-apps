@@ -43,7 +43,7 @@ button { font-family: inherit; }
 
 .hbar { flex: none; display: flex; gap: 0; overflow-x: auto; background: var(--s2); border-top: 1px solid var(--line); scrollbar-width: none; }
 .hbar::-webkit-scrollbar { display: none; }
-.hbar button { flex: 1 0 60px; height: 60px; border: 0; background: transparent; color: var(--tx); display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.hbar button { flex: 1 0 50px; height: 60px; padding: 0; letter-spacing: -0.02em; border: 0; background: transparent; color: var(--tx); display: grid; justify-items: center; align-content: center; gap: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .hbar button:active { background: var(--s3); }
 .hbar button.danger { color: var(--err); }
 #modebar { flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--s2); border-top: 1px solid var(--line); font-size: 14px; }
