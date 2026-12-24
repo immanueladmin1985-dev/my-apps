@@ -55,6 +55,11 @@ class MainActivity : Activity() {
         web.loadUrl("file:///android_asset/web/index.html")
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
         setContentView(web)
+        // 화면 가장자리에서 소리 조각 끝을 끌 때 '뒤로 가기'로 먹히지 않게 트랙이 있는 높이를 비워 둔다 (200dp 까지만 된다)
+        web.addOnLayoutChangeListener { v, l, _, r, _, _, _, _, _ ->
+            val d = resources.displayMetrics.density; val w = (32 * d).toInt(); val y = (92 * d).toInt(); val b = y + (200 * d).toInt()
+            v.systemGestureExclusionRects = listOf(android.graphics.Rect(0, y, w, b), android.graphics.Rect(r - l - w, y, r - l, b))
+        }
         am.registerAudioDeviceCallback(object : android.media.AudioDeviceCallback() {
             override fun onAudioDevicesAdded(d: Array<out AudioDeviceInfo>?) = js("window.onRoute && onRoute()")
             override fun onAudioDevicesRemoved(d: Array<out AudioDeviceInfo>?) = js("window.onRoute && onRoute()")

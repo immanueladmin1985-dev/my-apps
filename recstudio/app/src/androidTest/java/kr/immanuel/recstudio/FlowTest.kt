@@ -84,13 +84,13 @@ class FlowTest {
 
         // 손가락으로: 눌러 고르기 → 끌어 옮기기 → 끝 줄이기 → 서서히 작아지기 → 되돌리기
         val h0 = js("return app.hi").toString()
-        js("app.set.snap=false;setPos(0);TL.sx=0;TL.fpp=1400;tlScroll(0,0)")
+        js("app.set.snap=false;setPos(0);TL.sx=0;TL.fpp=2400;tlScroll(0,0)")
         fun at(x: String, y: String): Pair<Int, Int> { val a = org.json.JSONArray(js("const r=cv.getBoundingClientRect(),d=devicePixelRatio;return JSON.stringify([Math.round((r.left+$x)*d),Math.round((r.top+$y)*d)])") as String); val o = IntArray(2); ins.runOnMainSync { act.web.getLocationOnScreen(o) }; return a.getInt(0) + o[0] to a.getInt(1) + o[1] }
         val c = "app.song.tracks[1].clips[0]"
         at("xOf($c.start+$c.len/2)", "rowY(1)+45").let { dev.click(it.first, it.second) }; Thread.sleep(400)
         log("tap ${js("return JSON.stringify([app.clip,$c.id,app.playing,TL.sx,TL.fpp,xOf($c.start+$c.len/2),rowY(1),app.mode])")}"); soft("눌러서 골라지지 않음", js("return app.clip===$c.id&&!${'$'}('clipbar').hidden") == true); shot("tap")
         val a0 = at("xOf($c.start+$c.len/2)", "rowY(1)+45"); dev.swipe(a0.first, a0.second, a0.first + 150, a0.second, 30); Thread.sleep(400)
-        val moved = (js("return $c.start") as Number).toLong(); log("drag clip start $moved"); soft("끌어서 옮겨지지 않음 $moved", moved > 30000)
+        val moved = (js("return $c.start") as Number).toLong(); log("drag clip start $moved"); soft("끌어서 옮겨지지 않음 $moved", moved > 60000)
         val e0 = at("xOf(clipEnd($c))-4", "rowY(1)+50"); dev.swipe(e0.first, e0.second, e0.first - 120, e0.second, 30); Thread.sleep(400)
         val cut = (js("return $c.len") as Number).toLong(); log("trim len $cut"); soft("끝이 줄지 않음 $cut", cut < got.getLong("frames") - 20000)
         val f0 = at("xOf(clipEnd($c))-16", "rowY(1)+15"); dev.swipe(f0.first, f0.second, f0.first - 90, f0.second, 30); Thread.sleep(400); shot("touch-edit")
