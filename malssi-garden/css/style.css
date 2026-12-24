@@ -1691,6 +1691,7 @@ img.photo { display: block; width: 100%; border-radius: 10px; box-shadow: 0 4px 
 .tgt small { white-space: nowrap; }
 .tgt b, .tgt small { text-shadow: 0 0 4px #fff, 0 0 2px #fff; }
 @media (max-width: 380px) { .todaycard .tscene { width: 40%; } }
+.todaycard .tscene-ne { right: 4px; top: 6px; }   /* 옆으로 긴 그림이라 국기와 탑이 잘리지 않게 안쪽에 둔다 */
 
 /* ---------- 레슨: 보기는 엄지가 닿는 아래쪽에, 태블릿 가로에서는 문제와 보기를 좌우로 ---------- */
 .lbody { display: flex; flex-direction: column; }

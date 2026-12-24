@@ -70,7 +70,7 @@
 - 방울로 바꾸는 것: 크리스마스 가구(home.js `FURN`의 `xf-*`, 마지막 칸이 방울 값, 가구 분류 `xmas`), 겨울 장식(village2.js `DECO`의 `kind: 'bell'`), 크리스마스 음식(`M.XFOODS`, `P.rudolf.food`, 먹이 주기 창 아래), 벽지(`WALLS[6]`, `bell: 30`). 코인으로는 살 수 없고, 기간 밖에는 안내만 한다. 너구리 장터에는 `f.bell` 가구를 올리지 않는다.
 
 ## 네팔어와 "적게 쓰는 말" (`js/data-ne.js`)
-- `window.LANGS.ne`는 `rare: 1`(처음 화면에서 '언어 더 보기'를 눌러야 보이고, 처음 고를 때 소리 들어 보기 창이 뜬다), `nospeak: 1`(따라 말하기 문제 없음)이다. 비슷한 말을 더 넣을 때도 이 두 값을 쓰고 `M.ADULT_LANGS`(roles.js)에 넣는다.
+- `window.LANGS.ne`는 `rare: 1`(처음 화면에서 '언어 더 보기'를 눌러야 보이고, 처음 고를 때 소리 들어 보기 창이 뜬다), `nospeak: 1`(따라 말하기 문제 없음)이다. 배우기 화면 위쪽 그림 `img/bg-map-<언어>.png`가 있으면 `scene: 1`(없으면 영어 그림이 나온다). 비슷한 말을 더 넣을 때도 이 두 값을 쓰고 `M.ADULT_LANGS`(roles.js)에 넣는다.
 - 배우기 화면 위쪽 언어 줄은 `M.myLangs()`(고른 말 `P.set.langs`, 고른 적이 없으면 `M.MAIN_LANGS` 세 가지)만 보인다. 고르는 창은 app.js `langSheet()`, 소리 확인은 `soundCheck()`, 소리 없이 배우기는 `P.set.mute[언어]`(`M.ttsOK`가 거짓이 되어 듣기 문제가 빠진다).
 - `data-ne.js`는 자동으로 만든 파일이다. 낱말·문장 원본과 만드는 코드(`draft-source.txt`, `letters-source.txt`, `gen.py`)는 프로젝트 폴더 `malssi-garden/nepali/`에 있다. 한글 발음은 로마자 표기에서 규칙으로 바꾸므로 원본을 고치고 다시 만든다.
 - `window.NE_R`: 문장 조각 → 한글 발음. `M.fz(글, 'ne')`가 낱말 아래에 발음을 단다(설정 `P.set.neRead`). 읽기를 따로 붙이지 않던 자리는 `M.tz`를 쓴다. 글자 단계에서는 `M.noRead`로 끈다.

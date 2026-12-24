@@ -39,7 +39,7 @@
   // [네팔 글자, 한글 발음과 뜻] (인사말 표에 넣는 모양)
   window.NE2 = function (k, i) { var x = window.NE[k][i || 0]; return [x[0], (x[1] ? x[1] + ' · ' : '') + x[2]]; };
   window.LANGS.ne = {
-    name: '네팔어', flag: '🇳🇵', voice: 'ne-NP', sep: ' ', hello: 'नमस्ते', rare: 1, nospeak: 1,
+    name: '네팔어', flag: '🇳🇵', voice: 'ne-NP', sep: ' ', hello: 'नमस्ते', rare: 1, nospeak: 1, scene: 1,
     lvname: { base: '기초', PR: '글자', CV: '회화', GR: '높임말' },
     units: [
       { title: "첫인사", stages: [
