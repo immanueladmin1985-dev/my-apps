@@ -169,7 +169,7 @@ class FlowTest {
         assertEquals(5.0 * 48000 - 3000, (js("return app.song.tracks[0].clips.find(c=>c.src==='rdead.wav').len") as Number).toDouble(), 10.0)
 
         // 첫 버전(1.0.10)에서 만든 곡 열기
-        val old = act.songs.newOld(id); js("closeSong();await openSong('$old')"); assertEquals("cut,eq,deess,comp,echo,verb", js("return app.song.tracks[0].chain.map(x=>x.id).join()")); js("setPos(0);startPlay(0);await new Promise(z=>setTimeout(z,900))"); assertEquals(true, js("return +Nat.status().split(',')[4]>0.01")); shot("old-song"); js("togglePlay();closeSong()"); js("await openSong('$id')")
+        val old = act.songs.newOld(id); js("closeSong();await openSong('$old')"); assertEquals("cut,eq,deess,comp,echo,verb", js("return app.song.tracks[0].chain.map(x=>x.id).join()")); js("setPos(0);startPlay(0);let m=0;for(let i=0;i<40;i++){m=Math.max(m,meters.now||0);await new Promise(z=>setTimeout(z,50))};window.__m=m"); log("old song level ${js("return __m")}"); assertEquals(true, js("return __m>0.02")); shot("old-song"); js("togglePlay();closeSong()"); js("await openSong('$id')")
         js("closeSong()"); shot("home-list"); js("homeAll=true;showHome()"); shot("home-all"); js("homeAll=false;showHome();openMetronome()"); shot("metronome"); js("closeSheet()")
         js("openSong(app.id)"); dev.setOrientationLeft(); Thread.sleep(1500); shot("landscape"); dev.setOrientationNatural(); Thread.sleep(800)
         assertEquals("[]", js("return JSON.stringify(window.__err)"))
