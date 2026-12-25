@@ -28,7 +28,7 @@ async function toggleListen() {
   toast(route.type === 'bt' ? '블루투스는 소리가 늦게 들립니다. 유선 이어폰이 좋습니다.' : '이제 이어폰으로 내 소리가 들립니다.', { ms: 4000 });
 }
 const presetNo = () => ({ normal: 0, raw: 1, live: 2 }[app.set.mic] || 0);
-function audioErr(e) { return /in:/.test(e) ? '마이크를 켜지 못했습니다. 다른 앱이 마이크를 쓰고 있는지 확인해 주세요.' : '소리 장치를 켜지 못했습니다. 다른 앱의 소리를 끄고 다시 눌러 주세요.'; }
+function audioErr(e) { return /in:/.test(e) ? '마이크를 켜지 못했습니다. 다른 앱이 마이크를 쓰고 있는지 확인해 주세요.' : '소리 장치를 켜지 못했습니다. 다른 앱의 소리를 끄고 다시 눌러 주세요. (' + e.replace('out:', '') + ')'; }
 
 function setPos(f) {
   app.pos = Math.max(0, Math.round(f));

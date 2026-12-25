@@ -87,7 +87,7 @@ function selectTrack(id) { if (app.sel === id) return; app.sel = id; if (app.mod
 function selectClip(id) { app.clip = id; showClipbar(); redraw(); }
 function renderHint() {
   const e = $('hint'), show = !songEnd(app.song) && !app.rec;
-  e.hidden = !show; if (show) { e.textContent = '빨간 버튼을 누르면 트랙 1에 녹음합니다.'; e.style.top = RULER + app.song.tracks.length * ROW + 24 + 'px'; }
+  e.hidden = !show; if (show) { e.textContent = '빨간 버튼을 누르면 녹음합니다.'; e.style.left = TL.px + 10 + 'px'; e.style.top = RULER + app.song.tracks.length * ROW + 24 + 'px'; }
 }
 function showTime() {
   $('time').textContent = mmss(app.pos, true);

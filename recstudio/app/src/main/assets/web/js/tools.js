@@ -84,27 +84,30 @@ async function openDrum(keep) {
 function openTuner() {
   if (app.rec) return;
   let ref = prefGet('a4', 440), t = 0, hist = [], seen = 0;
-  const note = h('b.tn', null, '–'), sub = h('p.note', null, '한 음을 길게 내 보세요.'), pin = h('i'), bar = h('div.vuw', null, h('div.vu', null, [[-50, '낮음'], [0, '●'], [50, '높음']].map(([a, n]) => h('b' + (a ? '' : '.mid'), { style: '--r:' + a + 'deg' }, n)), pin), h('u')), cents = h('span.num', null, '');
+  const ASK = '한 음을 길게 내 보세요', note = h('b.tn'), cents = h('span.num', null, ASK), pin = h('i'), bar = h('div.vu', null, [[-42, '낮음'], [0, '맞음'], [42, '높음']].map(([a, n]) => h('b', { style: '--r:' + a + 'deg' }, n)), h('u'), pin);
+  const again = h('button.btn', { hidden: true, onclick: () => listen() }, '다시 켜기'), why = h('p.note', { hidden: true }), fail = (m, e) => { why.hidden = !e; why.textContent = '까닭: ' + e; note.textContent = ''; cents.textContent = m; again.hidden = false; app.ready = false; };
   const stop = () => { clearInterval(t); t = 0; app.ready = false; if (app.song) { pushOptions(); pushState(); } goIdle(); };
-  sheet('조율기', [h('div.tuner', null, note, bar, cents, sub), h('div.field', null, h('span', null, '기준 음 (라)'), seg([[440, '440'], [441, '441'], [442, '442'], [443, '443']], ref, (v) => { ref = v; prefSet('a4', v); }))], stop);
-  (async () => {
-    if (!(await call('askMic'))) { sub.textContent = '마이크 권한을 허용해 주세요.'; return; }
+  sheet('조율기', [h('div.tuner', null, bar, h('div.tscr', null, note, cents), again, why), h('div.field', null, h('span', null, '기준 음 (라)'), seg([[440, '440'], [441, '441'], [442, '442'], [443, '443']], ref, (v) => { ref = v; prefSet('a4', v); }))], stop);
+  async function listen() {
+    again.hidden = why.hidden = true; clearInterval(t); cents.textContent = ASK;
+    if (!(await call('askMic'))) { fail('마이크를 허용해 주세요'); return; }
     if (!sheetOff || !note.isConnected) return;
     if (app.playing) { Nat.stop(); stopped(); }
     clearTimeout(idleT); app.ready = true;
     const raw = JSON.parse(Nat.about()).raw, e = Nat.open(true, raw ? 1 : 0, inputId(), !!app.set.safe);
-    if (e) { sub.textContent = audioErr(e); app.ready = false; return; }
+    if (e) { fail(/in:/.test(e) ? '마이크를 켜지 못했습니다' : '소리 장치를 켜지 못했습니다', e); return; }
     Nat.options(1, 0, false, false, -1);
     t = setInterval(() => {
       const f = Nat.tuner(), now = performance.now();
       if (f > 0) { hist.push(12 * Math.log2(f / ref) + 69); if (hist.length > 5) hist.shift(); seen = now; }
-      else if (now - seen > 900) { hist = []; if (seen) { note.textContent = '–'; bar.className = 'vuw'; cents.textContent = ''; pin.style.transform = ''; } return; }
+      else if (now - seen > 900) { hist = []; if (seen) { note.textContent = ''; bar.className = 'vu'; cents.textContent = ASK; pin.style.transform = ''; } return; }
       if (!hist.length) return;
       const m = hist.slice().sort((a, b) => a - b)[hist.length >> 1], n = Math.round(m), c = Math.round((m - n) * 100), k = ((n % 12) + 12) % 12;
-      note.replaceChildren(KEYS[k], h('small', null, KEYS_EN[k] + (Math.floor(n / 12) - 1))); pin.style.transform = 'rotate(' + clamp(c, -50, 50) + 'deg)'; bar.className = 'vuw' + (Math.abs(c) <= 6 ? ' ok' : '');
-      cents.textContent = Math.abs(c) <= 6 ? '맞습니다' : c < 0 ? '낮습니다 ' + c : '높습니다 +' + c; sub.textContent = Math.round(ref * Math.pow(2, (m - 69) / 12) * 10) / 10 + 'Hz';
+      note.replaceChildren(KEYS[k], h('small', null, KEYS_EN[k] + (Math.floor(n / 12) - 1))); pin.style.transform = 'rotate(' + clamp(c, -50, 50) + 'deg)'; bar.className = 'vu' + (Math.abs(c) <= 6 ? ' ok' : '');
+      cents.textContent = Math.abs(c) <= 6 ? '맞습니다' : c < 0 ? '낮습니다 ' + c : '높습니다 +' + c;
     }, 70);
-  })();
+  }
+  listen();
 }
 
 /* ───── 메트로놈 (곡 없이 혼자 쓰는 것) */

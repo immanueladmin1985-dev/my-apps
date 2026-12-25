@@ -6,6 +6,7 @@ object Native {
 
     external fun open(input: Boolean, preset: Int, device: Int, safe: Boolean): String
     external fun close()
+    external fun block(ways: Int)
     external fun info(): String
     external fun estimate(): Long
     external fun setState(text: String): String

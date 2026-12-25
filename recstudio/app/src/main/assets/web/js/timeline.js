@@ -29,8 +29,9 @@ function tlResize() {
   const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
   if (!r.width) return;
   // 눕히면 트랙 이름 자리만 남기고 왼쪽으로 당겨, 앞으로 올 소리가 넓게 보이게 한다
-  TL.w = r.width; TL.h = r.height; TL.px = r.width > r.height * 1.3 ? 268 : Math.round(Math.min(400, r.width * 0.44));
+  const was = TL.px; TL.w = r.width; TL.h = r.height; TL.px = r.width > r.height * 1.3 ? 268 : Math.round(Math.min(400, r.width * 0.44));
   const row = r.width > r.height * 1.3 ? clamp(Math.floor((r.height - RULER) / 3), 68, 84) : 84;
+  if (was !== TL.px && row === ROW && app.song) renderHint();
   if (row !== ROW) { ROW = row; document.documentElement.style.setProperty('--row', ROW + 'px'); if (app.song) { renderHeads(); renderHint(); } }
   cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d);
   cx.setTransform(d, 0, 0, d, 0, 0);
@@ -123,9 +124,10 @@ function pic(n) { let i = PARTS[n]; if (!i) { i = PARTS[n] = new Image(); i.onlo
 function part(n, x, y, w) {
   const i = pic(n); if (i) cx.drawImage(i, x - w / 2, y - w / 2, w, w * i.naturalHeight / i.naturalWidth);
 }
-// 넓은 단추는 양 끝을 그대로 두고 가운데만 늘인다
+// 넓은 단추는 양 끝을 그대로 두고 가운데만 늘인다. 폰의 점에 딱 맞춰야 조각 사이가 선처럼 벌어지지 않는다
 function wide(n, x, y, w, h) {
-  const i = pic(n); if (!i) return; const W = i.naturalWidth, H = i.naturalHeight, c = 40, e = c * h / H;
+  const i = pic(n); if (!i) return; const D = devicePixelRatio || 1, q = (v) => Math.round(v * D) / D, W = i.naturalWidth, H = i.naturalHeight, c = 60;
+  x = q(x); y = q(y); w = q(w); h = q(h); const e = q(c * h / H);
   cx.drawImage(i, 0, 0, c, H, x, y, e, h); cx.drawImage(i, c, 0, W - 2 * c, H, x + e, y, w - 2 * e, h); cx.drawImage(i, W - c, 0, c, H, x + w - e, y, e, h);
 }
 function drawRuler(s, W, H, bf, bar, pb, every, b0, b1) {
@@ -164,14 +166,15 @@ function drawRuler(s, W, H, bf, bar, pb, every, b0, b1) {
 function drawName(t, y, col) {
   const x = xOf(0) - (TL.px - HEAD) + 8, w = TL.px - HEAD - 20;
   if (x + w < HEAD) return;
-  cx.font = FONT(14); cx.fillStyle = '#fff';
+  cx.font = FONT(14); cx.fillStyle = '#eceee9';
   let n = t.name; if (cx.measureText(n).width > w) { while (n.length > 1 && cx.measureText(n + '…').width > w) n = n.slice(0, -1); n += '…'; }
   const m = ROW < 78 ? 5 : 0; cx.fillText(n, x, y + 24 - m);
   const lb = t.chain.length && t.preset ? t.preset : '이펙트'; cx.font = FONT(12);
   let q = lb; while (q.length > 1 && cx.measureText(q).width > w - 20) q = q.slice(0, -1);
   const cw = cx.measureText(q).width + 20; t._cw = cw;
   wide(t.chain.length ? 'key-on' : 'key', x, y + 39 - m * 1.6, cw, 30);
-  cx.fillStyle = t.chain.length ? CI : '#fff'; cx.fillText(q, x + 10, y + 54.5 - m * 1.6);
+  const on = t.chain.length, ty = y + 54.5 - m * 1.6; if (!on) { cx.fillStyle = 'rgba(0,0,0,.5)'; cx.fillText(q, x + 10, ty + 1); }
+  cx.fillStyle = on ? '#3a332a' : '#e0e4de'; cx.fillText(q, x + 10, ty);
 }
 function drawClip(s, t, c, y, col, quiet) {
   // 끌어서 늘리는 중이면 놓일 모양으로 미리 그린다

@@ -25,6 +25,7 @@ static void begin() { job.done = 0; job.cancel = false; }
 #define F(ret, name) extern "C" JNIEXPORT ret JNICALL Java_kr_immanuel_recstudio_Native_##name
 
 F(jstring, open)(JNIEnv *e, jobject, jboolean in, jint preset, jint device, jboolean safe) { return e->NewStringUTF(dev().open(in, preset, device, safe).c_str()); }
+F(void, block)(JNIEnv *, jobject, jint n) { dev().block(n); }
 F(void, close)(JNIEnv *, jobject) { dev().close(); }
 F(jstring, info)(JNIEnv *e, jobject) { return e->NewStringUTF(dev().info().c_str()); }
 F(jlong, estimate)(JNIEnv *, jobject) { return dev().estimate(); }

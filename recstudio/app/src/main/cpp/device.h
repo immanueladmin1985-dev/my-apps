@@ -1,10 +1,13 @@
 // 폰의 스피커·마이크(Oboe)와 소리 엔진을 잇는다.
 // 재생 콜백 하나에서 마이크도 같이 읽어, 녹음과 반주의 간격이 늘 일정하게 한다.
 #pragma once
+#include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 #include <oboe/Oboe.h>
 #include "core/engine.h"
@@ -20,12 +23,31 @@ public:
     std::string open(bool withInput, int preset, int device, bool safe) {
         std::lock_guard<std::mutex> g(m);
         if (out && !lost && hasIn == withInput && usedSafe == safe && (!withInput || (usedPreset == preset && usedDevice == device))) return "";
+        // 폰에 따라 가장 빠른 길이 막혀 있을 때가 있다. 막히면 한 단계씩 무난한 길로 바꿔 다시 연다
+        std::string first, e;
+        for (int way = std::max(safe ? 2 : 0, good); way < 4; way++) {
+            e = way < blocked ? "out:test" : tryOpen(withInput, preset, way == 3 ? 0 : device, way);
+            if (e.empty()) { good = way; hasIn = withInput; usedPreset = preset; usedDevice = device; usedSafe = safe; return ""; }
+            closeLocked(); if (first.empty()) first = e;
+            std::this_thread::sleep_for(std::chrono::milliseconds(60));
+        }
+        good = 0;
+        return first;
+    }
+    // 시험용: 앞의 몇 단계를 막아, 다음 길로 넘어가는지 본다
+    void block(int n) { std::lock_guard<std::mutex> g(m); closeLocked(); blocked = n; good = 0; }
+
+private:
+    // 0: 혼자 쓰는 가장 빠른 길, 1: 함께 쓰는 빠른 길, 2: 보통 길, 3: 옛 방식
+    std::string tryOpen(bool withInput, int preset, int device, int way) {
         closeLocked();
         lost = false; underruns = 0; shortReads = 0;
         oboe::AudioStreamBuilder b;
-        // 안전 모드: 늦더라도 끊기지 않게, 다른 앱과 함께 쓰는 보통 길로 연다
+        const bool safe = way > 1;
         const auto perf = safe ? oboe::PerformanceMode::None : oboe::PerformanceMode::LowLatency;
-        const auto share = safe ? oboe::SharingMode::Shared : oboe::SharingMode::Exclusive;
+        const auto share = way > 0 ? oboe::SharingMode::Shared : oboe::SharingMode::Exclusive;
+        const auto api = way == 3 ? oboe::AudioApi::OpenSLES : oboe::AudioApi::Unspecified;
+        b.setAudioApi(api);
         b.setDirection(oboe::Direction::Output)->setPerformanceMode(perf)
             ->setSharingMode(share)->setFormat(oboe::AudioFormat::Float)->setFormatConversionAllowed(true)
             ->setChannelCount(2)->setChannelConversionAllowed(true)->setSampleRate(SR)
@@ -36,7 +58,7 @@ public:
         if (r != oboe::Result::OK) { out.reset(); return std::string("out:") + oboe::convertToText(r); }
         if (withInput) {
             oboe::AudioStreamBuilder i;
-            if (device > 0) i.setDeviceId(device);
+            i.setAudioApi(api); if (device > 0) i.setDeviceId(device);
             i.setDirection(oboe::Direction::Input)->setPerformanceMode(perf)
                 ->setSharingMode(share)->setFormat(oboe::AudioFormat::Float)->setFormatConversionAllowed(true)
                 ->setChannelCount(1)->setChannelConversionAllowed(true)->setSampleRate(SR)
@@ -46,7 +68,6 @@ public:
             r = i.openStream(in);
             if (r != oboe::Result::OK) { in.reset(); closeLocked(); return std::string("in:") + oboe::convertToText(r); }
         }
-        hasIn = withInput; usedPreset = preset; usedDevice = device; usedSafe = safe;
         out->setBufferSizeInFrames(out->getFramesPerBurst() * (safe ? 4 : 2));
         waited = 0; drain = withInput ? 20 : 0; cushion = withInput ? 1 : 0; discard = withInput ? 20 : 0; xr = 0; tick = 0;
         // 들어오는 쪽을 먼저 켜야 첫 소리를 놓치지 않는다
@@ -54,6 +75,7 @@ public:
         if ((r = out->requestStart()) != oboe::Result::OK) { closeLocked(); return std::string("out:") + oboe::convertToText(r); }
         return "";
     }
+public:
     void close() { std::lock_guard<std::mutex> g(m); closeLocked(); }
     bool isOpen() { std::lock_guard<std::mutex> g(m); return out != nullptr && !lost; }
     // 폰이 알려 주는 값으로 어림한 왕복 지연(프레임). 모르면 -1
@@ -107,6 +129,7 @@ public:
     void onErrorAfterClose(oboe::AudioStream *, oboe::Result) override { lost = true; eng.deviceLost(); }
 
 private:
+    int good = 0, blocked = 0;
     void closeLocked() {
         if (out) { out->stop(); out->close(); }
         if (in) { in->stop(); in->close(); }

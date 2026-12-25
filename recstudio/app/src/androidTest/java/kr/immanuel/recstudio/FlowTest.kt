@@ -200,6 +200,13 @@ class FlowTest {
         js("travel(-1);travel(1)")
         js("trackSheet()"); shot("track"); js("document.querySelector('.flip .btn').click()"); soft("트랙 끄기", js("const r=cur().mute;document.querySelector('.flip .btn').click();return r&&!cur().mute") == true); js("recSheet()"); shot("rec-settings"); js("calSheet()"); shot("calibrate"); js("closeSheet();setTab('setup')"); shot("setup"); js("setTab('words')"); shot("words"); js("setTab('track');exportSheet()"); shot("export"); js("closeSheet();setMode('auto')"); shot("volume-line"); js("setMode('')")
         js("openTuner();await new Promise(z=>setTimeout(z,1500))"); shot("tuner"); log("tuner ${js("return Nat.tuner()")} inputs ${js("return Nat.inputs()")}"); js("closeSheet()")
+        // 빠른 소리 길이 막힌 폰: 다음 길로 넘어가 재생과 마이크가 그대로 되는지, 모두 막히면 다시 켜기가 나오는지 본다
+        for (n in 1..3) {
+            Native.block(n); val e = Native.open(true, 0, 0, false); Thread.sleep(700); val i = Native.info(); log("way $n [$e] $i"); assertEquals("", e)
+            js("app.pos=0;startPlay(0);await new Promise(z=>setTimeout(z,900))"); soft("소리 길 $n 에서 재생이 안 됨", (js("const p=app.pos;Nat.stop();stopped();return p") as Number).toDouble() > 9600)
+        }
+        Native.block(4); js("openTuner();await new Promise(z=>setTimeout(z,1200))"); shot("tuner-fail"); soft("다시 켜기가 안 보임", js("const b=[...document.querySelectorAll('.tuner .btn')][0];return !b.hidden") == true)
+        Native.block(0); js("document.querySelector('.tuner .btn').click();await new Promise(z=>setTimeout(z,1200))"); soft("다시 켜기가 안 됨", js("return document.querySelector('.tuner .btn').hidden") == true); js("closeSheet()")
         // 드럼 머신: 만들고, 빠르기를 바꾸면 길이가 따라 바뀐다
         js("await openDrum()", 30); Thread.sleep(300); soft("드럼 추천 리듬이 안 보임", js("return document.querySelector('.p-drum .chips').offsetHeight>30") == true); shot("drum")
         val d1 = (js("return app.song.srcs[drumSrc(cur())].frames") as Number).toDouble(); js("closePanel();if(app.playing)togglePlay();app.song.bpm=app.song.bpm*2;await tempoDone()", 30)
