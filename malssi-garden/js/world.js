@@ -484,7 +484,8 @@
       if ((dow && dow !== key && dow.charAt(0) !== '~') || DSOL.indexOf(di) >= 0) return '문 앞이 막혀요';
     }
     // 실제로 옮겨 본 뒤 문까지 걸어갈 수 있는지, 새로 갇히는 풀밭이 없는지 본다
-    var real = curLay(), cand = { m: {}, pa: real.pa || {}, na: real.na ? 1 : 0 };
+    // 넓힌 마을이면 넓힌 크기(ex) 그대로 따진다. 예전에는 빠져서 넓히기 전 크기로 계산하다 바닥 그림이 지워졌다 (2026-12-25)
+    var real = curLay(), cand = { m: {}, pa: real.pa || {}, na: real.na ? 1 : 0, ex: real.ex };
     Object.keys(real.m || {}).forEach(function (q) { cand.m[q] = real.m[q]; }); cand.m[key] = [nx, ny];
     var before = unreach(reachSet()), why = '';
     rudyTest = true; relay(cand);
@@ -510,10 +511,16 @@
     });
     return best ? { key: best.e.key } : null;
   }
+  // 꾸미는 중 고른 물건이 화면 가운데에 오게 시야를 옮긴다
+  function lookAt(x, y) {
+    if (!cv) return; var vw = cv.clientWidth || 360, vh = cv.clientHeight || 600;
+    freeCam = { x: Math.max(0, Math.min(W * T - vw, x * T - vw / 2)), y: Math.max(0, Math.min(H * T - vh, y * T - vh / 2)) };
+  }
   function moveSelect(p) {
     sel = p;
     if (p.d) { LIFT = p.d; decoApply(); ghostSet(p.d.id, p.d.x, p.d.y, p.d.s); }
     else { var e = movOf(p.key); ghost = { mv: p.key, e: e, x: e.x, y: e.y, why: '' }; if (M.decoGhostChanged) M.decoGhostChanged(); }
+    if (ghost && !mvDrag) { var gb = ghost.id ? { w: ghost.w, h: ghost.h } : cellBox(ghost.e); lookAt(ghost.x + gb.w / 2, ghost.y + gb.h / 2); }
     M.sfx && M.sfx('tap');
   }
   // 반투명 미리보기가 그 칸을 덮고 있나
@@ -869,6 +876,7 @@
     else { cam.x = fx; cam.y = fy; }
     var sc = cv.width / vw;
     ctx.setTransform(sc, 0, 0, sc, 0, 0);
+    if (!ground) drawGround();   // 바닥 그림이 지워졌으면 다시 그린다 (없으면 화면 전체가 초록으로 멈췄다)
     ctx.drawImage(ground, cam.x * groundScale, cam.y * groundScale, vw * groundScale, vh * groundScale, 0, 0, vw, vh);
     ctx.translate(-cam.x, -cam.y);
     // 물체와 캐릭터를 아래쪽(y)이 큰 순서로 그려 앞뒤를 맞춘다
@@ -1323,7 +1331,8 @@
   function onTap(e) {
     if (Date.now() - panned < 250) return;   // 시야를 옮긴 직후의 손 뗌은 누르기가 아니다
     var r = cv.getBoundingClientRect(), wx = e.clientX - r.left + cam.x, wy = e.clientY - r.top + cam.y;
-    if (freeCam) { freeCam = null; camEase = true; }   // 옮긴 시야에서 누르면 토끼 쪽으로 돌아가며 걸어간다
+    var decoNow = M.decoEditing && M.decoEditing() && !M.friendVisit && !M.visiting;
+    if (freeCam && !decoNow) { freeCam = null; camEase = true; }   // 옮긴 시야에서 누르면 토끼 쪽으로 돌아가며 걸어간다 (꾸미는 중에는 시야를 그대로 둔다)
     var tx = Math.floor(wx / T), ty = Math.floor(wy / T);
     if (M.decoEditing && M.decoEditing() && !M.friendVisit && !M.visiting) {
       var mode = M.decoMode ? M.decoMode() : 'put';
