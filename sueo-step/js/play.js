@@ -302,7 +302,14 @@ const Tr = {
     const { sc, turns } = trTurns(T.X, id);
     T.sc = sc; T.turns = turns; T.ti = 0; T.detour = false; T.inDetour = false;
     T.log.push({ id, title: sc.title, bad: 0 });
-    const words = turns.flatMap(t => (t.q ? t.q.s : []).concat(t.a ? t.a.s : [], (t.opts || []).filter(o => o.ok || t.k === 'pick').flatMap(o => o.s || [])));
+    /* 미리 보여 줄 낱말: 답을 알려 주지 않게, 보기끼리 다른 낱말(정답을 가르는 낱말)은 빼고 모든 보기에 같이 나오는 낱말만 넣습니다. */
+    const common = lists => lists.length ? lists[0].filter(w => lists.every(l => l.includes(w))) : [];
+    const words = turns.flatMap(t => {
+      if (t.k === 'order') return t.a.s;
+      if (t.k === 'see') return common(t.opts.map(o => o.s || t.q.s));
+      if (t.k === 'say') return t.q.s.concat(common(t.opts.map(o => o.s)));
+      return (t.q ? t.q.s : []).concat(...(t.opts || []).map(o => o.s || []));
+    });
     const fresh = words.filter(w => BY_W[w] && !learned(BY_W[w]));
     const b = Play.frame(`장면 ${T.si + 1}/${T.X.order.length}`, `<div class="pg-wrap">
       <div class="tr-scene">${playPic(TR_IMG[id], 'tr-pic', 'map-pin')}<div class="grow"><p class="ls-kind one">장면 ${T.si + 1}</p><h2 class="one">${esc(sc.title)}</h2></div></div>

@@ -636,3 +636,4 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .tr-stamp.bad .ic { color: var(--tx3); }
 .tile.hint { border-style: dashed; }
 .pg .pv[hidden] { display: none; }
+.pg .ls-foot > * { max-width: 720px; }
