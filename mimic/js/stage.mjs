@@ -4,6 +4,8 @@ import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '../vendor/three-vrm/three-vrm.module.min.js';
 import { BONES } from './solve.mjs';
 import { makeDoll } from './dollview.mjs';
+import { open, make } from './model.mjs';
+import { TALL, PAD } from './cutout.mjs';
 
 export const CHARS = [
   { id: 'mina', name: '단발머리', file: 'chars/mina.vrm', tint: { Tops_01: '#5b7fa6' } },
@@ -31,18 +33,21 @@ function start() {
 /* ---------- 인물 ---------- */
 const people = new Map();
 function person(id) {
-  if (!people.has(id)) people.set(id, (CHARS.some(c => c.id === id) ? build(id) : Stage.source(id).then(d => makeDoll(id, d))).catch(e => { people.delete(id); throw e; }));
+  if (!people.has(id)) people.set(id, (CHARS.some(c => c.id === id) ? build(id) : Stage.source(id).then(d => (d.buf ? fromFile(id, d) : makeDoll(id, d)))).catch(e => { people.delete(id); throw e; }));
   return people.get(id);
 }
+async function fromFile(id, d) { const m = await open(d.buf); return m.vrm ? vrmPerson(id, m.vrm, {}) : make(id, m, d); }
 async function build(id) {
   const info = CHARS.find(c => c.id === id) || CHARS[0], l = new GLTFLoader();
   l.register(p => new VRMLoaderPlugin(p));
   const r = await fetch(at(info.file)); if (!r.ok) throw new Error(info.file + ' ' + r.status);
   const vrm = (await l.parseAsync(await r.arrayBuffer(), '')).userData.vrm;
-  VRMUtils.rotateVRM0(vrm);
+  VRMUtils.rotateVRM0(vrm); return vrmPerson(id, vrm, info.tint);
+}
+function vrmPerson(id, vrm, tint) {
   vrm.scene.traverse(o => {
     if (!o.isMesh) return; o.frustumCulled = false;
-    for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const [k, c] of Object.entries(info.tint)) if ((m.name || '').includes(k) && !/Outline/.test(m.name)) { m.color.set(c); if (m.shadeColorFactor) m.shadeColorFactor.set(c).multiplyScalar(0.72); }
+    for (const m of Array.isArray(o.material) ? o.material : [o.material]) for (const [k, c] of Object.entries(tint)) if ((m.name || '').includes(k) && !/Outline/.test(m.name)) { m.color.set(c); if (m.shadeColorFactor) m.shadeColorFactor.set(c).multiplyScalar(0.72); }
   });
   const h = vrm.humanoid, box = new THREE.Vector3(), old = vrm.meta.metaVersion === '0' ? -1 : 1;
   vrm.scene.updateMatrixWorld(true);
@@ -62,7 +67,7 @@ async function build(id) {
       e.setValue('blinkLeft', open(mix(clip.face, 5, 0)) * (1 - joy)); e.setValue('blinkRight', open(mix(clip.face, 5, 1)) * (1 - joy));
       e.setValue('aa', Math.min(0.9, Math.max(0, mix(clip.face, 5, 2) - 0.04) * 1.8)); e.setValue('happy', joy * 0.6);
     },
-    update(dt) { vrm.update(dt); }, wake() { if (vrm.springBoneManager) vrm.springBoneManager.reset(); }, free() {}
+    update(dt) { vrm.update(dt); }, wake() { if (vrm.springBoneManager) vrm.springBoneManager.reset(); }, free() { VRMUtils.deepDispose(vrm.scene); }
   };
 }
 
@@ -132,6 +137,23 @@ export const Stage = {
   async use(id) { start(); const p = await person(id); if (who !== p) { if (who) scene.remove(who.root); who = p; scene.add(p.root); if (p.wake) p.wake(); } last = -1; snap = dirty = true; },
   show(box, c) { clip = c; box.prepend(canvas); ro.disconnect(); ro.observe(box); size(); Stage.view(0); cam.yaw = 0; zoom = 1; last = -1; on = true; prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame); },
   view(y) { const d = Math.atan2(Math.sin(y - goal.yaw), Math.cos(y - goal.yaw)); goal.yaw += d; goal.pitch = 0.04; zoom = 1; dirty = true; },
+  /* 3D 모양을 앞에서 똑바로 본 그림. 관절 점을 찍는 데 씁니다. */
+  photo(obj) {
+    start(); const b = new THREE.Box3().setFromObject(obj), k = 1.6 / TALL, hw = Math.min(1.6, Math.max(Math.abs(b.min.x), b.max.x)), w = Math.round((hw * 2) / k) + PAD * 2, h = TALL + PAD * 2;
+    const s = new THREE.Scene(), c = new THREE.OrthographicCamera((-w / 2) * k, (w / 2) * k, 1.6 + PAD * k, -PAD * k, 0.1, 20), l = new THREE.DirectionalLight(0xffffff, 1.7); s.add(new THREE.HemisphereLight(0xffffff, 0xd9d4cc, 1.5), l, l.target, obj); c.position.set(0, 0, 10); l.position.set(-1.5, 3, 10);
+    renderer.setPixelRatio(1); renderer.setSize(w, h, false); renderer.render(s, c); const o = document.createElement('canvas'); o.width = w; o.height = h; o.getContext('2d', { willReadFrequently: true }).drawImage(canvas, 0, 0); s.remove(obj); if (on) size(); return o;
+  },
+  /* 지금 인물의 얼굴 둘레 작은 그림 */
+  face(px) {
+    const r = who.top * 0.24, y = who.top - r * 0.95, c = new THREE.OrthographicCamera(-r, r, r, -r, 0.1, 20); pose(0, 0); c.position.set(follow, y, 8); shade.forEach(x => { x.visible = false; });
+    renderer.setPixelRatio(1); renderer.setSize(px, px, false); renderer.render(scene, c); const o = document.createElement('canvas'); o.width = o.height = px; o.getContext('2d').drawImage(canvas, 0, 0); shade.forEach(x => { x.visible = true; }); size(); return o.toDataURL('image/png');
+  },
+  /* 영상으로 만들기: 지금 보는 각도 그대로, 한 장면씩 그려 줍니다. */
+  film(w, h, shadow, push) {
+    on = false; renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, -w * (push || 0), 0, w, h); snap = true; shade.forEach(x => { x.visible = shadow; });
+    return { draw(t, dt) { pose(t, dt); look(dt); renderer.render(scene, camera); return canvas; }, end() { shade.forEach(x => { x.visible = true; }); } };
+  },
+  resume() { on = true; last = -1; dirty = snap = true; prev = performance.now(); size(); if (!raf) raf = requestAnimationFrame(frame); },
   hide() { on = false; ro.disconnect(); if (canvas) canvas.remove(); },
   get canvas() { return canvas; }
 };

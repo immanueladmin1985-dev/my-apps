@@ -4,10 +4,12 @@ import { build } from './doll.mjs';
 import { stillReader } from './read.mjs';
 import { BONES } from './solve.mjs';
 import { Stage } from './stage.mjs';
+import { open, names, still } from './model.mjs';
+import { Box3 } from '../vendor/three/three.module.min.js';
 
 const KIND = [['front', '앞모습', '필수'], ['side', '옆모습', '선택'], ['back', '뒷모습', '선택']];
 const LABEL = Object.fromEntries(KIND.map(k => [k[0], k[1]])), NAME = Object.fromEntries(JOINTS);
-const fresh = () => ({ id: null, name: '', front: null, side: null, back: null, left: true, at: null, auto: null });
+const fresh = () => ({ id: null, name: '', front: null, side: null, back: null, left: true, at: null, auto: null, model: null });
 let d = fresh(), step = 0, depth = 0, hooks = {}, busy = null, rd = null, built = null;
 const reader = async () => rd || (rd = await stillReader());
 const show = id => hooks.go(id);
@@ -20,8 +22,21 @@ export const Make = {
   get on() { return step !== 0; },
   init(h) { hooks = h; },
   /* 만들다 만 것이 있으면 이어서 합니다. */
-  start() { if (d.id) d = fresh(); depth = 0; push('mk1'); },
+  start() { if (d.id || d.model) { d = fresh(); built = null; } depth = 0; push('mk1'); },
+  /* 3D 파일(VRM, GLB)을 엽니다. 뼈대를 알아보면 바로 미리 보기로, 아니면 관절 맞추기로 갑니다. */
+  async file(f, c) {
+    if (f.size > 2e8) { ask('<h2>파일이 너무 큽니다</h2><p>200MB보다 작은 파일로 줄여서 다시 골라 주세요.</p>', [{ label: '확인', cls: 'pri' }]); return; }
+    try {
+      const buf = await f.arrayBuffer(), m = await open(buf), e = fresh();
+      Object.assign(e, { name: c ? c.name : (f.name || '').replace(/\.[^.]*$/, '').trim().slice(0, 12), id: c ? c.id : null });
+      e.model = { blob: f, buf, scene: m.scene, yaw: 0, ready: !!(m.vrm || names(m.scene)) }; d = e; built = null; depth = 0;
+      if (e.model.ready) { push('mk3'); return; }
+      if (c) { e.model.yaw = c.yaw; e.at = c.at; } else { const g = still(m.scene, 0).children.reduce((b, x) => { x.geometry.computeBoundingBox(); return b.union(x.geometry.boundingBox); }, new Box3()); if (g.max.z - g.min.z > (g.max.x - g.min.x) * 1.15) e.model.yaw = Math.PI / 2; }
+      front(); push('mk2');
+    } catch (x) { console.error(x); ask(`<h2>3D 파일을 열지 못했습니다</h2><p>${esc(x.say || '파일이 깨졌거나 이 앱이 모르는 모양입니다. GLB나 VRM으로 다시 내보내 주세요.')}</p>`, [{ label: '확인', cls: 'pri' }]); }
+  },
   async edit(c) {
+    if (c.file) return Make.file(c.file, c);
     const e = fresh(); Object.assign(e, { id: c.id, name: c.name, left: c.left, at: c.at });
     try { for (const [k] of KIND) if (c[k]) { const s = await load(c[k], 4096); e[k] = { cut: s, src: null, pic: s }; } } catch (x) { console.warn(x); toast('캐릭터를 열지 못했습니다.', 'err'); return; }
     d = e; built = null; depth = 0; push('mk1');
@@ -29,10 +44,11 @@ export const Make = {
   /* 뒤로 가기로 돌아온 자리. 이 화면의 일이면 참을 돌려줍니다. */
   back(state) {
     if (!step) return false;
-    quit(); if (state && state.mk && (state.mk === 'mk1' || d.front)) { depth = state.in; render(state.mk); return true; }
+    quit(); if (state && state.mk && (state.mk === 'mk1' || d.front || d.model)) { depth = state.in; render(state.mk); return true; }
     step = 0; return false;
   }
 };
+const front = () => { d.front = { pic: Stage.photo(still(d.model.scene, d.model.yaw)) }; };
 function quit() { if (step === 'mk3') Stage.hide(); if (step === 'mk2') loupe = null; }
 function render(id) { step = id; show(id); if (id === 'mk1') slots(); if (id === 'mkb') brush(); if (id === 'mk2') dots(); if (id === 'mk3') look(); }
 
@@ -146,7 +162,7 @@ $('#wSize').onclick = e => { const b = e.target.closest('button'); if (b) { wSiz
 const LINK = [['neck', 'lSh'], ['neck', 'rSh'], ['lSh', 'lEl'], ['lEl', 'lWr'], ['rSh', 'rEl'], ['rEl', 'rWr'], ['lSh', 'lHip'], ['rSh', 'rHip'], ['lHip', 'rHip'], ['lHip', 'lKn'], ['lKn', 'lAn'], ['rHip', 'rKn'], ['rKn', 'rAn']];
 let loupe = null, jNow = null;
 async function dots() {
-  const pic = d.front.pic, cv = $('#jC'), g = cv.getContext('2d'), msg = $('#jMsg'), ok = $('#jOk'), ac = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(); let pick = null, off = null; loupe = null;
+  const pic = d.front.pic, cv = $('#jC'), g = cv.getContext('2d'), msg = $('#jMsg'), ok = $('#jOk'), ac = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(); let pick = null, off = null; loupe = null; $('#jTurn').hidden = !d.model;
   const skel = (s, big) => {
     if (!d.at) return; g.lineWidth = 3 / s; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineCap = 'round';
     for (const p of [0, 1]) { if (p) { g.lineWidth = 1.5 / s; g.strokeStyle = ac; } for (const [a, b] of LINK) { g.beginPath(); g.moveTo(...d.at[a]); g.lineTo(...d.at[b]); g.stroke(); } }
@@ -173,6 +189,7 @@ async function dots() {
   };
   jNow = { find }; ok.disabled = !d.at; tell(); if (!d.at) await find();
 }
+$('#jTurn').onclick = async () => { d.model.yaw = (d.model.yaw + Math.PI / 2) % (Math.PI * 2); d.at = d.auto = null; built = null; front(); await dots(); };
 $('#jAuto').onclick = () => jNow && jNow.find(); $('#jOk').onclick = () => push('mk3');
 
 /* ---------- 미리 보기 ---------- */
@@ -195,8 +212,9 @@ function demo() {
 let clip = null;
 async function look() {
   const box = $('#lStage'), wait = document.createElement('p'); $$('.wait', box).forEach(e => e.remove()); wait.className = 'wait dim'; wait.textContent = '캐릭터를 만드는 중'; box.append(wait); $('#lOk').disabled = true; seg($('#lYaw'), 0); await nextFrame();
-  try { if (!built) { built = build({ front: d.front.pic, side: d.side && d.side.pic, back: d.back && d.back.pic, joints: d.at, sideLeft: d.left }); Stage.drop('draft'); } await Stage.use('draft'); }
-  catch (e) { console.error(e); built = null; wait.textContent = '캐릭터를 만들지 못했습니다. 관절 자리를 다시 맞춰 주세요.'; return; }
+  $('#lFix').hidden = !!(d.model && d.model.ready); $('#lYaw').parentElement.classList.toggle('solo', $('#lFix').hidden);
+  try { if (!built) { built = d.model ? { buf: d.model.buf, at: d.model.ready ? null : d.at, yaw: d.model.yaw, width: d.front && d.front.pic.width } : build({ front: d.front.pic, side: d.side && d.side.pic, back: d.back && d.back.pic, joints: d.at, sideLeft: d.left }); Stage.drop('draft'); } await Stage.use('draft'); }
+  catch (e) { console.error(e); built = null; wait.textContent = d.model && d.model.ready ? '이 파일은 움직이지 못했습니다.' : '캐릭터를 만들지 못했습니다. 관절 자리를 다시 맞춰 주세요.'; return; }
   if (step !== 'mk3') return; wait.remove();
   let t = 0; Stage.clock = dt => { t = (t + dt) % ((clip.n - 1) / clip.fps); return t; }; Stage.onTurn = () => seg($('#lYaw'), ''); Stage.show(box, clip = clip || demo()); Stage.canvas.setAttribute('aria-label', '만든 캐릭터'); $('#lOk').disabled = false;
 }
@@ -205,7 +223,8 @@ $('#lFix').onclick = () => history.back();
 $('#lOk').onclick = async () => {
   const name = await askText('캐릭터 이름', d.name || '내 캐릭터', { max: 12, ok: '저장' }); if (!name) return;
   try {
-    const c = { id: d.id || 'c' + uid(), name, made: Date.now(), left: d.left, at: d.at, thumb: head() }; for (const [k] of KIND) c[k] = d[k] ? await blobOf(d[k].pic) : null;
+    const c = { id: d.id || 'c' + uid(), name, made: Date.now(), left: d.left, at: d.at, thumb: d.model ? Stage.face(160) : head() };
+    if (d.model) Object.assign(c, { file: d.model.blob, yaw: d.model.yaw, width: d.front && d.front.pic.width }); else for (const [k] of KIND) c[k] = d[k] ? await blobOf(d[k].pic) : null;
     await Store.putChar(c); Stage.drop(c.id); S.who = c.id; saveS();
   } catch (e) { console.error(e); toast('저장 공간이 모자라 저장하지 못했습니다.', 'err'); return; }
   const n = depth; quit(); step = 0; d = fresh(); built = null; Stage.drop('draft'); history.go(-n); toast('저장했습니다. 이제 영상을 골라 주세요.');
@@ -215,7 +234,8 @@ function head() { const p = d.front.pic, o = document.createElement('canvas'), s
 Stage.source = async id => {
   if (id === 'draft') return built;
   const c = await Store.char(id); if (!c) throw new Error('no character ' + id);
+  if (c.file) return { buf: await c.file.arrayBuffer(), at: c.at, yaw: c.yaw, width: c.width };
   const g = async b => (b ? load(b, 4096) : null); return build({ front: await g(c.front), side: await g(c.side), back: await g(c.back), joints: c.at, sideLeft: c.left });
 };
 $$('[data-back]').forEach(b => { b.innerHTML = ic('chevron-left'); b.onclick = () => history.back(); });
-$('#wUndo').innerHTML = ic('undo-2'); $('#jAuto').innerHTML = ic('rotate-ccw');
+$('#wUndo').innerHTML = ic('undo-2'); $('#jAuto').innerHTML = ic('rotate-ccw'); $('#jTurn').innerHTML = ic('rotate-3d');

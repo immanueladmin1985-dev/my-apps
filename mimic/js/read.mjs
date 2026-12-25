@@ -43,7 +43,7 @@ const evt = (el, name, ms) => new Promise((ok, no) => {
 });
 
 /* 정한 시각의 장면을 차례로 꺼냅니다. 바로 풀 수 없는 영상은 <video>로 하나씩 찾아갑니다. */
-async function* pictures(blob, times) {
+export async function* pictures(blob, times) {
   let done = 0, input = null;
   try {
     if (typeof VideoDecoder === 'undefined') throw new Error('no VideoDecoder');

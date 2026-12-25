@@ -26,6 +26,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <meta name="apple-mobile-web-app-title" content="따라쟁이">
 <title>따라쟁이</title>
 <meta name="description" content="짧은 영상 속 움직임을 3D 캐릭터가 따라 합니다. 영상은 기기 밖으로 나가지 않습니다.">
+<script type="importmap">{"imports":{"mediabunny":"./vendor/mediabunny/mediabunny.min.mjs"}}</script>
 <link rel="stylesheet" href="../ui/base.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
@@ -50,6 +51,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
     <div class="off" id="off"></div>
     <h2 class="sec-h">내 캐릭터</h2>
     <button class="btn lg wide" id="hMake"></button>
+    <label class="btn lg wide" id="hModel"><span class="i"></span><span class="one" id="hModelT">3D 파일 불러오기</span><input type="file" id="hModelF" class="hide-in" aria-label="3D 파일 불러오기"></label>
     <div id="chars" class="list"></div>
     <h2 class="sec-h" id="listH" hidden>만든 동작</h2>
     <div id="list" class="list"></div>
@@ -92,6 +94,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
       <div class="seg" id="vYaw" aria-label="보는 쪽"><button data-v="0">앞</button><button data-v="1.5708">옆</button><button data-v="3.1416">뒤</button></div>
       <div class="seg" id="vWho" aria-label="캐릭터"></div>
     </div>
+    <button class="btn wide" id="vFilm"></button>
   </div>
 </section>
 
@@ -123,7 +126,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 
 <!-- 캐릭터 만들기: 관절 맞추기 -->
 <section id="mk2" class="scr fixh" hidden>
-  <header class="top"><button class="ibtn" data-back aria-label="뒤로"></button><h1 class="brand one">관절 맞추기</h1><button class="ibtn" id="jAuto" aria-label="처음 자리로"></button></header>
+  <header class="top"><button class="ibtn" data-back aria-label="뒤로"></button><h1 class="brand one">관절 맞추기</h1><button class="ibtn" id="jTurn" aria-label="옆으로 돌리기" hidden></button><button class="ibtn" id="jAuto" aria-label="처음 자리로"></button></header>
   <div class="mk-v"><canvas id="jC" aria-label="관절 점이 찍힌 그림"></canvas></div>
   <div class="ctl"><p id="jMsg"></p><button class="btn pri lg wide" id="jOk">움직여 보기</button></div>
 </section>

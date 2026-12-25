@@ -3,6 +3,7 @@ import { read, FILES } from './read.mjs';
 import { solve } from './solve.mjs';
 import { Stage, CHARS } from './stage.mjs';
 import { Make } from './make.mjs';
+import { film } from './film.mjs';
 
 const MAX = 60, START = 30;
 const go = id => { for (const s of ['home', 'cut', 'busy', 'view', 'mk1', 'mkb', 'mk2', 'mk3']) $('#' + s).hidden = s !== id; window.scrollTo(0, 0); };
@@ -15,10 +16,10 @@ const awake = on => { try { if (on && navigator.wakeLock) navigator.wakeLock.req
 let back = null;
 const enter = (id, fn) => { if (!back) history.pushState({ in: 1 }, ''); back = fn; go(id); };
 const leave = () => { if (back) history.back(); };
-window.addEventListener('popstate', e => { if (Sheet.cur) Sheet.close(); if (Make.back(e.state)) return; const f = back; back = null; if (f) f(); go('home'); home(); });
+window.addEventListener('popstate', e => { if (Sheet.cur) Sheet.close(); if (filming) { const f = filming; filming = null; f.stop.now = true; if (now) { go('view'); if (!f.end) Stage.resume(); else f.end(); return; } } if (Make.back(e.state)) return; const f = back; back = null; if (f) f(); go('home'); home(); });
 
 /* ---------- 오프라인 파일 ---------- */
-const NEED = [...FILES, 'vendor/mediabunny/mediabunny.min.mjs', 'vendor/three/three.module.min.js', 'vendor/three/GLTFLoader.js', 'vendor/three/BufferGeometryUtils.js', 'vendor/three-vrm/three-vrm.module.min.js', ...CHARS.map(c => c.file)];
+const NEED = [...FILES, 'vendor/mediabunny/mediabunny.min.mjs', 'vendor/mediabunny/mediabunny-aac-encoder.min.mjs', 'vendor/three/three.module.min.js', 'vendor/three/GLTFLoader.js', 'vendor/three/BufferGeometryUtils.js', 'vendor/three-vrm/three-vrm.module.min.js', ...CHARS.map(c => c.file)];
 const BIG = 'mimic-big-1', full = u => new URL(u, document.baseURI).href;
 let getting = null;
 async function ready() { try { const c = await caches.open(BIG); for (const u of NEED) if (!(await c.match(full(u)))) return false; return true; } catch (e) { return false; } }
@@ -46,7 +47,7 @@ async function paintOff() {
   if (!('caches' in window) || !('serviceWorker' in navigator)) { el.hidden = true; return; }
   el.hidden = false;
   el.innerHTML = ok ? `${ic('circle-check')}<span class="one grow">인터넷 없이 쓸 수 있습니다</span>`
-    : `${ic('download')}<span class="one grow" id="offN">인터넷 없이 쓰기 (38MB)</span><button class="btn sm" id="offGo">받아 두기</button>`;
+    : `${ic('download')}<span class="one grow" id="offN">인터넷 없이 쓰기 (39MB)</span><button class="btn sm" id="offGo">받아 두기</button>`;
   el.classList.toggle('ok', ok);
   const b = $('#offGo'); if (!b) return;
   b.onclick = async () => { b.disabled = true; try { await getAll(); } catch (e) { console.warn(e); await ask(e.name === 'QuotaExceededError' ? '<h2>저장 공간이 모자랍니다</h2><p>기기의 저장 공간을 비우고 다시 받아 주세요.</p>' : `<h2>파일을 받지 못했습니다</h2><p>인터넷을 확인하고 다시 받아 주세요. 받은 파일은 남아 있어서 이어서 받습니다.</p><p class="dim">${esc(e.file || '')} ${esc(e.message || '')}</p>`, [{ label: '확인', cls: 'pri' }]); } paintOff(); };
@@ -63,13 +64,13 @@ async function home() {
   paintOff();
   mine = await Store.chars();
   const cb = $('#chars');
-  cb.innerHTML = mine.map(c => `<div class="item"><button class="item-b" data-id="${esc(c.id)}" aria-label="${esc(c.name)} 고치기"><img class="whole" src="${esc(c.thumb)}" alt=""><span class="item-t"><b class="one">${esc(c.name)}</b><span class="dim one">${c.side && c.back ? '앞, 옆, 뒤' : c.side ? '앞, 옆' : c.back ? '앞, 뒤' : '앞모습 한 장'}</span></span></button><button class="ibtn" data-m="${esc(c.id)}" aria-label="${esc(c.name)} 더 보기">${ic('ellipsis-vertical')}</button></div>`).join('');
+  cb.innerHTML = mine.map(c => `<div class="item"><button class="item-b" data-id="${esc(c.id)}" aria-label="${esc(c.name)} 고치기"><img class="whole" src="${esc(c.thumb)}" alt=""><span class="item-t"><b class="one">${esc(c.name)}</b><span class="dim one">${c.file ? '3D 파일' : c.side && c.back ? '앞, 옆, 뒤' : c.side ? '앞, 옆' : c.back ? '앞, 뒤' : '앞모습 한 장'}</span></span></button><button class="ibtn" data-m="${esc(c.id)}" aria-label="${esc(c.name)} 더 보기">${ic('ellipsis-vertical')}</button></div>`).join('');
   $$('button', cb).forEach(b => { b.onclick = () => who(mine.find(c => c.id === (b.dataset.id || b.dataset.m))); });
 }
 let mine = [];
 function who(c) {
-  Sheet.open(c.name, `<button class="btn wide" data-a="fix">사진과 관절 고치기</button><button class="btn wide" data-a="name">이름 바꾸기</button><button class="btn wide danger" data-a="del">지우기</button>`, box => {
-    $('[data-a=fix]', box).onclick = () => { Sheet.close(); Make.edit(c); };
+  Sheet.open(c.name, `${c.file && !c.at ? '' : `<button class="btn wide" data-a="fix">${c.file ? '관절 고치기' : '사진과 관절 고치기'}</button>`}<button class="btn wide" data-a="name">이름 바꾸기</button><button class="btn wide danger" data-a="del">지우기</button>`, box => {
+    const fx = $('[data-a=fix]', box); if (fx) fx.onclick = () => { Sheet.close(); Make.edit(c); };
     $('[data-a=name]', box).onclick = async () => { Sheet.close(); const n = await askText('이름 바꾸기', c.name, { max: 12, ok: '저장' }); if (n) { c.name = n; await Store.putChar(c).catch(() => {}); home(); } };
     $('[data-a=del]', box).onclick = async () => {
       Sheet.close(); await Store.delChar(c.id); Stage.drop(c.id); const was = S.who === c.id; if (was) { S.who = CHARS[0].id; saveS(); } home();
@@ -77,7 +78,8 @@ function who(c) {
     };
   });
 }
-$('#hMake').innerHTML = ic('image-plus') + '사진으로 캐릭터 만들기'; $('#hMake').onclick = () => Make.start(); Make.init({ go });
+$('#hMake').innerHTML = ic('image-plus') + '사진으로 캐릭터 만들기'; $('#hMake').onclick = () => Make.start(); $('#hModel .i').innerHTML = ic('box');
+$('#hModelF').onchange = async e => { const f = e.target.files[0], t = $('#hModelT'); e.target.value = ''; if (!f) return; t.textContent = '여는 중'; e.target.disabled = true; await nap(50); await Make.file(f); t.textContent = '3D 파일 불러오기'; e.target.disabled = false; }; Make.init({ go });
 function more(c) {
   Sheet.open(c.name, `<button class="btn wide" data-a="name">이름 바꾸기</button><button class="btn wide danger" data-a="del">지우기</button>`, box => {
     $('[data-a=name]', box).onclick = async () => { Sheet.close(); const n = await askText('이름 바꾸기', c.name, { max: 30, ok: '저장' }); if (n) { c.name = n; await Store.put(c).catch(() => {}); home(); } };
@@ -210,10 +212,48 @@ $('#vWho').onclick = async e => { const b = e.target.closest('button'); if (!b |
 document.addEventListener('visibilitychange', () => { if (document.hidden && now && now.playing) play(false); });
 document.addEventListener('keydown', e => { if (e.code === 'Space' && now && !$('#view').hidden && !/BUTTON|INPUT/.test(e.target.tagName)) { e.preventDefault(); play(!now.playing); } });
 
+/* ---------- 영상으로 저장 ---------- */
+let filming = null;
+$('#vFilm').innerHTML = ic('download') + '영상으로 저장';
+$('#vFilm').onclick = () => {
+  const m = now; if (!m || !Stage.canvas) return; play(false); const F = Object.assign({ shape: 'tall', back: 'floor', side: 1080, pip: false, audio: true }, S.film);
+  const row = (id, t, l) => `<div class="field"><span>${t}</span><div class="seg" id="${id}">${l.map(([v, n]) => `<button data-v="${v}">${n}</button>`).join('')}</div></div>`, sw = (id, t, s, on) => `<div class="row-set"><div class="grow"><b class="one">${t}</b><span class="dim one">${s}</span></div><label class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} aria-label="${t}"><i></i></label></div>`;
+  Sheet.open('영상으로 저장', row('fShape', '모양', [['tall', '세로'], ['square', '정사각형'], ['wide', '가로']]) + row('fBack', '배경', [['floor', '회색'], ['white', '흰색'], ['green', '초록색']]) + row('fSide', '화질', [[720, '보통'], [1080, '선명하게']])
+    + (m.has ? sw('fPip', '원본 영상 넣기', '왼쪽 위에 작게 보입니다', F.pip) + sw('fSnd', '소리 넣기', '원본 영상의 소리를 씁니다', F.audio) : '') + '<p class="dim">지금 보고 있는 각도 그대로 저장합니다.</p><button class="btn pri lg wide" id="fGo">영상 만들기</button>', box => {
+    for (const [id, k] of [['fShape', 'shape'], ['fBack', 'back'], ['fSide', 'side']]) { const s = $('#' + id, box); seg(s, F[k]); s.onclick = e => { const b = e.target.closest('button'); if (b) { F[k] = k === 'side' ? +b.dataset.v : b.dataset.v; seg(s, F[k]); } }; }
+    $('#fGo', box).onclick = () => { if (m.has) { F.pip = $('#fPip', box).checked; F.audio = $('#fSnd', box).checked; } S.film = F; saveS(); Sheet.close(); shoot(m, F); };
+  });
+};
+async function shoot(m, F) {
+  const job = filming = { stop: { now: false }, end: null }, box = $('#bC'); history.pushState({ film: 1 }, ''); go('busy'); awake(true);
+  $('#bT').textContent = '영상 만드는 중'; $('#bBar').style.width = '0'; $('#bMsg').textContent = '준비하는 중'; box.width = box.width; $('#bStop').onclick = () => history.back();
+  let cam = null, t0 = 0, r = null, err = null;
+  try {
+    await nap(60); const blob = m.has ? await fetch(m.url).then(x => x.blob()) : null;
+    r = await film({ dur: m.dur, from: m.c.from, blob, side: F.side, shape: F.shape, back: F.back, pip: F.pip && m.has, audio: F.audio && m.has, stop: job.stop,
+      draw(t, dt, w, h) { if (!cam) cam = Stage.film(w, h, F.back !== 'green', F.pip && m.has && F.shape === 'tall' ? 0.08 : 0); return cam.draw(t, dt); },
+      step(i, n, cv) {
+        if (i === 1) t0 = performance.now(); if (i % 3 && i < n) return; const s = Math.min(1, 640 / Math.max(cv.width, cv.height)), w = Math.round(cv.width * s), h = Math.round(cv.height * s); if (box.width !== w || box.height !== h) { box.width = w; box.height = h; } box.getContext('2d').drawImage(cv, 0, 0, w, h);
+        const left = i > 8 ? ((performance.now() - t0) / (i - 1)) * (n - i) / 1000 : 0; $('#bBar').style.width = `${(i / n) * 100}%`; $('#bMsg').textContent = `${Math.round((i / n) * 100)}%` + (left > 1 ? ` · ${left > 90 ? Math.round(left / 60) + '분' : Math.ceil(left / 5) * 5 + '초'}쯤 남았습니다` : '');
+      } });
+  } catch (e) { console.error(e); err = e; }
+  if (cam) cam.end(); awake(false); $('#bT').textContent = '움직임 읽는 중';
+  if (job.stop.now) { if (now === m) Stage.resume(); return; }
+  job.end = () => { Stage.resume(); if (err) ask(`<h2>영상을 만들지 못했습니다</h2><p>${esc(err.say || '화질을 보통으로 바꾸거나 더 짧은 동작으로 다시 해 주세요.')}</p>`, [{ label: '확인', cls: 'pri' }]); else if (r) done(m, r); };
+  history.back();
+}
+function done(m, r) {
+  const name = `따라쟁이 ${m.c.name}`.replace(/[\\/:*?"<>|]/g, '.'), file = new File([r.blob], name + '.mp4', { type: 'video/mp4' }), url = URL.createObjectURL(r.blob), can = navigator.canShare && navigator.canShare({ files: [file] });
+  Sheet.open('영상이 만들어졌습니다', `<video class="made-v" src="${url}" controls playsinline loop></video><button class="btn pri lg wide" id="dSave">${ic('download')}기기에 저장</button>${can ? `<button class="btn lg wide" id="dSend">${ic('share-2')}다른 앱으로 보내기</button>` : ''}${r.silent ? '<p class="dim">이 브라우저에서는 소리를 넣지 못했습니다.</p>' : ''}`, box => {
+    $('#dSave', box).onclick = () => { const a = document.createElement('a'); a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove(); toast('다운로드 폴더에 저장했습니다'); };
+    const s = $('#dSend', box); if (s) s.onclick = async () => { try { await navigator.share({ files: [file] }); } catch (e) { if (e && e.name !== 'AbortError') toast('보내지 못했습니다. 기기에 저장을 눌러 주세요.', 'err'); } };
+  });
+}
+
 /* ---------- 설정 ---------- */
 $('#hSet').onclick = () => Sheet.open('설정', `${isPC() || isStandalone() ? '' : `<div class="row-set"><div class="grow"><b class="one">자동 전체화면</b><span class="dim one">화면을 누르면 전체화면으로 바꿉니다</span></div><label class="switch"><input type="checkbox" id="sFS" ${S.autoFS ? 'checked' : ''} aria-label="자동 전체화면"><i></i></label></div>`}
   ${isStandalone() ? '' : '<button class="btn wide" id="sInst">홈 화면에 설치하기</button>'}
-  <div class="info"><h3>영상과 사진</h3><p class="dim">영상은 이 기기 안에서만 읽고 저장하며, 밖으로 보내지 않습니다. 사진도 마찬가지입니다. 다른 사람이 나온 영상과 사진은 허락을 받고 써 주세요.</p></div>
+  <div class="info"><h3>영상과 사진</h3><p class="dim">영상은 이 기기 안에서만 읽고 저장하며, 밖으로 보내지 않습니다. 사진도 마찬가지입니다. 다른 사람이 나온 영상과 사진은 허락을 받고, 다른 사람이 만든 3D 캐릭터는 이용 조건을 확인하고 써 주세요.</p></div>
   <div class="info"><h3>쓰인 공개 자료</h3><p class="dim">캐릭터: pixiv VRoid Project의 AvatarSample_A, HairSample_Male을 고친 것<br>움직임 읽기: MediaPipe (Apache-2.0)<br>영상 풀기: Mediabunny (MPL-2.0)<br>3D 화면: three.js, three-vrm (MIT)<br>아이콘: Lucide (ISC)</p></div>`, box => {
   const f = $('#sFS', box); if (f) f.onchange = () => { S.autoFS = f.checked; saveS(); };
   const i = $('#sInst', box); if (i) i.onclick = () => { Sheet.close(); installSheet(); };
