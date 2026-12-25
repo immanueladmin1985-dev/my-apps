@@ -119,9 +119,14 @@ function tlDraw() {
 }
 // 받은 부품 그림을 가운데 자리에 그린다
 const PARTS = {};
+function pic(n) { let i = PARTS[n]; if (!i) { i = PARTS[n] = new Image(); i.onload = () => redraw(); i.src = 'img/part/' + n + '.webp'; } return i.complete && i.naturalWidth ? i : null; }
 function part(n, x, y, w) {
-  let i = PARTS[n]; if (!i) { i = PARTS[n] = new Image(); i.onload = () => redraw(); i.src = 'img/part/' + n + '.webp'; }
-  if (i.complete && i.naturalWidth) cx.drawImage(i, x - w / 2, y - w / 2, w, w * i.naturalHeight / i.naturalWidth);
+  const i = pic(n); if (i) cx.drawImage(i, x - w / 2, y - w / 2, w, w * i.naturalHeight / i.naturalWidth);
+}
+// 넓은 단추는 양 끝을 그대로 두고 가운데만 늘인다
+function wide(n, x, y, w, h) {
+  const i = pic(n); if (!i) return; const W = i.naturalWidth, H = i.naturalHeight, c = 40, e = c * h / H;
+  cx.drawImage(i, 0, 0, c, H, x, y, e, h); cx.drawImage(i, c, 0, W - 2 * c, H, x + e, y, w - 2 * e, h); cx.drawImage(i, W - c, 0, c, H, x + w - e, y, e, h);
 }
 function drawRuler(s, W, H, bf, bar, pb, every, b0, b1) {
   cx.fillStyle = CB; cx.fillRect(0, 0, W, RH);
@@ -165,8 +170,8 @@ function drawName(t, y, col) {
   const lb = t.chain.length && t.preset ? t.preset : '이펙트'; cx.font = FONT(12);
   let q = lb; while (q.length > 1 && cx.measureText(q).width > w - 20) q = q.slice(0, -1);
   const cw = cx.measureText(q).width + 20; t._cw = cw;
-  cx.fillStyle = CI; rr(x, y + 41 - m * 1.6, cw, 28, 4); cx.fill(); cx.fillStyle = t.chain.length ? '#6b7a86' : '#435059'; rr(x, y + 40 - m * 1.6, cw, 28, 4); cx.fill();
-  cx.fillStyle = '#fff'; cx.fillText(q, x + 10, y + 54.5 - m * 1.6);
+  wide(t.chain.length ? 'key-on' : 'key', x, y + 39 - m * 1.6, cw, 30);
+  cx.fillStyle = t.chain.length ? CI : '#fff'; cx.fillText(q, x + 10, y + 54.5 - m * 1.6);
 }
 function drawClip(s, t, c, y, col, quiet) {
   // 끌어서 늘리는 중이면 놓일 모양으로 미리 그린다

@@ -115,7 +115,7 @@ function openEditor(keep) {
       card),
   ]);
   document.querySelector('.p-edit .pbody').scrollTop = y;
-  const T = document.querySelector('.tiles'); T.scrollLeft = tl; const s = T.querySelector('.sel'); if (s) { const a = s.offsetLeft - T.offsetLeft, b = a + s.offsetWidth; if (a < T.scrollLeft) T.scrollLeft = a - 8; else if (b > T.scrollLeft + T.clientWidth) T.scrollLeft = b - T.clientWidth + 8; }
+  const T = document.querySelector('.tiles'); T.scrollLeft = tl; const s = T.querySelector('.sel'); if (s) { const a = s.offsetLeft - T.offsetLeft, b = a + s.offsetWidth; if (a < T.scrollLeft) T.scrollLeft = a - 8; else if (b > T.scrollLeft + T.clientWidth) T.scrollLeft = b - T.clientWidth + 8; const R = T.parentNode; R.scrollTop = Math.max(0, s.offsetTop - R.offsetTop + s.offsetHeight + 8 - R.clientHeight); }
 }
 function editMenu() {
   const t = cur(), m = mine().find((p) => p.id === t.pid), base = t.pid && presetOf(t.pid);
