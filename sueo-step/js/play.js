@@ -86,7 +86,7 @@ const Mx = {
       <div class="card pg-rank"><div class="grow"><b class="one">${mxRank(R.stars)}</b><span class="dim one">푼 사건 ${R.n}개 · 별 ${R.stars}개 · ${mxNextRank(R.stars)}</span></div></div>
       <button class="card act" id="mxDaily"><span class="act-ic">${ic('calendar-check')}</span><span class="act-t"><span class="dim one">오늘의 사건 · ${MX_KINDS[dk].label} · 보통</span><b class="one">${dd !== undefined ? `풀었어요 · 별 ${dd}개` : '오늘 하루 같은 사건이에요'}</b></span>${ic('chevron-right')}</button>
       <div class="card pg-new"><b class="one">새 사건</b>
-        <div class="mx-kinds" id="mxKind">${[['any', '아무거나', '네 가지 가운데 하나']].concat(MX_KIND_IDS.map(k => [k, MX_KINDS[k].label, MX_KINDS[k].sub])).map(([k, t, d]) => `<button class="${Mx.kind === k ? 'on' : ''}" data-k="${k}"><b class="one">${esc(t)}</b><span class="dim one">${esc(d)}</span></button>`).join('')}</div>
+        <div class="mx-kinds" id="mxKind">${[['any', '아무거나', '네 가지 가운데 하나를 골라 줘요']].concat(MX_KIND_IDS.map(k => [k, MX_KINDS[k].label, MX_KINDS[k].short])).map(([k, t, d]) => `<button class="${Mx.kind === k ? 'on' : ''}" data-k="${k}"><b class="one">${esc(t)}</b><span class="dim one">${esc(d)}</span></button>`).join('')}</div>
         <div class="seg" id="mxLv">${Object.keys(MX.LEVELS).map(k => `<button class="${Mx.level === k ? 'on' : ''}" data-k="${k}">${MX.LEVELS[k].label}</button>`).join('')}</div>
         <p class="dim pg-note" id="mxLvNote"></p>
         <button class="btn pri wide lg" id="mxNew">${ic('play')}<span class="one">새 사건 시작</span></button></div>

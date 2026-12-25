@@ -81,7 +81,7 @@ const MX_DAYS = ['월요일', '화요일', '수요일', '목요일', '금요일'
 function mxEat(o) { return MX_DRINK.includes(o) ? ['마셨어요', '마시다'] : ['먹었어요', '먹다']; }
 const MX_KINDS = {
   theft: {
-    label: '사라진 선물', sub: '누가 어디서 무엇을 가져갔나', oName: '물건', oIc: 'gift',
+    label: '사라진 선물', short: '무엇을 가져갔나', sub: '누가 어디서 무엇을 가져갔나', oName: '물건', oIc: 'gift',
     objects: MX.objects, easyObjects: MX.easy.objects, intros: MX.intros, words: ['범인', '선물'],
     oAttr: { key: 'size', W: MX_SIZE },
     rule: '범인 한 명이 혼자 몰래 가져갔어요. 누가, 어디서, 무엇을 가져갔는지 찾아요.',
@@ -103,7 +103,7 @@ const MX_KINDS = {
     })
   },
   snack: {
-    label: '간식 도둑', sub: '누가 어디서 무엇을 먹었나', oName: '간식', oIc: 'gift',
+    label: '간식 도둑', short: '무엇을 먹었나', sub: '누가 어디서 무엇을 먹었나', oName: '간식', oIc: 'gift',
     objects: [
       { w: '빵', img: 'f-bread' }, { w: '사과', img: 'f-apple', taste: 's' }, { w: '우유', img: 'f-milk', taste: 'c' }, { w: '떡', img: 'f-tteok', taste: 'm' },
       { w: '과자', img: 'f-chips', taste: 'z' }, { w: '커피', img: 'f-coffee', taste: 'h' }, { w: '라면', img: 'f-ramen', taste: 'h' }, { w: '아이스크림', img: 'f-icecream', taste: 'c' }
@@ -135,7 +135,7 @@ const MX_KINDS = {
     })
   },
   gift: {
-    label: '깜짝 선물', sub: '누가 어디서 무슨 선물을 준비했나', oName: '선물', oIc: 'gift',
+    label: '깜짝 선물', short: '무슨 선물을 준비했나', sub: '누가 어디서 무슨 선물을 준비했나', oName: '선물', oIc: 'gift',
     objects: MX.objects,
     easyObjects: ['책', '휴대폰', '컴퓨터', '사진', '가방', '돈', '전화', '꽃'].map(w => ({ w })),
     intros: [
@@ -165,7 +165,7 @@ const MX_KINDS = {
     })
   },
   meet: {
-    label: '비밀 약속', sub: '누구를 무슨 요일에 어디서 만났나', oName: '요일', oIc: 'calendar-check', meet: true,
+    label: '비밀 약속', short: '언제 누구를 만났나', sub: '누구를 무슨 요일에 어디서 만났나', oName: '요일', oIc: 'calendar-check', meet: true,
     objects: MX_DAYS.map(w => ({ w })), easyObjects: MX_DAYS.map(w => ({ w })),
     intros: [
       { ko: '할머니가 이번 주에 비밀 약속을 했어요.', s: ['할머니', '비밀', '약속'], host: '할머니' },
