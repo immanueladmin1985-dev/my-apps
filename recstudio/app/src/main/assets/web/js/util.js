@@ -95,6 +95,8 @@ function toggle(on, change) {
   const i = h('input', { type: 'checkbox', checked: !!on, onchange: () => change(i.checked) });
   return h('span.switch', null, i, h('i'));
 }
+/* 그림이 꽉 찬 단추 */
+function picBtn(img, label, run, on) { return h('button.pic' + (on ? '.on' : ''), { onclick: run, ariaPressed: on }, h('img', { src: 'img/' + img + '.webp', alt: '', draggable: false, loading: 'lazy' }), h('b.one', null, label)); }
 function rowSet(label, sub, ctl) { return h('div.row-set', null, h('div.grow', null, h('div', null, label), sub ? h('div.dim', null, sub) : null), ctl); }
 function rowBtn(icon, label, small, run, cls) { return h('button.rowbtn' + (cls ? '.' + cls : ''), { onclick: run }, h('i', { html: ic(icon), style: 'display:contents' }), h('span.one', null, label), small ? h('small', null, small) : null); }
 

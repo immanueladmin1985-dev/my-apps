@@ -120,7 +120,7 @@ async function startRec() {
   if (app.rec) { finishRec(); return; }
   if (app.playing) { Nat.stop(); app.playing = false; }
   if (app.busyRec) return;
-  app.busyRec = true;
+  app.busyRec = true; if (app.mode) setMode('');
   try {
     if (!(await call('askMic'))) {
       const go = await dialog('마이크 권한이 필요합니다', '설정의 권한에서 마이크를 허용해 주세요.', [{ t: '닫기', v: 0, cls: 'quiet' }, { t: '설정 열기', v: 1, cls: 'pri' }]);

@@ -76,4 +76,12 @@ assert.deepEqual({ ...g('stretchSpan')(s, mid, true, -S * 9) }, { start: 0, len:
 s.srcs['p.wav'] = { frames: S * 3, ch: 1, st: { src: 'a.wav', off: S * 4, len: S * 2 } }; const sc = { id: 77, src: 'p.wav', start: 0, off: S * 1.5, len: S * 1.5 };
 assert.deepEqual({ ...g('stretchFrom')(s, sc) }, { src: 'a.wav', off: S * 5, len: S });
 ta.clips = [sc]; tb.clips = []; g('prune')(s); assert.deepEqual(Object.keys(s.srcs).sort(), ['a.wav', 'p.wav']);
+// 여러 조각 복사: 서로의 자리와 트랙 차이를 지키고, 트랙이 모자라면 새로 만든다
+s = g('newSong')('곡'); s.srcs['a.wav'] = { frames: S * 10, ch: 1 }; s.tracks.push(g('newTrack')(s.nextId++, '둘', 1));
+const ma = g('clipFor')(s, 'a.wav', S * 3, 0, S * 2), mb = g('clipFor')(s, 'a.wav', S, S * 5, S * 4); s.tracks[0].clips.push(ma); s.tracks[1].clips.push(mb);
+const cp = g('copyOf')(s, new Set([ma.id, mb.id])); assert.equal(cp.len, S * 4); assert.equal(g('copyOf')(s, new Set()), null);
+s.tracks[0].clips = []; s.tracks[1].clips = []; g('prune')(s); // 잘라내어 원래 소리 기록이 없어져도
+const got = g('pasteAll')(s, cp, 1, S * 20); assert.equal(s.tracks.length, 3);
+assert.deepEqual([s.tracks[1].clips[0].start, s.tracks[1].clips[0].len, s.tracks[2].clips[0].start, s.tracks[2].clips[0].off], [S * 22, S * 2, S * 20, S * 5]);
+assert.ok(s.srcs['a.wav']); assert.equal(new Set(got.map((x) => x.id).concat(ma.id, mb.id)).size, 4);
 console.log('곡 편집 시험 통과');

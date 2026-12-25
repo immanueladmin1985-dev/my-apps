@@ -6,7 +6,7 @@ const gainDb = (v) => v < 0.005 ? '무음' : (v >= 1.0005 ? '+' : '') + (20 * Ma
 function toggleMixer(on) {
   const m = $('mixer'), show = on == null ? m.hidden : on;
   if (show) { closePanel(); setTab('track'); selectClip(0); setMode(''); renderMixer(); }
-  m.hidden = !show; $('mixBtn').classList.toggle('on', show);
+  m.hidden = !show; corner(); $('mixBtn').classList.toggle('on', show);
 }
 
 /* 좌우 위치를 정하는 동그란 손잡이. 옆이나 위아래로 밀고, 두 번 누르면 가운데로 */
@@ -29,7 +29,7 @@ function renderMixer() {
   const s = app.song, m = s.master, box = $('mixer'), y = box.scrollTop;
   const cards = s.tracks.map((t, i) => {
     const db = h('small.num', null, gainDb(t.vol));
-    return h('div.mx' + (t.id === app.sel ? '.on' : ''), { style: '--tc:' + TRACK_COLORS[t.color] },
+    return h('div.mx' + (t.id === app.sel ? '.on' : ''), { style: '--tc:' + TRACK_COLORS[t.color] }, h('img', { src: trackImg(t), alt: '', draggable: false }),
       h('div.mx1', null,
         h('button.mxn', { onclick: () => { selectTrack(t.id); renderMixer(); } }, h('b', null, String(i + 1)), h('span.one', null, t.name)),
         h('button.mchip' + (t.chain.some((x) => x.on) ? '.on' : ''), { onclick: () => { selectTrack(t.id); openFx(); } }, '이펙트'),

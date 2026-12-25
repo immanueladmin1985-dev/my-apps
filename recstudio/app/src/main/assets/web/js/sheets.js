@@ -1,10 +1,12 @@
 'use strict';
 /* 아래에서 올라오는 창들 */
 function addSheet() {
-  sheet('트랙 추가', h('div.list', null,
-    rowBtn('mic', '녹음', '마이크', () => { const s = app.song, t = newTrack(s.nextId++, '트랙 ' + (s.tracks.length + 1), s.tracks.length); s.tracks.push(t); app.sel = t.id; closeSheet(); toggleMixer(false); commit(); tlMove(0, 1e5); }),
-    rowBtn('music', '파일 불러오기', '여러 개 가능', () => { closeSheet(); toggleMixer(false); importFiles(); }),
-    rowBtn('drum', '드럼 머신', '', async () => { closeSheet(); toggleMixer(false); const t = await drumTrack(); if (t) { tlMove(0, 1e5); openDrum(); } })));
+  const add = () => { const s = app.song, t = newTrack(s.nextId++, '트랙 ' + (s.tracks.length + 1), s.tracks.length); s.tracks.push(t); app.sel = t.id; closeSheet(); toggleMixer(false); commit(); tlMove(0, 1e5); };
+  sheet('트랙 추가', h('div.quad', null,
+    picBtn('k-empty', '빈 트랙', add),
+    picBtn('k-mic', '새 트랙에 녹음', () => { add(); startRec(); }),
+    picBtn('k-file', '음악 파일', () => { closeSheet(); toggleMixer(false); importFiles(); }),
+    picBtn('k-drum', '드럼 머신', async () => { closeSheet(); toggleMixer(false); const t = await drumTrack(); if (t) { tlMove(0, 1e5); openDrum(); } })));
 }
 
 function removeTrack(t) {
@@ -18,10 +20,13 @@ function removeTrack(t) {
 function trackSheet() {
   const s = app.song, t = cur(), i = s.tracks.indexOf(t);
   const move = (d) => { s.tracks.splice(i, 1); s.tracks.splice(i + d, 0, t); commit(); trackSheet(); };
-  sheet(t.name, h('div.list', null,
+  const flip = (k, icon, label) => h('button.btn' + (t[k] ? '.pri' : ''), { html: ic(icon) + label, ariaPressed: t[k], onclick: () => { t[k] = !t[k]; commit(); trackSheet(); } });
+  sheet(t.name, h('div.two.flip', null, flip('mute', 'mute', '소리 끄기'), flip('solo', 'solo', '혼자 듣기')), h('div.list', null,
     drumSrc(t) ? rowBtn('drum', '드럼 고치기', '', () => { closeSheet(); openDrum(); }) : null,
     rowBtn('wand-sparkles', '이펙트', t.preset, () => { closeSheet(); openFx(); }),
-    rowBtn('audio-waveform', '잡음 줄이기', t.clean && t.clean.on ? '켜짐' : '', () => { closeSheet(); FXP.cur = 'clean'; openEditor(); }),
+    app.copy ? rowBtn('clipboard-paste', '흰 선에 붙여넣기', '', () => { closeSheet(); toggleMixer(false); pasteHere(); }) : null,
+    rowBtn('folder-open', '이 트랙에 파일 넣기', '흰 선부터', () => { closeSheet(); toggleMixer(false); importFiles(t); }),
+    rowBtn('denoise', '잡음 줄이기', t.clean && t.clean.on ? '켜짐' : '', () => { closeSheet(); FXP.cur = 'clean'; openEditor(); }),
     rowBtn('spline', '구간별 음량', t.autos.length ? '점 ' + t.autos.length + '개' : '', () => { closeSheet(); toggleMixer(false); setMode('auto'); }),
     rowBtn('pencil', '이름 바꾸기', '', async () => { const n = await ask('트랙 이름', t.name); if (n) { t.name = n; commit(); trackSheet(); } }),
     rowBtn('circle', '색 바꾸기', '', () => sheet('트랙 색', h('div.colors', null, TRACK_COLORS.map((c, k) => h('button' + (t.color === k ? '.on' : ''), { style: 'background:' + c, ariaLabel: (k + 1) + '번 색', onclick: () => { t.color = k; closeSheet(); commit(); } }))))),
@@ -165,7 +170,7 @@ function settingsSheet() {
   const a = JSON.parse(Nat.about());
   sheet('설정', [h('div.list', null,
     rowBtn('folder-open', '백업 불러오기', '', async () => { closeSheet(); try { const id = await call('pickBackup'); if (typeof id === 'string') { showHome(); toast('백업한 곡을 불러왔습니다.'); } } catch (e) { toast('이 파일은 우리 녹음실 백업이 아닙니다.', { err: 1, ms: 5000 }); } }),
-    rowBtn('info', '쓰인 공개 프로그램', '', () => sheet('쓰인 공개 프로그램', h('div.note', { style: 'display:grid;gap:8px' }, ['Oboe (Google, Apache 2.0)', 'Airwindows 이펙트 (Chris Johnson, MIT)', 'LAME (LGPL 2)', 'RNNoise (Xiph.Org, BSD)', 'Signalsmith Stretch, Linear (MIT)', 'Lucide 아이콘 (ISC)', 'Pretendard 글꼴 (OFL 1.1)'].map((x) => h('div', null, x)), h('b', null, '실제 공간의 울림'), h('div', null, 'OpenAIR (요크 대학교), reverb.js (Andi). 앞뒤를 다듬고 크기를 맞춰 넣었습니다.'), IR_CREDITS.map((x) => h('div', null, x)))))),
+    rowBtn('info', '쓰인 공개 프로그램', '', () => sheet('쓰인 공개 프로그램', h('div.note', { style: 'display:grid;gap:8px' }, ['Oboe (Google, Apache 2.0)', 'Airwindows 이펙트 (Chris Johnson, MIT)', 'LAME (LGPL 2)', 'RNNoise (Xiph.Org, BSD)', 'Signalsmith Stretch, Linear (MIT)', '기본 기호 Lucide (ISC)', 'LINE Seed 글꼴 (LY Corporation, OFL 1.1)'].map((x) => h('div', null, x)), h('b', null, '실제 공간의 울림'), h('div', null, 'OpenAIR (요크 대학교), reverb.js (Andi). 앞뒤를 다듬고 크기를 맞춰 넣었습니다.'), IR_CREDITS.map((x) => h('div', null, x)))))),
     h('p.note', null, '남은 공간 ' + sizeText(a.free) + ' · 버전 ' + a.version),
     h('p.note', null, '앱을 지우면 곡도 함께 지워집니다. 오래 둘 곡은 백업 파일을 만들어 주세요.')]);
 }

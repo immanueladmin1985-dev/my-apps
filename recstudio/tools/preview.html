@@ -1,10 +1,18 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><title>화면 미리보기</title>
-<style>body{margin:16px;background:#666}iframe{border:0;display:block}</style>
-<!-- 폰 크기로 화면을 본다. ?w=891&h=411 처럼 크기를 정한다 -->
-<iframe id="f"></iframe>
-<script>const q=new URLSearchParams(location.search),f=document.getElementById('f');f.width=q.get('w')||891;f.height=q.get('h')||363;f.src='../app/src/main/assets/web/index.html';
-if(q.get('bare'))document.body.style.margin=0;
-// ?look=1 이면 새 화면 모양 견본을 입힌다. go 는 화면을 옮기는 명령
-if(q.get('look'))f.onload=()=>{const d=f.contentDocument,l=d.createElement('link');l.rel='stylesheet';l.href='../../../../../tools/look/look.css?'+q.get('v');l.onload=()=>{const j=d.createElement('script');j.src='../../../../../tools/look/look.js?'+q.get('v');j.onload=()=>{const g={edit:"openSong('s1')",fx:"openSong('s1').then(()=>openFx())",knob:"openSong('s1').then(()=>{openFx();openEditor()})"}[q.get('go')];if(g)f.contentWindow.eval(g)};d.body.append(j)};d.head.append(l)};</script>
+<style>body{margin:0;background:#666;display:flex;flex-wrap:wrap;gap:16px}iframe{border:0;display:block}</style>
+<!-- 폰 크기로 화면을 본다. ?w=891&h=363&go=edit,fx 처럼 크기와 볼 화면을 정한다 -->
+<script>
+const q = new URLSearchParams(location.search), SP = 'app.pos=48000*12;redraw();';
+const GO = {
+  home: '', all: 'homeAll=true;showHome()', edit: SP, clip: SP + 'selectClip(11)', menu: SP + "selectClip(11);$('ctool').lastChild.click()", stretch: SP + "selectClip(11);setMode('stretch')", auto: SP + "setMode('auto')",
+  multi: SP + 'startMulti(11);app.multi.add(14);multiBar();redraw()', paste: SP + 'selectClip(11);copyClip()', add: SP + 'addSheet()', track: SP + 'trackSheet()',
+  fx: 'openFx()', fxall: "FXP.view='all';openFx()", fxfind: "FXP.view='sets';openFx();document.querySelector('.tabrow > .ibtn').click()", knob: 'FXP.cur=53;openEditor()', eq: "addFx('eq8');openEditor()", clean: "FXP.cur='clean';openEditor()", tune: 'tuneSheet()', fxadd: 'openEditor();addFxSheet()',
+  mixer: 'toggleMixer(true)', master: 'masterSheet()', setup: "setTab('setup')", words: "setTab('words')", drum: 'openDrum()', tuner: 'openTuner()', metro: 'openMetronome()', speed: 'selectClip(11);speedSheet(...clipNow(),false)', rec: 'startRec()', export: 'exportSheet()', mic: 'recSheet()', color: "trackSheet();[...document.querySelectorAll('.rowbtn')].find(b=>/색/.test(b.textContent)).click()",
+};
+for (const k of (q.get('go') || 'home').split(',')) {
+  const f = document.createElement('iframe'); f.width = q.get('w') || 360; f.height = q.get('h') || 740; f.src = '../app/src/main/assets/web/index.html'; document.body.append(f);
+  f.onload = () => { const w = f.contentWindow; if (GO[k]) w.eval((['all'].includes(k) ? '' : "openSong('s1').then(()=>{") + GO[k] + (['all'].includes(k) ? '' : '})')); };
+}
+</script>
 </html>

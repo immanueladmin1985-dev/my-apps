@@ -1,6 +1,8 @@
 'use strict';
 /* 이펙트: 묶음 고르기와 하나씩 고치기 */
-const FXP = { tab: '', cur: 0, q: null };
+const FXP = { view: '', tab: '', group: '', cur: 0, q: null };
+/* 이펙트 갈래마다 페달 색이 다르다 */
+const PEDAL = { '울림': '#59b7e8', '메아리': '#a88bf0', '음색': '#efc02c', '음량': '#ee6a52', '움직임': '#43c39a', '거칠기': '#e58b3a', '소리 바꾸기': '#ef8bb9' };
 const mine = () => prefGet('mine', []);
 const favs = () => prefGet('fav', []);
 const presetOf = (id) => PRESETS.find((p) => p.id === id) || mine().find((p) => p.id === id);
@@ -21,11 +23,18 @@ function refreshPanel() { if (app.panel === 'fx') openFx(1); else if (app.panel 
 
 function cover(p, on, pick) {
   const fav = favs().includes(p.id);
-  return h('div.cv' + (on ? '.on' : ''), null,
-    h('button.cvb', { ariaLabel: p.name, onclick: pick }, p.mine ? h('span.cvt', null, p.c.slice(0, 4).map((x) => h('i.one', null, (fxOf(x[0]) || { name: '' }).name))) : h('img', { src: 'img/' + (p.img || p.id) + '.webp', alt: '', draggable: false })),
+  return h('div.cv' + (on ? '.on' : ''), null, h('button.pic' + (on ? '.on' : ''), { ariaLabel: p.name, ariaPressed: on, onclick: pick }, h('img', { src: presetImg(p), alt: '', draggable: false, loading: 'lazy' }), h('b.one', null, p.name)),
     h('button.cvs' + (fav ? '.on' : ''), { html: ic('star'), ariaLabel: p.name + ' 즐겨찾기', ariaPressed: fav, onclick: () => { const f = favs(); prefSet('fav', fav ? f.filter((x) => x !== p.id) : f.concat(p.id)); openFx(1); } }),
-    p.mine ? h('button.cvm', { html: ic('ellipsis-vertical'), ariaLabel: p.name + ' 메뉴', onclick: () => mineSheet(p) }) : null,
-    h('span.one', null, p.name));
+    p.mine ? h('button.cvm', { html: ic('ellipsis-vertical'), ariaLabel: p.name + ' 메뉴', onclick: () => mineSheet(p) }) : null);
+}
+/* 이펙트 하나. 누르면 지금 걸린 것 뒤에 더하고, 걸려 있는 것을 다시 누르면 뺀다 */
+function fxTile(f) {
+  const t = cur(), on = t.chain.some((x) => x.id === f.id);
+  return picBtn('fx/' + f.id, f.name, () => {
+    if (on) { t.chain = t.chain.filter((x) => x.id !== f.id); touched(t); commit(); toast(f.name + ' 이펙트를 뺐습니다.', { act: '되돌리기', run: () => travel(-1) }); }
+    else { addFx(f.id); if (!app.playing && !app.rec && t.clips.length) startPlay(); }
+    openFx(1);
+  }, on);
 }
 function applyPreset(p) {
   const t = cur();
@@ -42,24 +51,29 @@ function mineSheet(p) {
 
 function openFx(keep) {
   const t = cur(), box = document.querySelector('.p-fx .fxgrid'), y = keep && box ? box.scrollTop : 0, tx = keep && document.querySelector('.fxtabs') ? document.querySelector('.fxtabs').scrollLeft : null;
-  if (!FXP.tab) FXP.tab = prefGet('fxtab', 'flute');
+  if (!FXP.view) FXP.view = prefGet('fxview', 'sets'); if (!FXP.tab) FXP.tab = prefGet('fxtab', 'flute'); if (!FXP.group) FXP.group = FX_GROUPS[0];
   if (!keep) FXP.q = null;
-  const none = () => h('div.cv' + (t.chain.length ? '' : '.on'), null, h('button.cvb', { ariaLabel: '이펙트 없음', onclick: () => { t.chain = []; t.pid = t.preset = ''; t.mod = false; commit(); openFx(1); } }, h('span.cvn', { html: ic('x') })), h('span.one', null, '없음'));
-  const cards = (l) => l.map((p) => cover(p, t.pid === p.id && t.chain.length, () => applyPreset(p)));
+  const sets = FXP.view === 'sets', clear = () => { t.chain = []; t.pid = t.preset = ''; t.mod = false; commit(); openFx(1); };
+  const cards = (l) => l.map((p) => cover(p, t.pid === p.id && t.chain.length > 0, () => applyPreset(p)));
   let body;
   if (FXP.q != null) body = h('div.fxgrid');
+  else if (!sets) body = h('div.fxgrid', null, h('div.pics.p3', null, FXS.filter((f) => f.g === FXP.group).map(fxTile)));
   else {
     const l = FXP.tab === 'fav' ? favs().map(presetOf).filter(Boolean) : FXP.tab === 'mine' ? mine() : PRESETS.filter((p) => p.cat === FXP.tab);
-    body = l.length || !['fav', 'mine'].includes(FXP.tab) ? h('div.fxgrid', null, h('div.cvs3', null, none(), cards(l)))
-      : h('div.fxgrid.void', null, h('p', null, FXP.tab === 'fav' ? '묶음 그림의 별을 누르면 여기에 모입니다.' : '새로 만들기로 이펙트를 고르고 저장하면 여기에 모입니다.'));
+    body = l.length || !['fav', 'mine'].includes(FXP.tab) ? h('div.fxgrid', null, h('div.pics', null, cards(l), h('div.cv', null, picBtn('none', '이펙트 없음', clear, !t.chain.length))))
+      : h('div.fxgrid.void', null, h('p', null, FXP.tab === 'fav' ? '묶음 그림의 별을 누르면 여기에 모입니다.' : '이펙트를 고른 뒤 값 바꾸기의 메뉴에서 저장하면 여기에 모입니다.'));
   }
-  const tab = (id, label) => h('button' + (FXP.tab === id ? '.on' : ''), { ariaLabel: id === 'fav' ? '즐겨찾기' : label, onclick: () => { FXP.tab = id; FXP.q = null; prefSet('fxtab', id); openFx(1); } }, id === 'fav' ? h('i', { html: ic('star') }) : label);
-  const head = FXP.q == null ? h('div.fxtabs', null, tab('fav'), tab('mine', '내 묶음'), CATS.map(([k, n]) => tab(k, n))) : searchBar(body, cards);
+  const view = (id, label) => h('button' + (FXP.view === id ? '.on' : ''), { ariaPressed: FXP.view === id, onclick: () => { FXP.view = id; FXP.q = null; prefSet('fxview', id); openFx(1); } }, label);
+  const tab = (id, label) => h('button' + (FXP.tab === id ? '.on' : ''), { ariaLabel: id === 'fav' ? '즐겨찾기' : label, onclick: () => { FXP.tab = id; prefSet('fxtab', id); openFx(1); } }, id === 'fav' ? h('i', { html: ic('star') }) : label);
+  const find = h('button.ibtn', { html: ic(FXP.q == null ? 'search' : 'x'), ariaLabel: FXP.q == null ? '이름으로 찾기' : '찾기 닫기', onclick: () => { FXP.q = FXP.q == null ? '' : null; openFx(1); const i = $('fxq'); if (i) i.focus(); } });
+  const tabs = sets ? [CATS.map(([k, n]) => tab(k, n)), tab('mine', '내 묶음'), tab('fav')] : FX_GROUPS.map((g) => h('button' + (FXP.group === g ? '.on' : ''), { onclick: () => { FXP.group = g; openFx(1); } }, g));
   openPanel('fx', false, [
-    h('div.ph', { style: '--tc:' + TRACK_COLORS[t.color] }, h('i', { html: ic(kindIcon(t)) }), h('b.one', null, t.name), h('button.ibtn', { html: ic('x'), ariaLabel: '닫기', onclick: closePanel })),
-    t.chain.length ? h('div.now', null, h('div.grow', null, h('b.one', null, t.preset || '내가 만든 이펙트'), h('span.one', null, t.chain.map((x) => fxOf(x.id).name).join(' · '))), h('button.btn.sm', { onclick: () => openEditor() }, '편집')) : null,
-    head, body,
-    h('div.fxfoot', null, h('button.btn.round.grow', { html: ic('plus') + '새로 만들기', onclick: () => { if (t.chain.length && (t.mod || !t.pid)) { openEditor(); addFxSheet(); return; } t.chain = []; t.pid = ''; t.preset = ''; t.mix = 1; t.mod = false; openEditor(); addFxSheet(); } }), h('button.btn.round', { html: ic('search') + '찾기', onclick: () => { FXP.q = FXP.q == null ? '' : null; openFx(1); const i = $('fxq'); if (i) i.focus(); } })),
+    h('div.banner', null, h('img.bk', { src: trackImg(t), alt: '' }), h('img', { src: trackImg(t), alt: '', draggable: false }),
+      h('div', null, h('span.one', null, t.name), h('b.one', null, t.preset || (t.chain.length ? '내가 고른 이펙트' : '이펙트 없음')), h('span.one', null, t.chain.length ? t.chain.map((x) => fxOf(x.id).name).join(' + ') : '아래에서 골라 보세요'),
+        t.chain.length ? h('div.bgo', null, h('button.btn.sm.pri', { onclick: () => openEditor() }, '값 바꾸기'), h('button.btn.sm', { onclick: () => { clear(); toast('이펙트를 모두 뺐습니다.', { act: '되돌리기', run: () => travel(-1) }); } }, '모두 빼기')) : null),
+      h('button.ibtn.bx', { html: ic('x'), ariaLabel: '닫기', onclick: closePanel })),
+    h('div.sw2', null, view('sets', '추천 묶음 ' + PRESETS.length), view('all', '이펙트 ' + FXS.length)),
+    FXP.q == null ? h('div.tabrow', null, h('div.fxtabs', null, tabs), find) : h('div.tabrow', null, searchBar(body, cards), find), body,
   ]);
   const nb = document.querySelector('.p-fx .fxgrid'); if (nb) nb.scrollTop = y;
   const tb = document.querySelector('.fxtabs'); if (tb) { if (tx != null) tb.scrollLeft = tx; const o = tb.querySelector('.on'); if (o) o.scrollIntoView({ inline: 'nearest', block: 'nearest' }); }
@@ -68,7 +82,7 @@ function searchBar(body, cards) {
   const run = () => {
     const q = i.value.trim(); FXP.q = q; const hit = (...a) => !q || a.some((x) => x && x.replace(/\s/g, '').includes(q.replace(/\s/g, '')));
     const ps = PRESETS.concat(mine()).filter((p) => hit(p.name, p.cat && CATS.find((c) => c[0] === p.cat)[1])), fs = FXS.filter((f) => hit(f.name, f.hint, f.g));
-    body.replaceChildren(ps.length ? h('div.cvs3', null, cards(ps)) : '', fs.length ? h('div.list', null, h('h3', null, '이펙트 하나씩'), fs.map((f) => rowBtn('plus', f.name, f.hint, () => { addFx(f.id); openEditor(); }))) : '', ps.length || fs.length ? '' : h('p.note', null, '찾는 이름이 없습니다. 울림, 메아리, 라디오처럼 짧게 적어 보세요.'));
+    body.replaceChildren(ps.length ? h('div.pics', null, cards(ps)) : '', fs.length ? h('h3', null, '이펙트 하나씩') : '', fs.length ? h('div.pics.p3', null, fs.map(fxTile)) : '', ps.length || fs.length ? '' : h('p.note', null, '찾는 이름이 없습니다. 울림, 메아리, 라디오처럼 짧게 적어 보세요.'));
   };
   const i = h('input.input', { id: 'fxq', value: FXP.q || '', placeholder: '이름으로 찾기', enterKeyHint: 'search', oninput: run });
   setTimeout(run, 0); return h('div.fxq', null, i);
@@ -78,7 +92,7 @@ function touched(t) { t.mod = true; if (!t.preset) t.preset = ''; }
 function addFx(id) { const t = cur(), x = newFx(app.song, id); t.chain.push(x); FXP.cur = x.u; touched(t); commit(); }
 function addFxSheet() {
   const go = h('div.chips.jump', null, FX_GROUPS.map((g, i) => h('button.chip', { onclick: () => document.querySelectorAll('.sheet .fxg')[i].scrollIntoView({ block: 'start' }) }, g)));
-  sheet('이펙트 더하기', [go].concat(FX_GROUPS.map((g) => h('div.fxg', null, h('h3', null, g), h('div.fxl', null, FXS.filter((f) => f.g === g).map((f) => h('button', { onclick: () => { closeSheet(); addFx(f.id); openEditor(1); const t = document.querySelector('.tiles'); if (t) t.scrollLeft = 1e5; if (!app.playing && !app.rec && cur().clips.length) startPlay(); } }, h('b.one', null, f.name), h('small', null, f.hint))))))));
+  sheet('이펙트 더하기', [go].concat(FX_GROUPS.map((g) => h('div.fxg', null, h('h3', null, g), h('div.pics.p3', null, FXS.filter((f) => f.g === g).map((f) => picBtn('fx/' + f.id, f.name, () => { closeSheet(); addFx(f.id); openEditor(1); const t = document.querySelector('.tiles'); if (t) t.scrollLeft = 1e5; if (!app.playing && !app.rec && cur().clips.length) startPlay(); })))))));
 }
 const irName = (x) => (IRS.find((i) => i[0] === x.ir) || [])[1] || x.irn || '불러온 울림';
 
@@ -86,18 +100,18 @@ const irName = (x) => (IRS.find((i) => i[0] === x.ir) || [])[1] || x.irn || '불
 function openEditor(keep) {
   const t = cur(), old = keep && document.querySelector('.p-edit .pbody'), y = old ? old.scrollTop : 0, tl = keep && document.querySelector('.tiles') ? document.querySelector('.tiles').scrollLeft : 0;
   let x = t.chain.find((q) => q.u === FXP.cur); if (!x && !['clean', 'tune'].includes(FXP.cur)) { x = t.chain[0]; FXP.cur = x ? x.u : 0; }
-  const tile = (id, name, on) => h('button.tile' + (FXP.cur === id ? '.sel' : '') + (on ? '' : '.off'), { onclick: () => { FXP.cur = id; openEditor(1); } }, h('span', null, name));
+  const tile = (id, name, on, col, img) => h('button.tile' + (FXP.cur === id ? '.sel' : '') + (on ? '' : '.off'), { style: '--pc:' + col, onclick: () => { FXP.cur = id; openEditor(1); } }, h('i', null, h('img', { src: 'img/' + img + '.webp', alt: '', draggable: false })), h('span.one', null, name));
   const c = t.clean && t.clean.on, u = t.tune && t.tune.on;
   let card;
   if (FXP.cur === 'clean') card = cleanCard(t); else if (FXP.cur === 'tune') card = tuneCard(t);
-  else if (x) card = fxCard(t, x); else card = h('p.note.mid', null, '오른쪽 더하기를 눌러 이펙트를 이어 보세요. 왼쪽에서 오른쪽 순서로 소리가 지나갑니다.');
+  else if (x) card = fxCard(t, x); else card = h('p.note.mid', null, '더하기를 눌러 이펙트를 이어 보세요. 왼쪽에서 오른쪽 순서로 소리가 지나갑니다.');
   const mv = h('b.vb', null, pct(t.mix));
   openPanel('edit', true, [
     h('div.top', null, h('button.ibtn', { html: ic('arrow-left'), ariaLabel: '뒤로', onclick: () => openFx() }), h('div.title', null, h('b.one', null, t.preset || '새 이펙트'), h('small.one', null, t.name + (t.mod && t.preset ? ' · 고침' : ''))),
       h('button.ibtn' + (app.set.monitor ? '.hot' : ''), { html: ic('headphones'), ariaLabel: '듣기', onclick: async () => { await toggleListen(); openEditor(1); } }), h('button.ibtn', { html: ic('ellipsis-vertical'), ariaLabel: '메뉴', onclick: editMenu })),
     h('div.pbody', null,
       h('div.mixrow', null, h('span', null, '섞는 정도'), bareRange({ min: 0, max: 1, step: 0.01, value: t.mix, label: '섞는 정도', input: (v) => { t.mix = v; mv.textContent = pct(v); pushSoon(); }, change: () => { touched(t); commit(1); } }), mv),
-      h('div.tilerow', null, h('div.tiles', null, tile('clean', '잡음 줄이기', c), tile('tune', '음정 보정', u), t.chain.map((q) => tile(q.u, fxOf(q.id).name, q.on))), h('button.tadd', { html: ic('plus'), ariaLabel: '이펙트 더하기', onclick: addFxSheet })),
+      h('div.tilerow', null, h('div.tiles', null, tile('clean', '잡음 줄이기', c, '#e9eef1', 'clean'), tile('tune', '음정 보정', u, '#8a99a5', 'tune'), t.chain.map((q) => tile(q.u, fxOf(q.id).name, q.on, PEDAL[fxOf(q.id).g], 'fx/' + q.id)), h('button.tile.tadd', { ariaLabel: '이펙트 더하기', onclick: addFxSheet }, h('i', { html: ic('plus') }), h('span.one', null, '더하기')))),
       card),
   ]);
   document.querySelector('.p-edit .pbody').scrollTop = y;
@@ -122,17 +136,27 @@ function fxCard(t, x) {
   const f = fxOf(x.id), i = t.chain.indexOf(x);
   const move = (d) => { t.chain.splice(i, 1); t.chain.splice(i + d, 0, x); touched(t); commit(); openEditor(1); };
   const set = (k) => (v) => { x.v[k] = v; pushSoon(); }, done = () => { touched(t); commit(1); };
-  const val = (q) => x.v[q.k] == null ? q.def : x.v[q.k];
-  const ctl = f.p.filter((q) => q.k).map((q) => q.beat ? h('div.field', null, h('span', null, q.name + ' (박자에 맞춤)'), seg(BEATS, val(q), (v) => { x.v[q.k] = v; done(); }))
-    : q.opts ? h('div.field', null, h('span', null, q.name), seg(q.opts, val(q), (v) => { x.v[q.k] = v; done(); }))
-      : slider(q.name, { min: q.min, max: q.max, step: q.step, value: val(q), fmt: q.fmt, input: set(q.k), change: done }));
-  return h('div.card', null,
-    h('div.cardh', null, toggle(x.on, (v) => { x.on = v; touched(t); commit(); openEditor(1); }), h('b.one', null, f.name),
-      h('button.ibtn', { html: ic('arrow-left'), ariaLabel: '앞으로 옮기기', disabled: i === 0, onclick: () => move(-1) }), h('button.ibtn.flip', { html: ic('arrow-left'), ariaLabel: '뒤로 옮기기', disabled: i === t.chain.length - 1, onclick: () => move(1) }),
+  const val = (q) => x.v[q.k] == null ? q.def : x.v[q.k], ps = f.p.filter((q) => q.k);
+  const picks = ps.filter((q) => q.beat || q.opts).map((q) => h('div.field', null, h('span', null, q.name + (q.beat ? ' (박자에 맞춤)' : '')), seg(q.beat ? BEATS : q.opts, val(q), (v) => { x.v[q.k] = v; done(); })));
+  const dials = ps.filter((q) => !q.beat && !q.opts).map((q) => dial(q.name, { min: q.min, max: q.max, step: q.step, value: val(q), def: q.def, fmt: q.fmt, input: set(q.k), change: done }));
+  return h('div.pedal' + (x.on ? '' : '.off'), { style: '--pc:' + PEDAL[f.g] },
+    h('div.ptop', null, h('button.ibtn', { html: ic('arrow-left'), ariaLabel: '앞으로 옮기기', disabled: i === 0, onclick: () => move(-1) }), h('button.ibtn.flip', { html: ic('arrow-left'), ariaLabel: '뒤로 옮기기', disabled: i === t.chain.length - 1, onclick: () => move(1) }), h('i.grow'),
       h('button.ibtn', { html: ic('trash-2'), ariaLabel: f.name + ' 빼기', onclick: () => { t.chain.splice(i, 1); FXP.cur = (t.chain[i] || t.chain[i - 1] || { u: 0 }).u; touched(t); commit(); openEditor(1); toast(f.name + ' 이펙트를 뺐습니다.', { act: '되돌리기', run: () => travel(-1) }); } })),
-    h('p.note', null, f.hint),
     f.ir ? h('button.pickrow', { onclick: () => irSheet(t, x) }, h('span', null, '공간'), h('b.one', null, irName(x)), h('i', { html: ic('chevron-right') })) : null,
-    f.bars ? eqBars(f, x, done) : ctl);
+    f.bars ? eqBars(f, x, done) : [dials.length ? h('div.dials' + (dials.length === 4 || dials.length === 2 ? '.d2' : ''), null, dials) : null, picks],
+    h('div.plate', null, h('div.grow', null, h('b.one', null, f.name), h('small', null, f.hint)), h('i.led' + (x.on ? '.on' : '')),
+      h('button.foot', { ariaLabel: f.name + (x.on ? ' 끄기' : ' 켜기'), ariaPressed: x.on, onclick: () => { x.on = !x.on; touched(t); commit(); openEditor(1); } })));
+}
+/* 돌리는 손잡이. 위아래나 옆으로 밀고, 두 번 누르면 처음 값으로 돌아간다 */
+function dial(name, o) {
+  let v = o.value, st = null, tap = 0; const out = h('span.num'), k = h('i'), el = h('button.dial', { ariaLabel: name, role: 'slider' }, k);
+  const show = () => { const p = (v - o.min) / (o.max - o.min); el.style.setProperty('--a', p * 270 - 135 + 'deg'); el.style.setProperty('--p', p); out.textContent = o.fmt ? o.fmt(v) : String(v); el.setAttribute('aria-valuetext', out.textContent); };
+  const put = (n) => { n = clamp(o.min + Math.round((n - o.min) / o.step) * o.step, o.min, o.max); n = +n.toFixed(4); if (n === v) return; v = n; show(); o.input(v); };
+  el.onpointerdown = (e) => { el.setPointerCapture(e.pointerId); st = { x: e.clientX, y: e.clientY, v }; const n = performance.now(); if (n - tap < 320 && o.def != null) { put(o.def); o.change(); st = null; } tap = n; };
+  el.onpointermove = (e) => { if (!st) return; const d = e.clientX - st.x - (e.clientY - st.y); if (Math.abs(d) > 3) st.m = 1; if (!st.m) return; tap = 0; put(st.v + d / 200 * (o.max - o.min)); };
+  el.onpointerup = el.onpointercancel = () => { if (st && st.m) o.change(); st = null; };
+  el.onkeydown = (e) => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); put(v + d * o.step); o.change(); } };
+  show(); return h('div.dl', null, el, h('b.one', null, name), out);
 }
 /* 세로 막대 여덟 개로 고치는 이퀄라이저 */
 function eqBars(f, x, done) {

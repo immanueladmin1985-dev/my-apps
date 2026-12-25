@@ -51,7 +51,7 @@ class MainActivity : Activity() {
             // 앱 안의 화면만 연다
             override fun shouldOverrideUrlLoading(v: WebView, r: android.webkit.WebResourceRequest) = !r.url.toString().startsWith("file:///android_asset/web/")
         }
-        web.setBackgroundColor(0xFF111111.toInt())
+        web.setBackgroundColor(0xFF2B343C.toInt())
         web.addJavascriptInterface(Bridge(), "RecNative")
         web.loadUrl("file:///android_asset/web/index.html")
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)

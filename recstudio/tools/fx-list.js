@@ -9,6 +9,7 @@ const bad = []; const seen = new Set();
 for (const f of FXS) {
   for (const k of [f.id, f.name]) { if (seen.has(k)) bad.push('겹침: ' + k); seen.add(k); }
   if (f.p.length > 8) bad.push('값이 여덟 개를 넘음: ' + f.id);
+  if (!fs.existsSync(path.join(dir, '../img/fx', f.id + '.webp'))) bad.push('그림 없음: ' + f.id);
   if (!FX_GROUPS.includes(f.g)) bad.push('모르는 갈래: ' + f.id);
 }
 for (const p of PRESETS) {

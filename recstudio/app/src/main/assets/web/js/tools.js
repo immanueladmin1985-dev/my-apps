@@ -1,6 +1,8 @@
 'use strict';
 /* 드럼 머신, 조율기, 메트로놈, 그리고 설정 탭 */
-const kindIcon = (t) => ({ rec: 'mic', file: 'music', drum: 'drum' }[trackKind(app.song, t)]);
+/* 트랙 왼쪽에 보이는 그림: 걸어 둔 묶음, 없으면 소리의 갈래 */
+const presetImg = (p) => 'img/' + (p.mine ? 'mine' : p.img || p.id) + '.webp';
+function trackImg(t) { const p = t.chain.length && t.pid && presetOf(t.pid); return p ? presetImg(p) : 'img/' + (!t.clips.length ? 'k-empty' : { rec: 'k-mic', file: 'k-file', drum: 'k-drum' }[trackKind(app.song, t)]) + '.webp'; }
 
 /* 박자에 맞춰 여러 번 누르면 빠르기를 알려 준다 */
 function tapper(got) {

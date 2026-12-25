@@ -1,6 +1,6 @@
 'use strict';
 /* 곡의 내용과 편집. 화면이나 소리 장치와 상관없는 부분이라 node 로도 시험한다 (tools/song-test.js) */
-const TRACK_COLORS = ['#f2a93b', '#5fb3b3', '#e07a5f', '#8fb573', '#9a9ad6', '#d6a3c4', '#c9b458', '#7fa8d1'];
+const TRACK_COLORS = ['#f26b3a', '#12a594', '#d9466f', '#5da63a', '#4d73e8', '#b04fc4', '#d9a400', '#1e96d2'];
 const MIN_CLIP = 2400;
 
 function newSong(name) {
@@ -72,6 +72,18 @@ function pasteClip(s, t, clip, from, f) {
   const n = Object.assign({}, clip, { id: s.nextId++, start: Math.max(0, Math.round(f)) }); delete n.tk;
   if (t.id !== from) freeze(n);
   t.clips.push(n); settle(s, t, n); return n;
+}
+/* 고른 조각들을 기억한다. 맨 위 트랙과 가장 앞 조각을 기준으로 자리를 적어 둔다 */
+function copyOf(s, ids) {
+  const l = []; s.tracks.forEach((t, i) => { for (const c of t.clips) if (ids.has(c.id)) l.push({ i, from: t.id, clip: Object.assign({}, c) }); });
+  if (!l.length) return null;
+  const a = Math.min(...l.map((x) => x.clip.start)), b = l[0].i; for (const x of l) { x.i -= b; x.at = x.clip.start - a; }
+  return { items: l, len: Math.max(...l.map((x) => clipEnd(x.clip))) - a, srcs: Object.assign({}, s.srcs) };
+}
+/* 기억한 조각을 ti 번째 트랙의 f 자리부터 놓는다. 트랙이 모자라면 새로 만든다. 원래 조각을 지웠어도 소리 기록이 있어 붙는다 */
+function pasteAll(s, copy, ti, f) {
+  for (const k in copy.srcs) if (!s.srcs[k]) s.srcs[k] = copy.srcs[k];
+  return copy.items.map((x) => { while (!s.tracks[ti + x.i]) s.tracks.push(newTrack(s.nextId++, '트랙 ' + (s.tracks.length + 1), s.tracks.length)); return pasteClip(s, s.tracks[ti + x.i], x.clip, x.from, Math.max(0, f) + x.at); });
 }
 /* 늘린 소리를 또 늘릴 때는 처음 소리에서 다시 만들어야 거칠어지지 않는다. 처음 소리의 어디인지 찾는다 */
 function stretchFrom(s, c) {
@@ -213,4 +225,4 @@ function soundRange(pk, off, len) {
   if (a >= b) return null;
   return [Math.max(off, (i0 + a) * 480 - 3840), Math.min(off + len, (i0 + b + 1) * 480 + 14400)];
 }
-if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, freeze, pasteClip, stretchFrom, stretchSpan, trimStart, trimEnd, procSteps, songNeeds, prune, keepTake, pickTake, dropTake, takeGroup, repeatClip, soundRange, stateText, placeRecording, songEnd, clipEnd };
+if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, freeze, pasteClip, copyOf, pasteAll, stretchFrom, stretchSpan, trimStart, trimEnd, procSteps, songNeeds, prune, keepTake, pickTake, dropTake, takeGroup, repeatClip, soundRange, stateText, placeRecording, songEnd, clipEnd };
