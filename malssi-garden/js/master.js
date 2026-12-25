@@ -85,14 +85,23 @@
     function paint() {
       Array.prototype.forEach.call(d.querySelectorAll('[data-mt]'), function (b) { b.classList.toggle('on', b.dataset.mt === tab); });
       var n = Object.keys(people).length, on = Object.keys(people).filter(function (u) { return isOnline(people[u]); }).length;
-      sub.textContent = '사람 ' + n + '명 · 지금 접속 ' + on + '명';
+      if (!sub.classList.contains('lostbox')) sub.textContent = '사람 ' + n + '명 · 지금 접속 ' + on + '명';
       if (tab === 'people' && document.activeElement && document.activeElement.id === 'msQ') { paintList(); return; }
       if (tab === 'bug') { if (!body.querySelector('.mrepbox') && M.Report) { body.innerHTML = '<div class="mrepbox"></div>'; M.Report.mountMaster(body.querySelector('.mrepbox')); } return; }
       if (M.Report) M.Report.unmountMaster();
       body.innerHTML = tab === 'people' ? peopleHtml() : tab === 'todo' ? todoHtml() : etcHtml();
     }
     function paintList() { var l = body.querySelector('.mslist'); if (l) l.innerHTML = listHtml(); }
-    M.Family.ensureUser().then(function () { if (!d.isConnected) return; offPeople = fx().on('people', function (v) {
+    // 이 기기 계정이 서버에 마스터로 등록되어 있는지 본다. 브라우저를 바꾸거나 앱 데이터가 지워지면 기기 계정이 새로 생겨 등록이 풀린다
+    function checkReg() {
+      return fx().get('masters/' + uid()).then(function (v) { if (v == null && d.isConnected) lost(); }, function () {});
+    }
+    function lost() {
+      sub.innerHTML = '<span class="mslost">⚠️ 이 기기의 마스터 등록이 풀렸어요. 비밀번호로 다시 로그인하면 사람 목록과 신고가 보여요.</span><button class="btn primary" data-mrelogin>👑 다시 로그인</button>';
+      sub.classList.add('lostbox');
+    }
+    M.Master.lost = lost;
+    M.Family.ensureUser().then(function () { if (!d.isConnected) return; checkReg(); offPeople = fx().on('people', function (v) {
       people = v || {};
       // 마스터 자신과, 복구 핀으로 새 기기로 옮겨 간 예전 기록은 목록에서 뺀다
       delete people[uid()];
@@ -103,6 +112,7 @@
     }); }).catch(function (e) { sub.innerHTML = M.Family.explain(e); });
     d.addEventListener('input', function (e) { if (e.target.id === 'msQ') { q = e.target.value.trim(); paintList(); } });
     d.addEventListener('click', function (e) {
+      if (e.target.closest('[data-mrelogin]')) { M.Master.login(function () { d.close(); setTimeout(M.Master.panel, 200); }); return; }
       var t = e.target.closest('[data-mt]'); if (t) { tab = t.dataset.mt; body.scrollTop = 0; paint(); return; }
       var f = e.target.closest('[data-mf]'); if (f) { flt = f.dataset.mf; paint(); return; }
       var c = e.target.closest('[data-mp]'); if (c) { M.Master.person(c.dataset.mp); return; }

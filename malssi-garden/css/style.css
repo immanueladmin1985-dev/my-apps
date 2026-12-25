@@ -3269,3 +3269,8 @@ body.mtest #bFsTop { display: none !important; }
 .gparade .ctip { margin: 0 0 8px; width: 100%; }
 .gparade #pNext { width: 100%; }
 .gpmean b.gpem { font-size: 1.8rem; }
+
+/* 마스터 등록이 풀렸을 때 안내 */
+.admin .rsub.lostbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #fff3d6; border-radius: 14px; padding: 10px 12px; margin: 0 14px 8px; }
+.rsub.lostbox .mslost { flex: 1 1 220px; color: #6b4a12; font-weight: 700; font-size: .9rem; line-height: 1.45; word-break: keep-all; }
+.rsub.lostbox .btn { flex: none; white-space: nowrap; }

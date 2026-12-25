@@ -286,7 +286,13 @@
       moveOld();
     }, function (e) {
       clearTimeout(slow);
-      if (box.isConnected) box.innerHTML = '<p class="hint">신고를 불러오지 못했어요. ' + esc(M.Family && M.Family.explain ? M.Family.explain(e).replace(/<[^>]+>/g, '') : '인터넷을 확인해 주세요') + '</p><p class="hint">마스터로 등록된 기기에서만 볼 수 있어요.</p>';
+      if (!box.isConnected) return;
+      if (/permission|denied/i.test(String(e && (e.code || e.message)))) {   // 규칙이 막았다 = 이 기기가 서버에 마스터로 등록되어 있지 않다
+        box.innerHTML = '<p class="hint">이 기기의 마스터 등록이 풀려서 신고를 볼 수 없어요. 브라우저를 바꾸었거나 앱 데이터가 지워지면 이렇게 돼요.</p><button class="btn primary wide" data-mrelogin>👑 비밀번호로 다시 로그인</button>';
+        if (M.Master && M.Master.lost) M.Master.lost();
+        return;
+      }
+      box.innerHTML = '<p class="hint">신고를 불러오지 못했어요. ' + esc(M.Family && M.Family.explain ? M.Family.explain(e).replace(/<[^>]+>/g, '') : '인터넷을 확인해 주세요') + '</p>';
     });
     box.onclick = function (e) {
       var t = e.target;
