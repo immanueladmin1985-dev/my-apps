@@ -55,13 +55,14 @@ function loadPeaks(file) {
   call('peaks', app.id, file).then((b) => { TL.peaks[file] = bytesOf(b); redraw(); }).catch(() => {}).finally(() => delete TL.loading[file]);
 }
 
-function wave(pk, fromF, x0, x1, y, hh, gain) {
+/* z: 늘리는 중인 조각을 그릴 때, 화면 1프레임이 소리의 몇 프레임인지 */
+function wave(pk, fromF, x0, x1, y, hh, gain, z = 1) {
   // 피크는 1초에 100칸. 한 픽셀에 여러 칸이면 가장 큰 값을 쓴다
-  const mid = y + hh / 2, per = TL.fpp / 480;
+  const mid = y + hh / 2, per = TL.fpp * z / 480;
   cx.beginPath();
   const step = 2;
   for (let x = Math.floor(x0); x < x1; x += step) {
-    let i = (fromF + (x - x0) * TL.fpp) / 480, e = i + per * step, m = 0;
+    let i = (fromF + (x - x0) * TL.fpp * z) / 480, e = i + per * step, m = 0;
     i = Math.max(0, i | 0); e = Math.min(pk.length, Math.max(i + 1, e | 0));
     for (; i < e; i++) if (pk[i] > m) m = pk[i];
     const a = Math.max(0.5, Math.min(1, m / 255 * Math.sqrt(gain)) * hh / 2);
@@ -93,7 +94,10 @@ function tlDraw() {
   s.tracks.forEach((t, i) => {
     const y = rowY(i); if (y > H || y + ROW < RULER) return;
     const col = TRACK_COLORS[t.color], quiet = t.mute || (s.tracks.some((q) => q.solo) && !t.solo);
-    for (const c of t.clips) drawClip(s, t, c, y, col, quiet);
+    const st = TL.st && t.clips.find((c) => c.id === TL.st.id);
+    for (const c of t.clips) if (c !== st) drawClip(s, t, c, y, col, quiet);
+    if (st) drawClip(s, t, st, y, col, quiet);
+    if (app.paste && app.paste.t === t.id) { cx.save(); cx.setLineDash([6, 5]); cx.lineWidth = 2; cx.strokeStyle = '#f2f2f0'; const w = Math.max(6, app.paste.len / TL.fpp); rr(xOf(app.paste.at) + 1, y + 5, w - 2, ROW - 11, 5); cx.stroke(); cx.restore(); }
     drawName(t, y, col);
     if (app.mode === 'auto' && app.sel === t.id) drawAutos(t, y);
   });
@@ -155,31 +159,42 @@ function drawName(t, y, col) {
   cx.fillStyle = '#f2f2f0'; cx.fillText(q, x + 10, y + 54.5 - m * 1.6);
 }
 function drawClip(s, t, c, y, col, quiet) {
+  // 끌어서 늘리는 중이면 놓일 모양으로 미리 그린다
+  const st = TL.st && TL.st.id === c.id ? TL.st : null, z = st ? c.len / st.len : 1;
+  if (st) c = Object.assign({}, c, { start: st.start, len: st.len, fi: c.fi / z, fo: c.fo / z });
   const x0 = xOf(c.start), x1 = xOf(clipEnd(c)), yy = y + 4, hh = ROW - 9;
   if (x1 < -4 || x0 > TL.w + 4) return;
   const on = app.clip === c.id, w = Math.max(3, x1 - x0);
   cx.save();
+  if (st) { rr(x0, yy, w, hh, 6); cx.fillStyle = '#0c0c0c'; cx.fill(); }
   cx.globalAlpha = quiet ? 0.35 : 1;
   rr(x0, yy, w, hh, 6); cx.fillStyle = col; cx.globalAlpha *= on ? 0.42 : 0.24; cx.fill();
   cx.globalAlpha = quiet ? 0.35 : 1;
   cx.save(); rr(x0, yy, w, hh, 6); cx.clip();
   const pk = TL.peaks[c.src];
-  if (pk) { const a = Math.max(x0, -2), b = Math.min(x1, TL.w + 2); cx.fillStyle = col; wave(pk, c.off + (a - x0) * TL.fpp, a, b, yy + 2, hh - 4, c.gain); } else loadPeaks(c.src);
+  if (pk) { const a = Math.max(x0, -2), b = Math.min(x1, TL.w + 2); cx.fillStyle = col; wave(pk, c.off + (a - x0) * TL.fpp * z, a, b, yy + 2, hh - 4, c.gain, z); } else loadPeaks(c.src);
   // 서서히 커지고 작아지는 곳
   cx.fillStyle = 'rgba(12,12,12,.6)';
   if (c.fi > 960) { const f = c.fi / TL.fpp; cx.beginPath(); cx.moveTo(x0, yy); cx.lineTo(x0 + f, yy); cx.lineTo(x0, yy + hh); cx.fill(); }
   if (c.fo > 960) { const f = c.fo / TL.fpp; cx.beginPath(); cx.moveTo(x1, yy); cx.lineTo(x1 - f, yy); cx.lineTo(x1, yy + hh); cx.fill(); }
   cx.restore();
-  const g = takeGroup(t, c);
-  if (g && w > 54) {
+  const g = takeGroup(t, c), sm = on && app.mode === 'stretch';
+  if (g && w > 54 && !sm) {
     // 여러 번 녹음한 곳: 몇 번째 녹음을 듣고 있는지
     const tx = (g.cur + 1) + ' / ' + g.list.length; cx.font = '600 12px "Pretendard Variable", sans-serif'; const tw = cx.measureText(tx).width + 12;
     cx.fillStyle = 'rgba(12,12,12,.7)'; rr(x0 + 6, yy + 5, tw, 18, 9); cx.fill(); cx.fillStyle = '#f2f2f0'; cx.fillText(tx, x0 + 12, yy + 14.5);
   }
   if (on) {
     cx.lineWidth = 2; cx.strokeStyle = '#f2f2f0'; rr(x0 + 1, yy + 1, w - 2, hh - 2, 5); cx.stroke();
-    cx.fillStyle = '#f2f2f0';
-    for (const x of [x0, x1]) { cx.beginPath(); cx.arc(x, yy + hh / 2, 9, 0, 7); cx.fill(); }
+    cx.fillStyle = sm ? '#f2a93b' : '#f2f2f0';
+    for (const x of [x0, x1]) { cx.beginPath(); cx.arc(x, yy + hh / 2, sm ? 13 : 9, 0, 7); cx.fill(); }
+    if (sm) {
+      // 늘리는 손잡이에는 양쪽 화살표를, 조각에는 처음 길이의 몇 배인지 적는다
+      cx.lineWidth = 2; cx.strokeStyle = '#141414'; cx.lineCap = cx.lineJoin = 'round'; const m = yy + hh / 2;
+      for (const x of [x0, x1]) { cx.beginPath(); cx.moveTo(x - 4, m - 4); cx.lineTo(x - 8, m); cx.lineTo(x - 4, m + 4); cx.moveTo(x + 4, m - 4); cx.lineTo(x + 8, m); cx.lineTo(x + 4, m + 4); cx.stroke(); }
+      const tx = Math.round((st ? st.len / st.org : c.len / stretchFrom(s, c).len) * 100) + '%'; cx.font = '600 12px "Pretendard Variable", sans-serif'; const tw = cx.measureText(tx).width + 12, bx = (x0 + x1 - tw) / 2;
+      cx.fillStyle = 'rgba(12,12,12,.8)'; rr(bx, yy + 4, tw, 18, 9); cx.fill(); cx.fillStyle = '#f2f2f0'; cx.fillText(tx, bx + 6, yy + 13.5);
+    }
   }
   cx.restore();
 }
@@ -221,16 +236,16 @@ function hitTest(x, y) {
   const sel = t.clips.find((c) => c.id === app.clip);
   if (sel) {
     const x0 = xOf(sel.start), x1 = xOf(clipEnd(sel));
-    const g = Math.min(20, (x1 - x0) / 3);
-    if (x > x0 - 16 && x < x0 + g) return { k: 'l', t, c: sel };
-    if (x < x1 + 16 && x > x1 - g) return { k: 'r', t, c: sel };
+    const sm = app.mode === 'stretch', g = Math.min(sm ? 30 : 20, (x1 - x0) / 3), o = sm ? 26 : 16;
+    if (x > x0 - o && x < x0 + g) return { k: 'l', t, c: sel };
+    if (x < x1 + o && x > x1 - g) return { k: 'r', t, c: sel };
   }
   const c = t.clips.find((q) => f >= q.start && f < clipEnd(q)) || t.clips.find((q) => Math.abs(xOf((q.start + clipEnd(q)) / 2) - x) < 12 && q.len / TL.fpp < 24);
   return c ? { k: 'clip', t, c } : { k: 'row', t };
 }
 
 function tlTouch() {
-  const pts = new Map(); let g = null, vel = 0, last = 0, resume = false, edge = 0;
+  const pts = new Map(); let g = null, vel = 0, last = 0, resume = false, edge = 0, press = 0;
   const at = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   /* 듣는 중에 만지면 잠깐 멈췄다가, 손을 떼면 그 자리에서 이어 준다 */
   const hold = () => { if (app.playing && !app.rec) { resume = true; Nat.stop(); app.playing = false; } };
@@ -254,7 +269,8 @@ function tlTouch() {
       c.start = Math.max(0, Math.round(ns));
       const i = Math.floor((y - RULER + TL.sy) / ROW), t = app.song.tracks[i];
       if (t && t !== g.hit.t && Math.abs(y - g.y) > ROW * 0.5) { g.hit.t.clips.splice(g.hit.t.clips.indexOf(c), 1); t.clips.push(c); g.hit.t = t; app.sel = t.id; renderHeads(); }
-    } else if (kind === 'l') { Object.assign(c, { start: g.start, off: g.off, len: g.len }); trimStart(app.song, c, snap(f, c.id)); }
+    } else if (app.mode === 'stretch') TL.st = Object.assign({ id: c.id }, stretchSpan(app.song, c, kind === 'l', snap(f, c.id)));
+    else if (kind === 'l') { Object.assign(c, { start: g.start, off: g.off, len: g.len }); trimStart(app.song, c, snap(f, c.id)); }
     else if (kind === 'r') { c.len = g.len; trimEnd(app.song, c, snap(f, c.id)); }
     redraw();
   };
@@ -263,18 +279,22 @@ function tlTouch() {
     tlMove(edge * 5, 0); drag(g.lx, g.ly); requestAnimationFrame(edging);
   };
   cv.onpointerdown = (e) => {
-    if (!app.song) return;
-      cancelAnimationFrame(TL.spin); TL.spin = 0; if (app.cmenu) closeMenu();
+    if (!app.song || app.busy) return;
+    if (app.paste) { closePaste(); return; }
+    cancelAnimationFrame(TL.spin); TL.spin = 0; if (app.cmenu) closeMenu();
     const [x, y] = at(e); pts.set(e.pointerId, [x, y]); cv.setPointerCapture(e.pointerId);
+    clearTimeout(press);
     if (pts.size === 2) {
-      if (g && g.edit) commit();
+      if (g && g.edit) { if (TL.st) TL.st = null; else commit(); }
       const [p, q] = [...pts.values()]; g = { k: 'pinch', d: Math.max(20, Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) * 0.3), fpp: TL.fpp }; return;
     }
     if (pts.size > 2) return;
     const hit = hitTest(x, y);
     g = { k: hit.k, hit, x, y, moved: false, f0: fOf(x) };
     vel = 0; last = e.timeStamp;
-    if (hit.c) Object.assign(g, { start: hit.c.start, off: hit.c.off, len: hit.c.len });
+    if (hit.c) Object.assign(g, { start: hit.c.start, off: hit.c.off, len: hit.c.len, t0: hit.t });
+    // 꾹 누르면 그 자리에 붙여넣기. 고른 조각은 꾹 누른 채 끌어 옮기는 일이 많아 뺀다
+    if (!app.rec && !app.mode && (hit.k === 'row' || (hit.k === 'clip' && app.copy && hit.c.id !== app.clip))) press = setTimeout(() => { if (g && !g.moved && pts.size === 1) { const f = g.f0; g = null; openPaste(hit.t, f, x, y); } }, 450);
   };
   cv.onpointermove = (e) => {
     if (!g || !pts.has(e.pointerId)) return;
@@ -285,9 +305,9 @@ function tlTouch() {
       TL.fpp = clamp(g.fpp * g.d / d, 24, SR * 2); redraw(); return;
     }
     if (!g.moved && Math.hypot(x - g.x, y - g.y) < 8) return;
-    const first = !g.moved; g.moved = true;
+    const first = !g.moved; g.moved = true; clearTimeout(press);
     // 녹음 중에는 위아래로 둘러보기만 된다
-    if (!app.rec && ['ra', 'rb', 'auto', 'l', 'r'].includes(g.k) || (g.k === 'clip' && app.clip === g.hit.c.id && !app.rec)) {
+    if (!app.rec && ['ra', 'rb', 'auto', 'l', 'r'].includes(g.k) || (g.k === 'clip' && app.clip === g.hit.c.id && !app.rec && app.mode !== 'stretch')) {
       if (first) { hold(); g.edit = true; TL.drag = true; closeMenu(); }
       g.lx = x; g.ly = y; drag(x, y);
       const o = edge; edge = g.k === 'auto' ? 0 : x > TL.w - 28 ? 1 : x < 28 ? -1 : 0; if (edge && !o) edging();
@@ -299,10 +319,12 @@ function tlTouch() {
     tlMove(app.rec || g.axis === 'y' ? 0 : -dx, g.axis === 'x' ? 0 : -(y - old[1]));
   };
   const up = (e) => {
-    if (!pts.delete(e.pointerId) || !g) return;
+    clearTimeout(press); if (!pts.delete(e.pointerId) || !g) return;
     if (g.k === 'pinch') { if (!pts.size) { g = null; rest(); } return; }
     const m = g; g = null; edge = 0; TL.drag = false;
     if (m.edit) {
+      if (TL.st) { stretchTo(m.hit.t, m.hit.c, TL.st); rest(); return; }
+      if (m.k === 'clip' && m.hit.t !== m.t0) freeze(m.hit.c);
       if (m.k === 'clip' || m.k === 'l' || m.k === 'r') settle(app.song, m.hit.t, m.hit.c);
       if (m.k !== 'ra' && m.k !== 'rb') commit();
       rest(); return;
@@ -326,7 +348,7 @@ function tlTouch() {
     if (m.k === 'fxbtn') { selectTrack(m.hit.t.id); openFx(); return; }
     if (m.k === 'name') { if (app.sel === m.hit.t.id) trackSheet(); else selectTrack(m.hit.t.id); return; }
     if (m.hit.t) selectTrack(m.hit.t.id);
-    selectClip(m.hit.c && m.hit.c.id !== app.clip ? m.hit.c.id : 0);
+    selectClip(m.hit.c && (app.mode === 'stretch' || m.hit.c.id !== app.clip) ? m.hit.c.id : 0);
   };
   cv.onpointerup = up; cv.onpointercancel = up;
   cv.onwheel = (e) => { e.preventDefault(); if (e.ctrlKey) { TL.fpp = clamp(TL.fpp * (e.deltaY > 0 ? 1.15 : 0.87), 24, SR * 2); redraw(); } else if (!app.playing && !app.rec) tlMove(e.deltaX, e.deltaY); else tlMove(0, e.deltaY); };

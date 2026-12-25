@@ -6,7 +6,7 @@ function closeMenu() { if (!app.cmenu) return; app.cmenu = false; $('cmenu').hid
 /* 트랙을 그릴 때마다 단추를 고른 조각 아래로 옮긴다. 자리가 없으면 위로 올린다 */
 function placeTools() {
   const box = $('ctool'), [t, c] = clipNow(), x0 = c ? xOf(c.start) : 0, x1 = c ? xOf(clipEnd(c)) : 0;
-  const show = c && !app.rec && !TL.drag && app.mode !== 'auto' && !app.panel && app.tab === 'track' && $('mixer').hidden && x1 > HEAD && x0 < TL.w;
+  const show = c && !app.rec && !TL.drag && !app.mode && !app.paste && !app.panel && app.tab === 'track' && $('mixer').hidden && x1 > HEAD && x0 < TL.w;
   box.hidden = !show; if (!show) { if (app.cmenu) closeMenu(); return; }
   if (!box.firstChild) buildTools(box);
   const w = box.offsetWidth, i = app.song.tracks.indexOf(t), hh = 56; let y = rowY(i) + ROW + 6;
@@ -23,7 +23,7 @@ function buildTools(box) {
   const b = (icon, label, run) => h('button', { html: ic(icon) + '<span>' + label + '</span>', onclick: () => { const [t, c] = clipNow(); if (c) { closeMenu(); run(t, c); } } });
   box.replaceChildren(h('div', null,
     b('trash-2', '지우기', (t, c) => { t.clips.splice(t.clips.indexOf(c), 1); app.clip = 0; commit(); toast('조각을 지웠습니다.', { act: '되돌리기', run: () => travel(-1) }); }),
-    b('copy', '복사', (t, c) => { const n = Object.assign({}, c, { id: app.song.nextId++, start: clipEnd(c) }); delete n.tk; t.clips.push(n); settle(app.song, t, n); app.clip = n.id; if (!app.playing) app.pos = n.start; commit(); showTime(); }),
+    b('copy', '복사', copyClip),
     b('repeat', '되풀이', repeatSheet),
     b('scissors', '나누기', (t, c) => { const n = splitClip(app.song, t, c, app.pos); if (n) { app.clip = n.id; commit(); } else toast('나눌 곳을 흰 선에 맞춘 뒤 눌러 주세요.'); })),
   h('button', { html: ic('ellipsis-vertical'), ariaLabel: '조각 메뉴', onclick: (e) => { if (app.cmenu) { closeMenu(); return; } app.cmenu = true; e.currentTarget.innerHTML = ic('chevron-up'); buildMenu(); redraw(); } }));
@@ -33,11 +33,51 @@ function buildMenu() {
   const r = (icon, label, run, more, small) => h('button', { onclick: () => { closeMenu(); run(t, c); } }, h('i', { html: ic(icon) }), h('span', null, label), small ? h('small', null, small) : null, more ? h('i', { html: ic('chevron-right') }) : null);
   m.replaceChildren(...[
     g ? r('history', '다른 녹음 고르기', takeSheet, 1, (g.cur + 1) + ' / ' + g.list.length) : null, g ? h('hr') : null,
-    r('volume-2', '음량', gainSheet, 1), r('unfold-vertical', '크기 키우기', normalize), r('music', '키 바꾸기', (a, b) => speedSheet(a, b, false, 'key'), 1), r('gauge', '속도 바꾸기', (a, b) => speedSheet(a, b, false, 'speed'), 1),
+    r('volume-2', '음량', gainSheet, 1), r('unfold-vertical', '크기 키우기', normalize), r('music', '키 바꾸기', (a, b) => speedSheet(a, b, false, 'key'), 1), r('unfold-horizontal', '끌어서 늘리기', () => setMode('stretch')), r('gauge', '속도 바꾸기', (a, b) => speedSheet(a, b, false, 'speed'), 1),
     r('move-horizontal', '조금씩 옮기기', shiftSheet, 1), r('blend', '서서히 커지고 작아지기', fadeSheet, 1), h('hr'),
     r('wand-sparkles', '잡음 줄이기', (a, b) => fixSheet(a, b, 'denoise'), 1), r('wind', '숨소리 줄이기', (a, b) => fixSheet(a, b, 'breath'), 1), r('flip-horizontal-2', '거꾸로', reverseClip), h('hr'),
     r('crop', '앞뒤 자르기', cutSheet, 1), r('merge', '조각 합치기', joinSheet, 1)].filter(Boolean));
   m.hidden = false; m.scrollTop = 0;
+}
+
+/* 복사는 기억만 하고 화면은 그대로 둔다. 소리 기록도 함께 적어 두어, 원래 조각을 지운 뒤에도 붙일 수 있다 */
+function copyClip(t, c) {
+  app.copy = { from: t.id, clip: Object.assign({}, c), srcs: Object.assign({}, app.song.srcs) };
+  toast('복사했습니다. 붙일 곳을 꾹 눌러 주세요.');
+}
+/* 꾹 누른 자리에 붙여넣기 단추를 띄우고, 어디에 놓일지 점선으로 보여 준다 */
+function openPaste(t, f, x, y) {
+  if (!app.copy) { toast('먼저 조각을 고르고 복사를 눌러 주세요.'); return; }
+  if (app.playing) { Nat.stop(); stopped(); }
+  const at = Math.max(0, snap(f)), m = $('pmenu'), hh = 48;
+  app.paste = { t: t.id, at, len: app.copy.clip.len };
+  m.hidden = false; const w = m.offsetWidth, top = y - hh - 28;
+  m.style.left = clamp(x - w / 2, HEAD + 4, TL.w - w - 6) + 'px'; m.style.top = (top > RULER ? top : Math.min(y + 36, TL.h - hh - 4)) + 'px';
+  redraw();
+}
+function closePaste() { if (!app.paste) return; app.paste = null; $('pmenu').hidden = true; redraw(); }
+function doPaste() {
+  const s = app.song, p = app.paste, k = app.copy, t = p && track(s, p.t); closePaste(); if (!t || !k) return;
+  for (const f in k.srcs) if (!s.srcs[f]) s.srcs[f] = k.srcs[f];
+  const n = pasteClip(s, t, k.clip, k.from, p.at); app.sel = t.id; app.clip = n.id; commit(); runNeeds();
+}
+/* 끝을 끌어 정한 길이로 소리를 다시 만든다. 음 높이는 그대로 두고, 뒤에 있는 조각은 움직이지 않는다 */
+async function stretchTo(t, c, v) {
+  const s = app.song, q = s.srcs[c.src] || {}, o = stretchFrom(s, c), k = v.len / c.len;
+  let f = o.src, off = o.off;
+  if (Math.abs(v.len / o.len - 1) > 0.002) {
+    const job = () => call('job', app.id, JSON.stringify({ type: 'stretch', src: o.src, from: o.off, len: o.len, speed: o.len / v.len, semis: 0, voice: false }));
+    let r = null;
+    // 음 하나쯤은 금방 끝나므로 기다리는 창을 띄우지 않는다
+    if (o.len > SR * 20) r = await withProgress('길이를 맞추는 중', job);
+    else { app.busy = true; try { r = await job(); } catch (e) { toast(e.message, { err: 1, ms: 5000 }); } finally { app.busy = false; } }
+    TL.st = null; redraw();
+    if (!r || app.song !== s || findClip(s, c.id)[1] !== c) return;
+    f = r.file; off = 0; s.srcs[f] = { frames: r.frames, ch: r.ch, name: q.name || '', kind: q.kind || (q.drum ? 'file' : 'rec'), st: o };
+    v.len = Math.min(v.len, r.frames);
+  } else v.len = o.len;
+  TL.st = null; c.src = f; c.off = off; c.start = v.start; c.len = v.len; c.fi = Math.round(c.fi * k); c.fo = Math.round(c.fo * k); freeze(c);
+  settle(s, t, c); commit(); await runNeeds();
 }
 
 function gainSheet(t, c) {
@@ -96,7 +136,7 @@ function fixSheet(t, c, type) {
 function listenClip(c) { if (app.rec) return; app.pos = c.start; startPlay(c.start); }
 async function reverseClip(t, c) {
   const f = await remake('거꾸로 뒤집는 중', c, { type: 'reverse', from: c.off, len: c.len }); if (!f) return;
-  const o = c.fi; c.src = f; c.off = 0; c.len = app.song.srcs[f].frames; c.fi = c.fo; c.fo = o; commit(); await runNeeds();
+  const o = c.fi; delete c.lo; delete c.hi; c.src = f; c.off = 0; c.len = app.song.srcs[f].frames; c.fi = c.fo; c.fo = o; commit(); await runNeeds();
   toast('거꾸로 뒤집었습니다.', { act: '되돌리기', run: () => travel(-1) });
 }
 function cutTo(c, front) {

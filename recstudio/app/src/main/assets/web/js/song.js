@@ -65,15 +65,36 @@ function clearRange(s, t, a, b, keep) {
 /* 옮기거나 붙인 조각이 아래 조각을 덮게 한다 */
 function settle(s, t, c) { clearRange(s, t, c.start, clipEnd(c), c.id); t.clips.sort((x, y) => x.start - y.start); }
 
+/* 다른 트랙으로 간 조각은 그때 보이던 만큼만 가진 별개의 소리가 된다. lo, hi 밖의 소리는 끝을 끌어도 나오지 않는다 */
+function freeze(c) { c.lo = c.off; c.hi = c.off + c.len; }
+/* 복사해 둔 조각을 트랙의 f 자리에 놓는다. from: 복사한 트랙의 id */
+function pasteClip(s, t, clip, from, f) {
+  const n = Object.assign({}, clip, { id: s.nextId++, start: Math.max(0, Math.round(f)) }); delete n.tk;
+  if (t.id !== from) freeze(n);
+  t.clips.push(n); settle(s, t, n); return n;
+}
+/* 늘린 소리를 또 늘릴 때는 처음 소리에서 다시 만들어야 거칠어지지 않는다. 처음 소리의 어디인지 찾는다 */
+function stretchFrom(s, c) {
+  const q = s.srcs[c.src], o = q && q.st;
+  if (!o || !s.srcs[o.src]) return { src: c.src, off: c.off, len: c.len };
+  const r = o.len / q.frames; return { src: o.src, off: Math.round(o.off + c.off * r), len: Math.max(1, Math.round(c.len * r)) };
+}
+/* 끝을 at 까지 끌었을 때 놓일 자리. 처음 길이의 4분의 1에서 4배까지만 된다 */
+function stretchSpan(s, c, front, at) {
+  const o = stretchFrom(s, c), e = clipEnd(c), fit = (n) => clamp(Math.round(n), Math.max(480, Math.ceil(o.len / 4)), o.len * 4);
+  if (!front) return { start: c.start, len: fit(at - c.start), org: o.len };
+  const len = Math.min(fit(e - Math.max(0, at)), e); return { start: e - len, len, org: o.len };
+}
+
 function trimStart(s, c, at) {
-  at = clamp(Math.round(at), c.start - c.off, clipEnd(c) - MIN_CLIP);
+  at = clamp(Math.round(at), c.start - c.off + (c.lo || 0), clipEnd(c) - MIN_CLIP);
   if (at < 0) at = 0;
   const d = at - c.start;
   c.start += d; c.off += d; c.len -= d;
   c.fi = Math.min(c.fi, c.len);
 }
 function trimEnd(s, c, at) {
-  const max = s.srcs[c.src] ? s.srcs[c.src].frames - c.off : c.len;
+  const max = s.srcs[c.src] ? Math.min(s.srcs[c.src].frames, c.hi || Infinity) - c.off : c.len;
   c.len = clamp(Math.round(at) - c.start, Math.min(MIN_CLIP, max), max);
   c.fo = Math.min(c.fo, c.len);
 }
@@ -104,7 +125,7 @@ function prune(s) {
     for (const g of t.takes) for (const k of g.list) for (const c of k.clips || []) src.add(c.src);
   }
   // 다듬기 전의 소리도 되돌릴 수 있게 남겨 둔다
-  for (const k of [...src]) { let r = s.srcs[k]; while (r && r.raw && !src.has(r.raw)) { src.add(r.raw); r = s.srcs[r.raw]; } }
+  for (const k of src) { const r = s.srcs[k]; if (r && r.raw) src.add(r.raw); if (r && r.st) src.add(r.st.src); }
   for (const k of Object.keys(s.srcs)) if (!src.has(k)) delete s.srcs[k];
   for (const k of Object.keys(s.proc)) if (!keys.has(k)) delete s.proc[k];
 }
@@ -192,4 +213,4 @@ function soundRange(pk, off, len) {
   if (a >= b) return null;
   return [Math.max(off, (i0 + a) * 480 - 3840), Math.min(off + len, (i0 + b + 1) * 480 + 14400)];
 }
-if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, trimStart, trimEnd, procSteps, songNeeds, prune, keepTake, pickTake, dropTake, takeGroup, repeatClip, soundRange, stateText, placeRecording, songEnd, clipEnd };
+if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, freeze, pasteClip, stretchFrom, stretchSpan, trimStart, trimEnd, procSteps, songNeeds, prune, keepTake, pickTake, dropTake, takeGroup, repeatClip, soundRange, stateText, placeRecording, songEnd, clipEnd };

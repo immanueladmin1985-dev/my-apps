@@ -42,7 +42,7 @@ async function openSong(id) {
   if (!j) { toast('이 곡을 열지 못했습니다.', { err: 1 }); return; }
   const s = upgrade(JSON.parse(j));
   app.id = id; app.song = s; dir = Nat.audioPath(id); irDir = Nat.irPath();
-  app.sel = s.tracks[0].id; app.clip = 0; app.pos = 0; app.range = null; app.mode = ''; app.hist = []; app.hi = -1; app.playing = false; app.rec = null; app.hide = null; app.told = false; app.listen = false;
+  app.sel = s.tracks[0].id; app.clip = 0; app.pos = 0; app.range = null; app.mode = ''; app.hist = []; app.hi = -1; app.playing = false; app.rec = null; app.hide = null; app.told = false; app.listen = false; app.copy = null; TL.st = null; closePaste();
   TL.peaks = {}; TL.sy = 0;
   route = JSON.parse(Nat.route());
   if (s.pending) {
@@ -99,7 +99,7 @@ function showButtons() {
   $('listen').classList.toggle('on', !!app.set.monitor); $('snap').classList.toggle('on', !!app.set.snap); $('autoBtn').classList.toggle('on', app.mode === 'auto');
 }
 /* 조각을 고르거나 놓을 때, 창을 열고 닫을 때마다 부른다. 자리는 그릴 때마다 맞춘다 (clip.js 의 placeTools) */
-function showClipbar() { closeMenu(); $('pills').hidden = app.mode === 'auto'; redraw(); }
+function showClipbar() { closeMenu(); closePaste(); $('pills').hidden = !!app.mode; redraw(); }
 function setMode(m) {
   app.mode = m;
   const bar = $('modebar'); bar.hidden = !m;
@@ -107,6 +107,7 @@ function setMode(m) {
     app.clip = 0; const t = cur();
     bar.replaceChildren(h('p', null, '트랙을 눌러 점을 찍고, 점을 끌어 음량을 바꿉니다.'), h('button.btn.sm', { onclick: () => { t.autos = []; commit(); } }, '모두 지우기'), h('button.btn.sm.pri', { onclick: () => setMode('') }, '끝내기'));
   }
+  if (m === 'stretch') bar.replaceChildren(h('p', null, '조각의 끝을 끌어 길이를 맞춥니다.'), h('button.btn.sm.pri', { onclick: () => setMode('') }, '끝내기'));
   if (app.song) { showClipbar(); showButtons(); } redraw();
 }
 function toggleRange() {
@@ -157,6 +158,7 @@ function goBack() {
   if (app.panel) { closePanel(); return true; }
   if (!$('mixer').hidden) { toggleMixer(false); return true; }
   if (app.tab !== 'track') { setTab('track'); return true; }
+  if (app.paste) { closePaste(); return true; }
   if (app.mode) { setMode(''); return true; }
   if (app.cmenu) { closeMenu(); redraw(); return true; }
   if (app.clip) { selectClip(0); return true; }
@@ -170,6 +172,7 @@ function goBack() {
   put('back', ic('arrow-left'), () => { if (app.panel || !$('mixer').hidden || app.tab !== 'track') goBack(); else closeSong(); }); put('export', ic('share'), exportSheet);
   [['audio-waveform', '트랙'], ['notebook-pen', '가사'], ['settings', '설정']].forEach(([i, t], k) => { const b = $('tabs').children[k]; b.innerHTML = lab(i, t); b.onclick = () => { if (b.dataset.tab === 'track') { closePanel(); toggleMixer(false); } setTab(b.dataset.tab); showClipbar(); }; });
   put('undo', ic('undo-2'), () => travel(-1)); put('redo', ic('redo-2'), () => travel(1));
+  put('pmenu', ic('clipboard-paste') + '붙여넣기', doPaste);
   put('flag', ic('flag'), markSheet); put('autoBtn', ic('spline'), () => setMode(app.mode === 'auto' ? '' : 'auto')); put('range', ic('repeat'), toggleRange);
   put('snap', ic('magnet'), () => { app.set.snap = !app.set.snap; saveSet(); showButtons(); toast(app.set.snap ? '눈금에 붙입니다.' : '눈금에 붙이지 않고 자유롭게 옮깁니다.'); });
   put('recSet', ic('mic'), recSheet); $('trackFx').onclick = () => { if (app.panel === 'fx') closePanel(); else openFx(); }; $('tuneBtn').onclick = tuneSheet;

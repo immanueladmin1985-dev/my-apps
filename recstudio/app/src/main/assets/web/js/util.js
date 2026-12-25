@@ -66,6 +66,15 @@ async function ask(title, value, okText) {
 }
 
 /* 이름표와 값이 붙은 밀기 막대 */
+/* 막대와 함께 숫자로도 적을 수 있는 칸. o.typed: [가장 작은 값, 가장 큰 값] 은 막대보다 넓어도 된다 */
+function numSlider(label, o) {
+  const i = h('input', { type: 'text', inputMode: 'numeric', maxLength: 3, value: String(o.value), enterKeyHint: 'done', ariaLabel: label + ' 숫자로 적기' });
+  const s = slider(label, Object.assign({}, o, { fmt: null, input: (v) => { i.value = v; o.input(v); } }));
+  i.onfocus = () => { setTimeout(() => i.select(), 0); }; i.onkeydown = (e) => { if (e.key === 'Enter') i.blur(); };
+  i.oninput = () => { i.value = i.value.replace(/[^0-9]/g, ''); if (i.value) { const v = +i.value; s.set(clamp(v, o.min, o.max)); o.input(v); } };
+  i.onblur = () => { const v = clamp(+i.value || o.value, o.typed[0], o.typed[1]); i.value = v; s.set(clamp(v, o.min, o.max)); o.input(v); };
+  s.querySelector('b').replaceWith(h('span.typed', null, i, o.unit)); return s;
+}
 function slider(label, o) {
   const val = h('b', null, '');
   const r = h('input.range', { type: 'range', min: o.min, max: o.max, step: o.step || 1, value: o.value, ariaLabel: label });

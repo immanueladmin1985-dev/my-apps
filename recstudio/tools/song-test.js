@@ -59,4 +59,21 @@ s = g('newSong')('곡'); t = s.tracks[0]; const rc = g('clipFor')(s, 'a.wav', S,
 assert.deepEqual(t.clips.map((x) => x.start / S), [1, 3, 5]);
 // 앞뒤 빈 곳
 const pk = new Uint8Array(1000).fill(8); pk.fill(150, 200, 700); const sr = g('soundRange')(pk, 0, 480000); assert(Math.abs(sr[0] - (96000 - 3840)) < 1000 && Math.abs(sr[1] - (336000 + 14400)) < 1000, String(sr)); assert.equal(g('soundRange')(new Uint8Array(1000), 0, 480000), null);
+// 다른 트랙으로 간 조각: 잘려 나간 소리는 끝을 끌어도 나오지 않는다. 같은 트랙에서는 다시 나온다
+s = g('newSong')('곡'); s.tracks.push(g('newTrack')(9, '둘째', 1)); s.srcs['a.wav'] = { frames: S * 10, ch: 1 };
+const [ta, tb] = s.tracks, w = g('clipFor')(s, 'a.wav', 0, 0, S * 10); ta.clips.push(w);
+const mid = g('splitClip')(s, ta, w, S * 4); g('splitClip')(s, ta, mid, S * 6);
+const before = JSON.stringify(ta.clips), p2 = g('pasteClip')(s, tb, mid, ta.id, S * 20.5);
+assert.equal(JSON.stringify(ta.clips), before); assert.deepEqual([p2.start, p2.off, p2.len], [S * 20.5, S * 4, S * 2]);
+g('trimEnd')(s, p2, S * 99); g('trimStart')(s, p2, 0); assert.deepEqual([p2.start, p2.off, p2.len], [S * 20.5, S * 4, S * 2]);
+g('trimEnd')(s, p2, S * 21.5); assert.equal(p2.len, S); g('trimEnd')(s, p2, S * 99); assert.equal(p2.len, S * 2);
+const p3 = g('pasteClip')(s, ta, mid, ta.id, S * 30); g('trimEnd')(s, p3, S * 99); assert.equal(p3.len, S * 6);
+// 끌어서 늘리기: 4분의 1에서 4배까지, 또 늘릴 때는 처음 소리에서
+assert.deepEqual({ ...g('stretchSpan')(s, mid, false, S * 7) }, { start: S * 4, len: S * 3, org: S * 2 });
+assert.deepEqual({ ...g('stretchSpan')(s, mid, true, S * 3) }, { start: S * 3, len: S * 3, org: S * 2 });
+assert.equal(g('stretchSpan')(s, mid, false, S * 99).len, S * 8); assert.equal(g('stretchSpan')(s, mid, false, 0).len, S / 2);
+assert.deepEqual({ ...g('stretchSpan')(s, mid, true, -S * 9) }, { start: 0, len: S * 6, org: S * 2 });
+s.srcs['p.wav'] = { frames: S * 3, ch: 1, st: { src: 'a.wav', off: S * 4, len: S * 2 } }; const sc = { id: 77, src: 'p.wav', start: 0, off: S * 1.5, len: S * 1.5 };
+assert.deepEqual({ ...g('stretchFrom')(s, sc) }, { src: 'a.wav', off: S * 5, len: S });
+ta.clips = [sc]; tb.clips = []; g('prune')(s); assert.deepEqual(Object.keys(s.srcs).sort(), ['a.wav', 'p.wav']);
 console.log('곡 편집 시험 통과');

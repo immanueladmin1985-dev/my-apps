@@ -37,7 +37,7 @@ function speedSheet(t, c, whole, what) {
   if (!c) return;
   const kb = h('b', null, '0'), kset = (d) => { key = clamp(key + d, -12, 12); kb.textContent = (key > 0 ? '+' : '') + key; };
   sheet(what === 'key' ? '키 바꾸기' : what === 'speed' ? '속도 바꾸기' : '속도와 키', [
-    what !== 'key' ? slider('속도', { min: 50, max: 150, step: 1, value: 100, fmt: (v) => v + '%', input: (v) => { sp = v / 100; } }) : null,
+    what !== 'key' ? numSlider('속도', { min: 50, max: 150, step: 1, value: 100, typed: [25, 400], unit: '%', input: (v) => { sp = clamp(v, 25, 400) / 100; } }) : null,
     what !== 'speed' ? h('div.field', null, h('span', null, '키 (반음)'), h('div.step', null, h('button.btn', { html: ic('minus'), ariaLabel: '키 내리기', onclick: () => kset(-1) }), kb, h('button.btn', { html: ic('plus'), ariaLabel: '키 올리기', onclick: () => kset(1) }))) : null,
     h('div.field', null, h('span', null, '바꿀 곳'), seg([[false, '이 조각만'], [true, '곡 전체']], all, (v) => { all = v; })),
     what !== 'speed' ? rowSet('원래 음색 지키기', '키를 바꿔도 소리가 가늘어지지 않습니다', toggle(voice, (v) => { voice = v; })) : null,
@@ -64,7 +64,7 @@ async function applySpeed(all, t0, c0, speed, semis, voice) {
   out.forEach((o, i) => {
     const c = jobs[i], old = s.srcs[c.src];
     s.srcs[o.file] = { frames: o.frames, ch: o.ch, name: old ? old.name : '' };
-    c.src = o.file; c.off = 0; c.len = o.frames; c.fi = Math.round(c.fi / speed); c.fo = Math.round(c.fo / speed);
+    delete c.lo; delete c.hi; c.src = o.file; c.off = 0; c.len = o.frames; c.fi = Math.round(c.fi / speed); c.fo = Math.round(c.fo / speed);
     if (old && old.kind) s.srcs[o.file].kind = old.kind; if (all) c.start = Math.round(c.start / speed);
   });
   if (all) { s.bpm = Math.round(s.bpm * speed * 100) / 100; s.tracks.forEach((t) => t.autos.forEach((a) => { a.t = Math.round(a.t / speed); })); s.marks.forEach((m) => { m.t = Math.round(m.t / speed); }); app.pos = Math.round(app.pos / speed); app.range = null; }

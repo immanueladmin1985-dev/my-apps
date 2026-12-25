@@ -103,6 +103,35 @@ class FlowTest {
         js("selectClip(0);setPos(0)"); val w0 = at("TL.px+100", "rowY(1)+45"); dev.swipe(w0.first, w0.second, w0.first - 260, w0.second, 40); Thread.sleep(900)
         val went = (js("return app.pos") as Number).toLong(); log("scroll to $went"); soft("옆으로 밀어도 안 움직임 $went", went > 60000)
         js("setPos(0)"); val n0 = at("xOf(0)-(TL.px-HEAD)+24", "rowY(1)+58"); dev.click(n0.first, n0.second); Thread.sleep(500); soft("이펙트 단추", js("return app.panel==='fx'&&app.sel===app.song.tracks[1].id") == true); js("closePanel()")
+        // 속도를 숫자로 적기
+        js("app.clip=$c.id;speedSheet(...clipNow(),false,'speed')"); Thread.sleep(400); val nb = at("document.querySelector('.typed input').getBoundingClientRect().left-r.left+16", "document.querySelector('.typed input').getBoundingClientRect().top-r.top+20"); dev.click(nb.first, nb.second); Thread.sleep(1500); dev.executeShellCommand("input text 83"); Thread.sleep(700); shot("speed-number")
+        soft("속도 숫자 ${js("return document.querySelector('.typed input').value")}", js("return document.querySelector('.typed input').value") == "83"); js("document.activeElement.blur()"); Thread.sleep(700)
+        js("[...document.querySelectorAll('.sheet .btn.pri')].pop().click();for(let i=0;i<300&&(app.busy||$c.len===${got.getLong("frames")});i++)await new Promise(z=>setTimeout(z,50))", 40)
+        val sl = (js("return $c.len") as Number).toDouble(); log("speed 83 -> $sl"); soft("속도 83% 길이 $sl", kotlin.math.abs(sl - got.getLong("frames") / 0.83) < 10); js("travel(-1)")
+
+        // 음 하나만 나눠 손가락으로 늘리기: 앞뒤 조각은 제자리에 있고, 겹친 곳만 덮인다
+        val tr = "app.song.tracks[1].clips"; js("TL.fpp=1200;const t=app.song.tracks[1],n=splitClip(app.song,t,$c,96000);splitClip(app.song,t,n,144000);app.clip=n.id;setPos(60000);commit()"); shot("split")
+        js("${'$'}('ctool').lastChild.click();[...document.querySelectorAll('#cmenu button')].find(b=>/끌어서 늘리기/.test(b.textContent)).click()"); Thread.sleep(500); shot("stretch-mode")
+        val s0 = at("xOf(144000)", "rowY(1)+42"); val s1 = at("xOf(192000)", "rowY(1)+42"); dev.swipe(s0.first, s0.second, s1.first, s1.second, 40)
+        js("for(let i=0;i<200&&(app.busy||TL.st);i++)await new Promise(z=>setTimeout(z,50))", 30); shot("stretched")
+        val st1 = js("return JSON.stringify($tr.map(c=>[c.start,c.len]))") as String; log("stretch $st1"); val sa = org.json.JSONArray(st1)
+        soft("끌어서 늘리기 $st1", sa.length() == 3 && sa.getJSONArray(1).getLong(0) == 96000L && sa.getJSONArray(1).getLong(1) in 86000..106000 && sa.getJSONArray(0).getLong(1) == 96000L && sa.getJSONArray(2).getLong(0) == sa.getJSONArray(1).let { it.getLong(0) + it.getLong(1) })
+        soft("늘린 소리가 비어 있음", js("const x=clipNow()[1];return (await call('topLevel',app.id,x.src,x.off,x.len))>0.05") == true)
+        // 두 번 늘려도 처음 소리에서 다시 만든다
+        js("const [t,x]=clipNow();await stretchTo(t,x,Object.assign({},stretchSpan(app.song,x,false,x.start+72000)))", 30); soft("다시 늘리기", js("const x=clipNow()[1],q=app.song.srcs[x.src];return x.len===72000&&q.st.src==='${got.getString("file")}'&&q.st.len===48000") == true); js("setMode('')")
+
+        // 복사하면 화면도 조각도 그대로, 다른 트랙을 꾹 누르면 붙여넣기
+        js("setPos(60000)"); val cn = (js("return $tr.length") as Number).toInt(); Thread.sleep(400); val cp = at("${'$'}('ctool').firstChild.children[1].getBoundingClientRect().left-r.left+24", "${'$'}('ctool').getBoundingClientRect().top-r.top+28"); dev.click(cp.first, cp.second); Thread.sleep(500); shot("copied")
+        soft("복사하면 제자리", js("return !!app.copy&&app.pos===60000&&$tr.length===$cn") == true)
+        val lp = at("xOf(120000)", "rowY(0)+42"); dev.swipe(lp.first, lp.second, lp.first, lp.second, 200); Thread.sleep(400); shot("paste-button"); soft("꾹 눌러도 단추가 안 뜸", js("return !!app.paste&&!${'$'}('pmenu').hidden") == true)
+        val pb = at("${'$'}('pmenu').getBoundingClientRect().left-r.left+50", "${'$'}('pmenu').getBoundingClientRect().top-r.top+24"); dev.click(pb.first, pb.second); Thread.sleep(500); shot("pasted")
+        val pr = js("const l=app.song.tracks[0].clips;return JSON.stringify(l.map(c=>[c.start,c.len,app.pos,app.sel]))"); log("paste $pr"); soft("붙여넣기 $pr", js("const l=app.song.tracks[0].clips;return l.length===1&&Math.abs(l[0].start-120000)<6000&&l[0].len===72000&&app.pos===60000&&app.clip===l[0].id") == true)
+        // 다른 트랙에 놓인 조각은 끝을 끌어도 뒷소리가 나오지 않는다
+        val p0 = at("xOf(clipEnd(app.song.tracks[0].clips[0]))", "rowY(0)+42"); dev.swipe(p0.first, p0.second, p0.first + 90, p0.second, 30); Thread.sleep(400); soft("뒷소리가 다시 나옴", (js("return app.song.tracks[0].clips[0].len") as Number).toLong() == 72000L)
+        // 손가락으로 끌어 다른 트랙으로 옮겨도 마찬가지
+        js("app.song.tracks[0].clips=[];app.clip=$tr[0].id;commit();setPos(0)"); Thread.sleep(300); val m0 = at("xOf(48000)", "rowY(1)+42"); val m1 = at("xOf(48000)", "rowY(0)+42"); dev.swipe(m0.first, m0.second, m1.first, m1.second, 40); Thread.sleep(500)
+        val mv = js("const x=app.song.tracks[0].clips[0];if(!x)return 'none';trimEnd(app.song,x,9e9);return JSON.stringify([x.len,x.lo,x.hi])"); log("moved $mv"); soft("옮긴 조각 $mv", mv == "[96000,0,96000]")
+        js("while(app.hi>base)travel(-1)".replace("base", h0)); js("setMode('');app.copy=null")
         js("app.set.snap=true;selectClip(0);fitView();setPos(0)")
 
         // 반주에 맞춰 녹음, 중간에 다른 앱으로 나갔다 오고 화면도 꺼 본다
