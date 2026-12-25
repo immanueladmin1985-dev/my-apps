@@ -21,7 +21,7 @@ function trackSheet() {
   const s = app.song, t = cur(), i = s.tracks.indexOf(t);
   const move = (d) => { s.tracks.splice(i, 1); s.tracks.splice(i + d, 0, t); commit(); trackSheet(); };
   const flip = (k, icon, label) => h('button.btn' + (t[k] ? '.pri' : ''), { html: ic(icon) + label, ariaPressed: t[k], onclick: () => { t[k] = !t[k]; commit(); trackSheet(); } });
-  sheet(t.name, h('div.two.flip', null, flip('mute', 'mute', '소리 끄기'), flip('solo', 'solo', '혼자 듣기')), h('div.list', null,
+  sheet(t.name, [h('div.two.flip', null, flip('mute', 'mute', '소리 끄기'), flip('solo', 'solo', '혼자 듣기')), h('div.list', null,
     drumSrc(t) ? rowBtn('drum', '드럼 고치기', '', () => { closeSheet(); openDrum(); }) : null,
     rowBtn('wand-sparkles', '이펙트', t.preset, () => { closeSheet(); openFx(); }),
     app.copy ? rowBtn('clipboard-paste', '흰 선에 붙여넣기', '', () => { closeSheet(); toggleMixer(false); pasteHere(); }) : null,
@@ -33,7 +33,7 @@ function trackSheet() {
     rowBtn('copy', '트랙 복사', '', () => { const n = JSON.parse(JSON.stringify(t)); n.id = s.nextId++; n.name = t.name + ' 복사'; n.color = s.tracks.length % TRACK_COLORS.length; n.clips.forEach((c) => { c.id = s.nextId++; }); n.chain.forEach((x) => { x.u = s.nextId++; }); s.tracks.splice(i + 1, 0, n); app.sel = n.id; closeSheet(); commit(); }),
     i > 0 ? rowBtn('arrow-up', '위로 옮기기', '', () => move(-1)) : null,
     i < s.tracks.length - 1 ? rowBtn('arrow-down', '아래로 옮기기', '', () => move(1)) : null,
-    rowBtn('trash-2', '트랙 삭제', '', () => removeTrack(t), 'danger')));
+    rowBtn('trash-2', '트랙 삭제', '', () => removeTrack(t), 'danger'))]);
 }
 
 /* what: 'key' 키만, 'speed' 속도만, 없으면 둘 다 */

@@ -16,7 +16,7 @@ function h(sel, attrs, ...kids) {
     else if (k in el && k !== 'list' && k !== 'role') el[k] = v;
     else el.setAttribute(k, v === true ? '' : v);
   }
-  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));
+  for (const c of kids.flat(3)) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(c));
   return el;
 }
 

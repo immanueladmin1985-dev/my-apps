@@ -93,6 +93,7 @@ function showTime() {
   $('time').textContent = mmss(app.pos, true);
 }
 function showButtons() {
+  corner();
   const on = app.playing || app.rec;
   $('play').innerHTML = ic(on ? 'pause' : 'play'); $('play').ariaLabel = on ? '멈춤' : '재생';
   $('undo').disabled = app.hi <= 0; $('redo').disabled = app.hi >= app.hist.length - 1;
