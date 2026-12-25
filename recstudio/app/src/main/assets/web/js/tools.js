@@ -84,7 +84,7 @@ async function openDrum(keep) {
 function openTuner() {
   if (app.rec) return;
   let ref = prefGet('a4', 440), t = 0, hist = [], seen = 0;
-  const note = h('b.tn', null, '–'), sub = h('p.note', null, '한 음을 길게 내 보세요.'), pin = h('i'), bar = h('div.tb', null, h('u'), pin), cents = h('span.num', null, '');
+  const note = h('b.tn', null, '–'), sub = h('p.note', null, '한 음을 길게 내 보세요.'), pin = h('i'), bar = h('div.vuw', null, h('div.vu', null, [[-50, '낮음'], [0, '●'], [50, '높음']].map(([a, n]) => h('b' + (a ? '' : '.mid'), { style: '--r:' + a + 'deg' }, n)), pin), h('u')), cents = h('span.num', null, '');
   const stop = () => { clearInterval(t); t = 0; app.ready = false; if (app.song) { pushOptions(); pushState(); } goIdle(); };
   sheet('조율기', [h('div.tuner', null, note, bar, cents, sub), h('div.field', null, h('span', null, '기준 음 (라)'), seg([[440, '440'], [441, '441'], [442, '442'], [443, '443']], ref, (v) => { ref = v; prefSet('a4', v); }))], stop);
   (async () => {
@@ -98,10 +98,10 @@ function openTuner() {
     t = setInterval(() => {
       const f = Nat.tuner(), now = performance.now();
       if (f > 0) { hist.push(12 * Math.log2(f / ref) + 69); if (hist.length > 5) hist.shift(); seen = now; }
-      else if (now - seen > 900) { hist = []; if (seen) { note.textContent = '–'; bar.className = 'tb'; cents.textContent = ''; pin.style.left = '50%'; } return; }
+      else if (now - seen > 900) { hist = []; if (seen) { note.textContent = '–'; bar.className = 'vuw'; cents.textContent = ''; pin.style.transform = ''; } return; }
       if (!hist.length) return;
       const m = hist.slice().sort((a, b) => a - b)[hist.length >> 1], n = Math.round(m), c = Math.round((m - n) * 100), k = ((n % 12) + 12) % 12;
-      note.replaceChildren(KEYS[k], h('small', null, KEYS_EN[k] + (Math.floor(n / 12) - 1))); pin.style.left = 50 + clamp(c, -50, 50) + '%'; bar.className = 'tb on' + (Math.abs(c) <= 6 ? ' ok' : '');
+      note.replaceChildren(KEYS[k], h('small', null, KEYS_EN[k] + (Math.floor(n / 12) - 1))); pin.style.transform = 'rotate(' + clamp(c, -50, 50) + 'deg)'; bar.className = 'vuw' + (Math.abs(c) <= 6 ? ' ok' : '');
       cents.textContent = Math.abs(c) <= 6 ? '맞습니다' : c < 0 ? '낮습니다 ' + c : '높습니다 +' + c; sub.textContent = Math.round(ref * Math.pow(2, (m - 69) / 12) * 10) / 10 + 'Hz';
     }, 70);
   })();

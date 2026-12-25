@@ -114,8 +114,14 @@ function tlDraw() {
   drawRuler(s, W, H, bf, bar, pb, every, b0, b1);
   // 흰 줄
   cx.fillStyle = app.rec ? '#ff4458' : '#fff'; cx.fillRect(TL.px - 1, RH - 4, 2, H);
-  cx.beginPath(); cx.arc(TL.px, RH - 4, 5, 0, 7); cx.fill();
+  part(app.rec ? 'lamp-red' : 'cap', TL.px, RH - 6, 16);
   placeTools();
+}
+// 받은 부품 그림을 가운데 자리에 그린다
+const PARTS = {};
+function part(n, x, y, w) {
+  let i = PARTS[n]; if (!i) { i = PARTS[n] = new Image(); i.onload = () => redraw(); i.src = 'img/part/' + n + '.webp'; }
+  if (i.complete && i.naturalWidth) cx.drawImage(i, x - w / 2, y - w / 2, w, w * i.naturalHeight / i.naturalWidth);
 }
 function drawRuler(s, W, H, bf, bar, pb, every, b0, b1) {
   cx.fillStyle = CB; cx.fillRect(0, 0, W, RH);
@@ -188,8 +194,7 @@ function drawClip(s, t, c, y, col, quiet) {
   if (on) {
     cx.lineWidth = 3; cx.strokeStyle = '#fff'; rr(x0 + 1.5, yy + 1.5, Math.max(1, w - 3), hh - 3, 3); cx.stroke();
     if (many) { cx.restore(); return; }
-    cx.fillStyle = sm ? '#ffd23e' : '#fff';
-    for (const x of [x0, x1]) { cx.beginPath(); cx.arc(x, yy + hh / 2, sm ? 13 : 9, 0, 7); cx.fill(); }
+    for (const x of [x0, x1]) part('cap', x, yy + hh / 2, sm ? 30 : 24);
     if (sm) {
       // 늘리는 손잡이에는 양쪽 화살표를, 조각에는 처음 길이의 몇 배인지 적는다
       cx.lineWidth = 2; cx.strokeStyle = '#141414'; cx.lineCap = cx.lineJoin = 'round'; const m = yy + hh / 2;
