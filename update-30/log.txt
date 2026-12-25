@@ -1,0 +1,107 @@
+12-25 13:05:16.536 D/AndroidRuntime( 3972): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 13:05:16.546 I/AndroidRuntime( 3972): Using default boot image
+12-25 13:05:16.546 I/AndroidRuntime( 3972): Leaving lock profiling enabled
+12-25 13:05:16.813 D/AndroidRuntime( 3972): Calling main entry com.android.commands.input.Input
+12-25 13:05:16.830 D/AndroidRuntime( 3972): Shutting down VM
+12-25 13:05:16.850 I/AndroidRuntime( 3972): NOTE: attach of thread 'Binder:3972_1' failed
+12-25 13:05:17.400 D/AndroidRuntime( 4023): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 13:05:17.401 I/AndroidRuntime( 4023): Using default boot image
+12-25 13:05:17.401 I/AndroidRuntime( 4023): Leaving lock profiling enabled
+12-25 13:05:17.551 D/AndroidRuntime( 4023): Calling main entry com.android.commands.am.Am
+12-25 13:05:17.573 I/ActivityManager(  496): Force stopping kr.immanuel.recstudio appid=10167 user=0: start instr
+12-25 13:05:17.595 I/ActivityManager(  496): Start proc 4049:kr.immanuel.recstudio/u0a167 for added application kr.immanuel.recstudio
+12-25 13:05:17.676 W/ActivityThread( 4049): Package uses different ABI(s) than its instrumentation: package[kr.immanuel.recstudio]: x86_64, null instrumentation[kr.immanuel.recstudio.test]: null, null
+12-25 13:05:17.683 I/chatty  ( 4049): uid=10167(kr.immanuel.recstudio) identical 1 line
+12-25 13:05:17.782 I/chatty  ( 4049): uid=10167(kr.immanuel.recstudio) identical 2 lines
+12-25 13:05:17.936 I/TestRunner( 4049): started: engine(kr.immanuel.recstudio.UpdateTest)
+12-25 13:05:18.015 I/ActivityTaskManager(  496): START u0 {flg=0x14000000 cmp=kr.immanuel.recstudio/.MainActivity} from uid 10167
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{620bdc8 com.google.android.googlequicksearchbox/10123} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{620bdc8 com.google.android.googlequicksearchbox/10123} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{673ee61 com.google.android.apps.messaging/10144} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{673ee61 com.google.android.apps.messaging/10144} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{cbf8196 com.android.camera2/10134} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{cbf8196 com.android.camera2/10134} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{70a1117 com.google.android.apps.docs/10141} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{70a1117 com.google.android.apps.docs/10141} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{49a2819 com.google.android.apps.maps/10135} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{49a2819 com.google.android.apps.maps/10135} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{f487904 com.google.android.apps.photos/10136} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{f487904 com.google.android.apps.photos/10136} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{a85cc44 com.google.android.calendar/10146} BLOCKED
+12-25 13:05:18.511 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{a85cc44 com.google.android.calendar/10146} BLOCKED
+12-25 13:05:20.814 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{2043d86 com.google.android.gm/10132} BLOCKED
+12-25 13:05:20.814 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{2043d86 com.google.android.gm/10132} BLOCKED
+12-25 13:05:21.966 D/LifecycleMonitor( 4049): Lifecycle status change: kr.immanuel.recstudio.MainActivity@48a96fb in: PRE_ON_CREATE
+12-25 13:05:22.274 E/chromium( 4049): [ERROR:filesystem_posix.cc(62)] mkdir /data/user/0/kr.immanuel.recstudio/cache/WebView/Crashpad: No such file or directory (2)
+12-25 13:05:22.293 I/TetheringManager( 4049): registerTetheringEventCallback:kr.immanuel.recstudio
+12-25 13:05:22.297 I/ActivityManager(  496): Start proc 4707:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {kr.immanuel.recstudio/org.chromium.content.app.SandboxedProcessService0:0}
+12-25 13:05:22.450 D/LifecycleMonitor( 4049): Lifecycle status change: kr.immanuel.recstudio.MainActivity@48a96fb in: CREATED
+12-25 13:05:22.453 D/LifecycleMonitor( 4049): Lifecycle status change: kr.immanuel.recstudio.MainActivity@48a96fb in: STARTED
+12-25 13:05:22.454 D/LifecycleMonitor( 4049): Lifecycle status change: kr.immanuel.recstudio.MainActivity@48a96fb in: RESUMED
+12-25 13:05:23.633 D/ArtManagerInternalImpl(  496): /data/misc/iorapd/kr.immanuel.recstudio/50/kr.immanuel.recstudio.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+12-25 13:05:23.641 I/ActivityTaskManager(  496): Displayed kr.immanuel.recstudio/.MainActivity: +1s5ms
+12-25 13:05:23.689 D/ProfileInstaller( 4049): Installing profile for kr.immanuel.recstudio
+12-25 13:05:26.558 I/FLOW    ( 4049): refused broken: 파일이 온전하지 않습니다. 다시 받아 주세요
+12-25 13:05:29.109 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{cc7dfba com.google.android.youtube/10147} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{cc7dfba com.google.android.youtube/10147} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{2043d86 com.google.android.gm/10132} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{2043d86 com.google.android.gm/10132} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{4dddd65 com.google.android.setupwizard/10117} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{4dddd65 com.google.android.setupwizard/10117} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{d0a3a3a com.google.android.apps.wellbeing/10113} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{d0a3a3a com.google.android.apps.wellbeing/10113} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{49a2819 com.google.android.apps.maps/10135} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{49a2819 com.google.android.apps.maps/10135} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{df4a6eb com.google.android.videos/10140} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{df4a6eb com.google.android.videos/10140} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b1ca8e5 kr.immanuel.recstudio/10167} -> PackageSetting{83da6b4 com.google.android.projection.gearhead/10116} BLOCKED
+12-25 13:05:29.110 I/AppsFilter(  496): interaction: PackageSetting{b211e6b kr.immanuel.recstudio.test/10168} -> PackageSetting{83da6b4 com.google.android.projection.gearhead/10116} BLOCKED
+12-25 13:05:29.667 I/FLOW    ( 4049): refused stranger: 우리 녹음실 설치 파일이 아니어서 설치하지 않았습니다
+12-25 13:05:30.042 W/PackageParsing( 4049): No actions in intent-filter at /data/user/0/kr.immanuel.recstudio/files/update/recstudio-51.apk.tmp Binary XML file line #33
+12-25 13:05:30.042 W/PackageParsing( 4049): No actions in intent-filter at /data/user/0/kr.immanuel.recstudio/files/update/recstudio-51.apk.tmp Binary XML file line #41
+12-25 13:05:30.042 W/PackageParsing( 4049): No actions in intent-filter at /data/user/0/kr.immanuel.recstudio/files/update/recstudio-51.apk.tmp Binary XML file line #49
+12-25 13:05:30.052 I/FLOW    ( 4049): refused other: 우리 녹음실 설치 파일이 아니어서 설치하지 않았습니다
+12-25 13:05:32.889 I/ActivityTaskManager(  496): START u0 {act=android.intent.action.VIEW dat=content://kr.immanuel.recstudio.files/update/recstudio-51.apk typ=application/vnd.android.package-archive flg=0x1 cmp=com.google.android.packageinstaller/com.android.packageinstaller.InstallStart} from uid 10167
+12-25 13:05:32.923 D/LifecycleMonitor( 4049): Lifecycle status change: kr.immanuel.recstudio.MainActivity@48a96fb in: PAUSED
+12-25 13:05:33.006 I/ActivityTaskManager(  496): START u0 {act=android.intent.action.VIEW dat=content://kr.immanuel.recstudio.files/update/recstudio-51.apk typ=application/vnd.android.package-archive flg=0x2000000 cmp=com.google.android.packageinstaller/com.android.packageinstaller.InstallStaging (has extras)} from uid 10090
+12-25 13:05:35.369 D/UiDevice( 4049): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/u-install.png.
+12-25 13:05:35.711 I/ActivityTaskManager(  496): START u0 {act=android.intent.action.VIEW dat=file:///data/user_de/0/com.google.android.packageinstaller/no_backup/package5968277463474934368.apk flg=0x10000 cmp=com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity (has extras)} from uid 10090
+12-25 13:05:36.204 I/ActivityTaskManager(  496): Displayed com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity: +612ms
+12-25 13:05:36.848 I/FLOW    ( 4049): press Install
+12-25 13:05:38.673 I/ActivityManager(  496): Force stopping kr.immanuel.recstudio appid=10167 user=-1: installPackageLI
+12-25 13:05:38.673 I/ActivityManager(  496): Killing 4049:kr.immanuel.recstudio/u0a167 (adj 0): stop kr.immanuel.recstudio due to installPackageLI
+12-25 13:05:38.674 W/ActivityTaskManager(  496): Force removing ActivityRecord{eab3a4c u0 kr.immanuel.recstudio/.MainActivity t9 f}}: app died, no saved state
+12-25 13:05:38.694 I/PackageManager(  496): Update package kr.immanuel.recstudio code path from /data/app/~~VMhvx-3xs29gmfEmn0aE9Q==/kr.immanuel.recstudio-Q6tIXLAbTeFOrZq7zp02qA== to /data/app/~~vK7XeyU88lyG6iibC1BJVA==/kr.immanuel.recstudio-l6gUI_NFs2a8IEq57WaNZQ==; Retain data and using new
+12-25 13:05:38.694 I/PackageManager(  496): Update package kr.immanuel.recstudio resource path from /data/app/~~VMhvx-3xs29gmfEmn0aE9Q==/kr.immanuel.recstudio-Q6tIXLAbTeFOrZq7zp02qA== to /data/app/~~vK7XeyU88lyG6iibC1BJVA==/kr.immanuel.recstudio-l6gUI_NFs2a8IEq57WaNZQ==; Retain data and using new
+12-25 13:05:38.706 W/ActivityManager(  496): Crash of app kr.immanuel.recstudio running instrumentation ComponentInfo{kr.immanuel.recstudio.test/androidx.test.runner.AndroidJUnitRunner}
+12-25 13:05:38.920 I/AndroidRuntime( 4023): VM exiting with result code 0.
+12-25 13:05:39.124 I/ActivityManager(  496): Force stopping kr.immanuel.recstudio appid=10167 user=0: finished inst
+12-25 13:05:39.450 I/ActivityManager(  496): Force stopping kr.immanuel.recstudio appid=10167 user=0: pkg removed
+12-25 13:05:39.471 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-25 13:05:39.471 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-25 13:05:39.471 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-25 13:05:39.481 I/MediaProvider( 1658): Invalidating LocalCallingIdentity cache for package kr.immanuel.recstudio. Reason: package android.intent.action.PACKAGE_REMOVED
+12-25 13:05:39.486 I/GsaVoiceInteractionSrv( 1683): O received Intent { act=android.intent.action.PACKAGE_REMOVED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) }
+12-25 13:05:39.542 I/MediaProvider( 1658): Invalidating LocalCallingIdentity cache for package kr.immanuel.recstudio. Reason: package android.intent.action.PACKAGE_ADDED
+12-25 13:05:39.550 I/GsaVoiceInteractionSrv( 1683): O received Intent { act=android.intent.action.PACKAGE_ADDED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) }
+12-25 13:05:39.723 I/ChromeSync( 1364): [Sync,SyncIntentOperation] Handling the intent: Intent { act=android.intent.action.PACKAGE_ADDED dat=package:kr.immanuel.recstudio flg=0x4000010 cmp=com.google.android.gms/.chimera.GmsIntentOperationService (has extras) }.
+12-25 13:05:39.872 I/GsaVoiceInteractionSrv( 1683): O received Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) }
+12-25 13:05:39.877 D/AvrcpMediaPlayerList(  688): Name of package changed: kr.immanuel.recstudio
+12-25 13:05:39.882 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.gms/.games.chimera.GamesSystemBroadcastReceiverProxy
+12-25 13:05:39.882 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-25 13:05:39.882 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-25 13:05:39.882 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-25 13:05:39.882 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_ADDED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
+12-25 13:05:39.886 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.gms/.gass.chimera.PackageChangeBroadcastReceiver
+12-25 13:05:39.888 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver
+12-25 13:05:39.888 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.googlequicksearchbox/com.google.android.apps.gsa.googlequicksearchbox.GelStubAppWatcher
+12-25 13:05:39.888 W/BroadcastQueue(  496): Background execution not allowed: receiving Intent { act=android.intent.action.PACKAGE_REPLACED dat=package:kr.immanuel.recstudio flg=0x4000010 (has extras) } to com.google.android.ims/.receivers.RcsAutoStartReceiver
+12-25 13:05:39.946 I/ChromeSync( 1364): [Persistence,AffiliationManager] One of affiliation or grouping data for android://ttkYutvuQJyKlm8ft9st3v18XI5i0fnVga92wP3jG9PfxkCmf8dA5apb-an_J8eRspg-V-FaTgfSaI0Yxa7cdw==@kr.immanuel.recstudio/ was not found. Marking affiliation data as stale...
+12-25 13:05:40.145 I/FontsPackageChangeOp( 1364): Package kr.immanuel.recstudio has no metadata
+12-25 13:05:40.189 W/SQLiteLog( 1364): (28) double-quoted string literal: "kr.immanuel.recstudio"
+12-25 13:05:45.232 D/AndroidRuntime( 5900): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-25 13:05:45.259 I/AndroidRuntime( 5900): Using default boot image
+12-25 13:05:45.259 I/AndroidRuntime( 5900): Leaving lock profiling enabled
+12-25 13:05:45.505 D/AndroidRuntime( 5900): Calling main entry com.android.commands.input.Input
+12-25 13:05:45.511 D/AndroidRuntime( 5900): Shutting down VM
+12-25 13:05:45.540 I/AndroidRuntime( 5900): NOTE: attach of thread 'Binder:5900_2' failed
