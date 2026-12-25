@@ -21,11 +21,20 @@ const NEED = [...FILES, 'vendor/mediabunny/mediabunny.min.mjs', 'vendor/three/th
 const BIG = 'mimic-big-1', full = u => new URL(u, document.baseURI).href;
 let getting = null;
 async function ready() { try { const c = await caches.open(BIG); for (const u of NEED) if (!(await c.match(full(u)))) return false; return true; } catch (e) { return false; } }
+const nap = ms => new Promise(ok => setTimeout(ok, ms));
+/* 한 파일을 받아 저장합니다. 주소 끝의 ?get 은 서비스 워커가 같은 파일을 한 번 더 저장하지 않게 하는 표시입니다. */
+async function getOne(c, u) {
+  for (let k = 0; ; k++) {
+    try { const r = await fetch(full(u) + '?get'); if (!r.ok) throw new Error(r.status); await c.put(full(u), r); return; }
+    catch (e) { if (k >= 2 || e.name === 'QuotaExceededError') { e.file = u.split('/').pop(); throw e; } await nap(800 * (k + 1)); }
+  }
+}
 function getAll() {
   if (!getting) getting = (async () => {
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch (e) {}
     const c = await caches.open(BIG); let i = 0;
     for (const u of NEED) {
-      if (!(await c.match(full(u)))) { const r = await fetch(full(u)); if (!r.ok) throw new Error(u + ' ' + r.status); await c.put(full(u), r); }
+      if (!(await c.match(full(u)))) await getOne(c, u);
       i++; const e = $('#offN'); if (e) e.textContent = `받는 중 ${Math.round((i / NEED.length) * 100)}%`;
     }
   })().finally(() => { getting = null; });
@@ -39,7 +48,7 @@ async function paintOff() {
     : `${ic('download')}<span class="one grow" id="offN">인터넷 없이 쓰기 (38MB)</span><button class="btn sm" id="offGo">받아 두기</button>`;
   el.classList.toggle('ok', ok);
   const b = $('#offGo'); if (!b) return;
-  b.onclick = async () => { b.disabled = true; try { await getAll(); } catch (e) { toast('파일을 받지 못했습니다. 인터넷을 확인해 주세요.', 'err'); } paintOff(); };
+  b.onclick = async () => { b.disabled = true; try { await getAll(); } catch (e) { console.warn(e); await ask(e.name === 'QuotaExceededError' ? '<h2>저장 공간이 모자랍니다</h2><p>기기의 저장 공간을 비우고 다시 받아 주세요.</p>' : `<h2>파일을 받지 못했습니다</h2><p>인터넷을 확인하고 다시 받아 주세요. 받은 파일은 남아 있어서 이어서 받습니다.</p><p class="dim">${esc(e.file || '')} ${esc(e.message || '')}</p>`, [{ label: '확인', cls: 'pri' }]); } paintOff(); };
   if (getting) { b.disabled = true; getting.then(paintOff, paintOff); }
 }
 

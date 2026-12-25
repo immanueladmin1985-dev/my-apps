@@ -1,4 +1,4 @@
-const CACHE = 'mimic-v1';
+const CACHE = 'mimic-v2';
 /* 큰 파일(움직임 읽기, 3D 도구, 캐릭터)은 따로 저장합니다. 그 파일을 바꾸면 이 번호와 js/app.mjs 의 BIG 번호를 함께 올립니다. */
 const BIG = 'mimic-big-1';
 const CORE = ['./', './index.html', './css/app.css', '../ui/base.css',
@@ -15,6 +15,8 @@ self.addEventListener('fetch', e => {
       .catch(() => caches.match('./index.html').then(r => r || caches.match('./'))));
     return;
   }
+  /* 앱이 '받아 두기'로 직접 받아 저장하는 요청은 건드리지 않음 */
+  if (url.search === '?get') return;
   /* 큰 파일은 저장해 둔 것을 먼저 씀 */
   if (/\/mimic\/(vendor|chars)\//.test(url.pathname)) {
     e.respondWith(caches.open(BIG).then(c => c.match(req.url).then(hit => hit || fetch(req).then(r => { if (r && r.ok) { const cp = r.clone(); c.put(req.url, cp).catch(() => {}); } return r; }))));
