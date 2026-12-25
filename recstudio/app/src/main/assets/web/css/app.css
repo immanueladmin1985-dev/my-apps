@@ -242,11 +242,11 @@ small { font-size: 14px; letter-spacing: 0; }
    모서리 너비(--p10 따위)는 util.js가 폰 화면의 점에 딱 떨어지게 정한다. 점 중간에서 끊기면 조각 사이가 가는 선으로 보인다 */
 .btn, .seg > button, .chip, .sw2 button, .pill button, .tbtn, .tr .ibtn, .mrow, .mgrid button, .keys3 button, #corner button, .addt, .tadd > i, .hero em, #ctool > div, #ctool > button, #pmenu, #rec { border: 0 solid transparent; border-radius: 5px; background: none; border-image: url("../img/part/key.webp") 48 fill / var(--p10, 10px); color: var(--ink1); text-shadow: var(--print); }
 .btn:active, .seg > button:active, .chip:active, .sw2 button:active, .pill button:active, .tbtn:active, .tr .ibtn:active, button.mrow:active, .mgrid button:active, .keys3 button:active, #corner button:active, .addt:active { border-image-source: url("../img/part/key-down.webp"); }
-.btn.pri, .seg > button.on, .chip.on, .sw2 .on, .pill button.on, #bottom .tbtn.on, .mgrid button.on, .hero em, #ctool > div, #ctool > button, #pmenu { border-image-source: url("../img/part/key-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
+.btn.pri, .seg > button.on, .chip.on, .sw2 .on, .pill button.on, #bottom .tbtn.on, .mgrid button.on, .hero em, #ctool > div, #ctool > button, #pmenu { background: none; border-image-source: url("../img/part/key-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
 #bottom .tbtn.on, #ctool > button { border-image: url("../img/part/sq-on.webp") 40 fill / var(--p13, 13px); }
 .mchip { border: 0 solid transparent; border-radius: 17px; background: none; border-image: url("../img/part/pill.webp") 80 84 fill / var(--p16, 16px) var(--p17, 17px); color: var(--ink1); text-shadow: var(--print); } .mchip.on { border-image-source: url("../img/part/pill-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
 #rec { border-image-source: url("../img/part/key-red.webp"); } .recording #rec { border-image: url("../img/part/sq-lit.webp") 44 fill / var(--p16, 16px); }
-.btn.quiet { border-image: none; background: none; }
+.btn.quiet { border-image: none; background: none; text-shadow: none; }
 .sl > div b, .vb, .typed, .dl > span, .pickrow, .bpm, .tscr { border: 0 solid transparent; border-radius: 3px; background: none; border-image: url("../img/part/screen.webp") 50 70 fill / var(--p7, 7px) var(--p10, 10px); }
 .sl > div b, .vb, .dl > span, .typed { color: #ffd08c; text-shadow: 0 0 7px rgba(255,170,70,.5); }
 .mx { border: 0 solid transparent; background: none; border-image: url("../img/part/metal.webp") 36 fill / var(--p20, 20px); } .mx.on { border-image-source: url("../img/part/metal-on.webp"); }
