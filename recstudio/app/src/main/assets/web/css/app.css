@@ -38,7 +38,7 @@ small { font-size: 14px; letter-spacing: 0; }
 .switch i { border-radius: 0; background: url("../img/part/sw0.webp") center / 100% 100%; transition: none; } .switch i::after { display: none; }
 .switch input:checked + i { background: url("../img/part/sw1.webp") center / 100% 100%; }
 .range { height: 40px; touch-action: pan-y; }
-.range::-webkit-slider-runnable-track { height: 16px; border: 0 solid transparent; border-radius: 2px; background: none; border-image: url("../img/part/slot.webp") 33 58 fill / var(--p8, 8px) var(--p13, 13px); }
+.range::-webkit-slider-runnable-track { height: 16px; border: 0 solid transparent; border-radius: 2px; background: url("../img/part/slot.webp") center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image: url("../img/part/slot.webp") 33 58 fill / var(--p8, 8px) var(--p13, 13px); }
 .range::-webkit-slider-thumb { width: 46px; height: 24px; margin-top: -4px; border-radius: 0; background: url("../img/part/fader-h.webp") center / 100% 100%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
 .sl { display: grid; }
 .sl > div { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; color: var(--tx2); }
@@ -167,7 +167,7 @@ small { font-size: 14px; letter-spacing: 0; }
 .tile > i > u { position: absolute; left: 50%; top: 40.2%; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; background: url("../img/part/lamp-red.webp") center / 100% 100%; filter: drop-shadow(0 0 5px #ff4a38); }
 .tile.off > i > u { display: none; } .tile.off > i { filter: grayscale(.5) brightness(.55); } .tile.sel > i::after { content: ""; position: absolute; inset: -4px -1px; border: 3px solid #fff; border-radius: 9px; }
 .tadd > i { height: 111px; margin: 4px; display: grid; place-items: center; color: #fff; } .tadd .ic { width: 30px; height: 30px; }
-.pedal { --pt: #12181d; margin: 12px 10px 20px; color: var(--pt); padding: 8px 18px 22px; display: grid; gap: 16px; border: 0 solid transparent; border-radius: 24px; border-image-slice: 72 fill; border-image-width: var(--p42, 42px); filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
+.pedal { --pt: #12181d; margin: 12px 10px 20px; color: var(--pt); padding: 8px 18px 22px; display: grid; gap: 16px; border: 0 solid transparent; border-radius: 24px; background: center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image-slice: 72 fill; border-image-width: var(--p42, 42px); filter: drop-shadow(0 6px 6px rgba(0,0,0,.5)); }
 .pedal.purple, .pedal.red { --pt: #fff; }
 .pedal > * { min-width: 0; } .ptop { display: flex; margin: 0 22px -8px; } .pedal .ibtn { color: inherit; } .pedal .ibtn:active { background: rgba(0,0,0,.15); }
 .dials { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 4px; } .dials.d2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -182,7 +182,7 @@ small { font-size: 14px; letter-spacing: 0; }
 .note.mid { padding: 32px 24px; text-align: center; }
 .pickrow { display: flex; align-items: center; gap: 8px; height: 50px; color: #fff; padding: 0 16px; font-size: 14px; min-width: 0; } .pickrow > span { color: var(--tx2); flex: none; } .pickrow b { flex: 1; text-align: right; }
 .eqb { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; } .eqb > div { display: grid; justify-items: center; gap: 6px; font-size: 12px; font-weight: 700; } .eqb b { font-size: 12px; }
-.eqt { position: relative; width: 100%; max-width: 44px; height: 168px; touch-action: none; } .eqt { margin: 20px 0; } .eqt::before { content: ""; position: absolute; left: 50%; margin-left: -8px; width: 16px; top: -20px; bottom: -20px; border: 0 solid transparent; border-radius: 2px; background: none; border-image: url("../img/part/slot-v.webp") 58 33 fill / var(--p13, 13px) var(--p8, 8px); }
+.eqt { position: relative; width: 100%; max-width: 44px; height: 168px; touch-action: none; } .eqt { margin: 20px 0; } .eqt::before { content: ""; position: absolute; left: 50%; margin-left: -8px; width: 16px; top: -20px; bottom: -20px; border: 0 solid transparent; border-radius: 2px; background: url("../img/part/slot-v.webp") center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image: url("../img/part/slot-v.webp") 58 33 fill / var(--p13, 13px) var(--p8, 8px); }
 .eqt i { position: absolute; z-index: 1; left: 50%; width: 24px; height: 48px; margin: 0 0 -24px -12px; background: url("../img/part/fader.webp") center / 100% 100%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
 .fxg { display: grid; gap: 8px; margin: 0 -16px; scroll-margin-top: 108px; } .fxg h3 { font-size: 16px; padding: 0 16px; }
 .jump { position: sticky; top: 44px; z-index: 1; margin: -4px -16px 0; padding: 0 16px; background: var(--s1); }
@@ -239,17 +239,18 @@ small { font-size: 14px; letter-spacing: 0; }
 .toast-wrap { bottom: calc(92px + var(--sab)); } .editing .toast-wrap { bottom: calc(196px + var(--sab)); }
 
 /* 단추, 표시창, 판은 모두 받은 그림이다. 모서리는 그대로 두고 가운데만 늘여 어떤 크기에도 맞춘다.
-   모서리 너비(--p10 따위)는 util.js가 폰 화면의 점에 딱 떨어지게 정한다. 점 중간에서 끊기면 조각 사이가 가는 선으로 보인다 */
-.btn, .seg > button, .chip, .sw2 button, .pill button, .tbtn, .tr .ibtn, .mrow, .mgrid button, .keys3 button, #corner button, .addt, .tadd > i, .hero em, #ctool > div, #ctool > button, #pmenu, #rec { border: 0 solid transparent; border-radius: 5px; background: none; border-image: url("../img/part/key.webp") 48 fill / var(--p10, 10px); color: var(--ink1); text-shadow: var(--print); }
-.btn:active, .seg > button:active, .chip:active, .sw2 button:active, .pill button:active, .tbtn:active, .tr .ibtn:active, button.mrow:active, .mgrid button:active, .keys3 button:active, #corner button:active, .addt:active { border-image-source: url("../img/part/key-down.webp"); }
-.btn.pri, .seg > button.on, .chip.on, .sw2 .on, .pill button.on, #bottom .tbtn.on, .mgrid button.on, .hero em, #ctool > div, #ctool > button, #pmenu { background: none; border-image-source: url("../img/part/key-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
-#bottom .tbtn.on, #ctool > button { border-image: url("../img/part/sq-on.webp") 40 fill / var(--p13, 13px); }
-.mchip { border: 0 solid transparent; border-radius: 17px; background: none; border-image: url("../img/part/pill.webp") 80 84 fill / var(--p16, 16px) var(--p17, 17px); color: var(--ink1); text-shadow: var(--print); } .mchip.on { border-image-source: url("../img/part/pill-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
-#rec { border-image-source: url("../img/part/key-red.webp"); } .recording #rec { border-image: url("../img/part/sq-lit.webp") 44 fill / var(--p16, 16px); }
+   모서리 너비(--p10 따위)는 util.js가 폰 화면의 점에 딱 떨어지게 정한다. 점 중간에서 끊기면 조각 사이가 가는 선으로 보인다.
+   그래도 벌어지는 폰이 있을까 하여 같은 그림을 조금 작게 한 겹 더 깔아 둔다 */
+.btn, .seg > button, .chip, .sw2 button, .pill button, .tbtn, .tr .ibtn, .mrow, .mgrid button, .keys3 button, #corner button, .addt, .tadd > i, .hero em, #ctool > div, #ctool > button, #pmenu, #rec { border: 0 solid transparent; border-radius: 5px; background: url("../img/part/key.webp") center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image: url("../img/part/key.webp") 48 fill / var(--p10, 10px); color: var(--ink1); text-shadow: var(--print); }
+.btn:active, .seg > button:active, .chip:active, .sw2 button:active, .pill button:active, .tbtn:active, .tr .ibtn:active, button.mrow:active, .mgrid button:active, .keys3 button:active, #corner button:active, .addt:active { background-image: url("../img/part/key-down.webp"); border-image-source: url("../img/part/key-down.webp"); }
+.btn.pri, .seg > button.on, .chip.on, .sw2 .on, .pill button.on, #bottom .tbtn.on, .mgrid button.on, .hero em, #ctool > div, #ctool > button, #pmenu { background: url("../img/part/key-on.webp") center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image-source: url("../img/part/key-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
+#bottom .tbtn.on, #ctool > button { background-image: url("../img/part/sq-on.webp"); border-image: url("../img/part/sq-on.webp") 40 fill / var(--p13, 13px); }
+.mchip { border: 0 solid transparent; border-radius: 17px; background: url("../img/part/pill.webp") center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image: url("../img/part/pill.webp") 80 84 fill / var(--p16, 16px) var(--p17, 17px); color: var(--ink1); text-shadow: var(--print); } .mchip.on { background-image: url("../img/part/pill-on.webp"); border-image-source: url("../img/part/pill-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
+#rec { background-image: url("../img/part/key-red.webp"); border-image-source: url("../img/part/key-red.webp"); } .recording #rec { background-image: url("../img/part/sq-lit.webp"); border-image: url("../img/part/sq-lit.webp") 44 fill / var(--p16, 16px); }
 .btn.quiet { border-image: none; background: none; text-shadow: none; }
-.sl > div b, .vb, .typed, .dl > span, .pickrow, .bpm, .tscr { border: 0 solid transparent; border-radius: 3px; background: none; border-image: url("../img/part/screen.webp") 50 70 fill / var(--p7, 7px) var(--p10, 10px); }
+.sl > div b, .vb, .typed, .dl > span, .pickrow, .bpm, .tscr { border: 0 solid transparent; border-radius: 3px; background: url("../img/part/screen.webp") center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image: url("../img/part/screen.webp") 50 70 fill / var(--p7, 7px) var(--p10, 10px); }
 .sl > div b, .vb, .dl > span, .typed { color: #ffd08c; text-shadow: 0 0 7px rgba(255,170,70,.5); }
-.mx { border: 0 solid transparent; background: none; border-image: url("../img/part/metal.webp") 36 fill / var(--p20, 20px); } .mx.on { border-image-source: url("../img/part/metal-on.webp"); }
+.mx { border: 0 solid transparent; background: url("../img/part/metal.webp") center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image: url("../img/part/metal.webp") 36 fill / var(--p20, 20px); } .mx.on { background-image: url("../img/part/metal-on.webp"); border-image-source: url("../img/part/metal-on.webp"); }
 /* 글씨와 아이콘은 단추에 찍은 것처럼: 새하얀 색을 피하고 아래에 얕은 그늘을 준다 */
 .btn .ic, .seg .ic, .tbtn .ic, .tr .ic, .mrow .ic, .keys3 .ic, #corner .ic, .pill .ic, .addt .ic, .tadd .ic { filter: drop-shadow(0 1px 1px rgba(0,0,0,.55)); }
 .btn.pri .ic, .tbtn.on .ic, .pill .on .ic, #ctool .ic, #pmenu .ic { filter: none; }
