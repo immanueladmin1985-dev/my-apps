@@ -22,10 +22,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        v: [a, b, c]
+        v: [base, pri, cur, ang]
     steps:
       - uses: actions/checkout@v4
-      - run: python3 recstudio/tools/variant.py ${{ matrix.v }}
+      - run: python3 recstudio/tools/variant.py ${{ matrix.v }} 3b3a1e152d5901db1d9d897ce7adb3683811a3e9
 
       - name: 소리 엔진과 곡 편집 시험
         run: |
@@ -64,7 +64,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ matrix.v == 'ang' && 'swangle_indirect' || 'swiftshader_indirect' }} -no-snapshot -noaudio -no-boot-anim
           script: sh recstudio/tools/phone-test.sh
 
       - name: 결과를 recstudio-build 브랜치에 올리기
