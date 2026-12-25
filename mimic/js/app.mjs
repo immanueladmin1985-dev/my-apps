@@ -2,9 +2,10 @@
 import { read, FILES } from './read.mjs';
 import { solve } from './solve.mjs';
 import { Stage, CHARS } from './stage.mjs';
+import { Make } from './make.mjs';
 
 const MAX = 60, START = 30;
-const go = id => { for (const s of ['home', 'cut', 'busy', 'view']) $('#' + s).hidden = s !== id; window.scrollTo(0, 0); };
+const go = id => { for (const s of ['home', 'cut', 'busy', 'view', 'mk1', 'mkb', 'mk2', 'mk3']) $('#' + s).hidden = s !== id; window.scrollTo(0, 0); };
 const seg = (el, v) => $$('button', el).forEach(b => { const on = b.dataset.v === String(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 const sec = s => `${(Math.round(s * 10) / 10).toString()}초`;
 let lock = null;
@@ -14,7 +15,7 @@ const awake = on => { try { if (on && navigator.wakeLock) navigator.wakeLock.req
 let back = null;
 const enter = (id, fn) => { if (!back) history.pushState({ in: 1 }, ''); back = fn; go(id); };
 const leave = () => { if (back) history.back(); };
-window.addEventListener('popstate', () => { if (Sheet.cur) Sheet.close(); const f = back; back = null; if (f) f(); go('home'); home(); });
+window.addEventListener('popstate', e => { if (Sheet.cur) Sheet.close(); if (Make.back(e.state)) return; const f = back; back = null; if (f) f(); go('home'); home(); });
 
 /* ---------- 오프라인 파일 ---------- */
 const NEED = [...FILES, 'vendor/mediabunny/mediabunny.min.mjs', 'vendor/three/three.module.min.js', 'vendor/three/GLTFLoader.js', 'vendor/three/BufferGeometryUtils.js', 'vendor/three-vrm/three-vrm.module.min.js', ...CHARS.map(c => c.file)];
@@ -60,7 +61,23 @@ async function home() {
   $$('[data-open]', box).forEach(b => { b.onclick = () => open(l.find(c => c.id === b.dataset.open)); });
   $$('[data-more]', box).forEach(b => { b.onclick = () => more(l.find(c => c.id === b.dataset.more)); });
   paintOff();
+  mine = await Store.chars();
+  const cb = $('#chars');
+  cb.innerHTML = mine.map(c => `<div class="item"><button class="item-b" data-id="${esc(c.id)}" aria-label="${esc(c.name)} 고치기"><img class="whole" src="${esc(c.thumb)}" alt=""><span class="item-t"><b class="one">${esc(c.name)}</b><span class="dim one">${c.side && c.back ? '앞, 옆, 뒤' : c.side ? '앞, 옆' : c.back ? '앞, 뒤' : '앞모습 한 장'}</span></span></button><button class="ibtn" data-m="${esc(c.id)}" aria-label="${esc(c.name)} 더 보기">${ic('ellipsis-vertical')}</button></div>`).join('');
+  $$('button', cb).forEach(b => { b.onclick = () => who(mine.find(c => c.id === (b.dataset.id || b.dataset.m))); });
 }
+let mine = [];
+function who(c) {
+  Sheet.open(c.name, `<button class="btn wide" data-a="fix">사진과 관절 고치기</button><button class="btn wide" data-a="name">이름 바꾸기</button><button class="btn wide danger" data-a="del">지우기</button>`, box => {
+    $('[data-a=fix]', box).onclick = () => { Sheet.close(); Make.edit(c); };
+    $('[data-a=name]', box).onclick = async () => { Sheet.close(); const n = await askText('이름 바꾸기', c.name, { max: 12, ok: '저장' }); if (n) { c.name = n; await Store.putChar(c).catch(() => {}); home(); } };
+    $('[data-a=del]', box).onclick = async () => {
+      Sheet.close(); await Store.delChar(c.id); Stage.drop(c.id); const was = S.who === c.id; if (was) { S.who = CHARS[0].id; saveS(); } home();
+      toast('지웠습니다', '', { label: '되돌리기', fn: async () => { await Store.putChar(c).catch(() => {}); if (was) { S.who = c.id; saveS(); } home(); } });
+    };
+  });
+}
+$('#hMake').innerHTML = ic('image-plus') + '사진으로 캐릭터 만들기'; $('#hMake').onclick = () => Make.start(); Make.init({ go });
 function more(c) {
   Sheet.open(c.name, `<button class="btn wide" data-a="name">이름 바꾸기</button><button class="btn wide danger" data-a="del">지우기</button>`, box => {
     $('[data-a=name]', box).onclick = async () => { Sheet.close(); const n = await askText('이름 바꾸기', c.name, { max: 30, ok: '저장' }); if (n) { c.name = n; await Store.put(c).catch(() => {}); home(); } };
@@ -144,17 +161,19 @@ $('#cGo').onclick = async () => {
 /* ---------- 보기 ---------- */
 const V = $('#vV'); let now = null;
 async function open(c, file) {
-  const mine = now = { c, t: 0, playing: false, dur: (c.clip.n - 1) / c.clip.fps, url: null };
-  const bye = () => { if (now === mine) now = null; V.pause(); V.removeAttribute('src'); V.load(); if (mine.url) URL.revokeObjectURL(mine.url); Stage.hide(); awake(false); };
+  const me = now = { c, t: 0, playing: false, dur: (c.clip.n - 1) / c.clip.fps, url: null };
+  const bye = () => { if (now === me) now = null; V.pause(); V.removeAttribute('src'); V.load(); if (me.url) URL.revokeObjectURL(me.url); Stage.hide(); awake(false); };
   if (back) { back = bye; go('view'); } else enter('view', bye);
-  $('#vName').textContent = c.name; $('#vPos').max = mine.dur; seg($('#vRate'), S.rate); seg($('#vYaw'), 0); seg($('#vWho'), S.who);
+  $('#vName').textContent = c.name; $('#vPos').max = me.dur; seg($('#vRate'), S.rate); seg($('#vYaw'), 0);
+  mine = await Store.chars(); if (now !== me) return; if (![...CHARS, ...mine].some(c => c.id === S.who)) { S.who = CHARS[0].id; saveS(); }
+  $('#vWho').innerHTML = [...CHARS, ...mine].map(c => `<button data-v="${esc(c.id)}">${esc(c.name)}</button>`).join(''); seg($('#vWho'), S.who); const on = $('#vWho .on'); if (on) $('#vWho').scrollLeft = on.offsetLeft - 40;
   const wait = document.createElement('p'); wait.className = 'wait dim'; wait.textContent = '캐릭터를 불러오는 중'; $('#stage').append(wait);
-  const blob = file || (await Store.video(c.id)); if (now !== mine) { wait.remove(); return; }
-  mine.has = !!blob; $('#vPip').hidden = $('#vSnd').hidden = !blob; pip();
-  if (blob) { mine.url = URL.createObjectURL(blob); V.src = mine.url; V.muted = !!S.mute; V.playbackRate = S.rate; V.currentTime = c.from; V.onerror = () => { if (now === mine && mine.has) { mine.has = false; pip(); } }; }
+  const blob = file || (await Store.video(c.id)); if (now !== me) { wait.remove(); return; }
+  me.has = !!blob; $('#vPip').hidden = $('#vSnd').hidden = !blob; pip();
+  if (blob) { me.url = URL.createObjectURL(blob); V.src = me.url; V.muted = !!S.mute; V.playbackRate = S.rate; V.currentTime = c.from; V.onerror = () => { if (now === me && me.has) { me.has = false; pip(); } }; }
   snd();
   try { await Stage.use(S.who); } catch (e) { console.error(e); wait.textContent = '캐릭터를 불러오지 못했습니다. 인터넷을 확인해 주세요.'; return; }
-  wait.remove(); if (now !== mine) return;
+  wait.remove(); if (now !== me) return;
   Stage.clock = tick; Stage.onTurn = () => seg($('#vYaw'), ''); Stage.show($('#stage'), c.clip); Stage.canvas.setAttribute('aria-label', '움직임을 따라 하는 캐릭터');
   play(true);
 }
@@ -187,7 +206,6 @@ $('#vPos').onpointerdown = () => { if (now) now.drag = true; }; window.addEventL
 $('#vPos').oninput = e => { const m = now; if (!m) return; play(false); m.t = +e.target.value; if (m.has) V.currentTime = m.c.from + m.t; };
 $('#vRate').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.rate = +b.dataset.v; saveS(); V.playbackRate = S.rate; seg($('#vRate'), S.rate); };
 $('#vYaw').onclick = e => { const b = e.target.closest('button'); if (!b) return; Stage.view(+b.dataset.v); seg($('#vYaw'), b.dataset.v); };
-$('#vWho').innerHTML = CHARS.map(c => `<button data-v="${c.id}">${esc(c.name)}</button>`).join('');
 $('#vWho').onclick = async e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.who) return; const old = S.who; S.who = b.dataset.v; seg($('#vWho'), S.who); try { await Stage.use(S.who); saveS(); } catch (x) { S.who = old; seg($('#vWho'), old); toast('캐릭터를 불러오지 못했습니다.', 'err'); } };
 document.addEventListener('visibilitychange', () => { if (document.hidden && now && now.playing) play(false); });
 document.addEventListener('keydown', e => { if (e.code === 'Space' && now && !$('#view').hidden && !/BUTTON|INPUT/.test(e.target.tagName)) { e.preventDefault(); play(!now.playing); } });
@@ -195,7 +213,7 @@ document.addEventListener('keydown', e => { if (e.code === 'Space' && now && !$(
 /* ---------- 설정 ---------- */
 $('#hSet').onclick = () => Sheet.open('설정', `${isPC() || isStandalone() ? '' : `<div class="row-set"><div class="grow"><b class="one">자동 전체화면</b><span class="dim one">화면을 누르면 전체화면으로 바꿉니다</span></div><label class="switch"><input type="checkbox" id="sFS" ${S.autoFS ? 'checked' : ''} aria-label="자동 전체화면"><i></i></label></div>`}
   ${isStandalone() ? '' : '<button class="btn wide" id="sInst">홈 화면에 설치하기</button>'}
-  <div class="info"><h3>영상과 기록</h3><p class="dim">영상은 이 기기 안에서만 읽고 저장하며, 밖으로 보내지 않습니다. 다른 사람이 나온 영상은 허락을 받고 써 주세요.</p></div>
+  <div class="info"><h3>영상과 사진</h3><p class="dim">영상은 이 기기 안에서만 읽고 저장하며, 밖으로 보내지 않습니다. 사진도 마찬가지입니다. 다른 사람이 나온 영상과 사진은 허락을 받고 써 주세요.</p></div>
   <div class="info"><h3>쓰인 공개 자료</h3><p class="dim">캐릭터: pixiv VRoid Project의 AvatarSample_A, HairSample_Male을 고친 것<br>움직임 읽기: MediaPipe (Apache-2.0)<br>영상 풀기: Mediabunny (MPL-2.0)<br>3D 화면: three.js, three-vrm (MIT)<br>아이콘: Lucide (ISC)</p></div>`, box => {
   const f = $('#sFS', box); if (f) f.onchange = () => { S.autoFS = f.checked; saveS(); };
   const i = $('#sInst', box); if (i) i.onclick = () => { Sheet.close(); installSheet(); };

@@ -1,8 +1,8 @@
-const CACHE = 'mimic-v3';
+const CACHE = 'mimic-v4';
 /* 큰 파일(움직임 읽기, 3D 도구, 캐릭터)은 따로 저장합니다. 그 파일을 바꾸면 이 번호와 js/app.mjs 의 BIG 번호를 함께 올립니다. */
 const BIG = 'mimic-big-1';
 const CORE = ['./', './index.html', './css/app.css', '../ui/base.css',
-  './js/icons.js', './js/util.js', './js/store.js', './js/app.mjs', './js/read.mjs', './js/solve.mjs', './js/stage.mjs',
+  './js/icons.js', './js/util.js', './js/store.js', './js/app.mjs', './js/read.mjs', './js/solve.mjs', './js/stage.mjs', './js/dollview.mjs', './js/cutout.mjs', './js/doll.mjs', './js/make.mjs',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('mimic-') && k !== CACHE && k !== BIG).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

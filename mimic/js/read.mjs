@@ -8,14 +8,32 @@ const SIDE = 960;
 const FACE = ['eyeBlinkLeft', 'eyeBlinkRight', 'jawOpen', 'mouthSmileLeft', 'mouthSmileRight'];
 
 let kit = null;
-async function makeReader() {
+async function makeReader(still) {
   if (!kit) kit = import('../vendor/mediapipe/vision_bundle.mjs').catch(e => { kit = null; throw e; });
   const V = await kit;
   const fs = { wasmLoaderPath: at(FILES[1]), wasmBinaryPath: at(FILES[2]) };
   /* 모델 파일은 끊겨도 이어 받기 쉽게 셋으로 나눠 두었습니다. */
   const part = await Promise.all(FILES.slice(3).map(async u => { const r = await fetch(at(u)); if (!r.ok) throw new Error('fetch ' + r.status); return new Uint8Array(await r.arrayBuffer()); }));
   const model = new Uint8Array(part.reduce((n, a) => n + a.length, 0)); part.reduce((n, a) => { model.set(a, n); return n + a.length; }, 0);
-  return V.HolisticLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: model, delegate: 'CPU' }, runningMode: 'VIDEO', outputFaceBlendshapes: true });
+  return V.HolisticLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: model, delegate: 'CPU' }, runningMode: still ? 'IMAGE' : 'VIDEO', outputFaceBlendshapes: !still, outputPoseSegmentationMasks: !!still });
+}
+/* 사진 한 장에서 몸의 점과 사람 자리(0~1)를 읽습니다. 다 쓰면 close() 를 부릅니다. */
+export async function stillReader() {
+  /* 앞 사진의 사람 자리가 다음 사진에 섞이지 않게, 사진마다 새로 만듭니다. */
+  return {
+    async see(canvas) {
+      /* 너비가 4의 배수가 아니면 사람 자리를 읽다가 멈춥니다. */
+      if (canvas.width % 4 || canvas.height % 4 || Math.max(canvas.width, canvas.height) > 1024) {
+        const k = Math.min(1, 1024 / Math.max(canvas.width, canvas.height)), c = document.createElement('canvas'); c.width = Math.max(4, Math.round((canvas.width * k) / 4) * 4); c.height = Math.max(4, Math.round((canvas.height * k) / 4) * 4);
+        c.getContext('2d', { willReadFrequently: true }).drawImage(canvas, 0, 0, c.width, c.height); canvas = c;
+      }
+      const lm = await makeReader(true);
+      try {
+        const r = lm.detect(canvas), m = r.poseSegmentationMasks && r.poseSegmentationMasks[0];
+        return { p: pts(r.poseLandmarks && r.poseLandmarks[0], 4), mask: m ? { w: m.width, h: m.height, a: Float32Array.from(m.getAsFloat32Array()) } : null };
+      } finally { try { lm.close(); } catch (e) {} }
+    }
+  };
 }
 
 const evt = (el, name, ms) => new Promise((ok, no) => {
@@ -33,7 +51,7 @@ async function* pictures(blob, times) {
     const tr = await input.getPrimaryVideoTrack();
     if (!tr || !(await tr.canDecode())) throw new Error('cannot decode');
     const w = tr.displayWidth, h = tr.displayHeight, s = Math.min(1, SIDE / Math.max(w, h));
-    const sink = new CanvasSink(tr, { width: Math.round(w * s), height: Math.round(h * s), fit: 'fill', poolSize: 2 });
+    const sink = new CanvasSink(tr, { width: Math.max(4, Math.round((w * s) / 4) * 4), height: Math.max(4, Math.round((h * s) / 4) * 4), fit: 'fill', poolSize: 2 });
     const t0 = await tr.getFirstTimestamp();
     let last = null;
     for await (const r of sink.canvasesAtTimestamps(times.map(t => Math.max(t, t0)))) { last = (r && r.canvas) || last; yield last; done++; }
@@ -44,7 +62,7 @@ async function* pictures(blob, times) {
     v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
     if (v.readyState < 2) await evt(v, 'loadeddata', 20000);
     const s = Math.min(1, SIDE / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
-    c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+    c.width = Math.max(4, Math.round((v.videoWidth * s) / 4) * 4); c.height = Math.max(4, Math.round((v.videoHeight * s) / 4) * 4);
     const g = c.getContext('2d', { willReadFrequently: true });
     for (; done < times.length; done++) {
       const t = Math.min(times[done], Math.max(0, v.duration - 0.05));

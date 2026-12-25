@@ -48,6 +48,9 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
       <label class="btn pri lg wide" id="hPick"><span class="i"></span>영상 고르기<input type="file" id="hFile" accept="video/*" class="hide-in"></label>
     </div>
     <div class="off" id="off"></div>
+    <h2 class="sec-h">내 캐릭터</h2>
+    <button class="btn lg wide" id="hMake"></button>
+    <div id="chars" class="list"></div>
     <h2 class="sec-h" id="listH" hidden>만든 동작</h2>
     <div id="list" class="list"></div>
   </main>
@@ -89,6 +92,49 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
       <div class="seg" id="vYaw" aria-label="보는 쪽"><button data-v="0">앞</button><button data-v="1.5708">옆</button><button data-v="3.1416">뒤</button></div>
       <div class="seg" id="vWho" aria-label="캐릭터"></div>
     </div>
+  </div>
+</section>
+
+<!-- 캐릭터 만들기: 사진 넣기 -->
+<section id="mk1" class="scr" hidden>
+  <header class="top"><button class="ibtn" data-back aria-label="뒤로"></button><h1 class="brand one">사진 넣기</h1></header>
+  <main class="main mk">
+    <p>온몸이 나온 앞모습 한 장이면 됩니다. 옆과 뒤도 넣으면 더 입체로 보입니다.</p>
+    <div class="slots" id="mSlots"></div>
+    <p class="dim">팔을 몸에서 조금 벌리고 선 모습이 잘 움직입니다. 앞, 옆, 뒤가 한 그림에 함께 있어도 됩니다.</p>
+    <p class="dim">사진은 이 기기 밖으로 나가지 않습니다. 다른 사람의 사진은 허락을 받고 써 주세요.</p>
+  </main>
+  <div class="foot"><button class="btn pri lg wide" id="mNext" disabled>관절 맞추기</button></div>
+</section>
+
+<!-- 캐릭터 만들기: 배경 다듬기 -->
+<section id="mkb" class="scr fixh" hidden>
+  <header class="top"><button class="ibtn" data-back aria-label="뒤로"></button><h1 class="brand one">배경 다듬기</h1><button class="ibtn" id="wUndo" aria-label="되돌리기"></button></header>
+  <div class="mk-v checker"><canvas id="wC" aria-label="다듬을 그림"></canvas></div>
+  <div class="ctl">
+    <div class="ctl-g two">
+      <div class="seg" id="wMode" aria-label="붓"><button data-v="cut">지우기</button><button data-v="back">되살리기</button></div>
+      <div class="seg" id="wSize" aria-label="붓 크기"><button data-v="9">작게</button><button data-v="20">보통</button><button data-v="40">크게</button></div>
+    </div>
+    <p class="dim">두 손가락으로 벌리면 크게 보입니다.</p>
+    <button class="btn pri lg wide" id="wOk">다듬기 마치기</button>
+  </div>
+</section>
+
+<!-- 캐릭터 만들기: 관절 맞추기 -->
+<section id="mk2" class="scr fixh" hidden>
+  <header class="top"><button class="ibtn" data-back aria-label="뒤로"></button><h1 class="brand one">관절 맞추기</h1><button class="ibtn" id="jAuto" aria-label="처음 자리로"></button></header>
+  <div class="mk-v"><canvas id="jC" aria-label="관절 점이 찍힌 그림"></canvas></div>
+  <div class="ctl"><p id="jMsg"></p><button class="btn pri lg wide" id="jOk">움직여 보기</button></div>
+</section>
+
+<!-- 캐릭터 만들기: 미리 보기 -->
+<section id="mk3" class="scr fixh" hidden>
+  <header class="top"><button class="ibtn" data-back aria-label="뒤로"></button><h1 class="brand one">미리 보기</h1></header>
+  <div class="stage" id="lStage"></div>
+  <div class="ctl">
+    <div class="ctl-g two"><div class="seg" id="lYaw" aria-label="보는 쪽"><button data-v="0">앞</button><button data-v="1.5708">옆</button><button data-v="3.1416">뒤</button></div><button class="btn" id="lFix">관절 고치기</button></div>
+    <button class="btn pri lg wide" id="lOk">저장하기</button>
   </div>
 </section>
 

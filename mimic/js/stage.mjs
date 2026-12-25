@@ -3,6 +3,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '../vendor/three-vrm/three-vrm.module.min.js';
 import { BONES } from './solve.mjs';
+import { makeDoll } from './dollview.mjs';
 
 export const CHARS = [
   { id: 'mina', name: '단발머리', file: 'chars/mina.vrm', tint: { Tops_01: '#5b7fa6' } },
@@ -30,7 +31,7 @@ function start() {
 /* ---------- 인물 ---------- */
 const people = new Map();
 function person(id) {
-  if (!people.has(id)) people.set(id, build(id).catch(e => { people.delete(id); throw e; }));
+  if (!people.has(id)) people.set(id, (CHARS.some(c => c.id === id) ? build(id) : Stage.source(id).then(d => makeDoll(id, d))).catch(e => { people.delete(id); throw e; }));
   return people.get(id);
 }
 async function build(id) {
@@ -47,34 +48,32 @@ async function build(id) {
   vrm.scene.updateMatrixWorld(true);
   const low = LOW.map(n => [n, h.getRawBoneNode(n)]).filter(x => x[1]);
   const rest = Math.min(...low.map(x => x[1].getWorldPosition(box).y)), top = h.getRawBoneNode('head').getWorldPosition(box).y + 0.24;
-  return { id, vrm, old, low, rest, top, hipY: h.getNormalizedBoneNode('hips').position.y, node: BONES.map(b => h.getNormalizedBoneNode(b)) };
+  const node = BONES.map(b => h.getNormalizedBoneNode(b)), hip = node[0], hipY = hip.position.y, tall = top / 1.6, e = vrm.expressionManager;
+  return {
+    id, root: vrm.scene, top, node: { hips: hip, leftFoot: h.getRawBoneNode('leftFoot'), rightFoot: h.getRawBoneNode('rightFoot') },
+    pose(clip, i, j, k) {
+      const B = BONES.length, mix = (a, s, c) => a[i * s + c] * (1 - k) + a[j * s + c] * k;
+      node.forEach((b, m) => { if (!b) return; qa.fromArray(clip.q, (i * B + m) * 4).slerp(qb.fromArray(clip.q, (j * B + m) * 4), k); b.quaternion.set(old * qa.x, qa.y, old * qa.z, qa.w); });
+      hip.position.set(old * mix(clip.x, 1, 0) * tall, hipY, 0); h.update(); vrm.scene.updateMatrixWorld(true);
+      let min = 9; for (const [n, b] of low) { const y = b.getWorldPosition(v).y - (n === 'hips' ? 0.1 : /LowerLeg/.test(n) ? 0.03 : 0); if (y < min) min = y; }
+      hip.position.y += rest - min + mix(clip.up, 1, 0) * tall;
+      if (!e) return;
+      const open = s => Math.min(1, Math.max(0, (s - 0.35) * 2.2)), joy = Math.min(0.7, Math.max(0, (mix(clip.face, 5, 3) + mix(clip.face, 5, 4)) / 2 - 0.25) * 1.4);
+      e.setValue('blinkLeft', open(mix(clip.face, 5, 0)) * (1 - joy)); e.setValue('blinkRight', open(mix(clip.face, 5, 1)) * (1 - joy));
+      e.setValue('aa', Math.min(0.9, Math.max(0, mix(clip.face, 5, 2) - 0.04) * 1.8)); e.setValue('happy', joy * 0.6);
+    },
+    update(dt) { vrm.update(dt); }, wake() { if (vrm.springBoneManager) vrm.springBoneManager.reset(); }, free() {}
+  };
 }
 
 /* ---------- 자세 ---------- */
 let who = null, clip = null, dirty = true;
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), v = new THREE.Vector3();
 function pose(t, dt) {
-  const f = Math.max(0, Math.min(clip.n - 1, t * clip.fps)), i = Math.floor(f), j = Math.min(clip.n - 1, i + 1), k = f - i, B = BONES.length, o = who.old;
-  who.node.forEach((b, m) => {
-    if (!b) return;
-    qa.fromArray(clip.q, (i * B + m) * 4).slerp(qb.fromArray(clip.q, (j * B + m) * 4), k);
-    b.quaternion.set(o * qa.x, qa.y, o * qa.z, qa.w);
-  });
-  const mix = (a, s, c) => a[i * s + c] * (1 - k) + a[j * s + c] * k, hip = who.node[0], tall = who.top / 1.6;
-  hip.position.set(o * mix(clip.x, 1, 0) * tall, who.hipY, 0);
-  who.vrm.humanoid.update(); who.vrm.scene.updateMatrixWorld(true);
-  let min = 9; for (const [n, b] of who.low) { const y = b.getWorldPosition(v).y - (n === 'hips' ? 0.1 : /LowerLeg/.test(n) ? 0.03 : 0); if (y < min) min = y; }
-  const up = mix(clip.up, 1, 0) * tall; hip.position.y += who.rest - min + up;
-  const e = who.vrm.expressionManager;
-  if (e) {
-    const open = s => Math.min(1, Math.max(0, (s - 0.35) * 2.2));
-    const joy = Math.min(0.7, Math.max(0, (mix(clip.face, 5, 3) + mix(clip.face, 5, 4)) / 2 - 0.25) * 1.4);
-    e.setValue('blinkLeft', open(mix(clip.face, 5, 0)) * (1 - joy)); e.setValue('blinkRight', open(mix(clip.face, 5, 1)) * (1 - joy));
-    e.setValue('aa', Math.min(0.9, Math.max(0, mix(clip.face, 5, 2) - 0.04) * 1.8)); e.setValue('happy', joy * 0.6);
-  }
-  who.vrm.update(dt);
-  hip.getWorldPosition(v); const hx = v.x; shade[0].position.x = hx; shade[0].position.z = v.z;
-  ['leftFoot', 'rightFoot'].forEach((n, m) => { who.vrm.humanoid.getRawBoneNode(n).getWorldPosition(v); const s = shade[m + 1]; s.position.x = v.x; s.position.z = v.z + 0.04; s.material.opacity = Math.max(0.1, 1 - (v.y - 0.08) * 3); });
+  const f = Math.max(0, Math.min(clip.n - 1, t * clip.fps)), i = Math.floor(f), j = Math.min(clip.n - 1, i + 1);
+  who.pose(clip, i, j, f - i); who.update(dt);
+  who.node.hips.getWorldPosition(v); const hx = v.x; shade[0].position.x = hx; shade[0].position.z = v.z;
+  ['leftFoot', 'rightFoot'].forEach((n, m) => { who.node[n].getWorldPosition(v); const s = shade[m + 1]; s.position.x = v.x; s.position.z = v.z + 0.04; s.material.opacity = Math.max(0.1, 1 - (v.y - 0.08) * 3); });
   follow = hx;
 }
 
@@ -116,17 +115,21 @@ function size() {
 }
 function frame(now) {
   if (!on || !canvas.isConnected) { on = false; raf = 0; return; }
-  raf = requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame); if (!who) return;
   const dt = Math.min(0.1, Math.max(0, (now - prev) / 1000)); prev = now;
   const t = Stage.clock(dt);
   if (t === last && !dirty) return;
   pose(t, Math.abs(t - last) > 0.5 ? 0 : dt); last = t; dirty = look(dt); renderer.render(scene, camera);
 }
 export const Stage = {
+  /* 직접 만든 캐릭터의 자료를 돌려주는 함수(app.mjs 가 정합니다) */
+  source: async () => { throw new Error('no character'); },
+  /* 고치거나 지운 캐릭터를 화면에서 뺍니다. */
+  drop(id) { const p = people.get(id); people.delete(id); if (p) p.then(x => { if (who === x) { scene.remove(x.root); who = null; } x.free(); }).catch(() => {}); },
   clock: () => 0, onTurn: null, push: 0,
   /* 왼쪽 위 원본 영상에 캐릭터가 가리지 않게 오른쪽으로 조금 비켜 섭니다. */
   aside(px) { Stage.push = px; if (on) size(); },
-  async use(id) { start(); const p = await person(id); if (who !== p) { if (who) scene.remove(who.vrm.scene); who = p; scene.add(p.vrm.scene); if (p.vrm.springBoneManager) p.vrm.springBoneManager.reset(); } last = -1; snap = dirty = true; },
+  async use(id) { start(); const p = await person(id); if (who !== p) { if (who) scene.remove(who.root); who = p; scene.add(p.root); if (p.wake) p.wake(); } last = -1; snap = dirty = true; },
   show(box, c) { clip = c; box.prepend(canvas); ro.disconnect(); ro.observe(box); size(); Stage.view(0); cam.yaw = 0; zoom = 1; last = -1; on = true; prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame); },
   view(y) { const d = Math.atan2(Math.sin(y - goal.yaw), Math.cos(y - goal.yaw)); goal.yaw += d; goal.pitch = 0.04; zoom = 1; dirty = true; },
   hide() { on = false; ro.disconnect(); if (canvas) canvas.remove(); },

@@ -32,7 +32,7 @@ html, body { height: 100%; }
 
 /* 구간 고르기, 읽는 중 */
 .cut-b, .busy-b { flex: 1; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-#cut, #busy, #view { height: 100dvh; overflow: hidden; }
+#cut, #busy, #view, .fixh { height: 100dvh; overflow: hidden; }
 .cut-v, .busy-v { min-height: 0; margin: 0 16px; border-radius: var(--r2); overflow: hidden; background: #111; display: grid; place-items: center; }
 .cut-v video, .busy-v canvas { width: 100%; height: 100%; object-fit: contain; display: block; min-height: 0; }
 .cut-s, .busy-s { width: min(640px, 100%); margin: 0 auto; padding: 16px 16px calc(16px + var(--sab)); display: grid; gap: 12px; }
@@ -61,9 +61,40 @@ html, body { height: 100%; }
 .ctl-g #vWho { grid-column: 1 / -1; }
 .info { display: grid; gap: 4px; }
 
+/* 캐릭터 고르기: 많아지면 옆으로 밉니다 */
+#vWho { overflow-x: auto; scrollbar-width: none; }
+#vWho::-webkit-scrollbar { display: none; }
+#vWho > button { flex: 1 0 auto; max-width: 144px; padding: 0 12px; }
+
+/* 캐릭터 만들기 */
+.mk { flex: 1; width: min(640px, 100%); gap: 16px; }
+.mk p, .ctl p { text-wrap: pretty; }
+.slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.slot { position: relative; display: grid; gap: 4px; justify-items: center; align-content: start; min-width: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: center; }
+.slot-p { width: 100%; aspect-ratio: 3 / 4; border-radius: var(--r2); border: 1px dashed var(--tx3); background: var(--s1); display: grid; place-items: center; align-content: center; gap: 8px; padding: 8px; color: var(--tx2); font-size: 14px; overflow: hidden; }
+.slot.has .slot-p { border: 1px solid var(--line); background: var(--floor); padding: 4px; }
+.slot-p canvas { width: 100%; height: 100%; object-fit: contain; display: block; min-height: 0; }
+.slot b { max-width: 100%; }
+.slot:active .slot-p { background: var(--s2); }
+.slot:focus-within .slot-p { outline: 2px solid var(--ac); outline-offset: 2px; }
+.foot { flex: none; width: min(640px, 100%); margin: 0 auto; padding: 8px 16px calc(16px + var(--sab)); position: sticky; bottom: 0; background: var(--bg); }
+.mk-v { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--floor); }
+.mk-v canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+.checker { background: repeating-conic-gradient(#d3d3cd 0 25%, #ececE8 0 50%) 0 0 / 24px 24px; }
+.ctl-g.two { grid-template-columns: 1fr 1fr; }
+.ctl-g.two .btn { min-height: 44px; }
+.figs { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
+.figs button { aspect-ratio: 3 / 4; padding: 4px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--floor); cursor: pointer; overflow: hidden; }
+.figs button:active { border-color: var(--ac); }
+.figs button:disabled { opacity: .3; }
+.figs canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+.item img.whole { object-fit: contain; background: var(--floor); }
+
 @media (min-width: 720px) {
   .ctl-g { grid-template-columns: repeat(3, 1fr); }
   .ctl-g #vWho { grid-column: auto; }
+  .fixh > .ctl { width: min(640px, 100%); margin: 0 auto; border-top: 0; background: none; }
+  .ctl-g.two { grid-template-columns: 1fr 1fr; }
 }
 /* 눕힌 화면: 조절 칸을 오른쪽으로 */
 @media (orientation: landscape) and (max-height: 560px) {
@@ -75,5 +106,9 @@ html, body { height: 100%; }
   #view > .top { grid-area: t; } #view > .stage { grid-area: s; } #view > .ctl { grid-area: c; align-content: center; border-top: 0; border-left: 1px solid var(--line); overflow: auto; }
   .ctl-g, .ctl-g #vWho { grid-template-columns: 1fr; grid-column: auto; }
   .pip video { max-width: 20vw; max-height: 40vh; }
+  .fixh { display: grid; grid-template: "t t" auto "s c" minmax(0, 1fr) / minmax(0, 1fr) 280px; }
+  .fixh > .top { grid-area: t; } .fixh > .mk-v, .fixh > .stage { grid-area: s; } .fixh > .ctl { grid-area: c; width: auto; margin: 0; align-content: center; overflow: auto; }
+  .ctl-g.two { grid-template-columns: 1fr; }
+  .slots { max-width: 420px; }
 }
 @media (min-width: 900px) and (min-height: 561px) { .pip video { max-width: 26vw; max-height: 44vh; } }
