@@ -5,23 +5,23 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/items.js'), 'utf8') + '\n;this.ITEMS=ITEMS;', ctx);
-vm.runInContext(fs.readFileSync(path.join(root, 'js/play-logic.js'), 'utf8') + '\n;Object.assign(this,{MX,mxMake,mxCheck,mxSolve,mxRefute,mxOptions,mxTrace,trMake,trTurns,trCheck,trOpts,TR_CITIES,playRng});', ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/play-logic.js'), 'utf8') + '\n;Object.assign(this,{MX,MX_KINDS,mxMake,mxCheck,mxSolve,mxRefute,mxOptions,mxTrace,trMake,trTurns,trCheck,trOpts,TR_CITIES,playRng});', ctx);
 const byW = {}; ctx.ITEMS.forEach(it => { if (!byW[it.w]) byW[it.w] = it; });
 const N = +process.argv[2] || 300;
 let bad = 0;
 const types = {}, sizes = {}, pos = [0, 0, 0], lens = { ok: 0, alt: 0, n: 0 };
-for (const lv of ['easy', 'normal', 'hard']) {
-  let fail = 0, made = 0;
+for (const kind of Object.keys(ctx.MX_KINDS)) for (const lv of ['easy', 'normal', 'hard']) {
+  let fail = 0, made = 0, smart = 0, askSum = 0;
   for (let i = 0; i < N; i++) {
-    const C = ctx.mxMake(lv, 1000 + i * 31 + lv.length);
+    const C = ctx.mxMake(lv, 1000 + i * 31 + lv.length, kind);
     if (!C) { fail++; continue; }
     made++;
     const r = ctx.mxCheck(C, C.clues, byW);
     const te = ctx.mxCheck(C, [], byW); void te;
-    const tErr = (() => { const c = C.timeClue; const all = [{ ko: c.ko, s: c.s }].concat(c.alts); return all.flatMap(x => x.s).filter(w => !byW[w]); })();
-    if (!r.ok || tErr.length) { bad++; if (bad < 8) console.log(lv, i, r.errs, tErr); }
-    sizes[lv + ':' + C.clues.length] = (sizes[lv + ':' + C.clues.length] || 0) + 1;
-    C.clues.forEach(c => { types[lv + ':' + c.type] = (types[lv + ':' + c.type] || 0) + 1; });
+    const tErr = (() => { const c = C.timeClue; if (!c) return []; const all = [{ ko: c.ko, s: c.s }].concat(c.alts); return all.flatMap(x => x.s).filter(w => !byW[w]); })();
+    if (!r.ok || tErr.length) { bad++; if (bad < 8) console.log(kind, lv, i, r.errs, tErr); }
+    sizes[kind + ':' + lv + ':' + C.clues.length] = (sizes[kind + ':' + lv + ':' + C.clues.length] || 0) + 1;
+    C.clues.forEach(c => { types[kind + ':' + c.type] = (types[kind + ':' + c.type] || 0) + 1; });
     /* 보기 자리와 길이 */
     const rr = ctx.playRng(i + 5);
     C.clues.forEach(c => { const o = ctx.mxOptions(c, rr); pos[o.findIndex(x => x.ok)]++; lens.ok += c.ko.length; lens.alt += (c.alts[0].ko.length + c.alts[1].ko.length) / 2; lens.n++; });
@@ -33,11 +33,24 @@ for (const lv of ['easy', 'normal', 'hard']) {
       if (res.clue && !G.got.includes(res.clue)) G.got.push(res.clue);
     }
     const left = ctx.mxSolve(G.got, C.n);
-    if (left.length < 1) { bad++; console.log('모순', lv, i); }
+    if (left.length < 1) { bad++; console.log('모순', kind, lv, i); }
+    /* 받은 단서와 맞는 조합으로만 제안하면 5번 안에 풀리는지(아무도 반박 못 하면 그게 답) */
+    const S = { C, got: C.clues.filter(c => c.open) };
+    let solved = false, asks = 0;
+    while (asks < ctx.MX.MAX_ASK && !solved) {
+      const cand = ctx.mxSolve(S.got, C.n);
+      if (cand.length === 1) { solved = true; break; }
+      const g = cand[Math.floor(rr() * cand.length)];
+      const res = ctx.mxRefute(S, g); asks++;
+      if (res.none) { solved = true; break; }
+      if (res.clue && !S.got.includes(res.clue)) S.got.push(res.clue);
+    }
+    if (!solved && ctx.mxSolve(S.got, C.n).length === 1) solved = true;
+    if (solved) { smart++; askSum += asks; }
   }
-  console.log(lv, '만든 사건', made, '/', N, '실패', fail);
+  console.log(kind, lv, '만든 사건', made, '/', N, '실패', fail, '5번 안에 풀림', smart, '평균 제안', (askSum / Math.max(1, smart)).toFixed(1));
 }
-console.log('단서 수', sizes);
+/* console.log('단서 수', sizes); */
 console.log('단서 종류', types);
 console.log('정답 자리(1·2·3번)', pos, '평균 글자 수 정답', (lens.ok / lens.n).toFixed(1), '틀린 보기', (lens.alt / lens.n).toFixed(1));
 /* 여행: 모든 갈래 */

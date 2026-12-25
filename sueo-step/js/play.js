@@ -2,7 +2,7 @@
 /* 놀이 화면: 수어 추리, 여행 이야기. 규칙과 자료는 js/play-logic.js 에 있습니다. 같은 창 안의 #play 화면에서 열립니다. */
 
 /* 사용자가 만든 그림이 img/ 에 들어오면 여기에 이름을 적습니다. 없는 그림은 글자 카드로 보여 줍니다. */
-const PLAY_IMGS = ['p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel'];
+const PLAY_IMGS = ['p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel', 'f-bread', 'f-apple', 'f-milk', 'f-tteok', 'f-chips', 'f-coffee', 'f-ramen', 'f-icecream'];
 function playPic(key, cls, fallbackIc) {
   if (key && PLAY_IMGS.includes(key)) return `<img class="${cls}" src="img/${key}.png" alt="" width="128" height="128" loading="lazy" decoding="async">`;
   return `<span class="${cls} pg-ph">${ic(fallbackIc || 'square-play')}</span>`;
@@ -77,52 +77,59 @@ const Play = {
 
 /* ================= 수어 추리 ================= */
 const Mx = {
-  G: null, level: 'normal',
+  G: null, level: 'normal', kind: 'any',
   menu() {
-    const R = playRec().mx, today = dayStr(), dd = R.daily[today];
+    const R = playRec().mx, today = dayStr(), dd = R.daily[today], dk = MX_KIND_IDS[playHash('mxk' + today) % MX_KIND_IDS.length];
     Mx.G = null;
     const b = Play.frame('수어 추리', `<div class="pg-wrap">
-      <div class="card pg-hero">${playPic('g-mystery', 'pg-hero-ic', 'search')}<div class="grow"><b class="pg-hero-t one">수어 추리</b><span class="dim pg-sub">수어 단서를 읽고 누가, 어디서, 무엇을 가져갔는지 찾아요</span></div></div>
+      <div class="card pg-hero">${playPic('g-mystery', 'pg-hero-ic', 'search')}<div class="grow"><b class="pg-hero-t one">수어 추리</b><span class="dim pg-sub">수어 단서를 읽고 누가, 어디서, 무엇을 했는지 찾아요</span></div></div>
       <div class="card pg-rank"><div class="grow"><b class="one">${mxRank(R.stars)}</b><span class="dim one">푼 사건 ${R.n}개 · 별 ${R.stars}개 · ${mxNextRank(R.stars)}</span></div></div>
-      <button class="card act" id="mxDaily"><span class="act-ic">${ic('calendar-check')}</span><span class="act-t"><span class="dim one">오늘의 사건 · 보통</span><b class="one">${dd !== undefined ? `풀었어요 · 별 ${dd}개` : '오늘 하루 같은 사건이에요'}</b></span>${ic('chevron-right')}</button>
+      <button class="card act" id="mxDaily"><span class="act-ic">${ic('calendar-check')}</span><span class="act-t"><span class="dim one">오늘의 사건 · ${MX_KINDS[dk].label} · 보통</span><b class="one">${dd !== undefined ? `풀었어요 · 별 ${dd}개` : '오늘 하루 같은 사건이에요'}</b></span>${ic('chevron-right')}</button>
       <div class="card pg-new"><b class="one">새 사건</b>
+        <div class="mx-kinds" id="mxKind">${[['any', '아무거나', '네 가지 가운데 하나']].concat(MX_KIND_IDS.map(k => [k, MX_KINDS[k].label, MX_KINDS[k].sub])).map(([k, t, d]) => `<button class="${Mx.kind === k ? 'on' : ''}" data-k="${k}"><b class="one">${esc(t)}</b><span class="dim one">${esc(d)}</span></button>`).join('')}</div>
         <div class="seg" id="mxLv">${Object.keys(MX.LEVELS).map(k => `<button class="${Mx.level === k ? 'on' : ''}" data-k="${k}">${MX.LEVELS[k].label}</button>`).join('')}</div>
         <p class="dim pg-note" id="mxLvNote"></p>
         <button class="btn pri wide lg" id="mxNew">${ic('play')}<span class="one">새 사건 시작</span></button></div>
       <button class="btn wide" id="mxHow">${ic('circle-help')}<span class="one">놀이 방법</span></button>
     </div>`);
-    const note = () => { $('#mxLvNote', b).textContent = { easy: '인물·장소·물건 4장씩, 첫걸음 낱말로 만든 사건이에요.', normal: '5장씩, 두 단서를 합쳐야 풀리는 단서가 섞여요.', hard: '6장씩, 범인은 거짓말을 해요. 증언끼리 맞지 않으면 의심해 보세요.' }[Mx.level]; };
+    const note = () => { $('#mxLvNote', b).textContent = { easy: '카드 4장씩, 쉬운 낱말로 만든 사건이에요.', normal: '5장씩, 두 단서를 합쳐야 풀리는 단서가 섞여요.', hard: '6장씩, 찾는 사람은 거짓말을 해요. 증언끼리 맞지 않으면 의심해 보세요.' }[Mx.level]; };
     note();
     $('#mxLv', b).onclick = e => { const x = e.target.closest('button'); if (!x) return; Mx.level = x.dataset.k; $$('#mxLv button', b).forEach(y => y.classList.toggle('on', y === x)); note(); };
-    $('#mxNew', b).onclick = () => Mx.start(Mx.level, (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, false);
-    $('#mxDaily', b).onclick = () => Mx.start('normal', playHash('mx' + today), true);
+    $('#mxKind', b).onclick = e => { const x = e.target.closest('button'); if (!x) return; Mx.kind = x.dataset.k; $$('#mxKind button', b).forEach(y => y.classList.toggle('on', y === x)); };
+    $('#mxNew', b).onclick = () => {
+      const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
+      Mx.start(Mx.level, seed, false, Mx.kind === 'any' ? MX_KIND_IDS[seed % MX_KIND_IDS.length] : Mx.kind);
+    };
+    $('#mxDaily', b).onclick = () => Mx.start('normal', playHash('mx' + today), true, dk);
     $('#mxHow', b).onclick = Mx.how;
   },
   how() {
     Sheet.open('수어 추리 놀이 방법', `<div class="pg-how">
-      <p>선물이 없어졌어요. 범인 한 명이 혼자 몰래 가져갔어요. 인물, 장소, 물건 가운데 맞는 것을 하나씩 찾아요.</p>
+      <p>사건마다 한 사람이 혼자 몰래 한 일이 있어요. 인물, 장소, 그리고 세 번째 카드(물건·간식·선물·요일) 가운데 맞는 것을 하나씩 찾아요.</p>
+      <ul>${MX_KIND_IDS.map(k => `<li><b>${esc(MX_KINDS[k].label)}</b>: ${esc(MX_KINDS[k].sub)}</li>`).join('')}</ul>
       <ol>
         <li>단서는 수어 영상으로만 나와요. 뜻 보기 3개 가운데 맞는 것을 고르면 수첩에 적혀요.</li>
         <li>수첩의 카드를 눌러 아닌 것은 지우고(한 번), 의심 가는 것은 표시해요(두 번).</li>
-        <li><b>추리 제안</b>: 인물·장소·물건을 하나씩 고르면 그중 틀린 것을 알려 주는 단서를 받아요. ${MX.MAX_ASK}번까지 할 수 있어요. 틀린 카드가 있으면 누군가 꼭 반박해요.</li>
+        <li><b>추리 제안</b>: 카드를 갈래마다 한 장씩 고르면 그중 틀린 것을 알려 주는 단서를 받아요. ${MX.MAX_ASK}번까지 할 수 있어요. 틀린 카드가 있으면 누군가 꼭 반박해요.</li>
         <li><b>고발하기</b>: 답을 알면 고발해요. ${MX.MAX_ACCUSE}번까지 할 수 있어요.</li>
       </ol>
-      <p class="dim">어려움에서는 범인의 말이 모두 거짓이에요. 문장은 사전의 낱말 영상을 이어 붙인 것이라 실제 수어 문법과 표정은 담지 못해요.</p></div>`);
+      <p class="dim">어려움에서는 찾는 사람(범인, 선물을 준비한 사람, 몰래 만난 사람)의 말이 모두 거짓이에요. 문장은 사전의 낱말 영상을 이어 붙인 것이라 실제 수어 문법과 표정은 담지 못해요.</p></div>`);
   },
-  start(level, seed, daily) {
-    const C = mxMake(level, seed);
+  start(level, seed, daily, kind) {
+    const C = mxMake(level, seed, kind);
     if (!C) { toast('사건을 만들지 못했어요. 다시 눌러 주세요.', 'err'); return; }
     Mx.G = { C, level, daily, got: [], read: [], asks: 0, accuses: 0, marks: { p: [], l: [], o: [] }, miss: new Set(), over: false, r: playRng(seed ^ 0x9e37) };
     Mx.intro();
   },
   catOf(k) { const C = Mx.G.C; return k === 'p' ? C.P : k === 'l' ? C.L : C.O; },
-  caseWords() { const C = Mx.G.C; return C.intro.s.concat(['범인', '선물'], C.P.map(x => x.w), C.L.map(x => x.w), C.O.map(x => x.w)); },
+  caseWords() { const C = Mx.G.C; return [...new Set(C.intro.s.concat(C.K.words, C.P.map(x => x.w), C.L.map(x => x.w), C.O.map(x => x.w)))]; },
   cardHTML(k, i, opts) {
     const x = Mx.catOf(k)[i], m = (Mx.G.marks[k] || [])[i] || '';
     const tags = [];
     if (k === 'p') Object.keys(MX_ATTR).forEach(a => { if (x[a]) tags.push(MX_ATTR[a]); });
-    if (k === 'o' && x.size) tags.push(MX_SIZE[x.size]);
-    const fic = k === 'p' ? 'user' : k === 'l' ? 'map-pin' : 'gift';
+    const OA = Mx.G.C.K.oAttr;
+    if (k === 'o' && OA && x[OA.key]) tags.push(OA.W[x[OA.key]]);
+    const fic = k === 'p' ? 'user' : k === 'l' ? 'map-pin' : Mx.G.C.K.oIc;
     return `<button class="mx-card${m ? ' ' + m : ''}${opts && opts.sel ? ' sel' : ''}" data-k="${k}" data-i="${i}">
       ${playPic(x.img, 'mx-pic', fic)}<b class="one">${esc(x.w)}</b>${tags.length ? `<span class="mx-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</span>` : (k === 'p' ? '<span class="mx-tags"><span>없음</span></span>' : '')}
       ${m === 'x' ? `<i class="mx-mk">${ic('x')}</i>` : m === 'q' ? '<i class="mx-mk q">?</i>' : ''}</button>`;
@@ -130,17 +137,17 @@ const Mx = {
   gridHTML(opts) {
     const C = Mx.G.C;
     const row = (k, name) => `<h3 class="sec-h one">${name}</h3><div class="mx-grid n${C.n}">${Mx.catOf(k).map((_, i) => Mx.cardHTML(k, i, opts && opts.sel && opts.sel[k] === i ? { sel: 1 } : null)).join('')}</div>`;
-    return row('p', '인물') + row('l', '장소') + row('o', '물건');
+    return row('p', '인물') + row('l', '장소') + row('o', C.K.oName);
   },
   intro() {
     const G = Mx.G, C = G.C, L = MX.LEVELS[G.level];
     const b = Play.frame(G.daily ? '오늘의 사건' : `새 사건 · ${L.label}`, `<div class="pg-wrap">
-      <p class="ls-kind one">사건</p><h2 class="ls-q">${esc(C.intro.ko)}</h2>
+      <p class="ls-kind one">${esc(C.K.label)}</p><h2 class="ls-q">${esc(C.intro.ko)}</h2>
       <div class="pv"></div>
-      <div class="card pg-rule"><p>범인 한 명이 혼자 몰래 가져갔어요. 누가, 어디서, 무엇을 가져갔는지 찾아요.</p>${L.liar ? '<p><b>범인은 거짓말을 해요.</b> 사람이 한 말 가운데 서로 맞지 않는 것이 있으면 누가 거짓말하는지 생각해 보세요.</p>' : ''}</div>
+      <div class="card pg-rule"><p>${esc(C.K.rule)}</p>${L.liar ? `<p><b>${esc(C.K.liarRule)}</b> 사람이 한 말 가운데 서로 맞지 않는 것이 있으면 누가 거짓말하는지 생각해 보세요.</p>` : ''}</div>
       ${Mx.gridHTML()}
       <h3 class="sec-h one">이번 사건 낱말</h3><p class="dim pg-note">눌러서 영상을 볼 수 있어요.</p>${playChips(Mx.caseWords())}
-    </div>`, { btns: [{ label: '단서 보기', cls: 'pri', ic: 'play', on: () => Mx.readQueue([C.timeClue].concat(C.clues.filter(c => c.open))) }] });
+    </div>`, { btns: [{ label: '단서 보기', cls: 'pri', ic: 'play', on: () => Mx.readQueue([C.timeClue].filter(Boolean).concat(C.clues.filter(c => c.open))) }] });
     Play.play($('.pv', b), C.intro.s);
     playChipClick(b);
     b.querySelectorAll('.mx-card').forEach(x => { x.disabled = true; });
@@ -174,11 +181,11 @@ const Mx = {
   },
   board() {
     const G = Mx.G, C = G.C;
-    const clues = [{ c: C.timeClue }].concat(G.got.map(c => ({ c })));
+    const clues = (C.timeClue ? [{ c: C.timeClue }] : []).concat(G.got.map(c => ({ c }))), off = C.timeClue ? 0 : 1;
     const b = Play.frame('탐정 수첩', `<div class="pg-wrap">
       <div class="mx-stat"><span class="chip">${ic('search')}<span class="one">추리 제안 ${G.asks}/${MX.MAX_ASK}</span></span><span class="chip">${ic('target')}<span class="one">고발 ${G.accuses}/${MX.MAX_ACCUSE}</span></span><button class="btn sm quiet" id="mxHow2">${ic('circle-help')}<span class="one">방법</span></button></div>
       <h3 class="sec-h one">단서</h3>
-      <div class="mx-clues">${clues.map((x, i) => { const who = mxSpeaker(C, x.c); const r = G.read.find(y => y.c === x.c); return `<button class="mx-clue" data-i="${i}"><i class="num">${i ? i : ic('calendar-check')}</i><span class="grow">${who ? `<b class="one">${esc(who)}의 증언</b>` : ''}<span>${esc(x.c.ko)}</span></span>${r && !r.ok ? '<small class="mx-miss one">뜻 틀림</small>' : ''}${ic('square-play')}</button>`; }).join('')}</div>
+      <div class="mx-clues">${clues.map((x, i) => { const who = mxSpeaker(C, x.c); const r = G.read.find(y => y.c === x.c); return `<button class="mx-clue" data-i="${i}"><i class="num">${i + off ? i + off : ic('calendar-check')}</i><span class="grow">${who ? `<b class="one">${esc(who)}의 증언</b>` : ''}<span>${esc(x.c.ko)}</span></span>${r && !r.ok ? '<small class="mx-miss one">뜻 틀림</small>' : ''}${ic('square-play')}</button>`; }).join('')}</div>
       <p class="dim pg-note">카드를 한 번 누르면 지우고, 두 번 누르면 의심 표시를 해요.</p>
       ${Mx.gridHTML()}
     </div>`, { btns: [
@@ -237,7 +244,7 @@ const Mx = {
       G.accuses++;
       if (ok) { Mx.end(true); return; }
       if (G.accuses < MX.MAX_ACCUSE) {
-        await ask(`<h2 class="one">범인이 아니에요</h2><p class="dim">${esc(Mx.names(g))}<br>${MX.MAX_ACCUSE - G.accuses}번 더 고발할 수 있어요. 단서를 다시 살펴보세요.</p>`, [{ label: '수첩 보기', val: 1, cls: 'pri' }]);
+        await ask(`<h2 class="one">${esc(G.C.K.wrongTitle)}</h2><p class="dim">${esc(Mx.names(g))}<br>${MX.MAX_ACCUSE - G.accuses}번 더 고발할 수 있어요. 단서를 다시 살펴보세요.</p>`, [{ label: '수첩 보기', val: 1, cls: 'pri' }]);
         Mx.board(); return;
       }
       Mx.end(false);
@@ -255,9 +262,9 @@ const Mx = {
     const missWords = [...G.miss].map(id => BY_ID[id]).filter(Boolean).map(it => it.w);
     const b = Play.frame(win ? '사건 해결' : '사건 풀이', `<div class="pg-wrap">
       <div class="fin pg-fin"><div class="fin-ic">${ic(win ? 'circle-check' : 'search')}</div>
-      <h2 class="one">${win ? '범인을 찾았어요' : '이번에는 놓쳤어요'}</h2>
+      <h2 class="one">${win ? esc(C.K.winTitle) : '이번에는 놓쳤어요'}</h2>
       <div class="pg-stars" aria-label="별 ${stars}개">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}">${ic('star')}</i>`).join('')}</div>
-      <p class="fin-name">${esc(`${jo(C.P[C.A.p].w, '이')} ${C.L[C.A.l].w}에서 ${jo(C.O[C.A.o].w, '을')} 가져갔어요.`)}</p>
+      <p class="fin-name">${esc(C.K.end(C.P[C.A.p].w, C.L[C.A.l].w, C.O[C.A.o].w, C))}</p>
       <p class="dim one">${mxRank(R.stars)} · 별 ${R.stars}개</p></div>
       <h3 class="sec-h one">풀이</h3>
       <ol class="mx-trace">${tr.map(t => `<li class="${G.got.includes(t.c) ? '' : 'not'}"><span>${mxSpeaker(C, t.c) ? `<b>${esc(mxSpeaker(C, t.c))}의 증언</b> ` : ''}${esc(t.c.ko)}</span><small class="dim">${t.gone.length ? '지운 것: ' + esc(t.gone.join(', ')) : '이 단서만으로는 아직 지울 것이 없어요'}${G.got.includes(t.c) ? '' : ' · 받지 않은 단서'}</small></li>`).join('')}</ol>
