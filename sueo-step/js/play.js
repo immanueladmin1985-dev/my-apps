@@ -52,7 +52,9 @@ const Play = {
   frame(title, html, foot) {
     Play.dropPlayer(); clearTimeout(Play.auto);
     $('#pTitle').textContent = title;
-    const b = $('#pBody'); b.innerHTML = html; b.scrollTop = 0;
+    /* 화면마다 #pBody 를 새로 바꿔 붙여서, 앞 화면에서 붙인 누르기 처리가 겹치지 않게 합니다(겹치면 한 번 눌러도 여러 번 눌림). */
+    const old = $('#pBody'), b = old.cloneNode(false); old.replaceWith(b);
+    b.innerHTML = html; b.scrollTop = 0;
     Play.foot(foot || {});
     return b;
   },
@@ -77,7 +79,7 @@ const Play = {
 
 /* ================= 수어 추리 ================= */
 const Mx = {
-  G: null, level: 'normal', kind: 'any',
+  G: null, level: 'normal', lastKind: '',
   menu() {
     const R = playRec().mx, today = dayStr(), dd = R.daily[today], dk = MX_KIND_IDS[playHash('mxk' + today) % MX_KIND_IDS.length];
     Mx.G = null;
@@ -85,20 +87,21 @@ const Mx = {
       <div class="card pg-hero">${playPic('g-mystery', 'pg-hero-ic', 'search')}<div class="grow"><b class="pg-hero-t one">수어 추리</b><span class="dim pg-sub">수어 단서를 읽고 누가, 어디서, 무엇을 했는지 찾아요</span></div></div>
       <div class="card pg-rank"><div class="grow"><b class="one">${mxRank(R.stars)}</b><span class="dim one">푼 사건 ${R.n}개 · 별 ${R.stars}개 · ${mxNextRank(R.stars)}</span></div></div>
       <button class="card act" id="mxDaily"><span class="act-ic">${ic('calendar-check')}</span><span class="act-t"><span class="dim one">오늘의 사건 · ${MX_KINDS[dk].label} · 보통</span><b class="one">${dd !== undefined ? `풀었어요 · 별 ${dd}개` : '오늘 하루 같은 사건이에요'}</b></span>${ic('chevron-right')}</button>
-      <div class="card pg-new"><b class="one">새 사건</b>
-        <div class="mx-kinds" id="mxKind">${[['any', '아무거나', '네 가지 가운데 하나를 골라 줘요']].concat(MX_KIND_IDS.map(k => [k, MX_KINDS[k].label, MX_KINDS[k].short])).map(([k, t, d]) => `<button class="${Mx.kind === k ? 'on' : ''}" data-k="${k}"><b class="one">${esc(t)}</b><span class="dim one">${esc(d)}</span></button>`).join('')}</div>
+      <div class="card pg-new"><b class="one">새 의뢰</b><span class="dim pg-note">난이도만 고르면 네 가지 사건 가운데 하나가 의뢰로 들어와요.</span>
         <div class="seg" id="mxLv">${Object.keys(MX.LEVELS).map(k => `<button class="${Mx.level === k ? 'on' : ''}" data-k="${k}">${MX.LEVELS[k].label}</button>`).join('')}</div>
         <p class="dim pg-note" id="mxLvNote"></p>
-        <button class="btn pri wide lg" id="mxNew">${ic('play')}<span class="one">새 사건 시작</span></button></div>
+        <button class="btn pri wide lg" id="mxNew">${ic('play')}<span class="one">의뢰 받기</span></button></div>
       <button class="btn wide" id="mxHow">${ic('circle-help')}<span class="one">놀이 방법</span></button>
     </div>`);
     const note = () => { $('#mxLvNote', b).textContent = { easy: '카드 4장씩, 쉬운 낱말로 만든 사건이에요.', normal: '5장씩, 두 단서를 합쳐야 풀리는 단서가 섞여요.', hard: '6장씩, 찾는 사람은 거짓말을 해요. 증언끼리 맞지 않으면 의심해 보세요.' }[Mx.level]; };
     note();
     $('#mxLv', b).onclick = e => { const x = e.target.closest('button'); if (!x) return; Mx.level = x.dataset.k; $$('#mxLv button', b).forEach(y => y.classList.toggle('on', y === x)); note(); };
-    $('#mxKind', b).onclick = e => { const x = e.target.closest('button'); if (!x) return; Mx.kind = x.dataset.k; $$('#mxKind button', b).forEach(y => y.classList.toggle('on', y === x)); };
     $('#mxNew', b).onclick = () => {
       const seed = (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0;
-      Mx.start(Mx.level, seed, false, Mx.kind === 'any' ? MX_KIND_IDS[seed % MX_KIND_IDS.length] : Mx.kind);
+      /* 사건 종류는 무작위로, 바로 앞과 같은 종류는 피합니다. */
+      const ks = MX_KIND_IDS.filter(k => k !== Mx.lastKind), kind = ks[seed % ks.length];
+      Mx.lastKind = kind;
+      Mx.start(Mx.level, seed, false, kind);
     };
     $('#mxDaily', b).onclick = () => Mx.start('normal', playHash('mx' + today), true, dk);
     $('#mxHow', b).onclick = Mx.how;
@@ -141,8 +144,8 @@ const Mx = {
   },
   intro() {
     const G = Mx.G, C = G.C, L = MX.LEVELS[G.level];
-    const b = Play.frame(G.daily ? '오늘의 사건' : `새 사건 · ${L.label}`, `<div class="pg-wrap">
-      <p class="ls-kind one">${esc(C.K.label)}</p><h2 class="ls-q">${esc(C.intro.ko)}</h2>
+    const b = Play.frame(G.daily ? '오늘의 사건' : `새 의뢰 · ${L.label}`, `<div class="pg-wrap">
+      <p class="ls-kind one">${G.daily ? '' : '새 의뢰가 들어왔어요 · '}${esc(C.K.label)}</p><h2 class="ls-q">${esc(C.intro.ko)}</h2>
       <div class="pv"></div>
       <div class="card pg-rule"><p>${esc(typeof C.K.rule === 'function' ? C.K.rule(C) : C.K.rule)}</p>${L.liar ? `<p><b>${esc(C.K.liarRule)}</b> 사람이 한 말 가운데 서로 맞지 않는 것이 있으면 누가 거짓말하는지 생각해 보세요.</p>` : ''}</div>
       ${Mx.gridHTML()}
@@ -270,7 +273,7 @@ const Mx = {
       <ol class="mx-trace">${tr.map(t => `<li class="${G.got.includes(t.c) ? '' : 'not'}"><span>${mxSpeaker(C, t.c) ? `<b>${esc(mxSpeaker(C, t.c))}의 증언</b> ` : ''}${esc(t.c.ko)}</span><small class="dim">${t.gone.length ? '지운 것: ' + esc(t.gone.join(', ')) : '이 단서만으로는 아직 지울 것이 없어요'}${G.got.includes(t.c) ? '' : ' · 받지 않은 단서'}</small></li>`).join('')}</ol>
       ${MX.LEVELS[G.level].liar ? `<p class="dim pg-note">${esc(C.P[C.A.p].w)}의 증언은 모두 거짓이었어요.</p>` : ''}
       ${missWords.length ? `<h3 class="sec-h one">복습에 넣은 낱말</h3>${playChips(missWords)}` : ''}
-    </div>`, { btns: [{ label: '마치기', on: () => Play.close() }, { label: '새 사건', cls: 'pri', on: () => Mx.menu() }] });
+    </div>`, { btns: [{ label: '마치기', on: () => Play.close() }, { label: '새 의뢰', cls: 'pri', on: () => Mx.menu() }] });
     playChipClick(b);
   }
 };
