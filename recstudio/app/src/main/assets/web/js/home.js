@@ -15,7 +15,7 @@ function showHome() {
   const B = $('homeBody'), y = B.scrollTop;
   if (homeAll) { B.replaceChildren(h('div.songs', null, l.map(row))); B.scrollTop = y; return; }
   const tool = (id, label, run) => h('button', { onclick: run }, h('img', { src: 'img/t-' + id + '.webp', alt: '', draggable: false }), label), a = l[0];
-  B.replaceChildren(
+  B.replaceChildren(...[
     // 맨 위에는 마지막에 만지던 곡, 아직 없으면 시작하는 그림
     a ? h('button.hero', { onclick: () => openSong(a.id) }, img(a), h('span', null, h('span', null, h('b.one', null, a.name), h('small.one', null, mmss(a.length) + ' · 트랙 ' + a.tracks + '개 · ' + when(a.updated))), h('em', null, '이어서 하기')))
       : h('button.hero', { onclick: () => createSong() }, h('img', { src: 'img/f-forest.webp', alt: '', draggable: false }), h('span', null, h('span', null, h('b.one', null, '첫 곡을 만들어 보세요')), h('em', null, '녹음하기'))),
@@ -29,7 +29,7 @@ function showHome() {
     h('div.sec', null, h('div.sech', null, h('h2', null, '도구')), h('div.tl4', null,
       tool('master', '마스터링', () => startWith(newName('마스터링'), async () => { if (!(await importFiles())) return false; masterSheet(); return true; })),
       tool('speed', '속도와 키', () => startWith(newName('속도와 키'), async () => { if (!(await importFiles())) return false; const t = cur(); speedSheet(t, t.clips[0], true); return true; })),
-      tool('tuner', '조율기', openTuner), tool('metro', '메트로놈', openMetronome))));
+      tool('tuner', '조율기', openTuner), tool('metro', '메트로놈', openMetronome)))].filter(Boolean));
 }
 /* 새 곡을 열고 첫 일을 시킨다. 아무것도 고르지 않고 돌아오면 빈 곡을 남기지 않는다 */
 async function startWith(name, run) {

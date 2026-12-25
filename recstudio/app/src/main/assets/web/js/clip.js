@@ -45,10 +45,10 @@ function buildMenu() {
 const picked = () => app.mode === 'multi' ? app.multi : new Set(app.clip ? [app.clip] : []);
 function copyClip() {
   const c = copyOf(app.song, picked()); if (!c) { toast('먼저 조각을 골라 주세요.'); return false; }
-  app.copy = c; corner(); toast((c.items.length > 1 ? c.items.length + '개를 ' : '') + '복사했습니다. 붙일 곳을 꾹 눌러 주세요.', { act: '흰 선에 붙이기', run: pasteHere }); return true;
+  app.copy = c; corner(); toast((c.items.length > 1 ? c.items.length + '개를 ' : '') + '복사했습니다. 붙일 곳을 꾹 눌러 주세요.'); return true;
 }
 function dropPicked() { const ids = picked(); for (const t of app.song.tracks) t.clips = t.clips.filter((c) => !ids.has(c.id)); app.clip = 0; app.multi = new Set(); commit(); if (app.mode === 'multi') multiBar(); }
-function cutClip() { if (!copyClip()) return; const n = app.copy.items.length; dropPicked(); toast((n > 1 ? n + '개를 ' : '') + '잘라냈습니다. 붙일 곳을 꾹 눌러 주세요.', { act: '흰 선에 붙이기', run: pasteHere }); }
+function cutClip() { if (!copyClip()) return; const n = app.copy.items.length; dropPicked(); toast((n > 1 ? n + '개를 ' : '') + '잘라냈습니다. 붙일 곳을 꾹 눌러 주세요.'); }
 function putCopy(ti, f) {
   const s = app.song, l = pasteAll(s, app.copy, ti, f), n = l.length; app.sel = s.tracks[ti].id; app.clip = n === 1 ? l[0].id : 0;
   if (app.mode === 'multi') { app.multi = new Set(l.map((c) => c.id)); app.clip = 0; multiBar(); }

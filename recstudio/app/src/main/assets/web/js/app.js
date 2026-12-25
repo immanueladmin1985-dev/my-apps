@@ -107,7 +107,7 @@ function setMode(m) {
   const bar = $('modebar'); bar.hidden = !m;
   if (m === 'auto') {
     app.clip = 0; const t = cur();
-    bar.replaceChildren(h('p', null, '트랙을 눌러 점을 찍고, 점을 끌어 음량을 바꿉니다.'), h('button.btn.sm', { onclick: () => { t.autos = []; commit(); } }, '모두 지우기'), h('button.btn.sm.pri', { onclick: () => setMode('') }, '끝내기'));
+    bar.replaceChildren(h('p', null, '점을 찍고 끌어 보세요.'), h('button.btn.sm', { onclick: () => { t.autos = []; commit(); } }, '모두 지우기'), h('button.btn.sm.pri', { onclick: () => setMode('') }, '끝내기'));
   }
   bar.classList.toggle('multi', m === 'multi'); if (m === 'multi') multiBar();
   if (m === 'stretch') bar.replaceChildren(h('p', null, '조각의 끝을 끌어 길이를 맞춥니다.'), h('button.btn.sm.pri', { onclick: () => setMode('') }, '끝내기'));

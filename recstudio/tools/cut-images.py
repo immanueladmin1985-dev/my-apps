@@ -43,3 +43,13 @@ for n, name in enumerate(names):
     sheet.paste(b, (n % 10 * CELL + (CELL - b.width) // 2, n // 10 * CELL + (CELL - b.height) // 2))
 o = Image.new('RGBA', sheet.size, (255, 255, 255, 0)); o.putalpha(sheet); o.save(f'{WEB}/img/icons.webp', lossless=True, method=6)
 print(len(names), '아이콘', ' '.join(names))
+
+# 앱 안(file://)에서는 바깥 파일로 마스크를 씌울 수 없어, 아이콘 그림을 css 안에 넣어 둔다
+def icons_css():
+    import base64, os
+    web = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../app/src/main/assets/web')
+    b = base64.b64encode(open(os.path.join(web, 'img/icons.webp'), 'rb').read()).decode()
+    open(os.path.join(web, 'css/icons.css'), 'w').write('/* tools/cut-images.py 가 img/icons.webp 로 만든다 */\n.im u { -webkit-mask-image: url("data:image/webp;base64,' + b + '"); }\n')
+
+
+icons_css()

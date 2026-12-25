@@ -51,6 +51,9 @@ class FlowTest {
     }
     private fun shot(name: String) {
         Thread.sleep(1300)
+        // 빈 값이 글자로 새어 나오거나 아이콘이 안 뜨는 곳이 없는지 화면마다 본다
+        val leak = raw("(()=>{const w=document.body.innerText.match(/(^|\\s)(null|undefined|NaN)(?=\\s|$)|\\[object/);const m=document.querySelector('.im u'),g=m?getComputedStyle(m).webkitMaskImage:'data:';return (w?w[0].trim():'')+(g.includes('data:')?'':' 아이콘')})()")
+        soft("$name 화면에 이상한 글자 $leak", leak == "\"\"")
         val d = File(ctx.getExternalFilesDir(null), "shots").apply { mkdirs() }
         dev.takeScreenshot(File(d, "%02d-%s.png".format(++shots, name)))
     }
