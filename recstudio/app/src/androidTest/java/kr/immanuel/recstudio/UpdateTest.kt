@@ -111,11 +111,18 @@ class UpdateTest {
         start(); val l = raw("Nat.list()"); log("songs after $l")
         Thread.sleep(1500)
         raw("document.querySelector('.hero').click();0"); waitFor("app.song"); Thread.sleep(2500); shot("opened")
-        log("draw " + raw("(()=>{let e='';try{tlDraw()}catch(x){e=x.stack}const c=$('tl'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s=new Set();for(let i=0;i<d.length;i+=4004)s.add(d[i]+','+d[i+1]+','+d[i+2]);return JSON.stringify({e,err:window.__err,dirty:TL.dirty,w:TL.w,h:TL.h,cw:c.width,ch:c.height,n:s.size,vis:document.visibilityState,fpp:TL.fpp,px:TL.px,clips:app.song.tracks.map(t=>t.clips.map(c=>[c.start,c.len])),parts:Object.keys(PARTS).map(k=>k+PARTS[k].complete+PARTS[k].naturalWidth)})})()"))
+        val info = { raw("(()=>{return JSON.stringify({err:window.__err,dirty:TL.dirty,w:TL.w,h:TL.h,cw:$('tl').width,vis:document.visibilityState,raf:window.__raf||0,clips:app.song.tracks.map(t=>t.clips.length),parts:Object.keys(PARTS).map(k=>k+PARTS[k].complete+PARTS[k].naturalWidth)})})()") }
+        raw("window.__raf=0;(function f(){__raf++;requestAnimationFrame(f)})();0"); log("draw " + info())
         assertEquals("\"업데이트 전에 만든 곡\"", raw("app.song.name")); assertEquals("\"그대로 있어야 하는 글\"", raw("app.song.lyrics")); assertEquals("\"남아라\"", raw("prefGet('keep','')"))
         val dir = File(JSONObject("{\"v\":" + raw("Nat.audioPath(app.id)") + "}").getString("v")); assertTrue("소리 파일이 없어짐", dir.listFiles().orEmpty().any { it.length() > 10000 })
-        // 트랙과 소리 조각이 실제로 그려지는지 화면의 점으로 본다
-        waitFor("(()=>{const c=[...document.querySelectorAll('#edit canvas')].find(c=>c.width>200);if(!c)return false;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s=new Set();for(let i=0;i<d.length;i+=4004)s.add(d[i]+','+d[i+1]+','+d[i+2]);return s.size>12})()"); Thread.sleep(1500); shot("after")
+        // 트랙과 소리 조각이 실제로 그려지는지 화면 사진의 점으로 본다. 그림을 얹은 캔버스는 웹에서 점을 읽을 수 없다
+        val t0 = SystemClock.elapsedRealtime(); var colors = 0
+        while (SystemClock.elapsedRealtime() - t0 < 40000) {
+            val b = ins.uiAutomation.takeScreenshot().copy(android.graphics.Bitmap.Config.ARGB_8888, false); val set = HashSet<Int>()
+            for (y in b.height * 15 / 100 until b.height * 33 / 100 step 7) for (x in b.width / 5 until b.width * 95 / 100 step 7) set.add(b.getPixel(x, y))
+            colors = set.size; if (colors > 20) break; Thread.sleep(500)
+        }
+        log("track drawn after ${SystemClock.elapsedRealtime() - t0}ms colors $colors " + info()); shot("after"); assertTrue("트랙이 그려지지 않음 $colors", colors > 20)
         raw("startPlay(0);0"); waitFor("app.pos>24000"); raw("togglePlay();0")
         // 이제 가장 새 버전이고, 받아 둔 설치 파일은 치워졌다
         raw("closeSong();checkUpdate(true);0"); waitFor("/가장 새 버전/.test((document.querySelector('.toast')||{}).textContent)"); shot("latest")
