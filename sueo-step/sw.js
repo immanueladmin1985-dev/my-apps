@@ -1,6 +1,6 @@
-const CACHE = 'sueo-step-v281';
+const CACHE = 'sueo-step-v282';
 const MP = 'sueo-step-hands-1';
-const AV = 'sueo-step-avatar-1'; /* 아바타 인물(glb)이나 three 파일을 바꾸면 번호를 올립니다 */
+const AV = 'sueo-step-avatar-2'; /* 아바타 인물(glb)이나 three 파일을 바꾸면 번호를 올립니다 */
 /* 손 인식 파일(vendor/mediapipe)은 크기가 커서 처음 카메라 연습을 열 때 내려받아 저장합니다. */
 const CORE = ['./', './index.html', './css/app.css', '../ui/base.css',
   './js/icons.js', './js/items.js', './js/course.js', './js/center-videos.js', './js/samples-default.js', './js/util.js', './js/store.js',
