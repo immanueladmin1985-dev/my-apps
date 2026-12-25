@@ -6,5 +6,5 @@
 <script>const q=new URLSearchParams(location.search),f=document.getElementById('f');f.width=q.get('w')||891;f.height=q.get('h')||363;f.src='../app/src/main/assets/web/index.html';
 if(q.get('bare'))document.body.style.margin=0;
 // ?look=1 이면 새 화면 모양 견본을 입힌다. go 는 화면을 옮기는 명령
-if(q.get('look'))f.onload=()=>{const d=f.contentDocument,l=d.createElement('link');l.rel='stylesheet';l.href='../../../../../tools/look/look.css';l.onload=()=>{const j=d.createElement('script');j.src='../../../../../tools/look/look.js';j.onload=()=>{const g={edit:"openSong('s1')",fx:"openSong('s1').then(()=>openFx())",knob:"openSong('s1').then(()=>{openFx();openEditor()})"}[q.get('go')];if(g)f.contentWindow.eval(g)};d.body.append(j)};d.head.append(l)};</script>
+if(q.get('look'))f.onload=()=>{const d=f.contentDocument,l=d.createElement('link');l.rel='stylesheet';l.href='../../../../../tools/look/look.css?'+q.get('v');l.onload=()=>{const j=d.createElement('script');j.src='../../../../../tools/look/look.js?'+q.get('v');j.onload=()=>{const g={edit:"openSong('s1')",fx:"openSong('s1').then(()=>openFx())",knob:"openSong('s1').then(()=>{openFx();openEditor()})"}[q.get('go')];if(g)f.contentWindow.eval(g)};d.body.append(j)};d.head.append(l)};</script>
 </html>
