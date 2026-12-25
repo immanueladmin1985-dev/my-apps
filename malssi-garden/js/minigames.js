@@ -39,8 +39,8 @@
       ask: '어흥! 왕의 매운맛 퀴즈다! 맞힐 때마다 고추가 늘어나고 시간이 짧아진다. 하트 세 개가 다 없어지기 전에 버텨 봐라!', how: '낱말의 뜻을 빨리 골라요. 맞힐수록 빨라지고 점수가 커져요. 틀리거나 시간이 지나면 하트가 줄어요.', thanks: '크하하, 대단한 매운맛 실력이다! 왕관을 잠깐 빌려줄게!' },
     { id: 'bazaar', cust: 'camel', heart: 1, icon: '🪙', name: '사막이의 시장 놀이',
       ask: '딸랑딸랑~ 사막 시장에 오신 걸 환영해요. 손님이 외국 말로 값을 말하면 맞는 동전을 내 주세요!', how: '값을 듣고 같은 숫자의 동전을 골라요. 숫자는 점점 커져요. 🔊로 다시 들을 수 있어요.', thanks: '장사가 아주 잘 됐어요! 사막에서도 이렇게 계산 잘하는 친구는 처음이에요.' },
-    { id: 'parade', cust: 'elephant', heart: 1, icon: '🐘', name: '코코의 기억력 행진',
-      ask: '코끼리 행진을 해요! 제가 낱말을 하나씩 순서대로 보여 줄게요. 다 보여 준 다음 같은 순서로 눌러 줄래요?', how: '낱말이 나오는 순서를 기억했다가 같은 순서로 눌러요. 갈수록 길어져요. 하트 세 개가 있어요.', thanks: '뿌우~! 완벽한 행진이었어요. 저보다 기억력이 좋은 것 같아요!' },
+    { id: 'parade', cust: 'elephant', heart: 1, icon: '🐘', name: '코코의 문장 행진',
+      ask: '코끼리 문장 행진을 해요! 친구들이 문장의 낱말 깃발을 들고 순서대로 지나가요. 다 지나가면 그 문장대로 깃발을 골라 줄래요?', how: '뜻을 보고, 지나가는 낱말 소리를 잘 들어요. 깃발을 문장 순서대로 눌러요. 문장은 점점 길어져요. 하트 세 개가 있어요.', thanks: '뿌우~! 완벽한 행진이었어요. 저보다 기억력이 좋은 것 같아요!' },
     { id: 'banana', cust: 'monkey', heart: 1, icon: '🍌', name: '끼끼의 바나나 팡팡',
       ask: '끼끼! 나뭇잎 사이로 바나나가 쏙쏙 나와요. 위에 나온 뜻과 같은 낱말이 적힌 바나나만 잽싸게 따 줘요!', how: '뜻에 맞는 바나나가 나오면 얼른 눌러요. 다른 바나나를 누르면 점수가 줄어요.', thanks: '바나나가 산더미예요! 반은 나눠 줄게요, 끼끼!' }
   ];
@@ -108,7 +108,7 @@
     el.classList.remove('hidden'); document.body.classList.add('in-mini');
     cur = { m: m, score: 0, alive: true, timers: [], focus: opt && opt.focus }; M.voiceWho = 'c:' + m.cust;
     $('mQuit').onclick = function () { M.confirm('그만할까요?', '지금까지 한 것은 보상이 없어요.', '그만하기', function () { stop(); }); };
-    var ALT = M.P.lang === 'math' ? { song: 'memory', cloze: 'spicy', sleep: 'banana', bamboo: 'riddle', dict: 'fetch', echo: 'fish', cafe: 'shell', opposite: 'seeds' } : {};   // 수학은 문장·말하기·철자 대신 문제 풀이 놀이로
+    var ALT = M.P.lang === 'math' ? { song: 'memory', cloze: 'spicy', parade: 'bazaar', sleep: 'banana', bamboo: 'riddle', dict: 'fetch', echo: 'fish', cafe: 'shell', opposite: 'seeds' } : {};   // 수학은 문장·말하기·철자 대신 문제 풀이 놀이로
     (GAMES[ALT[m.id]] || GAMES[m.id])(cur);
   }
   function stop() {

@@ -146,43 +146,78 @@
     round(); X.timeBar(g, 120, function () { X.finish(g, 8 * 14); });
   };
 
-  // ---------- 코코 · 깃발 행진 ----------
-  // 코끼리들이 낱말 깃발을 들고 차례로 지나간다. 다 지나가면 같은 순서로 깃발을 고른다. 하트 3개
+  // ---------- 코코 · 문장 행진 ----------
+  // 배운 문장의 낱말 깃발을 든 코끼리들이 문장 순서대로 지나가며 낱말을 읽어 준다. 다 지나가면 섞인 깃발을 문장 순서대로 고른다.
+  // 무작위 낱말이 아니라 실제 문장의 어순과 소리를 기억하는 놀이 (사용자 요청 2026-12-25). 갈수록 긴 문장, 하트 3개
+  var PPUNC = /^[\s.,!?。、？！，…~·:;"'()]+$/;
+  var ZH_SOLO = /^[了的得地着吗呢吧啊呀嘛么还]$/;   // 중국어에서 혼자 읽으면 다른 소리가 나는 짧은 말은 읽지 않는다
   G.parade = function (g) {
-    var pool = X.words(16); if (!X.need(pool, 6)) return;
-    var len = 2, lives = 3, rounds = 0;
+    // 뜻에 문장이 그대로 들어 있으면(한글 과정) 답이 보이므로 그림 글자만 보여 준다
+    function meanHtml(sn) {
+      var k = String(sn.k || ''), same = sn.t && k.replace(/\s/g, '').indexOf(sn.t.replace(/\s/g, '')) >= 0;
+      if (!same) return '<div class="gpmean"><small>이 뜻의 문장이에요</small><b>' + esc(k) + '</b></div>';
+      var em = k.replace(sn.t, '').replace(/[\s가-힣a-zA-Z0-9.,!?]/g, '');
+      return em ? '<div class="gpmean"><small>이 그림의 문장이에요</small><b class="gpem">' + esc(em) + '</b></div>' : '';
+    }
+    function words(sn) { return sn.w.filter(function (w) { return !PPUNC.test(w); }); }
+    var pool = X.sentences(24).filter(function (sn) { var n = words(sn).length; return n >= 2 && n <= 7; });
+    if (pool.length < 3) { $('mBody').innerHTML = '<p class="center">문장을 조금 더 배우고 와 주세요!</p>'; return; }
+    pool.sort(function (a, b) { return words(a).length - words(b).length; });
+    var R = Math.min(6, pool.length), list = [];
+    for (var i = 0; i < R; i++) list.push(pool[Math.round(i * (pool.length - 1) / Math.max(1, R - 1))]);   // 짧은 문장에서 긴 문장으로
+    var allW = []; pool.forEach(function (sn) { words(sn).forEach(function (w) { if (allW.indexOf(w) < 0) allW.push(w); }); });
+    var lives = 3, n = 0;
     function round() {
       if (!alive(g)) return;
-      if (lives <= 0 || rounds >= 7) { X.finish(g, 150); return; }
-      rounds++;
-      var seq = M.shuffle(pool).slice(0, len), extra = M.shuffle(pool.filter(function (x) { return seq.indexOf(x) < 0; })).slice(0, 2), k = 0;
-      $('mBody').innerHTML = '<div class="gparade"><div class="glv"><span>' + hearts(lives) + '</span><small>' + len + '마리 행진</small></div><p class="ghint big" id="pTip">잘 보고 순서를 기억해요</p>' +
-        '<div class="groad" id="pRoad"></div><div class="gpgot" id="pGot"></div><div class="gflags" id="pOpts"></div></div>';
-      var road = $('pRoad');
+      if (lives <= 0 || n >= list.length) { X.finish(g, 150); return; }
+      var sn = list[n++], lang = sn.lang, seq = words(sn), k = 0;
+      var swap = [], extra = [];
+      seq.forEach(function (w) { swap = swap.concat(M.tipSwap ? M.tipSwap(lang, w) : []); });
+      M.shuffle(allW).forEach(function (w) { if (extra.length < (seq.length > 3 ? 2 : 1) && seq.indexOf(w) < 0 && swap.indexOf(w) < 0) extra.push(w); });
+      $('mBody').innerHTML = '<div class="gparade"><div class="glv"><span>' + hearts(lives) + '</span><small>' + n + ' / ' + list.length + '</small></div>' +
+        meanHtml(sn) + '<p class="ghint big" id="pTip">잘 듣고 낱말 순서를 기억해요</p>' +
+        '<div class="groad" id="pRoad"></div><div class="gpgot lang-' + lang + '" id="pGot"></div><div class="gflags" id="pOpts"></div></div>';
+      var road = $('pRoad'), STEP = 1400;
       (function next() {
         if (!alive(g)) return;
-        if (k >= seq.length) { road.innerHTML = '<img class="gnpc gwait" src="' + WI + 'mg4-elephant-flag.png" alt="">'; ask(); return; }
-        var it = seq[k++], el = document.createElement('div'); el.className = 'gmarch';
-        el.innerHTML = '<img src="' + WI + 'mg4-elephant-flag.png" alt=""><span class="gflagtxt">' + X.wordHtml(it) + '</span>';
-        road.innerHTML = ''; road.appendChild(el); M.say(it.say, it.lang);
-        g.timers.push(setTimeout(next, 1700));
+        if (k >= seq.length) {
+          road.innerHTML = '<img class="gnpc gwait" src="' + WI + 'mg4-elephant-flag.png" alt="">';
+          M.say(sn.say, lang);   // 다 지나가면 문장 전체를 한 번 읽어 준다
+          g.timers.push(setTimeout(ask, 900));
+          return;
+        }
+        var w = seq[k++], el = document.createElement('div'); el.className = 'gmarch'; el.style.animationDuration = STEP + 'ms';
+        el.innerHTML = '<img src="' + WI + 'mg4-elephant-flag.png" alt=""><span class="gflagtxt">' + X.wordHtml({ t: w, lang: lang }) + '</span>';
+        road.innerHTML = ''; road.appendChild(el);
+        if (!(lang === 'zh' && ZH_SOLO.test(w))) M.say(w, lang);
+        g.timers.push(setTimeout(next, STEP));
       })();
       function ask() {
-        $('pTip').textContent = '지나간 순서대로 깃발을 골라요';
+        if (!alive(g)) return;
+        $('pTip').textContent = '문장 순서대로 깃발을 골라요';
         var opts = M.shuffle(seq.concat(extra)), got = 0;
-        $('pOpts').innerHTML = opts.map(function (it, i) { return '<button class="gtile" data-i="' + i + '">' + X.wordHtml(it) + '</button>'; }).join('');
+        $('pOpts').innerHTML = opts.map(function (w, i) { return '<button class="gtile" data-i="' + i + '">' + X.wordHtml({ t: w, lang: lang }) + '</button>'; }).join('');
         Array.prototype.forEach.call(document.querySelectorAll('#pOpts .gtile'), function (b) {
           b.onclick = function () {
             if (!alive(g) || b.disabled) return;
-            var it = opts[+b.dataset.i];
-            if (it === seq[got]) {
+            var w = opts[+b.dataset.i];
+            if (w === seq[got]) {
               got++; b.disabled = true; b.classList.add('used'); M.sfx('pop');
-              $('pGot').insertAdjacentHTML('beforeend', '<span class="gmini"><img src="' + sprite('elephant', 'side') + '" alt=""><i>' + esc(it.t) + '</i></span>');
-              if (got === seq.length) { Array.prototype.forEach.call(document.querySelectorAll('#pOpts .gtile'), function (x) { x.disabled = true; }); X.setScore(g, g.score + len * 6); M.sfx('ok'); react(document.querySelector('.gwait'), true); len = Math.min(6, len + 1); setTimeout(round, 1000); }
+              $('pGot').insertAdjacentHTML('beforeend', '<span class="gmini"><img src="' + sprite('elephant', 'side') + '" alt=""><i>' + esc(w) + '</i></span>');
+              if (got === seq.length) {
+                Array.prototype.forEach.call(document.querySelectorAll('#pOpts .gtile'), function (x) { x.disabled = true; });
+                X.setScore(g, g.score + seq.length * 6); M.sfx('ok'); M.say(sn.say, lang); react(document.querySelector('.gwait'), true);
+                $('pTip').innerHTML = '🎉 <b class="lang-' + lang + '">' + M.tz(sn.t, lang) + '</b>';
+                g.timers.push(setTimeout(round, 1800));
+              }
             } else {
               lives--; M.sfx('bad'); b.classList.add('miss'); react(document.querySelector('.gwait'), false);
               Array.prototype.forEach.call(document.querySelectorAll('#pOpts .gtile'), function (x) { x.disabled = true; });
-              $('pTip').innerHTML = '순서: ' + seq.map(function (x) { return M.tz(x.t, x.lang); }).join(' → '); setTimeout(round, 1900);
+              var tm = M.tipOf && M.tipOf(sn);
+              $('pTip').innerHTML = '바른 문장: <b class="lang-' + lang + '">' + M.tz(sn.t, lang) + '</b><br><small>' + esc(sn.k) + '</small>';
+              $('pOpts').innerHTML = (tm ? '<p class="ctip">💡 ' + esc(tm.tip.l) + '</p>' : '') + '<button class="btn primary wide" id="pNext">' + (lives > 0 && n < list.length ? '다음 행진' : '결과 보기') + '</button>';
+              M.say(sn.say, lang);
+              $('pNext').onclick = function () { if (alive(g)) round(); };
             }
           };
         });

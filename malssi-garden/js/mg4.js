@@ -114,7 +114,7 @@
   var BSPOT = [[17, 30], [40, 20], [63, 28], [25, 56], [50, 50], [75, 56]];
   G.banana = function (g) {
     var pool = X.words(14); if (!X.need(pool, 4)) return;
-    var target = null, hits = 0, up = {}, speed = 1900, got = 0;
+    var target = null, hits = 0, up = {}, speed = 3500, got = 0;   // 배우는 사람이 읽고 누를 수 있게: 3.5초에서 시작해 가장 빨라도 2.5초 (사용자 요청 2026-12-25)
     $('mBody').innerHTML = '<div class="gbtree"><div class="gtreebig" id="nTr"><div class="gtrunk"></div><div class="gcanopy"></div>' +
       BSPOT.map(function (p, i) { return '<button class="gbspot" data-h="' + i + '" style="left:' + p[0] + '%;top:' + p[1] + '%"><span class="gstem"></span></button>'; }).join('') +
       '<img class="gnpc gmonk" id="nM" src="' + WI + 'ch-monkey-front.png" alt=""><div class="gbkt"><img id="nBk" src="' + WI + 'mg2-basket.png" alt=""><b id="nCnt">0</b></div></div>' +
@@ -124,10 +124,10 @@
     function hide(h) { var b = document.querySelector('[data-h="' + h + '"]'); delete up[h]; if (b) { b.classList.remove('up'); setTimeout(function () { if (!up[h]) b.innerHTML = '<span class="gstem"></span>'; }, 300); } }
     function pop() {
       if (!alive(g)) return;
-      var free = [0, 1, 2, 3, 4, 5].filter(function (i) { return !up[i]; }); if (!free.length) return;
+      var free = [0, 1, 2, 3, 4, 5].filter(function (i) { return !up[i]; }); if (free.length <= 3) return;   // 한꺼번에 세 개까지만
       var shown = Object.keys(up).map(function (k) { return up[k]; });
       var hasT = shown.some(function (x) { return x.k === target.k; });
-      var h = M.pick(free), it = !hasT && Math.random() < 0.5 ? target : M.pick(pool.filter(function (x) { return x.k !== target.k; })), b = document.querySelector('[data-h="' + h + '"]');
+      var h = M.pick(free), it = !hasT && Math.random() < 0.67 ? target : M.pick(pool.filter(function (x) { return x.k !== target.k; })), b = document.querySelector('[data-h="' + h + '"]');
       up[h] = it; b.innerHTML = '<span class="gstem"></span><img class="gban" src="' + WI + 'mg2-banana.png" alt=""><span class="gbw">' + X.wordHtml(it) + '</span>';
       void b.offsetWidth; b.classList.add('up');
       g.timers.push(setTimeout(function () { if (up[h] === it) hide(h); }, speed));
@@ -141,10 +141,10 @@
         X.fly(b.querySelector('.gban'), WI + 'mg2-banana.png', $('nBk'), { size: 54, ms: 520, spin: 160, end: 0.5, dyk: 0.3, done: function () { got++; var c = $('nCnt'); if (c) c.textContent = got; bounce($('nBk'), 'hop'); } });
         delete up[h]; b.classList.remove('up'); b.classList.add('picked'); b.innerHTML = '<span class="gstem"></span>'; setTimeout(function () { b.classList.remove('picked'); }, 400);
         monk.src = WI + 'ch-monkey-happy.png'; bounce(monk, 'hop'); clearTimeout(monk._t); monk._t = setTimeout(function () { monk.src = WI + 'ch-monkey-front.png'; }, 700);
-        hits++; speed = Math.max(1100, speed - 40); if (hits >= 3) newTarget();
+        hits++; speed = Math.max(2500, speed - 50); if (hits >= 3) newTarget();
       } else { X.setScore(g, g.score - 3); M.sfx('bad'); b.classList.add('shake'); setTimeout(function () { b.classList.remove('shake'); }, 400); bounce(monk, 'nope'); hide(h); }
     };
-    var iv = setInterval(function () { pop(); if (Math.random() < 0.35) pop(); }, 800); g.timers.push(iv); pop(); pop();
+    var iv = setInterval(pop, 1300); g.timers.push(iv); pop();
     X.timeBar(g, 60, function () { X.finish(g, 110); });
   };
 

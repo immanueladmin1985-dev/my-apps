@@ -3261,3 +3261,11 @@ body.mtest #bFsTop { display: none !important; }
 .ctip { margin: 10px 0 0; background: #fff6d2; color: #5a4a12; border-radius: 14px; padding: 10px 12px; font-size: .95rem; font-weight: 600; line-height: 1.5; text-align: left; word-break: keep-all; }
 .ctip.hid { display: none; }
 .gcloze .ctip { margin: 0; }
+
+/* 코코의 문장 행진: 위에 문장 뜻 */
+.gpmean { background: #fff; border-radius: 16px; padding: 8px 12px; text-align: center; box-shadow: var(--sh); word-break: keep-all; }
+.gpmean small { display: block; color: var(--sub); font-size: .72rem; font-weight: 700; }
+.gpmean b { font-size: 1.05rem; color: #4b3a2a; }
+.gparade .ctip { margin: 0 0 8px; width: 100%; }
+.gparade #pNext { width: 100%; }
+.gpmean b.gpem { font-size: 1.8rem; }
