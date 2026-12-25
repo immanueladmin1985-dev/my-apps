@@ -14,8 +14,10 @@ sleep 20
 adb shell input keyevent KEYCODE_HOME
 sleep 5
 adb logcat -c
+# 가상 폰이 꺼져도 기록이 남게 그때그때 받아 적는다
+adb logcat -v time > /tmp/log.txt 2>&1 &
 timeout -k 5 600 adb shell am instrument -w -e class $P.FlowTest $P.test/androidx.test.runner.AndroidJUnitRunner > dist/test.txt 2>&1
-timeout 60 adb logcat -d -v time > /tmp/log.txt
+sleep 2; free -m; sudo -n dmesg 2>/dev/null | grep -iE "oom|killed|segfault|qemu" | tail -5
 grep -E "FLOW|recstudio|AndroidRuntime|AAudio|DEBUG  |chromium|Oboe|FATAL" /tmp/log.txt | tail -700 > dist/log.txt
 timeout 90 adb pull /sdcard/Android/data/$P/files/shots dist/ || true
 cat dist/test.txt
