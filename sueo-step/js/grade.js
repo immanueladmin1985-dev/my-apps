@@ -415,7 +415,7 @@ const Grader = {
     const bar = box.querySelector('.sg-bar i'), el = box.querySelector('.sg-live'), title = box.querySelector('.cp-mid');
     const frames = [], ticks = [];
     let t0 = performance.now(), start = 0, last = 0, down = 0, sawFace = false;
-    /* 손 명령(손바닥 펴기 등)으로 채점을 시작했으면, 명령하던 손이 찍히지 않게 손을 한 번 내린 뒤에 시작합니다. */
+    /* 손 명령(시작 수어 등)으로 채점을 시작했으면, 명령하던 손이 찍히지 않게 손을 한 번 내린 뒤에 시작합니다. */
     let waitDown = typeof HandIn !== 'undefined' && t0 - HandIn.firedAt < 4000 ? 1 : 0;
     if (waitDown && title) title.textContent = '손을 내렸다가 들고 시작하세요';
     await new Promise(res => {

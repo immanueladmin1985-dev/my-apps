@@ -105,7 +105,7 @@ function fastFinish() {
       <div><b class="num">${G.score}</b><span class="one">이번 점수</span></div>
       <div><b class="num">${fastBest(G.mode)}</b><span class="one">가장 높은 점수</span></div>
     </div>
-    <button class="btn wide" id="fsAgain">${ic('rotate-ccw')}<span>다시 하기</span></button>
+    <button class="btn wide fin-again" id="fsAgain">${ic('rotate-ccw')}<span>다시 하기</span></button>
   </div>`;
   $('#fsAgain').onclick = () => Lesson.startGame(G.mode);
   Lesson.cur = { finish: true };
@@ -196,7 +196,7 @@ STEP.sign = function (s, body) {
     addAgain();
     const ok = !!(r && !r.none && r.grade <= 1);
     mark(it, ok);
-    pv.hidden = false; Lesson.player = makePlayer(pv); Lesson.player.play([it]);
+    pv.hidden = false; Lesson.player = makePlayer(pv, { avatar: true }); Lesson.player.play([it]);
     Lesson.answer({ ok, title: ok ? (r.grade === 0 ? '잘했어요' : '거의 맞아요') : (r && r.none ? '손이 잘 보이지 않았어요' : '다시 해 볼 만해요'), note: '사전 영상과 견주어 보세요.', stay: true });
     fitLater(body);
   }).catch(e => { off.hidden = false; off.querySelector('p').textContent = Cam.why(e); });

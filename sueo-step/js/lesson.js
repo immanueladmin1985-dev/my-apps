@@ -72,6 +72,9 @@ const Lesson = {
   },
   startReview(list, title) { Lesson.open({ id: '', name: title || '복습' }, Lesson.buildReview(list)); },
   open(u, q) {
+    const q0 = q.slice();
+    /* 마지막 화면의 '다시 하기': 단원은 문제를 새로 섞고, 복습은 같은 문제로 처음부터 */
+    Lesson.redo = () => Lesson.open(u, u.id ? Lesson.build(u) : q0);
     Lesson.unit = u; Lesson.q = q; Lesson.i = 0; Lesson.again = new Set(); Lesson.stats = { ok: 0, bad: 0, fresh: 0 };
     Lesson.player = null;
     show('lesson'); Wake.on();
@@ -86,7 +89,15 @@ const Lesson = {
     }
     Lesson.cleanup(); show('home');
   },
-  cleanup() { clearTimeout(Lesson.auto); Lesson.auto = 0; Framer.stop(); if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; } Grader.stop(); HandIn.stop(); Cam.stop(); Wake.off(); },
+  /* keep: 마지막 화면에서도 손으로 조작할 수 있게 손 읽기와 카메라는 켜 둡니다. */
+  cleanup(keep) { clearTimeout(Lesson.auto); Lesson.auto = 0; Lesson.flash(''); Framer.stop(); if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; } Grader.stop(); if (keep) return; HandIn.stop(); Cam.stop(); Wake.off(); },
+  /* 맞고 틀림을 화면 한가운데에 크게 잠깐 보여 줍니다(손으로 답했을 때). */
+  flash(cls, html) {
+    let el = $('#lesson .ls-flash');
+    if (!cls) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.setAttribute('role', 'status'); $('#lesson').appendChild(el); }
+    el.className = 'ls-flash ' + cls; el.innerHTML = html;
+  },
 
   bar() {
     const G = Lesson.unit && Lesson.unit.game && Lesson.game;
@@ -106,19 +117,25 @@ const Lesson = {
     const s = Lesson.q[Lesson.i];
     const note = r.note ? `<span>${r.note}</span>` : '';
     const btn = r.stay ? '계속' : '';
-    if (r.ok) { Lesson.stats.ok++; Lesson.foot('ok', `<b>${r.title || '맞았어요'}</b>${note}`, btn); }
+    /* 손으로 답했으면 화면 한가운데에, 단추를 눌렀으면 아래에 보여 줍니다. 채점처럼 머무는 화면은 둘 다 보여 줍니다. */
+    const hand = HandIn.on && performance.now() - HandIn.firedAt < (r.stay ? 20000 : 1500);
+    const say = (cls, title) => {
+      if (hand) { HandIn.big(''); Lesson.flash(cls, `${ic(cls === 'ok' ? 'circle-check' : 'info')}<b>${title}</b>${r.stay ? '' : note}`); if (r.stay) setTimeout(() => { if (Lesson.cur === c) Lesson.flash(''); }, 1400); }
+      if (hand && !r.stay) Lesson.foot('wait'); else Lesson.foot(cls, `<b>${title}</b>${note}`, btn);
+    };
+    if (r.ok) { Lesson.stats.ok++; say('ok', r.title || '맞았어요'); }
     else {
       Lesson.stats.bad++;
-      Lesson.foot('bad', `<b>${r.title || '정답: ' + esc(r.answer)}</b>${note}`, btn);
+      say('bad', r.title || '정답: ' + esc(r.answer));
       if (s.it && !Lesson.unit.game && !Lesson.again.has(s.it.id)) { Lesson.again.add(s.it.id); Lesson.q.push({ k: 'pick', it: s.it, opts: optionsFor(s.it, unitItems(Lesson.unit)) }); }
     }
     buzz(r.ok);
     requestAnimationFrame(() => { const okEl = $('#lBody .ok'); if (okEl && okEl.scrollIntoView) okEl.scrollIntoView({ block: 'nearest' }); });
     clearTimeout(Lesson.auto);
     if (r.stay) { Lesson.auto = 0; return; }
-    /* 손으로 조작할 때는 떨어져서 보므로 결과를 더 오래 보여 줍니다(엄지로 바로 넘길 수 있음). */
+    /* 손으로 조작할 때는 떨어져서 보므로 결과를 더 오래 보여 줍니다(다음 수어로 바로 넘길 수 있음). */
     const wait = r.wait || (r.ok ? 600 : 1500);
-    Lesson.auto = setTimeout(Lesson.next, HandIn.on ? Math.max(wait, r.ok ? 1600 : 3500) : wait);
+    Lesson.auto = setTimeout(Lesson.next, HandIn.on ? Math.max(wait, r.ok ? 1500 : 3000) : wait);
   },
   next() {
     clearTimeout(Lesson.auto); Lesson.auto = 0;
@@ -127,6 +144,7 @@ const Lesson = {
   },
   step() {
     clearTimeout(Lesson.auto); Lesson.auto = 0; HandIn.paused = false;
+    Lesson.flash('');
     if (Lesson.player) { Lesson.player.destroy(); Lesson.player = null; }
     Grader.stop(); Framer.stop();
     if (!HandIn.on) Cam.stop();
@@ -140,11 +158,11 @@ const Lesson = {
   /* 확인 또는 계속 */
   press() {
     const c = Lesson.cur; if (!c || Lesson.busy) return;
-    if (c.finish) { show('home'); return; }
+    if (c.finish) { Lesson.cleanup(); show('home'); return; }
     if (c.done) Lesson.next();
   },
   finish() {
-    Lesson.cleanup();
+    Lesson.cleanup(HandIn.on);
     studiedToday();
     if (Lesson.unit && Lesson.unit.game) { fastFinish(); return; }
     logLesson();
@@ -162,7 +180,9 @@ const Lesson = {
       <p class="fin-msg">${rate >= 90 ? '거의 다 맞혔어요. 아주 잘했어요.' : rate >= 60 ? '잘하고 있어요. 틀린 것만 한 번 더 보면 돼요.' : '처음엔 헷갈려요. 복습으로 한 번 더 보면 금방 익숙해져요.'}</p>
       ${st.bad ? '<p class="dim">틀린 낱말은 복습에 넣어 두었어요.</p>' : ''}
       ${finSeen().length ? `<div class="fin-seen"><p class="dim one">눌러서 영상을 다시 볼 수 있어요</p><div class="chips">${finSeen().map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}</button>`).join('')}</div></div>` : ''}
+      <button class="btn wide fin-again" type="button">${ic('rotate-ccw')}<span>다시 하기</span></button>
     </div>`;
+    $('.fin-again', $('#lBody')).onclick = () => Lesson.redo();
     const fs = $('.fin-seen', $('#lBody'));
     if (fs) fs.onclick = e => { const c = e.target.closest('.chip[data-id]'); if (c) wordSheet(BY_ID[c.dataset.id]); };
     Lesson.cur = { finish: true };
@@ -186,7 +206,7 @@ const STEP = {
   pick(s, body) {
     body.innerHTML = `<p class="ls-kind one">뜻 고르기</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
       <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt${o.g !== 'word' ? ' big' : ''}" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o.w)}</span></button>`).join('')}</div></div>`;
-    Lesson.player = makePlayer($('.pv', body)); Lesson.player.play([s.it]);
+    Lesson.player = makePlayer($('.pv', body), { avatar: true, quiz: true }); Lesson.player.play([s.it]);
     body.querySelector('.opts').onclick = e => {
       const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
       const sel = +b.dataset.k, ok = s.opts[sel].id === s.it.id;
@@ -204,7 +224,7 @@ const STEP = {
         <div class="mt-col">${s.its.map((it, k) => `<button class="opt mt-v" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}${ic('square-play')}<span class="one">영상 ${k + 1}</span></button>`).join('')}</div>
         <div class="mt-col">${ws.map((it, k) => `<button class="opt mt-w${it.g !== 'word' ? ' big' : ''}" data-id="${esc(it.id)}" data-hn="${handNum(k + 4)}">${hnBadge(k + 4)}<span class="one">${esc(it.w)}</span></button>`).join('')}</div>
       </div></div>`;
-    Lesson.player = makePlayer($('.pv', body));
+    Lesson.player = makePlayer($('.pv', body), { avatar: true, quiz: true });
     let selV = -1, left = s.its.length;
     const missed = new Set();
     const chooseV = k => { selV = k; $$('.mt-v', body).forEach(x => x.classList.toggle('sel', +x.dataset.k === k)); Lesson.player.play([s.its[k]]); };
@@ -277,7 +297,7 @@ const STEP = {
     body.innerHTML = `<p class="ls-kind one">거울 연습</p><h2 class="ls-q">영상을 보며 따라 해 보세요 <span class="chip">${esc(s.it.w)}</span></h2>
       <div class="mir"><div class="pv"></div><div class="cam"><video class="cam-v" playsinline muted></video>
       <div class="cam-off"><p class="dim">내 모습을 거울처럼 보며 연습해요. 카메라 화면은 이 기기 밖으로 나가지 않아요.</p><button class="btn pri" type="button">${ic('camera')}<span>카메라 켜기</span></button></div></div></div>
-      <div class="mir-grade" hidden>${Grader.can(s.it) ? `<button class="btn mir-go" type="button">${ic('circle-check')}<span>채점 받기</span></button>` : ''}<button class="btn quiet mir-help" type="button">${ic('circle-help')}<span>카메라 맞추는 법</span></button></div>`;
+      <div class="mir-grade" hidden>${Grader.can(s.it) ? `<button class="btn mir-go" type="button">${ic('circle-check')}<span>채점 받기</span></button>` : ''}<button class="btn quiet mir-help" type="button" aria-label="카메라 맞추는 법">${ic('circle-help')}<span>카메라 맞추는 법</span></button></div>`;
     Lesson.player = makePlayer($('.pv', body), { avatar: true }); Lesson.player.play([s.it]);
     const off = $('.cam-off', body), v = $('.cam-v', body);
     const mg = $('.mir-grade', body);

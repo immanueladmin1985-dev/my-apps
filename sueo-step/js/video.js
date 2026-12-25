@@ -26,7 +26,8 @@ const Avatar = {
 };
 
 /* 영상 칸 하나. 한 낱말을 되풀이해서 보여 주거나, 여러 낱말을 차례로 이어서 보여 줍니다.
-   opts.avatar 를 켠 칸에서는 아바타 동작이 있는 낱말에 영상·아바타를 바꿔 보는 단추가 나옵니다. */
+   opts.avatar 를 켠 칸에서는 아바타 동작이 있는 낱말에 영상·아바타를 바꿔 보는 단추가 나오고, 마지막에 고른 쪽을 다음 영상에도 씁니다.
+   opts.quiz 는 문제 화면이라 아바타 설명 글에 낱말을 넣지 않습니다. */
 function makePlayer(host, opts) {
   opts = opts || {};
   host.classList.add('pl');
@@ -100,14 +101,14 @@ function makePlayer(host, opts) {
     try {
       const v = await Avatar.load(); if (n !== avRun || dead) return;
       view = v; view.setSpeed(rate()); view.setFlip(!!S.mirrorVid);
-      if (!await view.show(box, me, Avatar.who(), Avatar.file(it), `${it.w} 수어를 하는 아바타`) || n !== avRun || dead) return;
+      if (!await view.show(box, me, Avatar.who(), Avatar.file(it), opts.quiz ? '수어를 하는 아바타' : `${it.w} 수어를 하는 아바타`) || n !== avRun || dead) return;
       box.classList.add('av-rdy'); near.hidden = false; near.classList.remove('on'); near.setAttribute('aria-pressed', 'false');
       tip.hidden = !!S.avTip; if (!S.avTip) setTimeout(() => { tip.hidden = true; }, 4000);
       view.onTurn = () => { if (!S.avTip) { S.avTip = true; saveS(); } tip.hidden = true; };
       paintLoad();
     } catch (e) { if (n === avRun && !dead) fail('아바타를'); }
   }
-  kind.onclick = e => { const b = e.target.closest('button'); if (b) setKind(b.dataset.m === 'avatar'); };
+  kind.onclick = e => { const b = e.target.closest('button'); if (!b) return; S.avView = b.dataset.m === 'avatar'; saveS(); setKind(S.avView); };
   near.onclick = () => { const v = !near.classList.contains('on'); near.classList.toggle('on', v); near.setAttribute('aria-pressed', String(v)); if (view) view.setNear(v); };
   function start() { idx = 0; cur = 0; vs[1].classList.remove('on'); show(0); }
   $('.pl-again', host).onclick = () => { if (av) { if (view) { view.again(); view.front(); } } else start(); };
@@ -120,7 +121,8 @@ function makePlayer(host, opts) {
       steps.innerHTML = list.map(() => '<i></i>').join('');
       vs.forEach(v => { v.dataset.w = ''; });
       kind.hidden = !(opts.avatar && !seq && list.length === 1 && Avatar.has(list[0]));
-      if (av && kind.hidden) setKind(false);
+      const want = !kind.hidden && !!S.avView;
+      if (want !== av) setKind(want);
       else if (av) showAvatar();
       else if (list.length) start();
     },

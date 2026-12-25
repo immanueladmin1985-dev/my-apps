@@ -323,7 +323,7 @@ const CamPage = {
     const it = CamPage.it, mode = CamPage.mode;
     if (CamPage.player) { CamPage.player.destroy(); CamPage.player = null; }
     $('#cRef').classList.remove('pl');
-    if (it) { CamPage.player = makePlayer($('#cRef')); CamPage.player.play([it]); }
+    if (it) { CamPage.player = makePlayer($('#cRef'), { avatar: true }); CamPage.player.play([it]); }
     else $('#cRef').innerHTML = '<p class="gs-about">내가 한 수어가 어떤 낱말인지 찾아 주는 곳이에요. 문제는 나오지 않아요. 찾은 낱말의 사전 영상이 여기 나와서 내 수어와 견주어 볼 수 있어요.</p>';
     const ov = $('.cam-ov', $('#cam')); if (ov) ov.remove();
     const p = $('#cPanel');
@@ -397,7 +397,7 @@ const CamPage = {
       const it = BY_ID[top[CamPage.pickK].id];
       if (CamPage.player) CamPage.player.destroy();
       $('#cRef').innerHTML = `<p class="gs-lab one">찾은 낱말 <b>${esc(it.w)}</b> · 사전 영상과 견주어 보세요</p><div class="gs-pl"></div>`;
-      CamPage.player = makePlayer($('.gs-pl', $('#cRef'))); CamPage.player.play([it]);
+      CamPage.player = makePlayer($('.gs-pl', $('#cRef')), { avatar: true }); CamPage.player.play([it]);
       fitLater($('#cam .cp-main'));
     }
   },
@@ -521,7 +521,7 @@ function settingsSheet() {
     <div class="field"><span>하루 목표</span><div class="seg" id="sGoal">${[1, 2, 3, 5].map(n => `<button class="${goal() === n ? 'on' : ''}" data-n="${n}">${n}개</button>`).join('')}</div></div>
     <div class="field"><span>주로 쓰는 손</span><div class="seg" id="sHand"><button class="${S.hand === 'left' ? '' : 'on'}" data-h="right">오른손</button><button class="${S.hand === 'left' ? 'on' : ''}" data-h="left">왼손</button></div></div>
     ${sw('handIn', '손으로 조작하기', '폰에서 떨어져서 손으로 답을 고르고 넘기고 다시 해요')}
-    <div class="field"><span>손 명령 방식</span><div class="seg" id="sCmd"><button class="${cmdMode() === 'sign' ? '' : 'on'}" data-m="shape">손 모양</button><button class="${cmdMode() === 'sign' ? 'on' : ''}" data-m="sign">실제 수어</button></div></div>
+    <div class="field"><span>손 명령 방식</span><div class="seg" id="sCmd"><button class="${cmdMode() === 'sign' ? 'on' : ''}" data-m="sign">실제 수어</button><button class="${cmdMode() === 'sign' ? '' : 'on'}" data-m="shape">손 모양</button></div></div>
     <div class="row2"><button class="btn" id="sCmdHelp">${ic('circle-help')}<span class="one">손 명령 보기</span></button><button class="btn" id="sCmdTry">${ic('hand')}<span class="one">따라 해 보기</span></button></div>
     ${sw('camFlip', '카메라 좌우 바꾸기', '지문자가 계속 반대로 인식되면 켜 보세요')}
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
