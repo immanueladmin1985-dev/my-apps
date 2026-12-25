@@ -38,7 +38,7 @@ small { font-size: 14px; letter-spacing: 0; }
 .switch i { border-radius: 0; background: url("../img/part/sw0.webp") center / 100% 100%; transition: none; } .switch i::after { display: none; }
 .switch input:checked + i { background: url("../img/part/sw1.webp") center / 100% 100%; }
 .range { height: 40px; touch-action: pan-y; }
-.range::-webkit-slider-runnable-track { height: 16px; border: 0 solid transparent; border-radius: 4px; background: url("../img/part/slot.webp") center / 100% 100% no-repeat; border-image: url("../img/part/slot.webp") 36 60 fill / 8px 13px; }
+.range::-webkit-slider-runnable-track { height: 16px; border: 0 solid transparent; border-radius: 2px; background: url("../img/part/slot.webp") center / 100% 100% no-repeat; border-image: url("../img/part/slot.webp") 33 58 fill / 8px 13px; }
 .range::-webkit-slider-thumb { width: 46px; height: 24px; margin-top: -4px; border-radius: 0; background: url("../img/part/fader-h.webp") center / 100% 100%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
 .sl { display: grid; }
 .sl > div { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; color: var(--tx2); }
@@ -182,7 +182,7 @@ small { font-size: 14px; letter-spacing: 0; }
 .note.mid { padding: 32px 24px; text-align: center; }
 .pickrow { display: flex; align-items: center; gap: 8px; height: 50px; color: #fff; padding: 0 16px; font-size: 14px; min-width: 0; } .pickrow > span { color: var(--tx2); flex: none; } .pickrow b { flex: 1; text-align: right; }
 .eqb { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; } .eqb > div { display: grid; justify-items: center; gap: 6px; font-size: 12px; font-weight: 700; } .eqb b { font-size: 12px; }
-.eqt { position: relative; width: 100%; max-width: 44px; height: 168px; touch-action: none; } .eqt { margin: 20px 0; } .eqt::before { content: ""; position: absolute; left: 50%; margin-left: -8px; width: 16px; top: -20px; bottom: -20px; border: 0 solid transparent; border-radius: 4px; background: url("../img/part/slot-v.webp") center / 100% 100% no-repeat; border-image: url("../img/part/slot-v.webp") 60 36 fill / 13px 8px; }
+.eqt { position: relative; width: 100%; max-width: 44px; height: 168px; touch-action: none; } .eqt { margin: 20px 0; } .eqt::before { content: ""; position: absolute; left: 50%; margin-left: -8px; width: 16px; top: -20px; bottom: -20px; border: 0 solid transparent; border-radius: 2px; background: url("../img/part/slot-v.webp") center / 100% 100% no-repeat; border-image: url("../img/part/slot-v.webp") 58 33 fill / 13px 8px; }
 .eqt i { position: absolute; z-index: 1; left: 50%; width: 24px; height: 48px; margin: 0 0 -24px -12px; background: url("../img/part/fader.webp") center / 100% 100%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.6)); }
 .fxg { display: grid; gap: 8px; margin: 0 -16px; scroll-margin-top: 108px; } .fxg h3 { font-size: 16px; padding: 0 16px; }
 .jump { position: sticky; top: 44px; z-index: 1; margin: -4px -16px 0; padding: 0 16px; background: var(--s1); }
@@ -240,14 +240,14 @@ small { font-size: 14px; letter-spacing: 0; }
 
 /* 단추, 표시창, 판은 모두 받은 그림이다. 모서리는 그대로 두고 가운데만 늘여 어떤 크기에도 맞춘다.
    폰에 따라 늘인 조각 사이가 가는 선으로 벌어져 보이므로, 같은 그림을 통째로 한 겹 더 깔아 틈을 메운다 */
-.btn, .seg > button, .chip, .sw2 button, .pill button, .tbtn, .tr .ibtn, .mrow, .mgrid button, .keys3 button, #corner button, .addt, .tadd > i, .hero em, #ctool > div, #ctool > button, #pmenu, #rec { border: 0 solid transparent; border-radius: 6px; background: url("../img/part/key.webp") center / 100% 100% no-repeat; border-image: url("../img/part/key.webp") 54 fill / 11px; color: var(--ink1); text-shadow: var(--print); }
+.btn, .seg > button, .chip, .sw2 button, .pill button, .tbtn, .tr .ibtn, .mrow, .mgrid button, .keys3 button, #corner button, .addt, .tadd > i, .hero em, #ctool > div, #ctool > button, #pmenu, #rec { border: 0 solid transparent; border-radius: 5px; background: url("../img/part/key.webp") center / 100% 100% no-repeat; border-image: url("../img/part/key.webp") 48 fill / 10px; color: var(--ink1); text-shadow: var(--print); }
 .btn:active, .seg > button:active, .chip:active, .sw2 button:active, .pill button:active, .tbtn:active, .tr .ibtn:active, button.mrow:active, .mgrid button:active, .keys3 button:active, #corner button:active, .addt:active { background-image: url("../img/part/key-down.webp"); border-image-source: url("../img/part/key-down.webp"); }
 .btn.pri, .seg > button.on, .chip.on, .sw2 .on, .pill button.on, #bottom .tbtn.on, .mgrid button.on, .hero em, #ctool > div, #ctool > button, #pmenu { background-image: url("../img/part/key-on.webp"); border-image-source: url("../img/part/key-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
 #bottom .tbtn.on, #ctool > button { background-image: url("../img/part/sq-on.webp"); border-image: url("../img/part/sq-on.webp") 40 fill / 13px; }
-.mchip { border: 0 solid transparent; border-radius: 17px; background: url("../img/part/pill.webp") center / 100% 100% no-repeat; border-image: url("../img/part/pill.webp") 80 88 fill / 16px 17px; color: var(--ink1); text-shadow: var(--print); } .mchip.on { background-image: url("../img/part/pill-on.webp"); border-image-source: url("../img/part/pill-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
+.mchip { border: 0 solid transparent; border-radius: 17px; background: url("../img/part/pill.webp") center / 100% 100% no-repeat; border-image: url("../img/part/pill.webp") 80 84 fill / 16px 17px; color: var(--ink1); text-shadow: var(--print); } .mchip.on { background-image: url("../img/part/pill-on.webp"); border-image-source: url("../img/part/pill-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
 #rec { background-image: url("../img/part/key-red.webp"); border-image-source: url("../img/part/key-red.webp"); } .recording #rec { background-image: url("../img/part/sq-lit.webp"); border-image: url("../img/part/sq-lit.webp") 44 fill / 16px; }
 .btn.quiet { border-image: none; background: none; }
-.sl > div b, .vb, .typed, .dl > span, .pickrow, .bpm, .tscr { border: 0 solid transparent; border-radius: 5px; background: url("../img/part/screen.webp") center / 100% 100% no-repeat; border-image: url("../img/part/screen.webp") 52 72 fill / 7px 10px; }
+.sl > div b, .vb, .typed, .dl > span, .pickrow, .bpm, .tscr { border: 0 solid transparent; border-radius: 3px; background: url("../img/part/screen.webp") center / 100% 100% no-repeat; border-image: url("../img/part/screen.webp") 50 70 fill / 7px 10px; }
 .sl > div b, .vb, .dl > span, .typed { color: #ffd08c; text-shadow: 0 0 7px rgba(255,170,70,.5); }
 .mx { border: 0 solid transparent; background: url("../img/part/metal.webp") center / 100% 100% no-repeat; border-image: url("../img/part/metal.webp") 36 fill / 20px; } .mx.on { background-image: url("../img/part/metal-on.webp"); border-image-source: url("../img/part/metal-on.webp"); }
 /* 글씨와 아이콘은 단추에 찍은 것처럼: 새하얀 색을 피하고 아래에 얕은 그늘을 준다 */

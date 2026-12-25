@@ -38,7 +38,10 @@ def fine(c, r=None, inset=1.6, pad=2, k=2):
     m = Image.new('L', (w * k * q, h * k * q), 0); d = ImageDraw.Draw(m); i = inset * k * q; box = (i, i, w * k * q - i, h * k * q - i)
     if r is None: d.ellipse(box, fill=255)
     else: d.rounded_rectangle(box, r * k * q, fill=255)
-    out.putalpha(m.resize(out.size, Image.LANCZOS)); o = Image.new('RGBA', (w * k + 2 * pad, h * k + 2 * pad)); o.paste(out, (pad, pad)); return o
+    out.putalpha(m.resize(out.size, Image.LANCZOS))
+    # 늘여 쓰는 그림은 가장자리에 빈틈을 남기지 않는다
+    if not pad: j = int(inset * k); return out.crop((j, j, out.width - j, out.height - j))
+    o = Image.new('RGBA', (w * k + 2 * pad, h * k + 2 * pad)); o.paste(out, (pad, pad)); return o
 
 def grow(c, k=2):
     return c.resize((c.width * k, c.height * k), Image.LANCZOS)
