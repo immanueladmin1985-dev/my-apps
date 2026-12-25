@@ -1,2 +1,3 @@
 @mediapipe/tasks-vision 1.5.0 (npm) - vision_bundle.mjs, wasm/vision_wasm_internal.*, LICENSE (Apache-2.0)
 holistic_landmarker.task - https://storage.googleapis.com/mediapipe-models/holistic_landmarker/holistic_landmarker/float16/latest/holistic_landmarker.task (MediaPipe, Apache-2.0)
+holistic_landmarker.task.part0~2 는 위 파일을 5MB씩 순서대로 자른 것(차례로 이어 붙이면 원본과 같음)

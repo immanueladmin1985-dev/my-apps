@@ -2,7 +2,7 @@
 import { Input, BlobSource, ALL_FORMATS, CanvasSink } from '../vendor/mediabunny/mediabunny.min.mjs';
 
 const at = u => new URL('../' + u, import.meta.url).href;
-export const FILES = ['vendor/mediapipe/vision_bundle.mjs', 'vendor/mediapipe/wasm/vision_wasm_internal.js', 'vendor/mediapipe/wasm/vision_wasm_internal.wasm', 'vendor/mediapipe/holistic_landmarker.task'];
+export const FILES = ['vendor/mediapipe/vision_bundle.mjs', 'vendor/mediapipe/wasm/vision_wasm_internal.js', 'vendor/mediapipe/wasm/vision_wasm_internal.wasm', ...[0, 1, 2].map(i => 'vendor/mediapipe/holistic_landmarker.task.part' + i)];
 const SIDE = 960;
 /* 얼굴에서 쓰는 값: 눈 감기 둘, 입 벌리기, 웃기 둘 */
 const FACE = ['eyeBlinkLeft', 'eyeBlinkRight', 'jawOpen', 'mouthSmileLeft', 'mouthSmileRight'];
@@ -12,7 +12,10 @@ async function makeReader() {
   if (!kit) kit = import('../vendor/mediapipe/vision_bundle.mjs').catch(e => { kit = null; throw e; });
   const V = await kit;
   const fs = { wasmLoaderPath: at(FILES[1]), wasmBinaryPath: at(FILES[2]) };
-  return V.HolisticLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: at(FILES[3]), delegate: 'CPU' }, runningMode: 'VIDEO', outputFaceBlendshapes: true });
+  /* 모델 파일은 끊겨도 이어 받기 쉽게 셋으로 나눠 두었습니다. */
+  const part = await Promise.all(FILES.slice(3).map(async u => { const r = await fetch(at(u)); if (!r.ok) throw new Error('fetch ' + r.status); return new Uint8Array(await r.arrayBuffer()); }));
+  const model = new Uint8Array(part.reduce((n, a) => n + a.length, 0)); part.reduce((n, a) => { model.set(a, n); return n + a.length; }, 0);
+  return V.HolisticLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: model, delegate: 'CPU' }, runningMode: 'VIDEO', outputFaceBlendshapes: true });
 }
 
 const evt = (el, name, ms) => new Promise((ok, no) => {
