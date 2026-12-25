@@ -1,0 +1,11 @@
+3D 아바타가 가져다 쓴 것
+
+1. mina.glb (단발머리)
+   pixiv VRoid Project 의 AvatarSample_A 를 고친 것(옷 색, 피부 밝기, 뼈 이름, 표정 묶음).
+   무료로 쓰고 고칠 수 있음. 영리 사용 가능. 파일 자체를 돈 받고 나누어 줄 수 없고, CC0 로 다시 내놓을 수 없음.
+2. jun.glb (후드티)
+   pixiv VRoid Project 의 HairSample_Male 을 고친 것. CC0.
+3. motions/ (낱말 동작)
+   국립국어원 한국수어사전의 수형 설명을 읽고 새로 만든 동작. 사전 영상에서 뽑은 좌표는 없음.
+   동작을 만드는 도구의 바탕: sign-dictionary, Copyright (c) 2026 seoyulwoo1206, MIT License. 낱말 동작은 가져오지 않음.
+4. 3D 화면: three.js, MIT License (../vendor/three/LICENSE)

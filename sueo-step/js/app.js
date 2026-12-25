@@ -249,7 +249,7 @@ function wordSheet(it) {
     <p class="dim">${it.g === 'letter' ? '지문자' : it.g === 'number' ? '지숫자' : '낱말'}${it.t.some(x => x !== it.w) ? ' · 같은 수어로 쓰는 말: ' + esc(it.t.filter(x => x !== it.w).join(', ')) : ''}</p>
     ${shapeDescHTML(it)}
     <div class="row2"><button class="btn ws-star${isStar(it) ? ' on' : ''}" id="wsStar" aria-pressed="${isStar(it)}">${ic('star')}<span class="one">${isStar(it) ? '별표 빼기' : '별표 하기'}</span></button><button class="btn" id="wsMir">${ic('eye')}<span class="one">거울 연습하기</span></button></div>`, box => {
-    pl = makePlayer($('.pv', box)); pl.play([it]);
+    pl = makePlayer($('.pv', box), { avatar: true }); pl.play([it]);
     $('#wsStar', box).onclick = e => {
       const on = toggleStar(it), b = e.currentTarget;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); $('span', b).textContent = on ? '별표 빼기' : '별표 하기';
@@ -516,6 +516,7 @@ function settingsSheet() {
   Sheet.open('설정', `${isPC() ? '' : sw('autoFS', '자동 전체화면', '화면을 누르면 전체화면으로 바꿔요')}
     ${sw('slow', '영상 천천히 보기', '영상을 처음부터 느리게 보여 줘요')}
     ${sw('mirrorVid', '영상 좌우 뒤집어 보기', '거울을 보듯 내 손과 같은 쪽으로 보여 줘요')}
+    <div class="field"><span>수어 아바타</span><div class="seg" id="sAv">${Object.entries(Avatar.PEOPLE).map(([k, n]) => `<button class="${Avatar.who() === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('')}</div></div>
     ${sw('mirror', '레슨에 거울 연습 넣기', '단원 끝에 카메라로 따라 해 봐요')}
     <div class="field"><span>하루 목표</span><div class="seg" id="sGoal">${[1, 2, 3, 5].map(n => `<button class="${goal() === n ? 'on' : ''}" data-n="${n}">${n}개</button>`).join('')}</div></div>
     <div class="field"><span>주로 쓰는 손</span><div class="seg" id="sHand"><button class="${S.hand === 'left' ? '' : 'on'}" data-h="right">오른손</button><button class="${S.hand === 'left' ? 'on' : ''}" data-h="left">왼손</button></div></div>
@@ -538,6 +539,7 @@ function settingsSheet() {
       S[k] = e.target.checked; saveS(); paintInstall(); paintVidFlip();
     });
     $('#sHand', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hand = b.dataset.h; saveS(); $$('#sHand button', box).forEach(x => x.classList.toggle('on', x === b)); };
+    $('#sAv', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.avatar = b.dataset.k; saveS(); $$('#sAv button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sGoal', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.goal = +b.dataset.n; saveS(); $$('#sGoal button', box).forEach(x => x.classList.toggle('on', x === b)); renderHome(); };
     $('#sCmd', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; setCmdMode(b.dataset.m); $$('#sCmd button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sCmdHelp', box).onclick = () => { Sheet.close(); cmdGuideSheet(); };
@@ -579,6 +581,8 @@ function creditsSheet() {
     <p><b>수어 영상</b><br>국립국어원 한국수어사전(sldict.korean.go.kr)의 영상을 그대로 보여 줍니다.</p>
     <p>한국수어사전의 영상은 <b>저작자표시-비영리-변경금지 2.0 대한민국(CC BY-NC-ND 2.0 KR)</b> 조건으로 쓸 수 있어요. 출처를 밝히고, 돈을 받지 않고, 영상을 바꾸지 않는 조건이에요. 이 앱은 비영리 교육용이고 영상을 고치지 않아요. 영상을 천천히 재생하는 것은 보는 사람의 재생 설정이에요.</p>
     <p>영상마다 저작권 조건이 따로 붙어 있어서, 국립국어원이 저작권을 가지지 않은 영상은 쓰지 않는 것이 원칙이에요. 낱말을 고를 때 일상생활 수어 영상만 골랐어요.</p>
+    <p><b>수어 아바타</b><br>단발머리는 pixiv VRoid Project의 AvatarSample_A, 후드티는 HairSample_Male(CC0)을 고쳐서 썼어요. 단발머리는 무료로 쓰고 고칠 수 있지만, 파일을 돈 받고 나누어 줄 수는 없어요.</p>
+    <p>동작은 한국수어사전의 글 설명을 읽고 새로 만들었어요. 사전 영상에서 뽑은 것은 없어요. 동작을 만드는 도구는 sign-dictionary(MIT License), 3D 화면은 three.js(MIT License)를 바탕으로 해요.</p>
     <p><b>손 인식</b><br>MediaPipe 손 랜드마크 (Google, Apache License 2.0)</p>
     <p><b>아이콘</b><br>Lucide (ISC License)</p>
     <p><b>카메라와 기록</b><br>카메라 화면, 견본, 공부 기록은 이 기기 안에만 있고 어디로도 보내지 않아요.</p>

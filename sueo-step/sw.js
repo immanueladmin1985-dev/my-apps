@@ -1,13 +1,14 @@
-const CACHE = 'sueo-step-v280';
+const CACHE = 'sueo-step-v281';
 const MP = 'sueo-step-hands-1';
+const AV = 'sueo-step-avatar-1'; /* 아바타 인물(glb)이나 three 파일을 바꾸면 번호를 올립니다 */
 /* 손 인식 파일(vendor/mediapipe)은 크기가 커서 처음 카메라 연습을 열 때 내려받아 저장합니다. */
 const CORE = ['./', './index.html', './css/app.css', '../ui/base.css',
   './js/icons.js', './js/items.js', './js/course.js', './js/center-videos.js', './js/samples-default.js', './js/util.js', './js/store.js',
-  './js/video.js', './js/hands.js', './js/words-default.js', './js/words-crowd.js', './js/crowd.js', './js/shape-desc.js', './js/grade.js', './js/lesson.js', './js/handin.js', './js/more.js', './js/play-logic.js', './js/play.js', './js/app.js',
+  './js/avatar-words.js', './js/video.js', './js/hands.js', './js/words-default.js', './js/words-crowd.js', './js/crowd.js', './js/shape-desc.js', './js/grade.js', './js/lesson.js', './js/handin.js', './js/more.js', './js/play-logic.js', './js/play.js', './js/app.js',
   './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './img/g-ask.png', './img/g-month.png', './img/g-season.png', './img/g-sick.png', './img/g-sent3.png', './img/g-daily.png', './img/g-faith.png', './img/g-family.png', './img/g-food.png', './img/g-greet.png', './img/g-life.png', './img/g-mind.png', './img/g-move.png', './img/g-neighbor.png', './img/g-people.png', './img/g-place.png', './img/g-sent.png', './img/g-sent2.png', './img/g-shape.png', './img/g-talk.png', './img/g-things.png', './img/g-time.png', './img/g-value.png', './img/g-weather.png', './img/g-week.png', './img/g-rel.png', './img/g-think.png', './img/g-comm.png', './img/g-cook.png', './img/g-home.png', './img/g-wear.png', './img/g-health.png', './img/g-hour.png', './img/g-size.png', './img/g-nature.png', './img/g-land.png', './img/g-road.png', './img/g-school.png', './img/g-job.png', './img/g-money.png', './img/g-leisure.png', './img/g-world.png', './img/g-law.png', './img/g-belief.png', './img/g-chat.png', './img/g-tactile.png', './img/t-camera.png', './img/t-learn.png', './img/t-review.png', './img/t-words.png', './img/p-cook.png', './img/p-painter.png', './img/p-reporter.png', './img/p-nurse.png', './img/p-photo.png', './img/p-hair.png', './img/p-singer.png', './img/p-farmer.png', './img/l-kitchen.png', './img/l-library.png', './img/l-salon.png', './img/l-theater.png', './img/l-parking.png', './img/l-bakery.png', './img/l-bookstore.png', './img/l-hotel.png', './img/o-ring.png', './img/o-watch.png', './img/o-cake.png', './img/o-painting.png', './img/o-umbrella.png', './img/o-camera.png', './img/o-letter.png', './img/o-flower.png', './img/s-terminal.png', './img/s-hotel.png', './img/s-market.png', './img/s-pharmacy.png', './img/s-police.png', './img/s-train.png', './img/g-mystery.png', './img/g-travel.png', './img/f-bread.png', './img/f-apple.png', './img/f-milk.png', './img/f-tteok.png', './img/f-chips.png', './img/f-coffee.png', './img/f-ramen.png', './img/f-icecream.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sueo-step-') && k !== CACHE && k !== MP).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sueo-step-') && k !== CACHE && k !== MP && k !== AV).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
@@ -15,6 +16,11 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(r => { if (r && r.ok && /\/sueo-step\/(index\.html)?$/.test(url.pathname)) { const cp = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', cp)); } return r; })
       .catch(() => caches.match('./index.html').then(r => r || caches.match('./'))));
+    return;
+  }
+  /* 아바타 인물과 3D 도구도 크기가 커서, 처음 볼 때 받아 두고 다음부터 저장해 둔 것을 씀 */
+  if (url.pathname.includes('/vendor/three/') || /\/avatar\/\w+\.glb$/.test(url.pathname)) {
+    e.respondWith(caches.open(AV).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { if (r && r.ok) c.put(req, r.clone()); return r; }))));
     return;
   }
   /* 큰 손 인식 파일은 저장해 둔 것을 먼저 씀 */

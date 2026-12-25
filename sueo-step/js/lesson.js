@@ -178,7 +178,7 @@ const STEP = {
     if (!learned(it)) Lesson.stats.fresh++;
     body.innerHTML = `<p class="ls-kind one">새로 배워요</p>
       <div class="ls-stage"><div class="pv"></div><div class="nw"><b class="nw-w">${esc(it.w)}</b><p class="dim">${it.g === 'letter' ? '지문자' : it.g === 'number' ? '지숫자' : '낱말'} · 영상을 보고 손 모양과 움직임을 따라 해 보세요.</p>${it.t.some(x => x !== it.w) ? `<p class="nw-t">같은 수어로 쓰는 말: ${esc(it.t.filter(x => x !== it.w).slice(0, 4).join(', '))}</p>` : ''}${shapeDescHTML(it)}</div></div>`;
-    Lesson.player = makePlayer($('.pv', body)); Lesson.player.play([it]);
+    Lesson.player = makePlayer($('.pv', body), { avatar: true }); Lesson.player.play([it]);
     if (!P.items[it.id]) { P.items[it.id] = { b: 0, due: dayStr(), ok: 0, bad: 0 }; saveP(); }
     Lesson.foot('', '', '알겠어요');
     return { done: true };
@@ -278,7 +278,7 @@ const STEP = {
       <div class="mir"><div class="pv"></div><div class="cam"><video class="cam-v" playsinline muted></video>
       <div class="cam-off"><p class="dim">내 모습을 거울처럼 보며 연습해요. 카메라 화면은 이 기기 밖으로 나가지 않아요.</p><button class="btn pri" type="button">${ic('camera')}<span>카메라 켜기</span></button></div></div></div>
       <div class="mir-grade" hidden>${Grader.can(s.it) ? `<button class="btn mir-go" type="button">${ic('circle-check')}<span>채점 받기</span></button>` : ''}<button class="btn quiet mir-help" type="button">${ic('circle-help')}<span>카메라 맞추는 법</span></button></div>`;
-    Lesson.player = makePlayer($('.pv', body)); Lesson.player.play([s.it]);
+    Lesson.player = makePlayer($('.pv', body), { avatar: true }); Lesson.player.play([s.it]);
     const off = $('.cam-off', body), v = $('.cam-v', body);
     const mg = $('.mir-grade', body);
     const cam = $('.cam', body);

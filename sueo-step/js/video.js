@@ -10,26 +10,46 @@ const Video = {
   credit(it) { return (typeof CENTER_VIDEOS !== 'undefined' && CENTER_VIDEOS[it.w]) ? '' : '국립국어원 한국수어사전'; }
 };
 
-/* 영상 칸 하나. 한 낱말을 되풀이해서 보여 주거나, 여러 낱말을 차례로 이어서 보여 줍니다. */
+/* 수어 아바타(avatar/). 동작을 만들어 둔 낱말에서만, 단추를 누를 때 불러옵니다. */
+const Avatar = {
+  PEOPLE: { mina: '단발머리', jun: '후드티' },
+  who() { return Avatar.PEOPLE[S.avatar] ? S.avatar : 'mina'; },
+  has(it) { return !!it && typeof AVATAR_WORDS !== 'undefined' && AVATAR_WORDS.has(it.w); },
+  file(it) { return it.v.split('/').pop(); },
+  view: null,
+  /* 한 번 실패한 모듈 주소는 브라우저가 기억하므로, 다시 부를 때는 주소를 바꿉니다. */
+  tries: 0,
+  load() {
+    if (!Avatar.view) Avatar.view = import('../avatar/view.js' + (Avatar.tries ? '?r=' + Avatar.tries : '')).then(m => m.View).catch(e => { Avatar.view = null; Avatar.tries++; throw e; });
+    return Avatar.view;
+  }
+};
+
+/* 영상 칸 하나. 한 낱말을 되풀이해서 보여 주거나, 여러 낱말을 차례로 이어서 보여 줍니다.
+   opts.avatar 를 켠 칸에서는 아바타 동작이 있는 낱말에 영상·아바타를 바꿔 보는 단추가 나옵니다. */
 function makePlayer(host, opts) {
   opts = opts || {};
   host.classList.add('pl');
   host.innerHTML = `<div class="pl-box"><video class="pl-v" playsinline muted preload="auto"></video><video class="pl-v" playsinline muted preload="auto"></video>
     <span class="pl-load" hidden></span><span class="pl-credit"></span><div class="pl-msg" hidden><span>영상을 불러오지 못했어요</span><button class="btn sm" type="button">다시 불러오기</button></div>
-    <div class="pl-steps" hidden></div></div>
+    <div class="pl-steps" hidden></div>
+    <div class="pl-kind" hidden role="group" aria-label="보는 방법"><button type="button" class="on" data-m="video" aria-pressed="true">영상</button><button type="button" data-m="avatar" aria-pressed="false">아바타</button></div>
+    <button class="pl-near" type="button" aria-pressed="false" hidden>손 가까이</button><span class="pl-tip" hidden>밀어서 돌리기</span></div>
     <div class="pl-bar"><button class="btn sm pl-again" type="button">${ic('rotate-ccw')}<span>다시 보기</span></button>
     <button class="btn sm pl-slow" type="button" aria-pressed="false">${ic('turtle')}<span>천천히</span></button></div>`;
   const vs = $$('video', host), msg = $('.pl-msg', host), steps = $('.pl-steps', host), credit = $('.pl-credit', host);
   const slowBtn = $('.pl-slow', host), spin = $('.pl-load', host);
+  const kind = $('.pl-kind', host), near = $('.pl-near', host), tip = $('.pl-tip', host), box = $('.pl-box', host), me = {};
+  let av = false, view = null, avRun = 0;
   let list = [], seq = false, idx = 0, cur = 0, slow = !opts.noSlow && !!S.slow, onEnd = null, dead = false, base = 1;
   const rate = () => (slow ? 0.6 : 1) * base;
   if (opts.noSlow) slowBtn.hidden = true;
-  function paintSlow() { slowBtn.classList.toggle('on', slow); slowBtn.setAttribute('aria-pressed', String(slow)); vs.forEach(v => { v.playbackRate = rate(); }); }
+  function paintSlow() { slowBtn.classList.toggle('on', slow); slowBtn.setAttribute('aria-pressed', String(slow)); vs.forEach(v => { v.playbackRate = rate(); }); if (av && view) view.setSpeed(rate()); }
   /* 미리보기 그림(비율이 다름)은 쓰지 않고, 첫 장면이 준비되면 영상을 보여 줍니다. */
   function load(v, it) { v.classList.remove('rdy'); v.removeAttribute('poster'); v.src = Video.src(it); v.load(); }
-  function paintLoad() { spin.hidden = dead || vs[cur].classList.contains('rdy') || !msg.hidden; }
+  function paintLoad() { spin.hidden = dead || !msg.hidden || (av ? box.classList.contains('av-rdy') : vs[cur].classList.contains('rdy')); }
   function show(i) {
-    const it = list[i]; if (!it) return;
+    const it = list[i]; if (!it || av) return;
     const v = vs[cur], other = vs[1 - cur];
     if (v.dataset.w !== it.w) { load(v, it); v.dataset.w = it.w; } else if (seq) { try { v.currentTime = 0; } catch (e) {} }
     v.loop = !seq; v.playbackRate = rate(); v.classList.add('on');
@@ -58,12 +78,39 @@ function makePlayer(host, opts) {
     const ready = () => { if (v.readyState >= 2) { v.classList.add('rdy'); if (k === cur && !dead) { vs[1 - k].classList.remove('on'); preloadNext(); } paintLoad(); } };
     v.addEventListener('loadeddata', ready);
     v.addEventListener('playing', ready);
-    v.addEventListener('error', () => { if (k === cur && !dead) { msg.hidden = false; paintLoad(); } });
+    v.addEventListener('error', () => { if (k === cur && !dead && !av) fail('영상을'); });
     v.addEventListener('ratechange', () => { if (Math.abs(v.playbackRate - rate()) > 0.01) v.playbackRate = rate(); });
   });
-  $('.btn', msg).onclick = () => { vs.forEach(v => { v.dataset.w = ''; }); start(); };
+  function fail(what) { $('span', msg).textContent = `${what} 불러오지 못했어요`; msg.hidden = false; paintLoad(); }
+  $('.btn', msg).onclick = () => { if (av) { showAvatar(); return; } vs.forEach(v => { v.dataset.w = ''; }); start(); };
+  /* ----- 아바타로 보기 ----- */
+  function setKind(on) {
+    if (on === av) return;
+    av = on; avRun++; msg.hidden = true;
+    $$('button', kind).forEach(b => { const v = (b.dataset.m === 'avatar') === av; b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v)); });
+    box.classList.toggle('av', av); box.classList.remove('av-rdy');
+    if (view) view.hide(me);
+    near.hidden = true; tip.hidden = true;
+    if (av) { vs.forEach(v => { try { v.pause(); } catch (e) {} }); credit.textContent = ''; showAvatar(); }
+    else start();
+  }
+  async function showAvatar() {
+    const n = ++avRun, it = list[0];
+    msg.hidden = true; box.classList.remove('av-rdy'); paintLoad();
+    try {
+      const v = await Avatar.load(); if (n !== avRun || dead) return;
+      view = v; view.setSpeed(rate()); view.setFlip(!!S.mirrorVid);
+      if (!await view.show(box, me, Avatar.who(), Avatar.file(it), `${it.w} 수어를 하는 아바타`) || n !== avRun || dead) return;
+      box.classList.add('av-rdy'); near.hidden = false; near.classList.remove('on'); near.setAttribute('aria-pressed', 'false');
+      tip.hidden = !!S.avTip; if (!S.avTip) setTimeout(() => { tip.hidden = true; }, 4000);
+      view.onTurn = () => { if (!S.avTip) { S.avTip = true; saveS(); } tip.hidden = true; };
+      paintLoad();
+    } catch (e) { if (n === avRun && !dead) fail('아바타를'); }
+  }
+  kind.onclick = e => { const b = e.target.closest('button'); if (b) setKind(b.dataset.m === 'avatar'); };
+  near.onclick = () => { const v = !near.classList.contains('on'); near.classList.toggle('on', v); near.setAttribute('aria-pressed', String(v)); if (view) view.setNear(v); };
   function start() { idx = 0; cur = 0; vs[1].classList.remove('on'); show(0); }
-  $('.pl-again', host).onclick = start;
+  $('.pl-again', host).onclick = () => { if (av) { if (view) { view.again(); view.front(); } } else start(); };
   slowBtn.onclick = () => { slow = !slow; paintSlow(); };
   paintSlow();
   return {
@@ -72,10 +119,13 @@ function makePlayer(host, opts) {
       steps.hidden = !seq || list.length < 2;
       steps.innerHTML = list.map(() => '<i></i>').join('');
       vs.forEach(v => { v.dataset.w = ''; });
-      if (list.length) start();
+      kind.hidden = !(opts.avatar && !seq && list.length === 1 && Avatar.has(list[0]));
+      if (av && kind.hidden) setKind(false);
+      else if (av) showAvatar();
+      else if (list.length) start();
     },
     pause() { vs.forEach(v => { try { v.pause(); } catch (e) {} }); },
     setRate(b) { base = b > 0 ? b : 1; paintSlow(); },
-    destroy() { dead = true; vs.forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }); host.innerHTML = ''; }
+    destroy() { dead = true; avRun++; if (view) view.hide(me); vs.forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }); host.innerHTML = ''; }
   };
 }

@@ -112,6 +112,16 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .pl-steps i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.35); }
 .pl-steps i.done { background: rgba(255,255,255,.8); }
 .pl-steps i.cur { background: #2fd3a8; width: 20px; border-radius: 4px; }
+.pl-kind { position: absolute; left: 8px; top: 8px; display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.6); }
+.pl-kind[hidden], .pl-near[hidden], .pl-tip[hidden] { display: none; }
+.pl-kind button, .pl-near { min-height: 36px; padding: 0 9px; border: 0; border-radius: 9px; background: none; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.pl-kind button.on, .pl-near.on { background: #fff; color: #10201b; }
+.pl-near { position: absolute; right: 8px; top: 8px; min-height: 42px; padding: 0 12px; border-radius: 12px; background: rgba(0,0,0,.6); }
+.pl-tip { position: absolute; left: 8px; bottom: 8px; padding: 4px 10px; border-radius: 8px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.pl-box.av { background: #bfe0d3; }
+.pl-box.av .pl-v { visibility: hidden; }
+.pl-box.av .pl-load { border-color: rgba(16,32,27,.2); border-top-color: rgba(16,32,27,.8); }
+.pl-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; outline-offset: -3px; }
 .pl-bar { display: flex; gap: 8px; }
 .pl-bar .btn { gap: 6px; white-space: nowrap; }
 .pl-slow.on { background: var(--tint); color: var(--ac); border-color: var(--ac); }
@@ -466,7 +476,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .wr-star { flex: none; display: inline-flex; color: var(--ac); }
 .wr-star svg { width: 18px; height: 18px; fill: currentColor; }
 /* 영상 좌우 뒤집어 보기 */
-.vid-flip .pl-v { transform: scaleX(-1); }
+.vid-flip .pl-v, .vid-flip .pl-cv { transform: scaleX(-1); }
 .wrow .wr-star { margin-left: auto; }
 .wrow .wr-star + .badge { margin-left: 4px; }
 /* 설정 줄: 제목 아래에 설명 */

@@ -1,0 +1,31 @@
+// 만화풍 인물의 재질: 부드러운 두 단계 그늘
+export function toon(scene, THREE, tint = {}) {
+  const g = new Uint8Array([150, 150, 158, 180, 205, 215, 215, 215]);
+  const grad = new THREE.DataTexture(g, g.length, 1, THREE.RedFormat); grad.minFilter = grad.magFilter = THREE.LinearFilter; grad.needsUpdate = true;
+  const done = new Map(); const lines = [];
+  scene.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    if (!done.has(m)) {
+      const n = m.name || ''; const flat = /EYE|FACE$|Eye|Mouth/.test(n) && !/SKIN/.test(n);
+      const t = flat ? new THREE.MeshBasicMaterial() : new THREE.MeshToonMaterial({ gradientMap: grad });
+      t.name = n; t.map = m.map; t.color.copy(m.color); for (const [k, c] of Object.entries(tint)) if (n.includes(k)) t.color.set(c); t.side = m.side;
+      if (m.transparent) { t.transparent = true; t.depthWrite = false; t.alphaTest = 0.02; } else if (m.alphaTest) t.alphaTest = m.alphaTest;
+      done.set(m, t);
+    }
+    o.material = done.get(m);
+    if (/SKIN|CLOTH/.test(o.material.name) && !o.userData.line) lines.push(o);
+    if (o.material.transparent) o.renderOrder = /Highlight/.test(o.material.name) ? 3 : 2;
+  });
+  // 가는 외곽선: 손이 옷 앞에 있어도 손가락 모양이 또렷하게 보인다
+  for (const o of lines) {
+    const skin = /SKIN/.test(o.material.name);
+    const lm = new THREE.MeshBasicMaterial({ color: skin ? 0x7a4a3a : 0x1c2733, side: THREE.BackSide });
+    if (o.material.alphaTest) { lm.map = o.material.map; lm.alphaTest = o.material.alphaTest; }
+    lm.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = position + normal * 0.0011;'); if (lm.map) sh.fragmentShader = sh.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n diffuseColor.rgb = diffuse;'); };
+    const c = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, lm) : new THREE.Mesh(o.geometry, lm);
+    c.userData.line = true; c.frustumCulled = false; if (o.isSkinnedMesh) c.bind(o.skeleton, o.bindMatrix);
+    if (o.morphTargetInfluences) c.morphTargetInfluences = o.morphTargetInfluences;
+    o.parent.add(c); c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale);
+  }
+}
