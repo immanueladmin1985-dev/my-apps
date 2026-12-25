@@ -1,0 +1,14 @@
+/* 앱에 넣기 전에 미리 보는 모양. preview.html?css=1 로 연다 */
+:root { --ink1: #dfe3df; --ink2: #3b342b; --lo: #a9b6bf; }
+.btn, .seg > button, .chip, .sw2 button, .pill button, .tbtn, .tr .ibtn, .mrow, .mgrid button, .keys3 button, #corner button, .addt, .tadd > i { background: linear-gradient(#435666, #435666) center / calc(100% - 9px) calc(100% - 9px) no-repeat; color: var(--ink1); text-shadow: 0 1px 1px rgba(0,0,0,.55), 0 -1px 1px rgba(0,0,0,.25); }
+.btn.quiet { background: none; }
+.btn .im, .tbtn .im, .tr .im, .mrow .im, .keys3 .im, #corner .im, .pill .im, .btn svg, .tbtn svg, .tr svg, .addt svg, .tadd svg, .mrow svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.btn.pri, .seg > button.on, .chip.on, .sw2 .on, .pill button.on, #bottom .tbtn.on, .mgrid button.on, .hero em, #ctool > div, #ctool > button, #pmenu { background: linear-gradient(#f4ece1, #f4ece1) center / calc(100% - 7px) calc(100% - 7px) no-repeat; color: var(--ink2); text-shadow: 0 0 3px rgba(255,214,160,.9), 0 1px 0 rgba(255,255,255,.6); }
+#ctool button { color: var(--ink2); }
+.btn.pri .im, .btn.pri svg, #bottom .tbtn.on .im, #ctool .im, #ctool svg, .pill button.on .im { filter: none; }
+.mchip { color: var(--ink1); text-shadow: 0 1px 1px rgba(0,0,0,.6); } .mchip.on { color: var(--ink2); text-shadow: 0 0 3px rgba(255,214,160,.9); }
+#rec { background: linear-gradient(#a92f30, #a92f30) center / calc(100% - 9px) calc(100% - 9px) no-repeat; } .recording #rec { background: none; }
+#rec i { background: radial-gradient(circle at 45% 35%, #f3efe8, #d9d3c9); box-shadow: 0 1px 2px rgba(0,0,0,.5), inset 0 -1px 1px rgba(0,0,0,.18); }
+.sl > div b, .vb, .typed, .dl > span, .pickrow, .bpm { background: linear-gradient(#10191b, #10191b) center / calc(100% - 6px) calc(100% - 6px) no-repeat; }
+.sl > div b, .vb, .dl > span, .typed { color: #ffcf8a; text-shadow: 0 0 6px rgba(255,170,70,.55); }
+.mgrid small, .mrow small { color: var(--lo); text-shadow: none; }
