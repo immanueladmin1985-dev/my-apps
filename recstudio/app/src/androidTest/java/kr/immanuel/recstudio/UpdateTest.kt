@@ -89,13 +89,32 @@ class UpdateTest {
         Thread.sleep(60000); error("설치가 끝나지 않음")
     }
 
+    /** 화면 없이 받기와 거르기, 설치 화면만 본다. 웹 화면이 너무 옛것이라 앱 화면이 안 뜨는 옛 안드로이드용 */
+    @Test fun engine() {
+        act = ins.startActivitySync(Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivity
+        assertTrue("설치 허용이 안 됨", act.update.allowed())
+        base("none/"); assertTrue(runCatching { act.update.look() }.exceptionOrNull() is java.io.IOException)
+        for (d in listOf("broken", "stranger", "other")) {
+            base("$d/"); val e = runCatching { act.update.fetch(act.update.look()!!) {} }.exceptionOrNull(); log("refused $d: ${e?.message}"); assertTrue("거르지 못함: $d", e is IllegalStateException)
+            assertTrue(File(ctx.filesDir, "update").listFiles().orEmpty().isEmpty())
+        }
+        base("good/"); var p = 0; act.update.fetch(act.update.look()!!) { p = it }; assertEquals(100, p)
+        ins.runOnMainSync { act.update.install() }
+        assertTrue("설치 화면이 안 열림", dev.wait(Until.hasObject(By.pkg(java.util.regex.Pattern.compile(".*packageinstaller.*"))), 60000)); shot("install")
+        val ok = dev.wait(Until.findObject(By.text(java.util.regex.Pattern.compile("(?i)update|업데이트|install|설치"))), 10000); log("press ${ok?.text}"); ok.click()
+        Thread.sleep(60000); error("설치가 끝나지 않음")
+    }
+
     @Test fun after() {
         val was = args.getString("was")!!.toInt(); log("now ${BuildConfig.VERSION_CODE} was $was")
         assertTrue("버전이 그대로", ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode > was)
         start(); val l = raw("Nat.list()"); log("songs after $l")
         raw("(async()=>{const id=JSON.parse(Nat.list())[0].id;await openSong(id)})();0"); waitFor("app.song")
         assertEquals("\"업데이트 전에 만든 곡\"", raw("app.song.name")); assertEquals("\"그대로 있어야 하는 글\"", raw("app.song.lyrics")); assertEquals("\"남아라\"", raw("prefGet('keep','')"))
-        val dir = File(JSONObject("{\"v\":" + raw("Nat.audioPath(app.id)") + "}").getString("v")); assertTrue("소리 파일이 없어짐", dir.listFiles().orEmpty().any { it.length() > 10000 }); shot("after")
+        val dir = File(JSONObject("{\"v\":" + raw("Nat.audioPath(app.id)") + "}").getString("v")); assertTrue("소리 파일이 없어짐", dir.listFiles().orEmpty().any { it.length() > 10000 })
+        // 트랙과 소리 조각이 실제로 그려지는지 화면의 점으로 본다
+        waitFor("(()=>{const c=[...document.querySelectorAll('#edit canvas')].find(c=>c.width>200);if(!c)return false;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s=new Set();for(let i=0;i<d.length;i+=4004)s.add(d[i]+','+d[i+1]+','+d[i+2]);return s.size>12})()"); Thread.sleep(1500); shot("after")
+        raw("startPlay(0);0"); waitFor("app.pos>24000"); raw("togglePlay();0")
         // 이제 가장 새 버전이고, 받아 둔 설치 파일은 치워졌다
         raw("closeSong();checkUpdate(true);0"); waitFor("/가장 새 버전/.test((document.querySelector('.toast')||{}).textContent)"); shot("latest")
         assertEquals("0", File(ctx.filesDir, "update").listFiles().orEmpty().size.toString())

@@ -29,7 +29,7 @@ async function updGo() {
   prefSet('updGo', v.code);
   if (!Nat.updAllowed()) {
     UPD.wait = true;
-    box.replaceChildren(h('b', null, '처음 한 번만 설치를 허용해 주세요'), h('p', null, '다음 화면에서 이 앱의 설치 허용을 켜고 돌아오면 이어서 받습니다.'),
+    box.replaceChildren(h('b', null, '처음 한 번만 설치를 허용해 주세요'), h('p', null, '다음 화면에서 허용을 켜고 돌아와 주세요.'),
       h('button.btn.pri', { onclick: () => call('updAskAllow').catch(() => toast('설정 화면을 열지 못했습니다.', { err: 1 })) }, '허용하러 가기'));
     return;
   }
@@ -39,7 +39,7 @@ async function updGo() {
   box.replaceChildren(n, h('div.prog', null, bar), h('button.btn', { onclick: closeSheet }, '취소'));
   try {
     await call('updFetch', JSON.stringify(v)); if (UPD.box !== box) return;
-    box.replaceChildren(h('b', null, '받았습니다'), h('p', null, '폰이 물으면 설치를 눌러 주세요. 끝나면 앱을 다시 열면 됩니다.'), h('button.btn.pri', { onclick: updInstall }, '설치'));
+    box.replaceChildren(h('b', null, '받았습니다'), h('p', null, '폰이 물으면 업데이트를 눌러 주세요.'), h('button.btn.pri', { onclick: updInstall }, '설치'));
     await updInstall();
   } catch (e) {
     if (UPD.box !== box) return;
