@@ -1,0 +1,700 @@
+12-25 13:07:04.303 W/InputManager-JNI(  520): Input channel object 'f0d69d2 Splash Screen kr.immanuel.recstudio (client)' was disposed without first being removed with the input manager!
+12-25 13:07:04.432 I/ImeTracker(  520): kr.immanuel.recstudio:24eddba6: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 13:07:04.433 I/ImeTracker(  520): kr.immanuel.recstudio:24eddba6: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 13:07:04.602 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=0 fieldName=null extras=null}, false)
+12-25 13:07:04.862 W/cr_AWNetworkFetcherTask( 4602): 	at org.chromium.android_webview.nonembedded.NetworkFetcherTask.download(chromium-TrichromeWebViewGoogle6432.apk-stable-567263637:48)
+12-25 13:07:06.592 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{2d3a164 com.google.android.apps.messaging/10130} BLOCKED
+12-25 13:07:06.592 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{2d3a164 com.google.android.apps.messaging/10130} BLOCKED
+12-25 13:07:07.115 D/ProfileInstaller( 4501): Installing profile for kr.immanuel.recstudio
+12-25 13:07:07.718 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/01-home-empty.png.
+12-25 13:07:07.811 W/recstudio( 4501): 새 버전
+12-25 13:07:07.811 W/recstudio( 4501): java.io.IOException: HTTP 404
+12-25 13:07:07.811 W/recstudio( 4501): 	at kr.immanuel.recstudio.Update.open(Update.kt:34)
+12-25 13:07:07.811 W/recstudio( 4501): 	at kr.immanuel.recstudio.Update.look(Update.kt:40)
+12-25 13:07:07.811 W/recstudio( 4501): 	at kr.immanuel.recstudio.MainActivity$Bridge.updLook$lambda$30(MainActivity.kt:322)
+12-25 13:07:07.811 W/recstudio( 4501): 	at kr.immanuel.recstudio.MainActivity$Bridge.$r8$lambda$2r2zOtNnt7HguThMkpjwY-JE4vA(Unknown Source:0)
+12-25 13:07:07.811 W/recstudio( 4501): 	at kr.immanuel.recstudio.MainActivity$Bridge$$ExternalSyntheticLambda21.invoke(D8$$SyntheticClass:0)
+12-25 13:07:07.811 W/recstudio( 4501): 	at kr.immanuel.recstudio.MainActivity$Bridge.aside$lambda$39(MainActivity.kt:329)
+12-25 13:07:07.811 W/recstudio( 4501): 	at kr.immanuel.recstudio.MainActivity$Bridge.$r8$lambda$ITtVkw1HnDMnCudFMYoYUiWH0QQ(Unknown Source:0)
+12-25 13:07:07.811 W/recstudio( 4501): 	at kr.immanuel.recstudio.MainActivity$Bridge$$ExternalSyntheticLambda19.run(D8$$SyntheticClass:0)
+12-25 13:07:07.811 W/recstudio( 4501): 	at java.lang.Thread.run(Thread.java:1012)
+12-25 13:07:13.845 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/02-edit-empty.png.
+12-25 13:07:14.025 I/anuel.recstudio( 4501): NativeAlloc concurrent copying GC freed 55756(3225KB) AllocSpace objects, 10(328KB) LOS objects, 49% free, 3172KB/6344KB, paused 21us,11us total 115.395ms
+12-25 13:07:15.811 I/FLOW    ( 4501): import {"file":"amy3095qx3039.wav","frames":576000,"ch":2,"name":"불러온 소리"}
+12-25 13:07:15.817 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:07:15.819 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:07:15.819 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:07:15.831 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:07:15.855 D/AAudioStream( 4501): setState(s#1) from 0 to 2
+12-25 13:07:15.856 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#1 ----------------
+12-25 13:07:15.856 D/AAudio  ( 4501): AAudioStream_requestStart(s#1) called --------------
+12-25 13:07:15.856 D/AAudioStream( 4501): setState(s#1) from 2 to 3
+12-25 13:07:15.861 D/AAudio  ( 4501): AAudioStream_requestStart(s#1) returned 0 ---------
+12-25 13:07:15.879 I/MediaFocusControl(  520): requestAudioFocus() from uid/pid 10192/4501 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@2d8fee9 callingPack=kr.immanuel.recstudio req=1 flags=0x0 sdk=34
+12-25 13:07:15.883 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: kr.immanuel.recstudio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.immanuel.recstudio/.RecService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 13:07:15.909 D/AAudioStream( 4501): setState(s#1) from 3 to 4
+12-25 13:07:16.054 I/cr_CronetUrlRequestContext( 4326): destroyNativeStreamLocked org.chromium.net.impl.CronetBidirectionalStream@5021920
+12-25 13:07:17.288 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{8388f3b com.google.android.youtube/10139} BLOCKED
+12-25 13:07:17.289 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{8388f3b com.google.android.youtube/10139} BLOCKED
+12-25 13:07:17.289 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{e5b2658 com.google.android.apps.messaging/10130} BLOCKED
+12-25 13:07:17.289 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{e5b2658 com.google.android.apps.messaging/10130} BLOCKED
+12-25 13:07:17.290 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{28e53b1 com.google.android.as/10126} BLOCKED
+12-25 13:07:17.291 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{28e53b1 com.google.android.as/10126} BLOCKED
+12-25 13:07:17.291 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{3d50a89 com.google.android.apps.maps/10155} BLOCKED
+12-25 13:07:17.291 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{3d50a89 com.google.android.apps.maps/10155} BLOCKED
+12-25 13:07:17.291 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{fffc096 com.google.android.contacts/10154} BLOCKED
+12-25 13:07:17.291 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{fffc096 com.google.android.contacts/10154} BLOCKED
+12-25 13:07:20.141 I/FLOW    ( 4501): play 85312 -> 191936 in 2248ms, out AAudio 48000Hz burst 960 buf 2880 Shared | in - 0Hz burst 0 - | xrun 1 short 0 | est -1
+12-25 13:07:20.962 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{a20d5e2 com.google.android.gm/10142} BLOCKED
+12-25 13:07:20.963 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{a20d5e2 com.google.android.gm/10142} BLOCKED
+12-25 13:07:20.963 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{ff21d73 com.google.android.contacts/10154} BLOCKED
+12-25 13:07:20.963 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{ff21d73 com.google.android.contacts/10154} BLOCKED
+12-25 13:07:21.667 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/03-playing.png.
+12-25 13:07:22.569 W/ForegroundServiceTypeLoggerModule(  520): Logger should be tracking FGS types correctly for UID 10192 in package kr.immanuel.recstudio
+12-25 13:07:22.573 I/MediaFocusControl(  520): abandonAudioFocus() from uid/pid 10192/4501 clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@2d8fee9
+12-25 13:07:23.301 W/anuel.recstudio( 4501): Accessing hidden method Landroid/view/MotionEvent;->getEventTimeNano()J (unsupported, reflection, allowed)
+12-25 13:07:23.426 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=0 fieldName=null extras=null}, false)
+12-25 13:07:24.709 I/FLOW    ( 4501): tap [3,3,false,158,4800,218,124,""]
+12-25 13:07:25.409 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{3400610 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-25 13:07:25.410 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{3400610 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-25 13:07:25.567 D/AAudio  ( 4501): AAudioStream_requestStop(s#1) called
+12-25 13:07:25.567 D/AAudioStream( 4501): setState(s#1) from 4 to 9
+12-25 13:07:25.568 D/AAudioStream( 4501): setState(s#1) from 9 to 10
+12-25 13:07:25.568 D/AAudio  ( 4501): AAudioStream_requestStop(s#1) called
+12-25 13:07:25.590 D/AAudio  ( 4501): AAudioStream_close(s#1) called ---------------
+12-25 13:07:25.590 D/AAudioStream( 4501): setState(s#1) from 10 to 11
+12-25 13:07:25.591 D/AAudioStream( 4501): setState(s#1) from 11 to 12
+12-25 13:07:25.591 D/AAudioStream( 4501): ~AudioStream(s#1) mPlayerBase strongCount = 2
+12-25 13:07:25.591 D/AAudio  ( 4501): AAudioStream_close(s#1) returned 0 ---------
+12-25 13:07:26.028 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/04-tap.png.
+12-25 13:07:28.350 I/FLOW    ( 4501): drag clip start 232000
+12-25 13:07:30.273 I/FLOW    ( 4501): trim len 371200
+12-25 13:07:32.221 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/05-clip-menu.png.
+12-25 13:07:33.216 I/FLOW    ( 4501): ruler tap 232000
+12-25 13:07:33.697 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{e1658dc com.google.android.apps.messaging/10130} BLOCKED
+12-25 13:07:33.697 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{e1658dc com.google.android.apps.messaging/10130} BLOCKED
+12-25 13:07:36.522 I/FLOW    ( 4501): scroll to 372780
+12-25 13:07:39.437 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{79e93a1 com.google.android.inputmethod.latin/10140} BLOCKED
+12-25 13:07:39.511 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x4002(Number) imeOptions=0x12000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=1 initialSelEnd=1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=-1 fieldName=null extras=null}, true)
+12-25 13:07:39.522 I/ImeTracker( 4501): kr.immanuel.recstudio:71f4c7e7: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-25 13:07:39.588 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x4002(Number) imeOptions=0x12000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=1 initialSelEnd=1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=-1 fieldName=null extras=null}, false)
+12-25 13:07:39.671 D/ContentCapturePerUserService(  520): Notified activity assist data for activity: Token{2cd7be9 ActivityRecord{ede87b1 u0 kr.immanuel.recstudio/.MainActivity t8}} without a session Id
+12-25 13:07:39.743 D/CoreBackPreview(  520): Window{e14e98e u0 kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@55e5b9a, mPriority=0, mIsAnimationCallback=false}
+12-25 13:07:40.495 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{b871dfc com.google.android.settings.intelligence/10118} BLOCKED
+12-25 13:07:40.495 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{b871dfc com.google.android.settings.intelligence/10118} BLOCKED
+12-25 13:07:41.432 I/ImeTracker( 4501): kr.immanuel.recstudio:71f4c7e7: onShown
+12-25 13:07:41.521 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{79e93a1 com.google.android.inputmethod.latin/10140} BLOCKED
+12-25 13:07:41.564 D/ContentCapturePerUserService(  520): Notified activity assist data for activity: Token{2cd7be9 ActivityRecord{ede87b1 u0 kr.immanuel.recstudio/.MainActivity t8}} without a session Id
+12-25 13:07:42.912 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{b11efbd com.google.android.as/10126} BLOCKED
+12-25 13:07:42.913 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{b11efbd com.google.android.as/10126} BLOCKED
+12-25 13:07:44.343 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/06-speed-number.png.
+12-25 13:07:45.165 I/ImeTracker( 4501): kr.immanuel.recstudio:fd33724d: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-25 13:07:45.180 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=0 fieldName=null extras=null}, true)
+12-25 13:07:45.200 D/CoreBackPreview(  520): Window{e14e98e u0 kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@bb0af57, mPriority=0, mIsAnimationCallback=false}
+12-25 13:07:45.538 I/ImeTracker( 4501): kr.immanuel.recstudio:942b2c67: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT_BY_INSETS_API
+12-25 13:07:45.539 I/ImeTracker(  520): kr.immanuel.recstudio:942b2c67: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 13:07:45.540 I/ImeTracker( 4501): kr.immanuel.recstudio:fd33724d: onHidden
+12-25 13:07:47.592 I/FLOW    ( 4501): speed 83 -> 693976.0
+12-25 13:07:49.263 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/07-split.png.
+12-25 13:07:49.593 I/anuel.recstudio( 4501): NativeAlloc concurrent copying GC freed 15825(916KB) AllocSpace objects, 2(104KB) LOS objects, 49% free, 3247KB/6495KB, paused 13us,8us total 167.209ms
+12-25 13:07:51.667 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/08-stretch-mode.png.
+12-25 13:07:52.505 E/FrameTracker( 4501): force finish cuj, time out: J<IME_INSETS_ANIMATION::0@0@kr.immanuel.recstudio>
+12-25 13:07:55.268 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{cb3a223 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-25 13:07:55.268 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{cb3a223 com.google.android.googlequicksearchbox/10132} BLOCKED
+12-25 13:07:56.065 E/FrameTracker( 4501): force finish cuj, time out: J<IME_INSETS_ANIMATION::1@0@kr.immanuel.recstudio>
+12-25 13:07:56.133 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/09-stretched.png.
+12-25 13:07:56.967 I/FLOW    ( 4501): stretch [[0,96000],[96000,94800],[190800,385200]]
+12-25 13:07:58.406 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{61d0a99 com.google.android.contacts/10154} BLOCKED
+12-25 13:07:58.406 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{61d0a99 com.google.android.contacts/10154} BLOCKED
+12-25 13:07:59.585 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/10-copied.png.
+12-25 13:08:03.297 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{af43b6f com.google.android.contacts/10154} BLOCKED
+12-25 13:08:03.297 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{af43b6f com.google.android.contacts/10154} BLOCKED
+12-25 13:08:06.449 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/11-paste-button.png.
+12-25 13:08:08.922 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/12-pasted.png.
+12-25 13:08:09.310 I/FLOW    ( 4501): paste [[120000,72000,60000,1]]
+12-25 13:08:14.340 I/FLOW    ( 4501): moved [96000,0,96000]
+12-25 13:08:14.693 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{9d74d9e com.google.android.contacts/10154} BLOCKED
+12-25 13:08:14.693 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{9d74d9e com.google.android.contacts/10154} BLOCKED
+12-25 13:08:15.819 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/13-add-track.png.
+12-25 13:08:18.143 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/14-multi.png.
+12-25 13:08:21.306 I/FLOW    ( 4501): multi drag [233600,377600]
+12-25 13:08:21.439 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{a48bf90 com.google.android.contacts/10154} BLOCKED
+12-25 13:08:21.439 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{a48bf90 com.google.android.contacts/10154} BLOCKED
+12-25 13:08:22.460 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{55c9d6b com.google.android.contacts/10154} BLOCKED
+12-25 13:08:22.460 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{55c9d6b com.google.android.contacts/10154} BLOCKED
+12-25 13:08:22.700 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/15-corner.png.
+12-25 13:08:24.358 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/16-whole.png.
+12-25 13:08:24.956 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:08:24.956 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:08:24.956 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:08:24.956 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:08:24.969 D/AAudioStream( 4501): setState(s#2) from 0 to 2
+12-25 13:08:24.970 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#2 ----------------
+12-25 13:08:24.970 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:08:24.970 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:08:24.970 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:08:24.971 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:08:25.023 D/AAudioStream( 4501): setState(s#3) from 0 to 2
+12-25 13:08:25.023 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#3 ----------------
+12-25 13:08:25.023 D/AAudio  ( 4501): AAudioStream_requestStart(s#3) called --------------
+12-25 13:08:25.023 D/AAudioStream( 4501): setState(s#3) from 2 to 3
+12-25 13:08:25.041 D/AAudio  ( 4501): AAudioStream_requestStart(s#3) returned 0 ---------
+12-25 13:08:25.041 D/AAudio  ( 4501): AAudioStream_requestStart(s#2) called --------------
+12-25 13:08:25.041 D/AAudioStream( 4501): setState(s#2) from 2 to 3
+12-25 13:08:25.044 D/AAudio  ( 4501): AAudioStream_requestStart(s#2) returned 0 ---------
+12-25 13:08:25.046 D/AAudioStream( 4501): setState(s#2) from 3 to 4
+12-25 13:08:25.057 I/MediaFocusControl(  520): requestAudioFocus() from uid/pid 10192/4501 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@fdd7e1 callingPack=kr.immanuel.recstudio req=1 flags=0x0 sdk=34
+12-25 13:08:25.058 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: kr.immanuel.recstudio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.immanuel.recstudio/.RecService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 13:08:25.078 D/AAudioStream( 4501): setState(s#3) from 3 to 4
+12-25 13:08:27.972 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/17-countdown.png.
+12-25 13:08:32.543 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{cb4fb34 com.google.android.contacts/10154} BLOCKED
+12-25 13:08:32.543 I/AppsFilter(  520): interaction: PackageSetting{855d9bf kr.immanuel.recstudio.test/10193} -> PackageSetting{cb4fb34 com.google.android.contacts/10154} BLOCKED
+12-25 13:08:33.336 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/18-recording.png.
+12-25 13:08:34.238 I/FLOW    ( 4501): rec [true,278208,"out AAudio 48000Hz burst 960 buf 1920 Shared | in AAudio 48000Hz burst 768 Shared | xrun 1 short 0 | est 8093"]
+12-25 13:08:41.524 D/LifecycleMonitor( 4501): Lifecycle status change: kr.immanuel.recstudio.MainActivity@be94b21 in: PAUSED
+12-25 13:08:42.723 V/WindowManager(  520):     info={id=11 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{ccfbc8a Task{e7d5053 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER|MOVE_TO_TOP leash=Surface(name=Task=1)/@0xcb01bb7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{33cbc2c Task{7ca3eb3 #8 type=standard A=10192:kr.immanuel.recstudio}}} m=TO_BACK f=NONE leash=Surface(name=Task=8)/@0xfee3932 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{7eadda6 token=android.os.Binder@b341bc9})/@0xa0621ce sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-25 13:08:45.756 D/LifecycleMonitor( 4501): Lifecycle status change: kr.immanuel.recstudio.MainActivity@be94b21 in: STOPPED
+12-25 13:08:48.287 V/WindowManagerShell(  838): Transition requested: android.os.BinderProxy@ae85a73 TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x14000000 cmp=kr.immanuel.recstudio/.MainActivity } baseActivity=ComponentInfo{kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity} topActivity=ComponentInfo{kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity} origActivity=null realActivity=ComponentInfo{kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity} numActivities=1 lastActiveTime=170648 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@86fbd30} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{6585da9 kr.immanuel.recstudio.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-25 13:08:48.287 I/ActivityTaskManager(  520): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10000000 pkg=kr.immanuel.recstudio cmp=kr.immanuel.recstudio/.MainActivity} with LAUNCH_SINGLE_TASK from uid 10192 (BAL_ALLOW_PERMISSION) result code=2
+12-25 13:08:48.383 D/WindowManagerShell(  838): onActivityRestartAttempt: ComponentInfo{kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity}
+12-25 13:08:48.388 D/LifecycleMonitor( 4501): Lifecycle status change: kr.immanuel.recstudio.MainActivity@be94b21 in: RESTARTED
+12-25 13:08:48.388 D/LifecycleMonitor( 4501): Lifecycle status change: kr.immanuel.recstudio.MainActivity@be94b21 in: STARTED
+12-25 13:08:48.394 D/LifecycleMonitor( 4501): Lifecycle status change: kr.immanuel.recstudio.MainActivity@be94b21 in: RESUMED
+12-25 13:08:48.443 V/WindowManager(  520): Sent Transition #13 createdAt=12-25 13:08:48.259 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=true baseIntent=Intent { flg=0x14000000 cmp=kr.immanuel.recstudio/.MainActivity } baseActivity=ComponentInfo{kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity} topActivity=ComponentInfo{kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity} origActivity=null realActivity=ComponentInfo{kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity} numActivities=1 lastActiveTime=170648 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{33cbc2c Task{7ca3eb3 #8 type=standard A=10192:kr.immanuel.recstudio}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{839b6f5 kr.immanuel.recstudio.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=true isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-25 13:08:48.444 V/WindowManager(  520):     info={id=13 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{33cbc2c Task{7ca3eb3 #8 type=standard A=10192:kr.immanuel.recstudio}}} m=TO_FRONT f=MOVE_TO_TOP leash=Surface(name=Task=8)/@0xfee3932 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{ccfbc8a Task{e7d5053 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xcb01bb7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-25 13:08:48.856 W/ziparchive(  520): Unable to open '/data/app/~~w-586KEv3RA1Pzx9_pkfbQ==/kr.immanuel.recstudio-QXpve-NCdStiAuBht4Kjdg==/base.dm': No such file or directory
+12-25 13:08:48.898 I/ImeTracker(  520): kr.immanuel.recstudio:eaf436ac: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-25 13:08:48.898 I/ImeTracker(  520): kr.immanuel.recstudio:eaf436ac: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 13:08:48.910 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=0 fieldName=null extras=null}, false)
+12-25 13:08:51.050 W/ForegroundServiceTypeLoggerModule(  520): Logger should be tracking FGS types correctly for UID 10192 in package kr.immanuel.recstudio
+12-25 13:08:51.054 I/MediaFocusControl(  520): abandonAudioFocus() from uid/pid 10192/4501 clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@fdd7e1
+12-25 13:08:53.199 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/19-recorded.png.
+12-25 13:08:53.728 I/FLOW    ( 4501): clip {"id":4,"src":"rmy30anhg3433.wav","start":0,"off":124829,"len":1052387,"gain":1,"fi":0,"fo":0,"frames":1177216,"ch":1,"name":"트랙 1","kind":"rec"}
+12-25 13:08:53.736 I/MediaFocusControl(  520): requestAudioFocus() from uid/pid 10192/4501 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@d318f45 callingPack=kr.immanuel.recstudio req=1 flags=0x0 sdk=34
+12-25 13:08:53.737 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: kr.immanuel.recstudio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.immanuel.recstudio/.RecService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 13:08:58.988 W/ForegroundServiceTypeLoggerModule(  520): Logger should be tracking FGS types correctly for UID 10192 in package kr.immanuel.recstudio
+12-25 13:08:58.990 I/MediaFocusControl(  520): abandonAudioFocus() from uid/pid 10192/4501 clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@d318f45
+12-25 13:08:59.828 I/FLOW    ( 4501): punch [[0,96000],[96000,96000],[192000,860387]]
+12-25 13:09:01.141 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/20-punch.png.
+12-25 13:09:01.985 D/AAudio  ( 4501): AAudioStream_requestStop(s#2) called
+12-25 13:09:01.985 D/AAudioStream( 4501): setState(s#2) from 4 to 9
+12-25 13:09:01.994 D/AAudioStream( 4501): setState(s#2) from 9 to 10
+12-25 13:09:01.994 D/AAudio  ( 4501): AAudioStream_requestStop(s#2) called
+12-25 13:09:02.015 D/AAudio  ( 4501): AAudioStream_close(s#2) called ---------------
+12-25 13:09:02.015 D/AAudioStream( 4501): setState(s#2) from 10 to 11
+12-25 13:09:02.017 D/AAudioStream( 4501): setState(s#2) from 11 to 12
+12-25 13:09:02.017 D/AAudioStream( 4501): ~AudioStream(s#2) mPlayerBase strongCount = 2
+12-25 13:09:02.017 D/AAudio  ( 4501): AAudioStream_close(s#2) returned 0 ---------
+12-25 13:09:02.018 D/AAudio  ( 4501): AAudioStream_requestStop(s#3) called
+12-25 13:09:02.018 D/AAudioStream( 4501): setState(s#3) from 4 to 9
+12-25 13:09:02.022 D/AAudioStream( 4501): setState(s#3) from 9 to 10
+12-25 13:09:02.022 D/AAudio  ( 4501): AAudioStream_requestStop(s#3) called
+12-25 13:09:02.039 D/AAudio  ( 4501): AAudioStream_close(s#3) called ---------------
+12-25 13:09:02.039 D/AAudioStream( 4501): setState(s#3) from 10 to 11
+12-25 13:09:02.043 D/AAudioStream( 4501): setState(s#3) from 11 to 12
+12-25 13:09:02.043 D/AAudioStream( 4501): ~AudioStream(s#3) mPlayerBase strongCount = 1
+12-25 13:09:02.043 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:09:02.043 D/AAudio  ( 4501): AAudioStream_close(s#3) returned 0 ---------
+12-25 13:09:03.069 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/21-takes.png.
+12-25 13:09:03.340 I/FLOW    ( 4501): normalize 3.291
+12-25 13:09:07.340 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/22-join.png.
+12-25 13:09:08.788 I/FLOW    ( 4501): join [[0,576000]]
+12-25 13:09:10.211 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/23-marks.png.
+12-25 13:09:11.942 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/24-mark-sheet.png.
+12-25 13:09:14.308 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/25-fx.png.
+12-25 13:09:16.773 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/26-fx-all.png.
+12-25 13:09:17.441 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:09:17.441 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:09:17.441 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:09:17.442 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:09:17.446 D/AAudioStream( 4501): setState(s#4) from 0 to 2
+12-25 13:09:17.447 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#4 ----------------
+12-25 13:09:17.447 D/AAudio  ( 4501): AAudioStream_requestStart(s#4) called --------------
+12-25 13:09:17.447 D/AAudioStream( 4501): setState(s#4) from 2 to 3
+12-25 13:09:17.448 D/AAudio  ( 4501): AAudioStream_requestStart(s#4) returned 0 ---------
+12-25 13:09:17.449 D/AAudioStream( 4501): setState(s#4) from 3 to 4
+12-25 13:09:17.450 I/MediaFocusControl(  520): requestAudioFocus() from uid/pid 10192/4501 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@f172077 callingPack=kr.immanuel.recstudio req=1 flags=0x0 sdk=34
+12-25 13:09:17.452 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: kr.immanuel.recstudio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.immanuel.recstudio/.RecService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 13:09:19.078 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/27-fx-all-on.png.
+12-25 13:09:21.449 W/ForegroundServiceTypeLoggerModule(  520): Logger should be tracking FGS types correctly for UID 10192 in package kr.immanuel.recstudio
+12-25 13:09:21.453 I/MediaFocusControl(  520): abandonAudioFocus() from uid/pid 10192/4501 clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@f172077
+12-25 13:09:22.290 I/MediaFocusControl(  520): requestAudioFocus() from uid/pid 10192/4501 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@86f4956 callingPack=kr.immanuel.recstudio req=1 flags=0x0 sdk=34
+12-25 13:09:22.291 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: kr.immanuel.recstudio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.immanuel.recstudio/.RecService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 13:11:17.035 I/FLOW    ( 4501): presets out AAudio 48000Hz burst 960 buf 2880 Shared | in - 0Hz burst 0 - | xrun 1 short 0 | est -1
+12-25 13:11:17.185 W/ForegroundServiceTypeLoggerModule(  520): Logger should be tracking FGS types correctly for UID 10192 in package kr.immanuel.recstudio
+12-25 13:11:17.194 I/MediaFocusControl(  520): abandonAudioFocus() from uid/pid 10192/4501 clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@86f4956
+12-25 13:11:17.474 I/MediaFocusControl(  520): requestAudioFocus() from uid/pid 10192/4501 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@e794467 callingPack=kr.immanuel.recstudio req=1 flags=0x0 sdk=34
+12-25 13:11:17.475 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: kr.immanuel.recstudio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.immanuel.recstudio/.RecService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 13:11:19.700 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/28-fx-church.png.
+12-25 13:11:21.525 W/ForegroundServiceTypeLoggerModule(  520): Logger should be tracking FGS types correctly for UID 10192 in package kr.immanuel.recstudio
+12-25 13:11:21.533 I/MediaFocusControl(  520): abandonAudioFocus() from uid/pid 10192/4501 clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@e794467
+12-25 13:11:24.459 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/29-fx-edit.png.
+12-25 13:11:24.524 D/AAudio  ( 4501): AAudioStream_requestStop(s#4) called
+12-25 13:11:24.524 D/AAudioStream( 4501): setState(s#4) from 4 to 9
+12-25 13:11:24.525 D/AAudioStream( 4501): setState(s#4) from 9 to 10
+12-25 13:11:24.525 D/AAudio  ( 4501): AAudioStream_requestStop(s#4) called
+12-25 13:11:24.546 D/AAudio  ( 4501): AAudioStream_close(s#4) called ---------------
+12-25 13:11:24.547 D/AAudioStream( 4501): setState(s#4) from 10 to 11
+12-25 13:11:24.548 D/AAudioStream( 4501): setState(s#4) from 11 to 12
+12-25 13:11:24.548 D/AAudioStream( 4501): ~AudioStream(s#4) mPlayerBase strongCount = 2
+12-25 13:11:24.549 D/AAudio  ( 4501): AAudioStream_close(s#4) returned 0 ---------
+12-25 13:11:26.627 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/30-fx-add.png.
+12-25 13:11:28.545 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/31-fx-add-jump.png.
+12-25 13:11:30.355 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/32-fx-space.png.
+12-25 13:11:31.877 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/33-fx-eq8.png.
+12-25 13:11:36.897 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/34-clip.png.
+12-25 13:11:38.501 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/35-track.png.
+12-25 13:11:38.762 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:38.762 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:38.763 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:11:38.766 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:38.772 D/AAudioStream( 4501): setState(s#5) from 0 to 2
+12-25 13:11:38.773 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#5 ----------------
+12-25 13:11:38.773 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:38.773 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:38.773 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:11:38.774 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:38.785 D/AAudioStream( 4501): setState(s#6) from 0 to 2
+12-25 13:11:38.786 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#6 ----------------
+12-25 13:11:38.786 D/AAudio  ( 4501): AAudioStream_requestStart(s#6) called --------------
+12-25 13:11:38.786 D/AAudioStream( 4501): setState(s#6) from 2 to 3
+12-25 13:11:38.798 D/AAudio  ( 4501): AAudioStream_requestStart(s#6) returned 0 ---------
+12-25 13:11:38.798 D/AAudio  ( 4501): AAudioStream_requestStart(s#5) called --------------
+12-25 13:11:38.798 D/AAudioStream( 4501): setState(s#5) from 2 to 3
+12-25 13:11:38.800 D/AAudio  ( 4501): AAudioStream_requestStart(s#5) returned 0 ---------
+12-25 13:11:38.812 D/AAudioStream( 4501): setState(s#5) from 3 to 4
+12-25 13:11:38.835 D/AAudioStream( 4501): setState(s#6) from 3 to 4
+12-25 13:11:40.972 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/36-rec-settings.png.
+12-25 13:11:42.525 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/37-calibrate.png.
+12-25 13:11:44.216 D/AAudio  ( 4501): AAudioStream_requestStop(s#5) called
+12-25 13:11:44.216 D/AAudioStream( 4501): setState(s#5) from 4 to 9
+12-25 13:11:44.217 D/AAudioStream( 4501): setState(s#5) from 9 to 10
+12-25 13:11:44.217 D/AAudio  ( 4501): AAudioStream_requestStop(s#5) called
+12-25 13:11:44.238 D/AAudio  ( 4501): AAudioStream_close(s#5) called ---------------
+12-25 13:11:44.238 D/AAudioStream( 4501): setState(s#5) from 10 to 11
+12-25 13:11:44.239 D/AAudioStream( 4501): setState(s#5) from 11 to 12
+12-25 13:11:44.240 D/AAudioStream( 4501): ~AudioStream(s#5) mPlayerBase strongCount = 2
+12-25 13:11:44.240 D/AAudio  ( 4501): AAudioStream_close(s#5) returned 0 ---------
+12-25 13:11:44.240 D/AAudio  ( 4501): AAudioStream_requestStop(s#6) called
+12-25 13:11:44.240 D/AAudioStream( 4501): setState(s#6) from 4 to 9
+12-25 13:11:44.251 D/AAudioStream( 4501): setState(s#6) from 9 to 10
+12-25 13:11:44.252 D/AAudio  ( 4501): AAudioStream_requestStop(s#6) called
+12-25 13:11:44.270 D/AAudio  ( 4501): AAudioStream_close(s#6) called ---------------
+12-25 13:11:44.270 D/AAudioStream( 4501): setState(s#6) from 10 to 11
+12-25 13:11:44.271 D/AAudioStream( 4501): setState(s#6) from 11 to 12
+12-25 13:11:44.271 D/AAudioStream( 4501): ~AudioStream(s#6) mPlayerBase strongCount = 1
+12-25 13:11:44.271 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:11:44.271 D/AAudio  ( 4501): AAudioStream_close(s#6) returned 0 ---------
+12-25 13:11:44.509 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/38-setup.png.
+12-25 13:11:46.089 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/39-words.png.
+12-25 13:11:47.609 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/40-export.png.
+12-25 13:11:49.175 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/41-volume-line.png.
+12-25 13:11:49.407 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:49.407 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:49.407 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:11:49.409 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:49.416 D/AAudioStream( 4501): setState(s#7) from 0 to 2
+12-25 13:11:49.417 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#7 ----------------
+12-25 13:11:49.417 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:49.417 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:49.417 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:11:49.417 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:49.432 D/AAudioStream( 4501): setState(s#8) from 0 to 2
+12-25 13:11:49.435 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#8 ----------------
+12-25 13:11:49.435 D/AAudio  ( 4501): AAudioStream_requestStart(s#8) called --------------
+12-25 13:11:49.435 D/AAudioStream( 4501): setState(s#8) from 2 to 3
+12-25 13:11:49.446 D/AAudio  ( 4501): AAudioStream_requestStart(s#8) returned 0 ---------
+12-25 13:11:49.446 D/AAudio  ( 4501): AAudioStream_requestStart(s#7) called --------------
+12-25 13:11:49.447 D/AAudioStream( 4501): setState(s#7) from 2 to 3
+12-25 13:11:49.449 D/AAudio  ( 4501): AAudioStream_requestStart(s#7) returned 0 ---------
+12-25 13:11:49.450 D/AAudioStream( 4501): setState(s#7) from 3 to 4
+12-25 13:11:49.471 D/AAudioStream( 4501): setState(s#8) from 3 to 4
+12-25 13:11:52.222 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/42-tuner.png.
+12-25 13:11:52.500 I/FLOW    ( 4501): tuner 0 inputs [{"id":8,"type":15,"name":"폰 마이크"}]
+12-25 13:11:52.503 D/AAudio  ( 4501): AAudioStream_requestStop(s#7) called
+12-25 13:11:52.503 D/AAudioStream( 4501): setState(s#7) from 4 to 9
+12-25 13:11:52.503 D/AAudioStream( 4501): setState(s#7) from 9 to 10
+12-25 13:11:52.503 D/AAudio  ( 4501): AAudioStream_requestStop(s#7) called
+12-25 13:11:52.525 D/AAudio  ( 4501): AAudioStream_close(s#7) called ---------------
+12-25 13:11:52.525 D/AAudioStream( 4501): setState(s#7) from 10 to 11
+12-25 13:11:52.526 D/AAudioStream( 4501): setState(s#7) from 11 to 12
+12-25 13:11:52.526 D/AAudioStream( 4501): ~AudioStream(s#7) mPlayerBase strongCount = 2
+12-25 13:11:52.526 D/AAudio  ( 4501): AAudioStream_close(s#7) returned 0 ---------
+12-25 13:11:52.526 D/AAudio  ( 4501): AAudioStream_requestStop(s#8) called
+12-25 13:11:52.526 D/AAudioStream( 4501): setState(s#8) from 4 to 9
+12-25 13:11:52.546 D/AAudioStream( 4501): setState(s#8) from 9 to 10
+12-25 13:11:52.546 D/AAudio  ( 4501): AAudioStream_requestStop(s#8) called
+12-25 13:11:52.563 D/AAudio  ( 4501): AAudioStream_close(s#8) called ---------------
+12-25 13:11:52.563 D/AAudioStream( 4501): setState(s#8) from 10 to 11
+12-25 13:11:52.564 D/AAudioStream( 4501): setState(s#8) from 11 to 12
+12-25 13:11:52.564 D/AAudioStream( 4501): ~AudioStream(s#8) mPlayerBase strongCount = 1
+12-25 13:11:52.564 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:11:52.564 D/AAudio  ( 4501): AAudioStream_close(s#8) returned 0 ---------
+12-25 13:11:52.624 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:52.624 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:52.624 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:11:52.625 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:52.629 D/AAudioStream( 4501): setState(s#9) from 0 to 2
+12-25 13:11:52.630 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#9 ----------------
+12-25 13:11:52.631 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:52.631 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:52.631 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:11:52.632 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:52.639 D/AAudioStream( 4501): setState(s#10) from 0 to 2
+12-25 13:11:52.639 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#10 ----------------
+12-25 13:11:52.639 D/AAudio  ( 4501): AAudioStream_requestStart(s#10) called --------------
+12-25 13:11:52.639 D/AAudioStream( 4501): setState(s#10) from 2 to 3
+12-25 13:11:52.647 D/AAudio  ( 4501): AAudioStream_requestStart(s#10) returned 0 ---------
+12-25 13:11:52.647 D/AAudio  ( 4501): AAudioStream_requestStart(s#9) called --------------
+12-25 13:11:52.647 D/AAudioStream( 4501): setState(s#9) from 2 to 3
+12-25 13:11:52.650 D/AAudio  ( 4501): AAudioStream_requestStart(s#9) returned 0 ---------
+12-25 13:11:52.650 D/AAudioStream( 4501): setState(s#9) from 3 to 4
+12-25 13:11:52.678 D/AAudioStream( 4501): setState(s#10) from 3 to 4
+12-25 13:11:53.355 I/FLOW    ( 4501): way 1 [] out AAudio 48000Hz burst 960 buf 1920 Shared | in AAudio 48000Hz burst 768 Shared | xrun 0 short 1
+12-25 13:11:53.357 D/AAudio  ( 4501): AAudioStream_requestStop(s#9) called
+12-25 13:11:53.357 D/AAudioStream( 4501): setState(s#9) from 4 to 9
+12-25 13:11:53.361 D/AAudioStream( 4501): setState(s#9) from 9 to 10
+12-25 13:11:53.361 D/AAudio  ( 4501): AAudioStream_requestStop(s#9) called
+12-25 13:11:53.382 D/AAudio  ( 4501): AAudioStream_close(s#9) called ---------------
+12-25 13:11:53.382 D/AAudioStream( 4501): setState(s#9) from 10 to 11
+12-25 13:11:53.385 D/AAudioStream( 4501): setState(s#9) from 11 to 12
+12-25 13:11:53.385 D/AAudioStream( 4501): ~AudioStream(s#9) mPlayerBase strongCount = 2
+12-25 13:11:53.385 D/AAudio  ( 4501): AAudioStream_close(s#9) returned 0 ---------
+12-25 13:11:53.385 D/AAudio  ( 4501): AAudioStream_requestStop(s#10) called
+12-25 13:11:53.385 D/AAudioStream( 4501): setState(s#10) from 4 to 9
+12-25 13:11:53.425 D/AAudioStream( 4501): setState(s#10) from 9 to 10
+12-25 13:11:53.425 D/AAudio  ( 4501): AAudioStream_requestStop(s#10) called
+12-25 13:11:53.442 D/AAudio  ( 4501): AAudioStream_close(s#10) called ---------------
+12-25 13:11:53.442 D/AAudioStream( 4501): setState(s#10) from 10 to 11
+12-25 13:11:53.455 D/AAudioStream( 4501): setState(s#10) from 11 to 12
+12-25 13:11:53.455 D/AAudioStream( 4501): ~AudioStream(s#10) mPlayerBase strongCount = 1
+12-25 13:11:53.455 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:11:53.455 D/AAudio  ( 4501): AAudioStream_close(s#10) returned 0 ---------
+12-25 13:11:53.455 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:53.455 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:53.455 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:11:53.457 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:53.467 D/AAudioStream( 4501): setState(s#11) from 0 to 2
+12-25 13:11:53.468 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#11 ----------------
+12-25 13:11:53.468 D/AAudio  ( 4501): AAudioStream_requestStart(s#11) called --------------
+12-25 13:11:53.468 D/AAudioStream( 4501): setState(s#11) from 2 to 3
+12-25 13:11:53.474 D/AAudio  ( 4501): AAudioStream_requestStart(s#11) returned 0 ---------
+12-25 13:11:53.480 I/MediaFocusControl(  520): requestAudioFocus() from uid/pid 10192/4501 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@9909eb callingPack=kr.immanuel.recstudio req=1 flags=0x0 sdk=34
+12-25 13:11:53.482 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: kr.immanuel.recstudio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.immanuel.recstudio/.RecService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 13:11:53.483 D/AAudioStream( 4501): setState(s#11) from 3 to 4
+12-25 13:11:54.824 W/ForegroundServiceTypeLoggerModule(  520): Logger should be tracking FGS types correctly for UID 10192 in package kr.immanuel.recstudio
+12-25 13:11:54.833 I/MediaFocusControl(  520): abandonAudioFocus() from uid/pid 10192/4501 clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@9909eb
+12-25 13:11:55.051 D/AAudio  ( 4501): AAudioStream_requestStop(s#11) called
+12-25 13:11:55.052 D/AAudioStream( 4501): setState(s#11) from 4 to 9
+12-25 13:11:55.054 D/AAudioStream( 4501): setState(s#11) from 9 to 10
+12-25 13:11:55.058 D/AAudio  ( 4501): AAudioStream_requestStop(s#11) called
+12-25 13:11:55.058 D/AAudioStream( 4501): setState(s#11) from 9 to 10
+12-25 13:11:55.100 D/AAudio  ( 4501): AAudioStream_close(s#11) called ---------------
+12-25 13:11:55.101 D/AAudioStream( 4501): setState(s#11) from 10 to 11
+12-25 13:11:55.102 D/AAudioStream( 4501): setState(s#11) from 11 to 12
+12-25 13:11:55.103 D/AAudioStream( 4501): ~AudioStream(s#11) mPlayerBase strongCount = 2
+12-25 13:11:55.103 D/AAudio  ( 4501): AAudioStream_close(s#11) returned 0 ---------
+12-25 13:11:55.224 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:55.224 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:11:55.224 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:55.228 D/AAudioStream( 4501): setState(s#12) from 0 to 2
+12-25 13:11:55.228 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#12 ----------------
+12-25 13:11:55.228 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:55.228 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:11:55.228 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:55.233 D/AAudioStream( 4501): setState(s#13) from 0 to 2
+12-25 13:11:55.233 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#13 ----------------
+12-25 13:11:55.233 D/AAudio  ( 4501): AAudioStream_requestStart(s#13) called --------------
+12-25 13:11:55.233 D/AAudioStream( 4501): setState(s#13) from 2 to 3
+12-25 13:11:55.238 D/AAudio  ( 4501): AAudioStream_requestStart(s#13) returned 0 ---------
+12-25 13:11:55.239 D/AAudio  ( 4501): AAudioStream_requestStart(s#12) called --------------
+12-25 13:11:55.239 D/AAudioStream( 4501): setState(s#12) from 2 to 3
+12-25 13:11:55.239 D/AAudio  ( 4501): AAudioStream_requestStart(s#12) returned 0 ---------
+12-25 13:11:55.279 D/AAudioStream( 4501): setState(s#13) from 3 to 4
+12-25 13:11:55.279 D/AAudioStream( 4501): setState(s#12) from 3 to 4
+12-25 13:11:55.940 I/FLOW    ( 4501): way 2 [] out AAudio 48000Hz burst 2180 buf 4360 Shared | in AAudio 48000Hz burst 768 Shared | xrun 0 short 0
+12-25 13:11:55.941 D/AAudio  ( 4501): AAudioStream_requestStop(s#12) called
+12-25 13:11:55.941 D/AAudioStream( 4501): setState(s#12) from 4 to 9
+12-25 13:11:55.941 D/AAudioStream( 4501): setState(s#12) from 9 to 10
+12-25 13:11:55.941 D/AAudio  ( 4501): AAudioStream_requestStop(s#12) called
+12-25 13:11:55.987 D/AAudio  ( 4501): AAudioStream_close(s#12) called ---------------
+12-25 13:11:55.988 D/AAudioStream( 4501): setState(s#12) from 10 to 11
+12-25 13:11:55.988 D/AAudioStream( 4501): setState(s#12) from 11 to 12
+12-25 13:11:55.988 D/AAudioStream( 4501): ~AudioStream(s#12) mPlayerBase strongCount = 2
+12-25 13:11:55.988 D/AAudio  ( 4501): AAudioStream_close(s#12) returned 0 ---------
+12-25 13:11:55.988 D/AAudio  ( 4501): AAudioStream_requestStop(s#13) called
+12-25 13:11:55.989 D/AAudioStream( 4501): setState(s#13) from 4 to 9
+12-25 13:11:55.998 D/AAudioStream( 4501): setState(s#13) from 9 to 10
+12-25 13:11:55.998 D/AAudio  ( 4501): AAudioStream_requestStop(s#13) called
+12-25 13:11:56.015 D/AAudio  ( 4501): AAudioStream_close(s#13) called ---------------
+12-25 13:11:56.015 D/AAudioStream( 4501): setState(s#13) from 10 to 11
+12-25 13:11:56.016 D/AAudioStream( 4501): setState(s#13) from 11 to 12
+12-25 13:11:56.016 D/AAudioStream( 4501): ~AudioStream(s#13) mPlayerBase strongCount = 1
+12-25 13:11:56.016 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:11:56.016 D/AAudio  ( 4501): AAudioStream_close(s#13) returned 0 ---------
+12-25 13:11:56.016 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:56.016 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:11:56.017 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:56.022 D/AAudioStream( 4501): setState(s#14) from 0 to 2
+12-25 13:11:56.023 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#14 ----------------
+12-25 13:11:56.023 D/AAudio  ( 4501): AAudioStream_requestStart(s#14) called --------------
+12-25 13:11:56.023 D/AAudioStream( 4501): setState(s#14) from 2 to 3
+12-25 13:11:56.023 D/AAudio  ( 4501): AAudioStream_requestStart(s#14) returned 0 ---------
+12-25 13:11:56.026 I/MediaFocusControl(  520): requestAudioFocus() from uid/pid 10192/4501 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@688c592 callingPack=kr.immanuel.recstudio req=1 flags=0x0 sdk=34
+12-25 13:11:56.027 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: kr.immanuel.recstudio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.immanuel.recstudio/.RecService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 13:11:56.075 D/AAudioStream( 4501): setState(s#14) from 3 to 4
+12-25 13:11:57.356 W/ForegroundServiceTypeLoggerModule(  520): Logger should be tracking FGS types correctly for UID 10192 in package kr.immanuel.recstudio
+12-25 13:11:57.372 I/MediaFocusControl(  520): abandonAudioFocus() from uid/pid 10192/4501 clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@688c592
+12-25 13:11:57.598 D/AAudio  ( 4501): AAudioStream_requestStop(s#14) called
+12-25 13:11:57.598 D/AAudioStream( 4501): setState(s#14) from 4 to 9
+12-25 13:11:57.601 D/AAudioStream( 4501): setState(s#14) from 9 to 10
+12-25 13:11:57.602 D/AAudio  ( 4501): AAudioStream_requestStop(s#14) called
+12-25 13:11:57.648 D/AAudio  ( 4501): AAudioStream_close(s#14) called ---------------
+12-25 13:11:57.648 D/AAudioStream( 4501): setState(s#14) from 10 to 11
+12-25 13:11:57.650 D/AAudioStream( 4501): setState(s#14) from 11 to 12
+12-25 13:11:57.650 D/AAudioStream( 4501): ~AudioStream(s#14) mPlayerBase strongCount = 2
+12-25 13:11:57.650 D/AAudio  ( 4501): AAudioStream_close(s#14) returned 0 ---------
+12-25 13:11:57.831 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:57.831 W/OboeAudio( 4501): ContentType [AudioStreamBuilder::setContentType()] is not supported on OpenSLES streams.
+12-25 13:11:57.831 I/OboeAudio( 4501): AudioStreamOpenSLES::open() chans=2, rate=48000
+12-25 13:11:57.834 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:57.834 D/anuel.recstudio( 4501): TrackPlayerBase::TrackPlayerBase()
+12-25 13:11:57.838 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:57.838 W/OboeAudio( 4501): ContentType [AudioStreamBuilder::setContentType()] is not supported on OpenSLES streams.
+12-25 13:11:57.838 I/OboeAudio( 4501): AudioStreamOpenSLES::open() chans=1, rate=48000
+12-25 13:11:58.552 I/FLOW    ( 4501): way 3 [] out OpenSLES 48000Hz burst 960 buf 1920 Shared | in OpenSLES 48000Hz burst 960 Shared | xrun 0 short 0
+12-25 13:11:58.553 D/anuel.recstudio( 4501): PlayerBase::stop() from IPlayer
+12-25 13:11:58.554 D/anuel.recstudio( 4501): PlayerBase::pause() from IPlayer
+12-25 13:11:58.614 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:11:58.614 W/OboeAudio( 4501): ContentType [AudioStreamBuilder::setContentType()] is not supported on OpenSLES streams.
+12-25 13:11:58.614 I/OboeAudio( 4501): AudioStreamOpenSLES::open() chans=2, rate=48000
+12-25 13:11:58.615 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:11:58.615 D/anuel.recstudio( 4501): TrackPlayerBase::TrackPlayerBase()
+12-25 13:11:58.624 I/MediaFocusControl(  520): requestAudioFocus() from uid/pid 10192/4501 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@aa4babf callingPack=kr.immanuel.recstudio req=1 flags=0x0 sdk=34
+12-25 13:11:58.625 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: kr.immanuel.recstudio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.immanuel.recstudio/.RecService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 13:12:00.102 W/ForegroundServiceTypeLoggerModule(  520): Logger should be tracking FGS types correctly for UID 10192 in package kr.immanuel.recstudio
+12-25 13:12:00.110 I/MediaFocusControl(  520): abandonAudioFocus() from uid/pid 10192/4501 clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@aa4babf
+12-25 13:12:00.299 D/anuel.recstudio( 4501): PlayerBase::stop() from IPlayer
+12-25 13:12:00.304 D/anuel.recstudio( 4501): PlayerBase::pause() from IPlayer
+12-25 13:12:02.876 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/43-tuner-fail.png.
+12-25 13:12:03.180 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:12:03.180 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:12:03.180 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:12:03.180 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:12:03.185 D/AAudioStream( 4501): setState(s#15) from 0 to 2
+12-25 13:12:03.185 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#15 ----------------
+12-25 13:12:03.185 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:12:03.185 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:12:03.185 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:12:03.185 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:12:03.198 D/AAudioStream( 4501): setState(s#16) from 0 to 2
+12-25 13:12:03.199 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#16 ----------------
+12-25 13:12:03.199 D/AAudio  ( 4501): AAudioStream_requestStart(s#16) called --------------
+12-25 13:12:03.199 D/AAudioStream( 4501): setState(s#16) from 2 to 3
+12-25 13:12:03.207 D/AAudio  ( 4501): AAudioStream_requestStart(s#16) returned 0 ---------
+12-25 13:12:03.207 D/AAudio  ( 4501): AAudioStream_requestStart(s#15) called --------------
+12-25 13:12:03.207 D/AAudioStream( 4501): setState(s#15) from 2 to 3
+12-25 13:12:03.208 D/AAudio  ( 4501): AAudioStream_requestStart(s#15) returned 0 ---------
+12-25 13:12:03.213 D/AAudioStream( 4501): setState(s#15) from 3 to 4
+12-25 13:12:03.235 D/AAudioStream( 4501): setState(s#16) from 3 to 4
+12-25 13:12:06.207 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/44-drum.png.
+12-25 13:12:06.672 I/FLOW    ( 4501): drum 1152000.0 -> 576000.0
+12-25 13:12:07.433 D/AAudio  ( 4501): AAudioStream_requestStop(s#15) called
+12-25 13:12:07.434 D/AAudioStream( 4501): setState(s#15) from 4 to 9
+12-25 13:12:07.451 D/AAudioStream( 4501): setState(s#15) from 9 to 10
+12-25 13:12:07.452 D/AAudio  ( 4501): AAudioStream_requestStop(s#15) called
+12-25 13:12:07.474 D/AAudio  ( 4501): AAudioStream_close(s#15) called ---------------
+12-25 13:12:07.475 D/AAudioStream( 4501): setState(s#15) from 10 to 11
+12-25 13:12:07.483 D/AAudioStream( 4501): setState(s#15) from 11 to 12
+12-25 13:12:07.485 D/AAudioStream( 4501): ~AudioStream(s#15) mPlayerBase strongCount = 2
+12-25 13:12:07.486 D/AAudio  ( 4501): AAudioStream_close(s#15) returned 0 ---------
+12-25 13:12:07.486 D/AAudio  ( 4501): AAudioStream_requestStop(s#16) called
+12-25 13:12:07.486 D/AAudioStream( 4501): setState(s#16) from 4 to 9
+12-25 13:12:07.506 D/AAudioStream( 4501): setState(s#16) from 9 to 10
+12-25 13:12:07.507 D/AAudio  ( 4501): AAudioStream_requestStop(s#16) called
+12-25 13:12:07.525 D/AAudio  ( 4501): AAudioStream_close(s#16) called ---------------
+12-25 13:12:07.526 D/AAudioStream( 4501): setState(s#16) from 10 to 11
+12-25 13:12:07.532 D/AAudioStream( 4501): setState(s#16) from 11 to 12
+12-25 13:12:07.532 D/AAudioStream( 4501): ~AudioStream(s#16) mPlayerBase strongCount = 1
+12-25 13:12:07.533 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:12:07.533 D/AAudio  ( 4501): AAudioStream_close(s#16) returned 0 ---------
+12-25 13:12:07.545 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:12:08.075 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/45-mixer.png.
+12-25 13:12:09.581 I/FLOW    ( 4501): levels [["트랙 1",1],["반주",0.284],["드럼",0.547]]
+12-25 13:12:10.885 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/46-mixer-auto.png.
+12-25 13:12:12.736 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/47-master.png.
+12-25 13:12:14.443 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/48-deleted.png.
+12-25 13:12:14.782 I/FLOW    ( 4501): ir {"file":"umy30fkpz5712.wav","name":"불러온 소리"}
+12-25 13:12:14.906 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:12:14.907 D/anuel.recstudio( 4501): TrackPlayerBase::~TrackPlayerBase()
+12-25 13:12:14.907 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:12:14.908 D/anuel.recstudio( 4501): TrackPlayerBase::~TrackPlayerBase()
+12-25 13:12:14.908 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:12:14.908 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:12:14.909 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:12:14.909 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:12:14.909 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:12:14.910 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:12:14.910 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:12:16.980 I/FLOW    ( 4501): export mp3 size 539712 -> [1076160, 2, 48000]
+12-25 13:12:16.982 I/FLOW    ( 4501): saved Music/우리 녹음실/가상 폰 시험 mp3.mp3
+12-25 13:12:22.245 I/FLOW    ( 4501): export m4a size 545706 -> [1075200, 2, 48000]
+12-25 13:12:22.248 I/FLOW    ( 4501): saved Music/우리 녹음실/가상 폰 시험 m4a.m4a
+12-25 13:12:23.405 I/FLOW    ( 4501): export wav24 size 6457004 -> [1076160, 2, 48000]
+12-25 13:12:23.407 I/FLOW    ( 4501): saved Music/우리 녹음실/가상 폰 시험 wav24.wav
+12-25 13:12:25.359 W/MediaProvider( 1667): Ignoring mutation of date_expires from kr.immanuel.recstudio
+12-25 13:12:28.622 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/49-recovered.png.
+12-25 13:12:29.126 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:12:29.126 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:12:29.126 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:12:29.151 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:12:29.158 D/AAudioStream( 4501): setState(s#17) from 0 to 2
+12-25 13:12:29.158 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#17 ----------------
+12-25 13:12:29.158 D/AAudio  ( 4501): AAudioStream_requestStart(s#17) called --------------
+12-25 13:12:29.158 D/AAudioStream( 4501): setState(s#17) from 2 to 3
+12-25 13:12:29.165 D/AAudio  ( 4501): AAudioStream_requestStart(s#17) returned 0 ---------
+12-25 13:12:29.167 I/MediaFocusControl(  520): requestAudioFocus() from uid/pid 10192/4501 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@973fedc callingPack=kr.immanuel.recstudio req=1 flags=0x0 sdk=34
+12-25 13:12:29.168 D/AAudioStream( 4501): setState(s#17) from 3 to 4
+12-25 13:12:29.168 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: kr.immanuel.recstudio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.immanuel.recstudio/.RecService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 13:12:32.423 I/FLOW    ( 4501): old song level 0.8872951
+12-25 13:12:34.229 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/50-old-song.png.
+12-25 13:12:34.709 W/ForegroundServiceTypeLoggerModule(  520): Logger should be tracking FGS types correctly for UID 10192 in package kr.immanuel.recstudio
+12-25 13:12:34.711 I/MediaFocusControl(  520): abandonAudioFocus() from uid/pid 10192/4501 clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@973fedc
+12-25 13:12:34.741 D/AAudio  ( 4501): AAudioStream_requestStop(s#17) called
+12-25 13:12:34.742 D/AAudioStream( 4501): setState(s#17) from 4 to 9
+12-25 13:12:34.742 D/AAudioStream( 4501): setState(s#17) from 9 to 10
+12-25 13:12:34.742 D/AAudio  ( 4501): AAudioStream_requestStop(s#17) called
+12-25 13:12:34.765 D/AAudio  ( 4501): AAudioStream_close(s#17) called ---------------
+12-25 13:12:34.765 D/AAudioStream( 4501): setState(s#17) from 10 to 11
+12-25 13:12:34.769 D/AAudioStream( 4501): setState(s#17) from 11 to 12
+12-25 13:12:34.769 D/AAudioStream( 4501): ~AudioStream(s#17) mPlayerBase strongCount = 2
+12-25 13:12:34.769 D/AAudio  ( 4501): AAudioStream_close(s#17) returned 0 ---------
+12-25 13:12:36.675 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/51-home-list.png.
+12-25 13:12:38.681 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/52-home-all.png.
+12-25 13:12:40.162 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/53-metronome.png.
+12-25 13:12:40.871 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=0 fieldName=null extras=null}, true)
+12-25 13:12:41.138 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=0 fieldName=null extras=null}, true)
+12-25 13:12:41.310 I/WindowManager(  520): finishDrawing of orientation change: Window{e14e98e u0 kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity} 508ms
+12-25 13:12:41.320 V/WindowManager(  520):     info={id=14 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{33cbc2c Task{7ca3eb3 #8 type=standard A=10192:kr.immanuel.recstudio}}} m=CHANGE f=NONE p=WCT{RemoteToken{f924e7e DefaultTaskDisplayArea@14837624}} leash=Surface(name=Task=8)/@0xfee3932 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:0},{WCT{RemoteToken{f924e7e DefaultTaskDisplayArea@14837624}} m=CHANGE f=NONE p=WCT{RemoteToken{7a407c8 Display{#0 state=ON size=2400x1080 ROTATION_90}}} leash=Surface(name=DefaultTaskDisplayArea)/@0xa292b6 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1},{WCT{RemoteToken{7a407c8 Display{#0 state=ON size=2400x1080 ROTATION_90}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0xdd86ddf sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 2400, 1080) d=0 r=0->1:-1}]}
+12-25 13:12:45.058 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/54-land-edit.png.
+12-25 13:12:45.351 I/FLOW    ( 4501): landscape 758x312 rows 2.94 rec 758
+12-25 13:12:46.687 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/55-land-clip.png.
+12-25 13:12:48.326 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/56-land-menu.png.
+12-25 13:12:49.914 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/57-land-stretch.png.
+12-25 13:12:50.710 I/AppsFilter(  520): interaction: PackageSetting{2bc6821 kr.immanuel.recstudio/10192} -> PackageSetting{79e93a1 com.google.android.inputmethod.latin/10140} BLOCKED
+12-25 13:12:50.741 I/ImeTracker( 4501): kr.immanuel.recstudio:7334496b: onRequestShow at ORIGIN_CLIENT_SHOW_SOFT_INPUT reason SHOW_SOFT_INPUT
+12-25 13:12:50.745 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x4002(Number) imeOptions=0x12000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=1 initialSelEnd=1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=-1 fieldName=null extras=null}, true)
+12-25 13:12:50.750 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInputView():1995 onStartInputView(EditorInfo{inputType=0x4002(Number) imeOptions=0x12000006 privateImeOptions=null actionName=DONE actionLabel=null actionId=0 initialSelStart=1 initialSelEnd=1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=-1 fieldName=null extras=null}, false)
+12-25 13:12:50.751 D/ContentCapturePerUserService(  520): Notified activity assist data for activity: Token{2cd7be9 ActivityRecord{ede87b1 u0 kr.immanuel.recstudio/.MainActivity t8}} without a session Id
+12-25 13:12:50.785 D/CoreBackPreview(  520): Window{e14e98e u0 kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@d944bd5, mPriority=0, mIsAnimationCallback=false}
+12-25 13:12:51.298 I/ImeTracker( 4501): kr.immanuel.recstudio:7334496b: onShown
+12-25 13:12:53.524 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/58-land-speed.png.
+12-25 13:12:53.718 I/ImeTracker( 4501): kr.immanuel.recstudio:6d05c05b: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT
+12-25 13:12:53.748 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=0 fieldName=null extras=null}, true)
+12-25 13:12:53.784 D/CoreBackPreview(  520): Window{e14e98e u0 kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@a0eafa, mPriority=0, mIsAnimationCallback=false}
+12-25 13:12:53.791 I/ImeTracker( 4501): kr.immanuel.recstudio:f9cebcae: onRequestHide at ORIGIN_CLIENT_HIDE_SOFT_INPUT reason HIDE_SOFT_INPUT_BY_INSETS_API
+12-25 13:12:53.791 I/ImeTracker(  520): kr.immanuel.recstudio:f9cebcae: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-25 13:12:53.791 I/ImeTracker( 4501): kr.immanuel.recstudio:6d05c05b: onHidden
+12-25 13:12:55.240 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/59-land-fx.png.
+12-25 13:12:55.929 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:12:55.929 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:12:55.929 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:12:55.930 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:12:55.934 D/AAudioStream( 4501): setState(s#18) from 0 to 2
+12-25 13:12:55.935 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#18 ----------------
+12-25 13:12:55.935 D/AAudio  ( 4501): AAudioStream_requestStart(s#18) called --------------
+12-25 13:12:55.935 D/AAudioStream( 4501): setState(s#18) from 2 to 3
+12-25 13:12:55.936 D/AAudio  ( 4501): AAudioStream_requestStart(s#18) returned 0 ---------
+12-25 13:12:55.937 D/AAudioStream( 4501): setState(s#18) from 3 to 4
+12-25 13:12:55.939 I/MediaFocusControl(  520): requestAudioFocus() from uid/pid 10192/4501 AA=USAGE_MEDIA/CONTENT_TYPE_MUSIC clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@e9763e9 callingPack=kr.immanuel.recstudio req=1 flags=0x0 sdk=34
+12-25 13:12:55.940 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: kr.immanuel.recstudio; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=kr.immanuel.recstudio/.RecService (has extras) }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:34; callerTargetSdkVersion:34; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-25 13:12:56.587 W/ForegroundServiceTypeLoggerModule(  520): Logger should be tracking FGS types correctly for UID 10192 in package kr.immanuel.recstudio
+12-25 13:12:56.589 I/MediaFocusControl(  520): abandonAudioFocus() from uid/pid 10192/4501 clientId=android.media.AudioManager@2751b70kr.immanuel.recstudio.MainActivity$$ExternalSyntheticLambda3@e9763e9
+12-25 13:12:58.070 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/60-land-fx-edit.png.
+12-25 13:12:59.587 D/AAudio  ( 4501): AAudioStream_requestStop(s#18) called
+12-25 13:12:59.587 D/AAudioStream( 4501): setState(s#18) from 4 to 9
+12-25 13:12:59.587 D/AAudioStream( 4501): setState(s#18) from 9 to 10
+12-25 13:12:59.587 D/AAudio  ( 4501): AAudioStream_requestStop(s#18) called
+12-25 13:12:59.609 D/AAudio  ( 4501): AAudioStream_close(s#18) called ---------------
+12-25 13:12:59.609 D/AAudioStream( 4501): setState(s#18) from 10 to 11
+12-25 13:12:59.609 D/AAudioStream( 4501): setState(s#18) from 11 to 12
+12-25 13:12:59.610 D/AAudioStream( 4501): ~AudioStream(s#18) mPlayerBase strongCount = 2
+12-25 13:12:59.610 D/AAudio  ( 4501): AAudioStream_close(s#18) returned 0 ---------
+12-25 13:13:00.274 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/61-land-fx-add.png.
+12-25 13:13:01.745 E/FrameTracker( 4501): force finish cuj, time out: J<IME_INSETS_ANIMATION::0@0@kr.immanuel.recstudio>
+12-25 13:13:02.113 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/62-land-tune.png.
+12-25 13:13:03.898 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/63-land-mixer.png.
+12-25 13:13:04.430 E/FrameTracker( 4501): force finish cuj, time out: J<IME_INSETS_ANIMATION::1@0@kr.immanuel.recstudio>
+12-25 13:13:05.778 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/64-land-setup.png.
+12-25 13:13:07.380 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/65-land-words.png.
+12-25 13:13:08.941 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/66-land-marks.png.
+12-25 13:13:10.457 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/67-land-export.png.
+12-25 13:13:10.734 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:13:10.734 I/OboeAudio( 4501): openStreamInternal() OUTPUT -------- OboeVersion1.9.3 --------
+12-25 13:13:10.734 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:13:10.734 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:13:10.738 D/AAudioStream( 4501): setState(s#19) from 0 to 2
+12-25 13:13:10.739 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#19 ----------------
+12-25 13:13:10.739 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:13:10.739 I/OboeAudio( 4501): openStreamInternal() INPUT -------- OboeVersion1.9.3 --------
+12-25 13:13:10.739 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() called ----------------------------------------
+12-25 13:13:10.739 D/anuel.recstudio( 4501): PlayerBase::PlayerBase()
+12-25 13:13:10.751 D/AAudioStream( 4501): setState(s#20) from 0 to 2
+12-25 13:13:10.752 I/AAudio  ( 4501): AAudioStreamBuilder_openStream() returns 0 = AAUDIO_OK for s#20 ----------------
+12-25 13:13:10.752 D/AAudio  ( 4501): AAudioStream_requestStart(s#20) called --------------
+12-25 13:13:10.752 D/AAudioStream( 4501): setState(s#20) from 2 to 3
+12-25 13:13:10.768 D/AAudio  ( 4501): AAudioStream_requestStart(s#20) returned 0 ---------
+12-25 13:13:10.769 D/AAudio  ( 4501): AAudioStream_requestStart(s#19) called --------------
+12-25 13:13:10.769 D/AAudioStream( 4501): setState(s#19) from 2 to 3
+12-25 13:13:10.781 D/AAudio  ( 4501): AAudioStream_requestStart(s#19) returned 0 ---------
+12-25 13:13:10.782 D/AAudioStream( 4501): setState(s#19) from 3 to 4
+12-25 13:13:10.810 D/AAudioStream( 4501): setState(s#20) from 3 to 4
+12-25 13:13:12.087 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/68-land-rec-settings.png.
+12-25 13:13:14.228 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/69-land-tuner.png.
+12-25 13:13:16.025 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/70-land-volume.png.
+12-25 13:13:17.709 D/AAudio  ( 4501): AAudioStream_requestStop(s#19) called
+12-25 13:13:17.709 D/AAudioStream( 4501): setState(s#19) from 4 to 9
+12-25 13:13:17.710 D/AAudioStream( 4501): setState(s#19) from 9 to 10
+12-25 13:13:17.710 D/AAudio  ( 4501): AAudioStream_requestStop(s#19) called
+12-25 13:13:17.731 D/AAudio  ( 4501): AAudioStream_close(s#19) called ---------------
+12-25 13:13:17.731 D/AAudioStream( 4501): setState(s#19) from 10 to 11
+12-25 13:13:17.732 D/AAudioStream( 4501): setState(s#19) from 11 to 12
+12-25 13:13:17.733 D/AAudioStream( 4501): ~AudioStream(s#19) mPlayerBase strongCount = 2
+12-25 13:13:17.733 D/AAudio  ( 4501): AAudioStream_close(s#19) returned 0 ---------
+12-25 13:13:17.733 D/AAudio  ( 4501): AAudioStream_requestStop(s#20) called
+12-25 13:13:17.733 D/AAudioStream( 4501): setState(s#20) from 4 to 9
+12-25 13:13:17.748 D/AAudioStream( 4501): setState(s#20) from 9 to 10
+12-25 13:13:17.748 D/AAudio  ( 4501): AAudioStream_requestStop(s#20) called
+12-25 13:13:17.766 D/AAudio  ( 4501): AAudioStream_close(s#20) called ---------------
+12-25 13:13:17.766 D/AAudioStream( 4501): setState(s#20) from 10 to 11
+12-25 13:13:17.767 D/AAudioStream( 4501): setState(s#20) from 11 to 12
+12-25 13:13:17.767 D/AAudioStream( 4501): ~AudioStream(s#20) mPlayerBase strongCount = 1
+12-25 13:13:17.767 D/anuel.recstudio( 4501): PlayerBase::~PlayerBase()
+12-25 13:13:17.767 D/AAudio  ( 4501): AAudioStream_close(s#20) returned 0 ---------
+12-25 13:13:17.772 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/71-land-drum.png.
+12-25 13:13:19.528 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/72-land-home.png.
+12-25 13:13:21.420 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/73-land-home-all.png.
+12-25 13:13:21.771 I/GoogleInputMethodService( 1540): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=kr.immanuel.recstudio fieldId=0 fieldName=null extras=null}, true)
+12-25 13:13:22.042 I/WindowManager(  520): finishDrawing of orientation change: Window{e14e98e u0 kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity} 366ms
+12-25 13:13:22.073 V/WindowManager(  520):     info={id=15 t=CHANGE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{33cbc2c Task{7ca3eb3 #8 type=standard A=10192:kr.immanuel.recstudio}}} m=CHANGE f=NONE p=WCT{RemoteToken{f924e7e DefaultTaskDisplayArea@14837624}} leash=Surface(name=Task=8)/@0xfee3932 sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 1080, 2400) d=0 r=1->0:0},{WCT{RemoteToken{f924e7e DefaultTaskDisplayArea@14837624}} m=CHANGE f=NONE p=WCT{RemoteToken{7a407c8 Display{#0 state=ON size=1080x2400 ROTATION_0}}} leash=Surface(name=DefaultTaskDisplayArea)/@0xa292b6 sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 1080, 2400) d=0 r=1->0:-1},{WCT{RemoteToken{7a407c8 Display{#0 state=ON size=1080x2400 ROTATION_0}}} m=CHANGE f=IS_DISPLAY leash=Surface(name=WindowedMagnification:0:31)/@0xdd86ddf sb=Rect(0, 0 - 2400, 1080) eb=Rect(0, 0 - 1080, 2400) d=0 r=1->0:-1}]}
+12-25 13:13:24.301 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/74-back-upright.png.
+12-25 13:13:25.914 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/75-fx-flute.png.
+12-25 13:13:27.978 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/76-fx-harmony.png.
+12-25 13:13:31.442 I/FLOW    ( 4501): dial {"a":1,"b":0,"amt":0.55,"dry":1,"wide":0.6} -> {"a":1,"b":0,"amt":0.81,"dry":1,"wide":0.6}
+12-25 13:13:32.745 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/77-fx-dial.png.
+12-25 13:13:34.745 D/UiDevice( 4501): Taking screenshot (scale=1.000000, quality=90) and storing at /storage/emulated/0/Android/data/kr.immanuel.recstudio/files/shots/78-fx-slicer.png.
+12-25 13:13:35.378 I/TestRunner( 4501): finished: whole(kr.immanuel.recstudio.FlowTest)
+12-25 13:13:35.379 I/MonitoringInstr( 4501): Finishing activity: kr.immanuel.recstudio.MainActivity@be94b21
+12-25 13:13:35.382 V/WindowManagerShell(  838): Transition requested: android.os.BinderProxy@d8f7c44 TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=false baseIntent=Intent { flg=0x14000000 cmp=kr.immanuel.recstudio/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity} numActivities=0 lastActiveTime=177492 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@e8cd12d} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-25 13:13:35.385 D/LifecycleMonitor( 4501): Lifecycle status change: kr.immanuel.recstudio.MainActivity@be94b21 in: PAUSED
+12-25 13:13:35.752 V/WindowManager(  520): Sent Transition #16 createdAt=12-25 13:13:35.381 via request=TransitionRequestInfo { type = CLOSE, triggerTask = TaskInfo{userId=0 taskId=8 displayId=0 isRunning=false baseIntent=Intent { flg=0x14000000 cmp=kr.immanuel.recstudio/.MainActivity } baseActivity=null topActivity=null origActivity=null realActivity=ComponentInfo{kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity} numActivities=0 lastActiveTime=177492 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{33cbc2c Task{7ca3eb3 #8 type=standard A=10192:kr.immanuel.recstudio}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=null launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=true isVisibleRequested=true isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-25 13:13:35.753 V/WindowManager(  520):     info={id=16 t=CLOSE f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{ccfbc8a Task{e7d5053 #1 type=home}}} m=TO_FRONT f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xcb01bb7 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{33cbc2c Task{7ca3eb3 #8 type=standard A=10192:kr.immanuel.recstudio}}} m=CLOSE f=NONE leash=Surface(name=Task=8)/@0xfee3932 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{null m=TO_FRONT f=IS_WALLPAPER leash=Surface(name=WallpaperWindowToken{7eadda6 token=android.os.Binder@b341bc9})/@0xa0621ce sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-25 13:13:36.569 D/LifecycleMonitor( 4501): Lifecycle status change: kr.immanuel.recstudio.MainActivity@be94b21 in: STOPPED
+12-25 13:13:36.773 I/ActivityManager(  520): Force stopping kr.immanuel.recstudio appid=10192 user=0: finished inst
+12-25 13:13:36.790 I/ActivityManager(  520): Killing 4501:kr.immanuel.recstudio/u0a192 (adj 0): stop kr.immanuel.recstudio due to finished inst
+12-25 13:13:36.793 I/AndroidRuntime( 4481): VM exiting with result code 0.
+12-25 13:13:36.802 I/ActivityManager(  520): Killing 4569:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a192i0 (adj 0): isolated not needed
+12-25 13:13:36.805 W/ActivityTaskManager(  520): Force removing ActivityRecord{ede87b1 u0 kr.immanuel.recstudio/.MainActivity t8 f}}: app died, no saved state
+12-25 13:13:36.806 W/InputManager-JNI(  520): Input channel object 'Letterbox_fullWindow_ActivityRecord{ede87b1 u0 kr.immanuel.recstudio/.MainActivity t8} (client)' was disposed without first being removed with the input manager!
+12-25 13:13:36.807 W/InputManager-JNI(  520): Input channel object 'e14e98e kr.immanuel.recstudio/kr.immanuel.recstudio.MainActivity (client)' was disposed without first being removed with the input manager!
+12-25 13:13:36.917 V/ActivityManager(  520): Got obituary of 4501:kr.immanuel.recstudio
