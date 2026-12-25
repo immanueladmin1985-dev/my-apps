@@ -1,0 +1,196 @@
+/* 따라쟁이 화면 흐름: 첫 화면 → 구간 고르기 → 읽기 → 보기. 모두 같은 창에서 바뀝니다. */
+import { read, FILES } from './read.mjs';
+import { solve } from './solve.mjs';
+import { Stage, CHARS } from './stage.mjs';
+
+const MAX = 60, START = 30;
+const go = id => { for (const s of ['home', 'cut', 'busy', 'view']) $('#' + s).hidden = s !== id; window.scrollTo(0, 0); };
+const seg = (el, v) => $$('button', el).forEach(b => { const on = b.dataset.v === String(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+const sec = s => `${(Math.round(s * 10) / 10).toString()}초`;
+let lock = null;
+const awake = on => { try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (lock) lock.release(); lock = l; }).catch(() => {}); else if (!on && lock) { lock.release(); lock = null; } } catch (e) {} };
+
+/* ---------- 뒤로 가기: 폰의 뒤로 단추를 누르면 첫 화면으로 ---------- */
+let back = null;
+const enter = (id, fn) => { if (!back) history.pushState({ in: 1 }, ''); back = fn; go(id); };
+const leave = () => { if (back) history.back(); };
+window.addEventListener('popstate', () => { if (Sheet.cur) Sheet.close(); const f = back; back = null; if (f) f(); go('home'); home(); });
+
+/* ---------- 오프라인 파일 ---------- */
+const NEED = [...FILES, 'vendor/mediabunny/mediabunny.min.mjs', 'vendor/three/three.module.min.js', 'vendor/three/GLTFLoader.js', 'vendor/three/BufferGeometryUtils.js', 'vendor/three-vrm/three-vrm.module.min.js', ...CHARS.map(c => c.file)];
+const BIG = 'mimic-big-1', full = u => new URL(u, document.baseURI).href;
+let getting = null;
+async function ready() { try { const c = await caches.open(BIG); for (const u of NEED) if (!(await c.match(full(u)))) return false; return true; } catch (e) { return false; } }
+function getAll() {
+  if (!getting) getting = (async () => {
+    const c = await caches.open(BIG); let i = 0;
+    for (const u of NEED) {
+      if (!(await c.match(full(u)))) { const r = await fetch(full(u)); if (!r.ok) throw new Error(u + ' ' + r.status); await c.put(full(u), r); }
+      i++; const e = $('#offN'); if (e) e.textContent = `받는 중 ${Math.round((i / NEED.length) * 100)}%`;
+    }
+  })().finally(() => { getting = null; });
+  return getting;
+}
+async function paintOff() {
+  const el = $('#off'), ok = await ready();
+  if (!('caches' in window) || !('serviceWorker' in navigator)) { el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = ok ? `${ic('circle-check')}<span class="one grow">인터넷 없이 쓸 수 있습니다</span>`
+    : `${ic('download')}<span class="one grow" id="offN">인터넷 없이 쓰기 (38MB)</span><button class="btn sm" id="offGo">받아 두기</button>`;
+  el.classList.toggle('ok', ok);
+  const b = $('#offGo'); if (!b) return;
+  b.onclick = async () => { b.disabled = true; try { await getAll(); } catch (e) { toast('파일을 받지 못했습니다. 인터넷을 확인해 주세요.', 'err'); } paintOff(); };
+  if (getting) { b.disabled = true; getting.then(paintOff, paintOff); }
+}
+
+/* ---------- 첫 화면 ---------- */
+async function home() {
+  const l = await Store.list(), box = $('#list');
+  $('#listH').hidden = !l.length;
+  box.innerHTML = l.map(c => `<div class="item"><button class="item-b" data-open="${esc(c.id)}"><img src="${esc(c.thumb || 'icon-192.png')}" alt=""><span class="item-t"><b class="one">${esc(c.name)}</b><span class="dim num one">${sec(c.clip.n / c.clip.fps)}</span></span></button><button class="ibtn" data-more="${esc(c.id)}" aria-label="${esc(c.name)} 더 보기">${ic('ellipsis-vertical')}</button></div>`).join('');
+  $$('[data-open]', box).forEach(b => { b.onclick = () => open(l.find(c => c.id === b.dataset.open)); });
+  $$('[data-more]', box).forEach(b => { b.onclick = () => more(l.find(c => c.id === b.dataset.more)); });
+  paintOff();
+}
+function more(c) {
+  Sheet.open(c.name, `<button class="btn wide" data-a="name">이름 바꾸기</button><button class="btn wide danger" data-a="del">지우기</button>`, box => {
+    $('[data-a=name]', box).onclick = async () => { Sheet.close(); const n = await askText('이름 바꾸기', c.name, { max: 30, ok: '저장' }); if (n) { c.name = n; await Store.put(c).catch(() => {}); home(); } };
+    $('[data-a=del]', box).onclick = async () => {
+      Sheet.close(); const v = await Store.video(c.id); await Store.del(c.id); home();
+      toast('지웠습니다', '', { label: '되돌리기', fn: async () => { try { await Store.put(c); if (v) await Store.putVideo(c.id, v); } catch (e) {} home(); } });
+    };
+  });
+}
+$('#hFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) cut(f); };
+
+/* ---------- 구간 고르기 ---------- */
+let src = null;
+function cut(file) {
+  const v = $('#cV'), url = URL.createObjectURL(file);
+  src = { file, url, a: 0, b: 0, fps: 15, dur: 0 };
+  const bye = () => { v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); };
+  $('#cGo').disabled = true; $('#cLen').textContent = ''; $('#cSpan').textContent = ''; seg($('#cHow'), 15);
+  v.onerror = () => { if (!v.getAttribute('src')) return; toast('이 영상은 읽지 못했습니다. 다른 영상을 골라 주세요.', 'err'); leave(); };
+  v.onloadedmetadata = async () => {
+    /* 길이를 모르는 영상(바로 녹화한 것)은 끝으로 보내 길이를 알아냅니다. */
+    if (!isFinite(v.duration)) { await new Promise(ok => { v.ondurationchange = () => { if (isFinite(v.duration)) ok(); }; setTimeout(ok, 4000); v.currentTime = 1e7; }); v.ondurationchange = null; v.currentTime = 0; }
+    if (!isFinite(v.duration) || v.duration < 0.5) { toast('너무 짧거나 길이를 알 수 없는 영상입니다.', 'err'); leave(); return; }
+    src.dur = v.duration; src.b = Math.min(START, v.duration);
+    for (const [k, val] of [['#cA', 0], ['#cB', src.b]]) { $(k).max = v.duration; $(k).value = val; }
+    $('#cGo').disabled = false; span(); v.play().catch(() => {});
+  };
+  v.ontimeupdate = () => { if (v.currentTime > src.b || v.currentTime < src.a - 0.3) v.currentTime = src.a; };
+  v.src = url; enter('cut', bye); src.bye = bye;
+}
+function span() {
+  $('#cLen').textContent = sec(src.b - src.a); $('#cSpan').textContent = `${tc(src.a)} ~ ${tc(src.b)}`;
+  $('#cHint').textContent = src.dur > MAX ? '한 번에 60초까지 읽을 수 있습니다.' : '짧을수록 빨리 끝납니다.';
+}
+$('#cA').oninput = e => { src.a = Math.min(+e.target.value, src.dur - 0.5); src.b = clamp(src.b, src.a + 0.5, Math.min(src.dur, src.a + MAX)); $('#cA').value = src.a; $('#cB').value = src.b; $('#cV').currentTime = src.a; span(); };
+$('#cB').oninput = e => { src.b = Math.max(+e.target.value, 0.5); src.a = clamp(src.a, Math.max(0, src.b - MAX), src.b - 0.5); $('#cA').value = src.a; $('#cB').value = src.b; $('#cV').currentTime = Math.max(src.a, src.b - 1); span(); };
+$('#cHow').onclick = e => { const b = e.target.closest('button'); if (b) { src.fps = +b.dataset.v; seg($('#cHow'), src.fps); } };
+$('#cBack').onclick = leave;
+
+/* ---------- 읽기 ---------- */
+const LINES = [[11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+function sketch(pic, p) {
+  const c = $('#bC'), s = Math.min(1, 640 / Math.max(pic.width, pic.height)), w = Math.round(pic.width * s), h = Math.round(pic.height * s);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const g = c.getContext('2d'); g.drawImage(pic, 0, 0, w, h); if (!p) return;
+  g.lineWidth = Math.max(3, w / 110); g.lineCap = 'round'; g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#b8432f';
+  for (const [a, b] of LINES) { if (p[a][3] < 0.4 || p[b][3] < 0.4) continue; g.beginPath(); g.moveTo(p[a][0] * w, p[a][1] * h); g.lineTo(p[b][0] * w, p[b][1] * h); g.stroke(); }
+}
+$('#cGo').onclick = async () => {
+  const s = src, stop = { now: false }; s.bye();
+  $('#bBar').style.width = '0'; $('#bMsg').textContent = (await ready()) ? '준비하는 중' : '처음 한 번만 필요한 파일을 받는 중';
+  const g = $('#bC'); g.width = g.width;
+  back = () => { stop.now = true; }; go('busy'); awake(true);
+  $('#bStop').onclick = leave;
+  let t0 = 0;
+  try {
+    const raw = await read(s.file, s.a, s.b, s.fps, (i, n, pic, p) => {
+      if (stop.now) return;
+      if (i === 1) t0 = performance.now();
+      const left = i > 5 ? ((performance.now() - t0) / (i - 1)) * (n - i) / 1000 : 0;
+      $('#bBar').style.width = `${(i / n) * 100}%`; sketch(pic, p);
+      $('#bMsg').textContent = `${Math.round((i / n) * 100)}%` + (left > 1 ? ` · ${left > 90 ? Math.round(left / 60) + '분' : Math.ceil(left / 5) * 5 + '초'}쯤 남았습니다` : '');
+    }, stop);
+    if (!raw || stop.now) return;
+    const clip = solve(raw);
+    if (!clip) { leave(); setTimeout(() => ask('<h2>사람을 찾지 못했습니다</h2><p>한 사람의 온몸이 밝게 나온 영상으로 다시 해 주세요.</p>', [{ label: '확인', cls: 'pri' }]), 60); return; }
+    const d = new Date(), name = `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const item = { id: uid(), name, made: Date.now(), from: s.a, clip, thumb: raw.thumb };
+    let saved = true; try { await Store.put(item); if (s.file.size < 3e8) await Store.putVideo(item.id, s.file); } catch (e) { console.warn(e); saved = false; }
+    await open(item, s.file);
+    if (!saved) toast('저장 공간이 모자라 이번에만 볼 수 있습니다.', 'err');
+    else if (!clip.legs) toast('다리가 화면 밖이라 서 있는 자세로 두었습니다');
+    else if (clip.hands < 0.35) toast('손이 잘 안 보여서 손 모양은 짐작한 부분이 많습니다');
+  } catch (e) {
+    console.error(e); if (stop.now) return; leave();
+    const net = !navigator.onLine || /fetch|import|40\d|50\d|network/i.test(String(e && e.message));
+    setTimeout(() => ask(`<h2>움직임을 읽지 못했습니다</h2><p>${net ? '필요한 파일을 받지 못했습니다. 인터넷을 확인하고 다시 해 주세요.' : '다른 영상을 고르거나 구간을 줄여서 다시 해 주세요.'}</p>`, [{ label: '확인', cls: 'pri' }]), 60);
+  } finally { awake(false); }
+};
+
+/* ---------- 보기 ---------- */
+const V = $('#vV'); let now = null;
+async function open(c, file) {
+  const mine = now = { c, t: 0, playing: false, dur: (c.clip.n - 1) / c.clip.fps, url: null };
+  const bye = () => { if (now === mine) now = null; V.pause(); V.removeAttribute('src'); V.load(); if (mine.url) URL.revokeObjectURL(mine.url); Stage.hide(); awake(false); };
+  if (back) { back = bye; go('view'); } else enter('view', bye);
+  $('#vName').textContent = c.name; $('#vPos').max = mine.dur; seg($('#vRate'), S.rate); seg($('#vYaw'), 0); seg($('#vWho'), S.who);
+  const wait = document.createElement('p'); wait.className = 'wait dim'; wait.textContent = '캐릭터를 불러오는 중'; $('#stage').append(wait);
+  const blob = file || (await Store.video(c.id)); if (now !== mine) { wait.remove(); return; }
+  mine.has = !!blob; $('#vPip').hidden = $('#vSnd').hidden = !blob; pip();
+  if (blob) { mine.url = URL.createObjectURL(blob); V.src = mine.url; V.muted = !!S.mute; V.playbackRate = S.rate; V.currentTime = c.from; V.onerror = () => { if (now === mine && mine.has) { mine.has = false; pip(); } }; }
+  snd();
+  try { await Stage.use(S.who); } catch (e) { console.error(e); wait.textContent = '캐릭터를 불러오지 못했습니다. 인터넷을 확인해 주세요.'; return; }
+  wait.remove(); if (now !== mine) return;
+  Stage.clock = tick; Stage.onTurn = () => seg($('#vYaw'), ''); Stage.show($('#stage'), c.clip); Stage.canvas.setAttribute('aria-label', '움직임을 따라 하는 캐릭터');
+  play(true);
+}
+/* 소리와 움직임이 맞도록 영상의 시각을 기준으로 삼고, 영상이 없으면 스스로 셉니다. */
+function tick(dt) {
+  const m = now; if (!m) return 0;
+  if (m.playing) {
+    m.t += dt * S.rate;
+    if (m.has && V.readyState >= 2 && !V.seeking) { const r = V.currentTime - m.c.from; if (Math.abs(r - m.t) > 0.12) m.t = r; else m.t += (r - m.t) * 0.12; }
+    if (m.t >= m.dur) { m.t = 0; if (m.has) { V.currentTime = m.c.from; if (V.paused) V.play().catch(() => {}); } }
+    if (m.t < 0) m.t = 0;
+    if (document.activeElement !== $('#vPos') || !m.drag) $('#vPos').value = m.t;
+  }
+  $('#vT').textContent = `${tc(m.t)}`;
+  return m.t;
+}
+function play(on) {
+  const m = now; if (!m) return; m.playing = on; awake(on);
+  if (m.has) { if (on) V.play().catch(() => { if (now === m && !V.muted) { V.muted = true; V.play().then(snd, () => { play(false); }); } }); else V.pause(); }
+  const b = $('#vPlay'); b.innerHTML = ic(on ? 'pause' : 'play'); b.setAttribute('aria-label', on ? '멈춤' : '재생');
+}
+function pip() { const on = !!(now && now.has && S.pip); $('#pip').classList.toggle('off', !on); const b = $('#vPip'); b.innerHTML = ic('film'); b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); aside(); }
+const aside = () => { const e = $('#pip'), W = $('#stage').clientWidth; Stage.aside(e.classList.contains('off') || W > 700 ? 0 : e.offsetWidth * 0.45); };
+V.addEventListener('loadedmetadata', () => aside());
+function snd() { const b = $('#vSnd'); b.innerHTML = ic(V.muted ? 'volume-x' : 'volume-2'); b.setAttribute('aria-label', V.muted ? '소리 켜기' : '소리 끄기'); }
+$('#vBack').onclick = leave; $('#vPlay').onclick = () => play(!now.playing);
+$('#vPip').onclick = () => { S.pip = !S.pip; saveS(); pip(); };
+$('#vSnd').onclick = () => { V.muted = !V.muted; S.mute = V.muted; saveS(); snd(); };
+$('#vPos').onpointerdown = () => { if (now) now.drag = true; }; window.addEventListener('pointerup', () => { if (now) now.drag = false; });
+$('#vPos').oninput = e => { const m = now; if (!m) return; play(false); m.t = +e.target.value; if (m.has) V.currentTime = m.c.from + m.t; };
+$('#vRate').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.rate = +b.dataset.v; saveS(); V.playbackRate = S.rate; seg($('#vRate'), S.rate); };
+$('#vYaw').onclick = e => { const b = e.target.closest('button'); if (!b) return; Stage.view(+b.dataset.v); seg($('#vYaw'), b.dataset.v); };
+$('#vWho').innerHTML = CHARS.map(c => `<button data-v="${c.id}">${esc(c.name)}</button>`).join('');
+$('#vWho').onclick = async e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.who) return; const old = S.who; S.who = b.dataset.v; seg($('#vWho'), S.who); try { await Stage.use(S.who); saveS(); } catch (x) { S.who = old; seg($('#vWho'), old); toast('캐릭터를 불러오지 못했습니다.', 'err'); } };
+document.addEventListener('visibilitychange', () => { if (document.hidden && now && now.playing) play(false); });
+document.addEventListener('keydown', e => { if (e.code === 'Space' && now && !$('#view').hidden && !/BUTTON|INPUT/.test(e.target.tagName)) { e.preventDefault(); play(!now.playing); } });
+
+/* ---------- 설정 ---------- */
+$('#hSet').onclick = () => Sheet.open('설정', `${isPC() || isStandalone() ? '' : `<div class="row-set"><div class="grow"><b class="one">자동 전체화면</b><span class="dim one">화면을 누르면 전체화면으로 바꿉니다</span></div><label class="switch"><input type="checkbox" id="sFS" ${S.autoFS ? 'checked' : ''} aria-label="자동 전체화면"><i></i></label></div>`}
+  ${isStandalone() ? '' : '<button class="btn wide" id="sInst">홈 화면에 설치하기</button>'}
+  <div class="info"><h3>영상과 기록</h3><p class="dim">영상은 이 기기 안에서만 읽고 저장하며, 밖으로 보내지 않습니다. 다른 사람이 나온 영상은 허락을 받고 써 주세요.</p></div>
+  <div class="info"><h3>쓰인 공개 자료</h3><p class="dim">캐릭터: pixiv VRoid Project의 AvatarSample_A, HairSample_Male을 고친 것<br>움직임 읽기: MediaPipe (Apache-2.0)<br>영상 풀기: Mediabunny (MPL-2.0)<br>3D 화면: three.js, three-vrm (MIT)<br>아이콘: Lucide (ISC)</p></div>`, box => {
+  const f = $('#sFS', box); if (f) f.onchange = () => { S.autoFS = f.checked; saveS(); };
+  const i = $('#sInst', box); if (i) i.onclick = () => { Sheet.close(); installSheet(); };
+});
+$('#hSet').innerHTML = ic('settings'); $('#cBack').innerHTML = $('#vBack').innerHTML = ic('chevron-left'); $('#hPick .i').innerHTML = ic('film');
+$('#hFS').onclick = FS.toggle; $('#bFs').onclick = FS.toggle; $('#bInst').onclick = installSheet; $('#bLater').onclick = () => { S.installDismissed = true; saveS(); paintInstall(); };
+paintInstall(); go('home'); home();

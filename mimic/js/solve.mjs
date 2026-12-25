@@ -1,0 +1,170 @@
+/* 읽은 점을 캐릭터의 관절 회전으로 바꿉니다. 결과는 인물과 상관없이 쓸 수 있습니다(VRM 표준 뼈대). */
+import * as THREE from '../vendor/three/three.module.min.js';
+
+const FING = ['Index', 'Middle', 'Ring', 'Little'], PART = ['Proximal', 'Intermediate', 'Distal'];
+export const BONES = ['hips', 'spine', 'chest', 'neck', 'head'];
+for (const s of ['left', 'right']) {
+  for (const n of ['Shoulder', 'UpperArm', 'LowerArm', 'Hand', 'UpperLeg', 'LowerLeg', 'Foot', 'ThumbProximal', 'ThumbDistal']) BONES.push(s + n);
+  for (const f of FING) for (const p of PART) BONES.push(s + f + p);
+}
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+const vec = p => new THREE.Vector3(p[0], -p[1], -p[2]);
+const sub = (a, b) => a.clone().sub(b), mid = (a, b) => a.clone().add(b).multiplyScalar(0.5);
+const quat = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
+const flat = (v, n) => v.clone().addScaledVector(n, -v.dot(n));
+const frameOf = (d, n) => { const x = d.clone().normalize(), z = flat(n, x).normalize(); return quat(x, z.clone().cross(x), z); };
+/* 쉬는 자세의 방향(d0)과 꺾이는 축(n0)을 지금 방향(d, n)으로 돌리는 회전 */
+const aim = (d0, n0, d, n) => frameOf(d, n).multiply(frameOf(d0, n0).invert());
+const spin = (axis, a) => new THREE.Quaternion().setFromAxisAngle(axis, a);
+
+/* 비어 있는 장면 채우기: 짧게 빠진 곳은 앞뒤를 이어 주고, limit(장면 수)보다 길면 비워 둡니다. */
+function fill(seq, limit) {
+  const out = seq.slice(), n = seq.length;
+  let a = -1;
+  for (let i = 0; i <= n; i++) {
+    if (i < n && !seq[i]) continue;
+    if (i - a > 1 && i - a - 1 <= limit) {
+      const p = a >= 0 ? seq[a] : seq[i], q = i < n ? seq[i] : seq[a];
+      if (p && q) for (let k = a + 1; k < i; k++) { const u = a < 0 || i === n ? 0 : (k - a) / (i - a); out[k] = p.map((v, j) => v.map((x, c) => x + (q[j][c] - x) * u)); }
+    }
+    a = i;
+  }
+  return out;
+}
+/* 떨림 줄이기: 천천히 움직일 때는 많이, 빠를 때는 적게. 앞뒤로 두 번 걸러서 늦어지지 않습니다. */
+function calm(seq, dt, base, gain) {
+  const run = s => {
+    let last = null, sp = null;
+    return s.map(f => {
+      if (!f) { last = null; return null; }
+      if (!last) { last = f.map(q => q.slice()); sp = f.map(() => [0, 0, 0]); return last; }
+      last = f.map((q, i) => {
+        const r = q.slice();
+        for (let k = 0; k < 3; k++) {
+          const v = (q[k] - last[i][k]) / dt;
+          sp[i][k] += (v - sp[i][k]) / (1 + 1 / (2 * Math.PI * dt));
+          r[k] = last[i][k] + (q[k] - last[i][k]) / (1 + 1 / (2 * Math.PI * (base + gain * Math.abs(sp[i][k])) * dt));
+        }
+        return r;
+      });
+      return last;
+    });
+  };
+  const a = run(seq), b = run(seq.slice().reverse()).reverse();
+  return a.map((f, i) => f && f.map((q, j) => q.map((v, k) => (k < 3 ? (v + b[i][j][k]) / 2 : v))));
+}
+const pick = (list, r) => { const s = list.slice().sort((a, b) => a - b); return s[Math.min(s.length - 1, Math.max(0, Math.round((s.length - 1) * r)))]; };
+
+/* 카메라 하나로 읽으면 몸이 앞뒤로 기운 것처럼 나올 때가 많습니다. 발목 위에 엉덩이가 오도록 몸 전체를 천천히 세워 줍니다. */
+function stand(body, fps) {
+  const n = body.length, lean = body.map(w => {
+    const y = -(w[23][1] + w[24][1] - w[27][1] - w[28][1]) / 2, z = -(w[23][2] + w[24][2] - w[27][2] - w[28][2]) / 2;
+    return y > 0.45 ? Math.atan2(z, y) : null;
+  });
+  const known = lean.filter(v => v !== null); if (known.length < n * 0.3) return;
+  const base = pick(known, 0.5), win = Math.round(fps * 0.7);
+  for (let i = 0; i < n; i++) {
+    let sum = 0, c = 0;
+    for (let k = Math.max(0, i - win); k <= Math.min(n - 1, i + win); k++) { sum += lean[k] === null ? 0 : lean[k] - base; c++; }
+    const a = Math.max(-0.6, Math.min(0.6, base + (sum / c) * 0.7)), cs = Math.cos(a), sn = Math.sin(a);
+    /* 화면 쪽 점은 y 아래, z 뒤가 +. 세운 좌표(Y = -y, Z = -z)에서 x축으로 돌립니다. */
+    body[i] = body[i].map(q => { const Yy = -q[1], Zz = -q[2]; return [q[0], -(Yy * cs + Zz * sn), -(Zz * cs - Yy * sn), q[3]]; });
+  }
+}
+
+/* raw = read() 의 결과 → { fps, n, q(관절 회전), x(좌우 자리), up(뛴 높이), face, legs, hands } */
+export function solve(raw) {
+  const { fps, aspect, frames } = raw, n = frames.length, dt = 1 / fps;
+  const seen = frames.filter(f => f.w).length;
+  if (seen < Math.max(2, n * 0.3)) return null;
+  const take = (k, lim, base, gain) => calm(fill(frames.map(f => f[k] || null), lim), dt, base, gain);
+  const body = take('w', n, 1.6, 2.2), pic = take('p', n, 2, 4), L = take('l', fps * 0.6, 2, 6), R = take('r', fps * 0.6, 2, 6);
+  /* 무릎과 발목이 거의 화면 밖이면 다리는 짐작이라서, 서 있는 자세로 둡니다. */
+  const out = i => pic.filter(p => p[i][1] > 1.02 || p[i][3] < 0.3).length / n;
+  const legs = Math.min(out(27), out(28)) < 0.6 && Math.min(out(25), out(26)) < 0.5;
+
+  if (legs) stand(body, fps);
+
+  const q = new Float32Array(n * BONES.length * 4), x = new Float32Array(n), up = new Float32Array(n), face = new Float32Array(n * 5), mem = {};
+  /* 몸 길이(어깨에서 엉덩이)로 화면 거리를 실제 비율로 바꿉니다. */
+  const torso = pick(pic.map(p => Math.hypot(((p[11][0] + p[12][0] - p[23][0] - p[24][0]) / 2) * aspect, (p[11][1] + p[12][1] - p[23][1] - p[24][1]) / 2)), 0.7) || 0.3;
+  const cx = pic.map(p => ((p[23][0] + p[24][0]) / 2) * aspect), c0 = pick(cx, 0.5);
+  /* 발이 바닥 줄보다 올라간 만큼만 뛴 것으로 봅니다. */
+  const foot = pic.map(p => Math.max(p[27][1], p[28][1], p[29][1], p[30][1], p[31][1], p[32][1])), win = Math.round(fps * 0.8);
+  for (let i = 0; i < n; i++) {
+    x[i] = Math.max(-1.2, Math.min(1.2, ((cx[i] - c0) / torso) * 0.5));
+    const floor = pick(foot.slice(Math.max(0, i - win), i + win + 1), 0.85);
+    up[i] = legs ? Math.min(0.6, Math.max(0, ((floor - foot[i]) / torso) * 0.5 - 0.06)) : 0;
+  }
+  let lastFace = [0, 0, 0, 0, 0];
+  for (let i = 0; i < n; i++) {
+    const f = frames[i].f; if (f) lastFace = lastFace.map((v, k) => v + (f[k] - v) * (k < 2 ? 0.8 : 0.6));
+    face.set(lastFace, i * 5);
+    const got = one(body[i], L[i], R[i], legs, mem);
+    BONES.forEach((b, k) => { const r = got[b]; q.set(r ? [r.x, r.y, r.z, r.w] : [0, 0, 0, 1], (i * BONES.length + k) * 4); });
+  }
+  /* 손이 갑자기 보이거나 사라질 때 튀지 않게, 손목과 손가락은 앞뒤 장면과 조금 섞습니다. */
+  const soft = BONES.map((b, k) => (/Hand|Thumb|Proximal|Intermediate|Distal/.test(b) ? k : -1)).filter(k => k >= 0);
+  const u = 1 - Math.exp(-dt / 0.05), a = new THREE.Quaternion(), b = new THREE.Quaternion();
+  for (const k of soft) for (const dir of [1, -1]) {
+    let at = dir > 0 ? 0 : n - 1; a.fromArray(q, (at * BONES.length + k) * 4);
+    for (let c = 1; c < n; c++) { at += dir; const o = (at * BONES.length + k) * 4; b.fromArray(q, o); a.slerp(b, u); a.toArray(q, o); }
+  }
+  const have = k => frames.filter(f => f[k]).length / n;
+  return { fps, n, q, x, up, face, legs, hands: (have('l') + have('r')) / 2, body: seen / n };
+}
+
+function one(w, lh, rh, legs, mem) {
+  const p = w.map(vec), W = {}, out = {};
+  const set = (n, r, par) => { W[n] = r; out[n] = (par ? W[par].clone().invert() : new THREE.Quaternion()).multiply(r); };
+  const trunk = (l, r, u) => { const a = sub(l, r).normalize(), b = flat(u, a).normalize(); return quat(a, b, a.clone().cross(b)); };
+  const up = sub(mid(p[11], p[12]), mid(p[23], p[24])).normalize();
+  let hips = trunk(p[23], p[24], up); const chest = trunk(p[11], p[12], up);
+  if (!legs) { const f = Z.clone().applyQuaternion(chest); hips = spin(Y, Math.atan2(f.x, f.z) * 0.6); }
+  set('hips', hips); set('spine', hips.clone().slerp(chest, 0.5), 'hips'); set('chest', chest, 'spine');
+  const hx = sub(p[7], p[8]).normalize(), fw = flat(sub(p[0], mid(p[7], p[8])), hx).normalize();
+  const head = spin(hx, -0.22).multiply(quat(hx, fw.clone().cross(hx), fw));
+  const turn = chest.angleTo(head); if (turn > 1.3) head.copy(chest.clone().slerp(head, 1.3 / turn));
+  set('neck', chest.clone().slerp(head, 0.4), 'chest'); set('head', head, 'neck');
+
+  for (const [s, g, sh, el, wr, hp, kn, an, he, to] of [['left', 1, 11, 13, 15, 23, 25, 27, 29, 31], ['right', -1, 12, 14, 16, 24, 26, 28, 30, 32]]) {
+    const d0 = X.clone().multiplyScalar(g), n0 = Y.clone().multiplyScalar(-g);
+    const u = sub(p[el], p[sh]).normalize(), f = sub(p[wr], p[el]).normalize();
+    /* 팔을 들면 어깨도 조금 따라 올라갑니다. */
+    const lift = u.dot(Y.clone().applyQuaternion(chest));
+    set(s + 'Shoulder', chest.clone().multiply(spin(Z, g * (0.1 + 0.24 * Math.max(0, lift + 0.2)))), 'chest');
+    /* 팔꿈치가 꺾이는 축. 팔을 거의 폈을 때는 방향이 불안해서 앞 장면의 축을 이어 씁니다. */
+    let ax = u.clone().cross(f); const bend = ax.length(); ax.normalize();
+    const keep = mem[s] || n0.clone().applyQuaternion(chest);
+    ax = flat(keep.clone().lerp(ax, Math.min(1, bend / 0.35)), u); if (ax.lengthSq() < 1e-4) ax = flat(n0.clone().applyQuaternion(chest), u);
+    ax.normalize(); mem[s] = ax.clone();
+    set(s + 'UpperArm', aim(d0, n0, u, ax), s + 'Shoulder');
+    const H = (g > 0 ? lh : rh) && (g > 0 ? lh : rh).map(vec), fore = aim(d0, n0, f, ax);
+    if (H) {
+      const hd = sub(H[9], H[0]).normalize(), pn = sub(H[5], H[0]).cross(sub(H[17], H[0])).normalize().multiplyScalar(-g);
+      const hand = aim(d0, Y, hd, pn), rel = fore.clone().invert().multiply(hand);
+      const tw = new THREE.Quaternion(rel.x, 0, 0, rel.w); if (tw.lengthSq() < 1e-6) tw.identity(); tw.normalize(); if (tw.w < 0) tw.set(-tw.x, 0, 0, -tw.w);
+      const arm = fore.multiply(new THREE.Quaternion().slerp(tw, 0.65)); set(s + 'LowerArm', arm, s + 'UpperArm');
+      const a = arm.angleTo(hand); set(s + 'Hand', a > 1.35 ? arm.clone().slerp(hand, 1.35 / a) : hand, s + 'LowerArm');
+      for (let k = 0; k < 4; k++) {
+        const c = 5 + k * 4, v = [sub(H[c], H[0]), sub(H[c + 1], H[c]), sub(H[c + 2], H[c + 1]), sub(H[c + 3], H[c + 2])].map(z => z.normalize());
+        PART.forEach((nm, j) => { out[s + FING[k] + nm] = spin(Z, -g * Math.min(1.6, Math.max(0, v[j].angleTo(v[j + 1]) - (j ? 0 : 0.12)))); });
+      }
+      const t = [sub(H[2], H[1]), sub(H[3], H[2]), sub(H[4], H[3])].map(z => z.normalize());
+      out[s + 'ThumbProximal'] = spin(Y, g * Math.min(0.9, t[0].angleTo(t[1]))); out[s + 'ThumbDistal'] = spin(Y, g * Math.min(1.1, t[1].angleTo(t[2])));
+    } else {
+      /* 손을 못 본 장면: 팔을 그대로 잇고 손가락은 살짝 굽힙니다. */
+      set(s + 'LowerArm', fore, s + 'UpperArm'); out[s + 'Hand'] = new THREE.Quaternion();
+      for (let k = 0; k < 4; k++) PART.forEach((nm, j) => { out[s + FING[k] + nm] = spin(Z, -g * (0.22 + 0.05 * k + 0.05 * j)); });
+      out[s + 'ThumbProximal'] = spin(Y, g * 0.2); out[s + 'ThumbDistal'] = spin(Y, g * 0.15);
+    }
+    if (!legs) continue;
+    const dn = Y.clone().negate(), th = sub(p[kn], p[hp]).normalize(), ca = sub(p[an], p[kn]).normalize(), side = X.clone().applyQuaternion(hips);
+    let kx = th.clone().cross(ca); const kb = kx.length(); kx.normalize(); if (kx.dot(side) < 0) kx = side.clone();
+    kx = flat(side.clone().lerp(kx, Math.min(1, Math.max(0, (kb - 0.12) / 0.35))), th).normalize();
+    set(s + 'UpperLeg', aim(dn, X, th, kx), 'hips'); const kc = flat(kx, ca).normalize(); set(s + 'LowerLeg', aim(dn, X, ca, kc), s + 'UpperLeg');
+    const ft = sub(p[to], p[he]).normalize(), foot = aim(new THREE.Vector3(0, -0.35, 1).normalize(), X, ft, flat(kc, ft)), fa = W[s + 'LowerLeg'].angleTo(foot);
+    set(s + 'Foot', fa > 0.9 ? W[s + 'LowerLeg'].clone().slerp(foot, 0.9 / fa) : foot, s + 'LowerLeg');
+  }
+  return out;
+}

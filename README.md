@@ -21,6 +21,7 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - 수능 문항 정리: https://immanueladmin1985-dev.github.io/my-apps/suneung-notes/
 - 바로컷: https://immanueladmin1985-dev.github.io/my-apps/barocut/
 - 수어 한 걸음: https://immanueladmin1985-dev.github.io/my-apps/sueo-step/
+- 따라쟁이: https://immanueladmin1985-dev.github.io/my-apps/mimic/
 
 각 앱은 따로 홈 화면에 설치해서 따로 실행할 수 있습니다. `main` 브랜치에 올린 내용이 몇 분 안에 사이트에 반영됩니다.
 
@@ -424,3 +425,14 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - 특별기도의 기도 대상은 교사(·임원)가 출석부 [✏️ 편집]에서 골라 ⭐로 넣은 분만 나옵니다('특별기도대상' 시트). 목표 인원은 특별기도에서 고른 부서들의 출석 인원(교사 제외)으로 저절로 계산됩니다.
 - 학생 사진은 저장소가 아니라 구글 시트 '사진' 탭에만 저장되고, 이름을 넣은 기기에만 보내며 기기 안(IndexedDB)에 저장해 둡니다.
 - 내 컴퓨터 시험: `node church-prayer/tools/mock-server.js` → `http://localhost:8790/?s=http://localhost:8790/exec` (가짜 시트, 마스터 암호 `test`).
+
+## 따라쟁이 (`mimic/`)
+짧은 영상 속 사람의 움직임을 읽어 3D 캐릭터가 똑같이 따라 하는 앱입니다. 서버 없이 브라우저 안에서만 돌고, 영상은 기기 밖으로 나가지 않습니다.
+- 흐름: 영상 고르기 → 구간 고르기(60초까지) → 움직임 읽기 → 보기(돌려 보기, 앞·옆·뒤, 0.25·0.5·1배, 캐릭터 고르기, 원본 영상 겹쳐 보기).
+- `js/read.mjs`: Mediabunny로 장면을 꺼내고(안 되면 `<video>`로 하나씩 찾아감) MediaPipe Holistic으로 몸 33점, 손 21점씩, 얼굴 표정 값을 읽습니다. 보통은 1초에 15장, 꼼꼼하게는 25장.
+- `js/solve.mjs`: 점을 VRM 표준 뼈대의 회전으로 바꿉니다. 떨림 줄이기, 짧게 놓친 손 이어 주기, 앞뒤로 기운 몸 세우기(`stand`), 뛴 높이, 다리가 화면 밖이면 서 있는 자세로 두기가 들어 있습니다. 결과는 인물과 상관없어서 새 VRM 인물에도 그대로 씁니다.
+- `js/stage.mjs`: three.js와 three-vrm으로 캐릭터를 그립니다. 인물을 더할 때는 `chars/`에 넣고 `CHARS` 목록에 한 줄을 더합니다. VRM 0.x는 정규화한 뼈의 x, z 회전 부호가 반대입니다.
+- 오프라인: 큰 파일(약 38MB)은 처음 읽을 때나 "받아 두기"를 누를 때 `mimic-big-1`에 저장합니다. `vendor/`나 `chars/` 파일을 바꾸면 `sw.js`와 `js/app.mjs`의 `BIG` 번호를 함께 올립니다.
+- 저장: 동작과 원본 영상은 IndexedDB `mimic`, 설정은 localStorage `mimic.settings`.
+- 한계: 한 사람만 읽습니다. 가려진 손, 아주 빠른 동작, 어두운 영상은 놓칠 수 있고, 카메라가 움직이면 자리 이동이 어긋납니다.
+- 캐릭터 출처와 이용 조건은 `chars/LICENSE.txt`. 앱 아이콘은 임시 글자 아이콘입니다.

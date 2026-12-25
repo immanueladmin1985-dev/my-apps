@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>/* 카카오톡 안에서 열리면 기본 브라우저로 바로 넘깁니다(사용자 요청 2026-12-14, CLAUDE.md 참고). */
+(function(){try{var ua=navigator.userAgent||'';if(!/KAKAOTALK/i.test(ua)||!/^https?:$/.test(location.protocol)||window.top!==window)return;
+var go=function(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
+var n=0;try{n=+(sessionStorage.getItem('kt-out')||0);sessionStorage.setItem('kt-out',String(n+1))}catch(e){}
+if(n<3)go();
+var bs='min-height:48px;padding:0 20px;border-radius:12px;font:700 16px system-ui,sans-serif;white-space:nowrap;cursor:pointer;';
+var show=function(){if(document.getElementById('ktOut'))return;var d=document.createElement('div');d.id='ktOut';
+d.innerHTML='<style>#ktOut{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#fff;color:#16131a;font:16px/1.6 system-ui,-apple-system,sans-serif;text-align:center}#ktOut .kb{border:1.5px solid #ccc;background:#fff;color:#16131a}#ktOut .kp{border:0;background:#fee500;color:#191600}@media (prefers-color-scheme:dark){#ktOut{background:#141116;color:#f3eff2}#ktOut .kb{background:#1f1b21;color:#f3eff2;border-color:#3a343c}}</style>'
++'<div style="max-width:340px;display:grid;gap:14px"><b style="font-size:20px;white-space:nowrap">기본 브라우저에서 열었어요</b>'
++'<span style="word-break:keep-all">열린 브라우저에서 이어서 쓰세요. 카카오톡 창은 닫아도 됩니다.</span>'
++'<button type="button" class="kp" id="ktAgain" style="'+bs+'">브라우저로 다시 열기</button><button type="button" class="kb" id="ktStay" style="'+bs+'">여기서 계속 쓰기</button></div>';
+document.body.appendChild(d);document.getElementById('ktAgain').onclick=go;document.getElementById('ktStay').onclick=function(){d.parentNode&&d.parentNode.removeChild(d)}};
+if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f6f4">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="따라쟁이">
+<title>따라쟁이</title>
+<meta name="description" content="짧은 영상 속 움직임을 3D 캐릭터가 따라 합니다. 영상은 기기 밖으로 나가지 않습니다.">
+<link rel="stylesheet" href="../ui/base.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<!-- 첫 화면 -->
+<section id="home" class="scr">
+  <header class="top">
+    <h1 class="brand one">따라쟁이</h1>
+    <button class="ibtn" id="hFS" hidden aria-label="전체화면"></button>
+    <button class="ibtn" id="hSet" aria-label="설정"></button>
+  </header>
+  <div id="banner" class="banner" hidden>
+    <div class="grow"><b class="one">홈 화면에 설치</b><span class="dim one">앱처럼 바로 열립니다</span></div>
+    <div class="banner-acts"><button class="btn sm pri" id="bInst">설치하기</button><button class="btn sm" id="bFs">전체화면</button><button class="btn sm quiet" id="bLater">다음에</button></div>
+  </div>
+  <main class="main">
+    <div class="card pickup">
+      <h2>영상 속 움직임을 캐릭터가 따라 합니다</h2>
+      <p class="dim">온몸이 밝게 나온 짧은 영상이 잘 됩니다.</p>
+      <label class="btn pri lg wide" id="hPick"><span class="i"></span>영상 고르기<input type="file" id="hFile" accept="video/*" class="hide-in"></label>
+    </div>
+    <div class="off" id="off"></div>
+    <h2 class="sec-h" id="listH" hidden>만든 동작</h2>
+    <div id="list" class="list"></div>
+  </main>
+</section>
+
+<!-- 구간 고르기 -->
+<section id="cut" class="scr" hidden>
+  <header class="top"><button class="ibtn" id="cBack" aria-label="처음으로"></button><h1 class="brand one">구간 고르기</h1></header>
+  <div class="cut-b">
+    <div class="cut-v"><video id="cV" playsinline muted loop></video></div>
+    <div class="cut-s">
+      <div class="cut-t"><b class="num" id="cLen"></b><span class="dim num" id="cSpan"></span></div>
+      <label class="field"><span>시작</span><input type="range" class="range" id="cA" min="0" step="0.1"></label>
+      <label class="field"><span>끝</span><input type="range" class="range" id="cB" min="0" step="0.1"></label>
+      <div class="field"><span>읽는 방법</span><div class="seg" id="cHow"><button data-v="15" class="on">보통</button><button data-v="25">꼼꼼하게</button></div></div>
+      <p class="dim" id="cHint"></p>
+      <button class="btn pri lg wide" id="cGo">움직임 읽기</button>
+    </div>
+  </div>
+</section>
+
+<!-- 읽는 중 -->
+<section id="busy" class="scr" hidden>
+  <header class="top"><h1 class="brand one" id="bT">움직임 읽는 중</h1></header>
+  <div class="busy-b">
+    <div class="busy-v"><canvas id="bC"></canvas></div>
+    <div class="busy-s"><div class="pbar"><i id="bBar"></i></div><p class="num" id="bMsg"></p><button class="btn wide" id="bStop">그만하기</button></div>
+  </div>
+</section>
+
+<!-- 보기 -->
+<section id="view" class="scr" hidden>
+  <header class="top"><button class="ibtn" id="vBack" aria-label="처음으로"></button><h1 class="brand one" id="vName"></h1><button class="ibtn" id="vPip" aria-label="원본 영상 보기"></button><button class="ibtn" id="vSnd" aria-label="소리"></button></header>
+  <div class="stage" id="stage"><div class="pip" id="pip"><video id="vV" playsinline></video></div></div>
+  <div class="ctl">
+    <div class="ctl-r"><button class="ibtn play" id="vPlay" aria-label="재생"></button><input type="range" class="range" id="vPos" min="0" step="0.01" aria-label="위치"><span class="num dim" id="vT"></span></div>
+    <div class="ctl-g">
+      <div class="seg" id="vRate" aria-label="빠르기"><button data-v="0.25">0.25배</button><button data-v="0.5">0.5배</button><button data-v="1">1배</button></div>
+      <div class="seg" id="vYaw" aria-label="보는 쪽"><button data-v="0">앞</button><button data-v="1.5708">옆</button><button data-v="3.1416">뒤</button></div>
+      <div class="seg" id="vWho" aria-label="캐릭터"></div>
+    </div>
+  </div>
+</section>
+
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+<div id="layer"></div>
+<script src="js/icons.js"></script>
+<script src="js/util.js"></script>
+<script src="js/store.js"></script>
+<script type="module" src="js/app.mjs"></script>
+</body>
+</html>

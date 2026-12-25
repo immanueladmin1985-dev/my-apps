@@ -1,0 +1,82 @@
+/* 영상에서 몸, 손, 얼굴의 점을 읽습니다. 모두 이 기기 안에서 하고, 영상은 밖으로 보내지 않습니다. */
+import { Input, BlobSource, ALL_FORMATS, CanvasSink } from '../vendor/mediabunny/mediabunny.min.mjs';
+
+const at = u => new URL('../' + u, import.meta.url).href;
+export const FILES = ['vendor/mediapipe/vision_bundle.mjs', 'vendor/mediapipe/wasm/vision_wasm_internal.js', 'vendor/mediapipe/wasm/vision_wasm_internal.wasm', 'vendor/mediapipe/holistic_landmarker.task'];
+const SIDE = 960;
+/* 얼굴에서 쓰는 값: 눈 감기 둘, 입 벌리기, 웃기 둘 */
+const FACE = ['eyeBlinkLeft', 'eyeBlinkRight', 'jawOpen', 'mouthSmileLeft', 'mouthSmileRight'];
+
+let kit = null;
+async function makeReader() {
+  if (!kit) kit = import('../vendor/mediapipe/vision_bundle.mjs').catch(e => { kit = null; throw e; });
+  const V = await kit;
+  const fs = { wasmLoaderPath: at(FILES[1]), wasmBinaryPath: at(FILES[2]) };
+  return V.HolisticLandmarker.createFromOptions(fs, { baseOptions: { modelAssetPath: at(FILES[3]), delegate: 'CPU' }, runningMode: 'VIDEO', outputFaceBlendshapes: true });
+}
+
+const evt = (el, name, ms) => new Promise((ok, no) => {
+  const end = f => v => { clearTimeout(t); el.removeEventListener(name, a); el.removeEventListener('error', b); f(v); };
+  const a = end(ok), b = end(() => no(new Error('video ' + name)));
+  const t = setTimeout(b, ms); el.addEventListener(name, a); el.addEventListener('error', b);
+});
+
+/* 정한 시각의 장면을 차례로 꺼냅니다. 바로 풀 수 없는 영상은 <video>로 하나씩 찾아갑니다. */
+async function* pictures(blob, times) {
+  let done = 0, input = null;
+  try {
+    if (typeof VideoDecoder === 'undefined') throw new Error('no VideoDecoder');
+    input = new Input({ source: new BlobSource(blob), formats: ALL_FORMATS });
+    const tr = await input.getPrimaryVideoTrack();
+    if (!tr || !(await tr.canDecode())) throw new Error('cannot decode');
+    const w = tr.displayWidth, h = tr.displayHeight, s = Math.min(1, SIDE / Math.max(w, h));
+    const sink = new CanvasSink(tr, { width: Math.round(w * s), height: Math.round(h * s), fit: 'fill', poolSize: 2 });
+    const t0 = await tr.getFirstTimestamp();
+    let last = null;
+    for await (const r of sink.canvasesAtTimestamps(times.map(t => Math.max(t, t0)))) { last = (r && r.canvas) || last; yield last; done++; }
+    if (done >= times.length) return;
+  } catch (e) { console.warn('영상 읽기: 다른 방법으로', e); } finally { try { if (input) input.dispose(); } catch (e) {} }
+  const v = document.createElement('video'), url = URL.createObjectURL(blob);
+  try {
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+    if (v.readyState < 2) await evt(v, 'loadeddata', 20000);
+    const s = Math.min(1, SIDE / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+    c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+    const g = c.getContext('2d', { willReadFrequently: true });
+    for (; done < times.length; done++) {
+      const t = Math.min(times[done], Math.max(0, v.duration - 0.05));
+      if (Math.abs(v.currentTime - t) > 0.001) { const w = evt(v, 'seeked', 10000); v.currentTime = t; await w; }
+      g.drawImage(v, 0, 0, c.width, c.height); yield c;
+    }
+  } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
+}
+
+const pts = (a, d) => (a && a.length ? a.map(p => [p.x, p.y, p.z, p.visibility == null ? 1 : p.visibility].slice(0, d)) : null);
+
+/* step(지금 몇 번째, 모두 몇 개, 장면 그림, 몸의 점) 을 장면마다 부릅니다. stop.now 가 참이 되면 그만둡니다. */
+export async function read(blob, from, to, fps, step, stop) {
+  const n = Math.max(2, Math.round((to - from) * fps)), times = Array.from({ length: n }, (_, i) => from + i / fps);
+  const lm = await makeReader(), frames = [];
+  let aspect = 1, thumb = null;
+  try {
+    let i = 0;
+    for await (const pic of pictures(blob, times)) {
+      if (stop.now) return null;
+      if (!pic) { frames.push({}); i++; continue; }
+      aspect = pic.width / pic.height;
+      const r = lm.detectForVideo(pic, Math.round((i * 1000) / fps) + 1), f = r.faceBlendshapes && r.faceBlendshapes[0];
+      const o = { w: pts(r.poseWorldLandmarks && r.poseWorldLandmarks[0], 4), p: pts(r.poseLandmarks && r.poseLandmarks[0], 4), l: pts(r.leftHandWorldLandmarks && r.leftHandWorldLandmarks[0], 3), r: pts(r.rightHandWorldLandmarks && r.rightHandWorldLandmarks[0], 3), f: null };
+      if (f && f.categories && f.categories.length) { const m = {}; f.categories.forEach(c => { m[c.categoryName] = c.score; }); o.f = FACE.map(k => m[k] || 0); }
+      frames.push(o);
+      if (!thumb && o.p && i >= n * 0.3) thumb = shrink(pic);
+      step(++i, n, pic, o.p);
+      await new Promise(ok => setTimeout(ok, 0));
+    }
+  } finally { try { lm.close(); } catch (e) {} }
+  return { fps, from, aspect, frames, thumb };
+}
+function shrink(c) {
+  const s = 240 / Math.max(c.width, c.height), t = document.createElement('canvas');
+  t.width = Math.round(c.width * s); t.height = Math.round(c.height * s); t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+  return t.toDataURL('image/jpeg', 0.8);
+}

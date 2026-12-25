@@ -1,0 +1,2 @@
+@mediapipe/tasks-vision 1.5.0 (npm) - vision_bundle.mjs, wasm/vision_wasm_internal.*, LICENSE (Apache-2.0)
+holistic_landmarker.task - https://storage.googleapis.com/mediapipe-models/holistic_landmarker/holistic_landmarker/float16/latest/holistic_landmarker.task (MediaPipe, Apache-2.0)
