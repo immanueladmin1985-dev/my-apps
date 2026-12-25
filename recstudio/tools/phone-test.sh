@@ -14,9 +14,9 @@ sleep 20
 adb shell input keyevent KEYCODE_HOME
 sleep 5
 adb logcat -c
-timeout 600 adb shell am instrument -w -e class $P.FlowTest $P.test/androidx.test.runner.AndroidJUnitRunner > dist/test.txt 2>&1
-adb logcat -d -v time > /tmp/log.txt
+timeout -k 5 600 adb shell am instrument -w -e class $P.FlowTest $P.test/androidx.test.runner.AndroidJUnitRunner > dist/test.txt 2>&1
+timeout 60 adb logcat -d -v time > /tmp/log.txt
 grep -E "FLOW|recstudio|AndroidRuntime|AAudio|DEBUG  |chromium|Oboe|FATAL" /tmp/log.txt | tail -700 > dist/log.txt
-adb pull /sdcard/Android/data/$P/files/shots dist/ || true
+timeout 90 adb pull /sdcard/Android/data/$P/files/shots dist/ || true
 cat dist/test.txt
 grep -q "^OK (" dist/test.txt
