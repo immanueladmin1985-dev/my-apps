@@ -82,7 +82,7 @@ const Mx = {
     const R = playRec().mx, today = dayStr(), dd = R.daily[today];
     Mx.G = null;
     const b = Play.frame('수어 추리', `<div class="pg-wrap">
-      <div class="card pg-hero">${playPic('g-mystery', 'pg-hero-ic', 'search')}<div class="grow"><b class="pg-hero-t one">수어 추리</b><span class="dim one">수어 단서를 읽고 누가, 어디서, 무엇을 가져갔는지 찾아요</span></div></div>
+      <div class="card pg-hero">${playPic('g-mystery', 'pg-hero-ic', 'search')}<div class="grow"><b class="pg-hero-t one">수어 추리</b><span class="dim pg-sub">수어 단서를 읽고 누가, 어디서, 무엇을 가져갔는지 찾아요</span></div></div>
       <div class="card pg-rank"><div class="grow"><b class="one">${mxRank(R.stars)}</b><span class="dim one">푼 사건 ${R.n}개 · 별 ${R.stars}개 · ${mxNextRank(R.stars)}</span></div></div>
       <button class="card act" id="mxDaily"><span class="act-ic">${ic('calendar-check')}</span><span class="act-t"><span class="dim one">오늘의 사건 · 보통</span><b class="one">${dd !== undefined ? `풀었어요 · 별 ${dd}개` : '오늘 하루 같은 사건이에요'}</b></span>${ic('chevron-right')}</button>
       <div class="card pg-new"><b class="one">새 사건</b>
@@ -124,7 +124,7 @@ const Mx = {
     if (k === 'o' && x.size) tags.push(MX_SIZE[x.size]);
     const fic = k === 'p' ? 'user' : k === 'l' ? 'map-pin' : 'gift';
     return `<button class="mx-card${m ? ' ' + m : ''}${opts && opts.sel ? ' sel' : ''}" data-k="${k}" data-i="${i}">
-      ${playPic(x.img, 'mx-pic', fic)}<b class="one">${esc(x.w)}</b>${tags.length ? `<span class="mx-tags one">${tags.map(esc).join(' · ')}</span>` : (k === 'p' ? '<span class="mx-tags one">없음</span>' : '')}
+      ${playPic(x.img, 'mx-pic', fic)}<b class="one">${esc(x.w)}</b>${tags.length ? `<span class="mx-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</span>` : (k === 'p' ? '<span class="mx-tags"><span>없음</span></span>' : '')}
       ${m === 'x' ? `<i class="mx-mk">${ic('x')}</i>` : m === 'q' ? '<i class="mx-mk q">?</i>' : ''}</button>`;
   },
   gridHTML(opts) {
@@ -154,8 +154,8 @@ const Mx = {
     const G = Mx.G, C = G.C, who = mxSpeaker(C, c);
     const opts = mxOptions(c, G.r);
     const label = c.type === 'time' ? '사건 시간' : `단서 ${G.read.filter(x => x.c.type !== 'time').length + 1}`;
-    const b = Play.frame(label, `<div class="pg-wrap">
-      <p class="ls-kind one">${who ? `${esc(who)}의 증언` : c.extra ? '조사 결과' : label}</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
+    const b = Play.frame(G.daily ? '오늘의 사건' : '수어 추리', `<div class="pg-wrap">
+      <p class="ls-kind one">${label}${who ? ` · ${esc(who)}의 증언` : c.extra ? ' · 조사 결과' : ''}</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
       <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
     </div>`, { msg: '', btns: [] });
     Play.play($('.pv', b), c.s);
@@ -178,7 +178,7 @@ const Mx = {
     const b = Play.frame('탐정 수첩', `<div class="pg-wrap">
       <div class="mx-stat"><span class="chip">${ic('search')}<span class="one">추리 제안 ${G.asks}/${MX.MAX_ASK}</span></span><span class="chip">${ic('target')}<span class="one">고발 ${G.accuses}/${MX.MAX_ACCUSE}</span></span><button class="btn sm quiet" id="mxHow2">${ic('circle-help')}<span class="one">방법</span></button></div>
       <h3 class="sec-h one">단서</h3>
-      <div class="mx-clues">${clues.map((x, i) => { const who = mxSpeaker(C, x.c); const r = G.read.find(y => y.c === x.c); return `<button class="mx-clue" data-i="${i}"><i class="num">${i ? i : ic('flame')}</i><span class="grow">${who ? `<b class="one">${esc(who)}의 증언</b>` : ''}<span>${esc(x.c.ko)}</span></span>${r && !r.ok ? '<small class="mx-miss one">뜻 틀림</small>' : ''}${ic('square-play')}</button>`; }).join('')}</div>
+      <div class="mx-clues">${clues.map((x, i) => { const who = mxSpeaker(C, x.c); const r = G.read.find(y => y.c === x.c); return `<button class="mx-clue" data-i="${i}"><i class="num">${i ? i : ic('calendar-check')}</i><span class="grow">${who ? `<b class="one">${esc(who)}의 증언</b>` : ''}<span>${esc(x.c.ko)}</span></span>${r && !r.ok ? '<small class="mx-miss one">뜻 틀림</small>' : ''}${ic('square-play')}</button>`; }).join('')}</div>
       <p class="dim pg-note">카드를 한 번 누르면 지우고, 두 번 누르면 의심 표시를 해요.</p>
       ${Mx.gridHTML()}
     </div>`, { btns: [
@@ -276,7 +276,7 @@ const Tr = {
     Tr.T = null;
     const been = TR_CITIES.filter(c => R.cities[c.id]).map(c => c.name);
     const b = Play.frame('여행 이야기', `<div class="pg-wrap">
-      <div class="card pg-hero">${playPic('g-travel', 'pg-hero-ic', 'map-pin')}<div class="grow"><b class="pg-hero-t one">여행 이야기</b><span class="dim one">처음 가 보는 곳에서 수어로 묻고 답하며 하루를 보내요</span></div></div>
+      <div class="card pg-hero">${playPic('g-travel', 'pg-hero-ic', 'map-pin')}<div class="grow"><b class="pg-hero-t one">여행 이야기</b><span class="dim pg-sub">처음 가 보는 곳에서 수어로 묻고 답하며 하루를 보내요</span></div></div>
       <div class="card pg-rank"><div class="grow"><b class="one">다녀온 여행 ${R.n}번</b><span class="dim one">${been.length ? '가 본 곳: ' + esc(been.join(', ')) : '아직 다녀온 곳이 없어요'}</span></div></div>
       <div class="card pg-rule"><p>도시, 날씨, 여행 중에 생기는 일은 떠날 때마다 달라져요. 틀려도 이야기는 이어지고, 길을 조금 돌아갈 뿐이에요.</p></div>
       <button class="btn pri wide lg" id="trGo">${ic('play')}<span class="one">여행 떠나기</span></button>

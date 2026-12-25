@@ -553,6 +553,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .pg-hero .grow, .pg-rank .grow { display: grid; gap: 4px; }
 .pg-hero-ic { width: 64px; height: 64px; flex: none; object-fit: contain; }
 .pg-hero-t { font-size: 20px; }
+.pg-sub { font-size: 14px; word-break: keep-all; line-height: 1.45; }
 .pg-new { display: grid; gap: 12px; }
 .pg-note { margin: 0; font-size: 14px; word-break: keep-all; }
 .pg-rule p { margin: 0; word-break: keep-all; }
@@ -568,7 +569,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .pg-no { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--s2); color: var(--tx2); font-style: normal; font-size: 14px; }
 .pg-opts .pg-q { justify-content: flex-start; color: var(--tx2); }
 .tr-ans .ic { color: var(--ac); }
-.pg-btns { justify-content: stretch; }
+.pg-btns { justify-content: flex-end; max-width: 720px !important; }
 .pg-btns .btn { flex: 1; max-width: 360px; gap: 8px; }
 .pg-btns .btn:only-child { margin-left: auto; }
 .ls-foot.ok .pg-btns .btn.pri { background: var(--ok); }
@@ -599,7 +600,8 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .mx-card b { font-size: 14px; max-width: 100%; }
 .mx-card:disabled { cursor: default; opacity: 1; }
 .mx-pic { width: 48px; height: 48px; object-fit: contain; }
-.mx-tags { font-size: 12px; color: var(--tx3); max-width: 100%; }
+.mx-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; font-size: 12px; line-height: 1.4; color: var(--tx3); max-width: 100%; }
+.mx-tags > span { white-space: nowrap; }
 .mx-card.x { opacity: .45; }
 .mx-card.x b { text-decoration: line-through; }
 .mx-card.q { border-color: var(--warn); }
