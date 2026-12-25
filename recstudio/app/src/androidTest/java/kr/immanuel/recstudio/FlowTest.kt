@@ -134,6 +134,17 @@ class FlowTest {
         js("while(app.hi>base)travel(-1)".replace("base", h0)); js("setMode('');app.copy=null")
         js("app.set.snap=true;selectClip(0);fitView();setPos(0)")
 
+        // 빈 트랙, 여러 조각 함께 옮기기, 잘라내어 흰 선에 붙이기, 고른 트랙에 파일 넣기, 곡 전체 보기
+        js("addSheet()"); shot("add-track"); js("[...document.querySelectorAll('.sheet .pic')].find(b=>/빈 트랙/.test(b.textContent)).click()"); soft("빈 트랙", js("return app.song.tracks.length===3&&!app.song.tracks[2].clips.length&&!app.rec") == true)
+        js("app.set.snap=false;TL.fpp=4800;const t=app.song.tracks[1],n=splitClip(app.song,t,$c,96000);n.start+=48000;commit();setPos(0);startMulti($c.id)"); val u0 = at("xOf(180000)", "rowY(1)+42"); dev.click(u0.first, u0.second); Thread.sleep(400); shot("multi")
+        soft("여러 개 고르기", js("return app.multi.size===2") == true); dev.swipe(u0.first, u0.second, u0.first + 150, u0.second, 40); Thread.sleep(400)
+        val md = js("return JSON.stringify($tr.map(x=>x.start))"); log("multi drag $md"); soft("함께 옮기기 $md", js("const l=$tr;return l[0].start>60000&&l[1].start-l[0].start===144000") == true)
+        js("[...document.querySelectorAll('.keys3 button')].find(b=>/잘라내기/.test(b.textContent)).click()"); soft("잘라내기", js("return $tr.length===0&&app.copy.items.length===2") == true)
+        js("setMode('');app.sel=app.song.tracks[2].id;setPos(240000);corner()"); shot("corner"); js("[...document.querySelectorAll('#corner button')].find(b=>/붙이기/.test(b.textContent)).click()"); soft("흰 선에 붙이기", js("const l=app.song.tracks[2].clips;return l.length===2&&l[0].start===240000&&l[1].start===384000") == true)
+        js("const o=call;call=async()=>[{file:'${got.getString("file")}',frames:48000,ch:2,name:'넣은 소리'},{file:'${got.getString("file")}',frames:48000,ch:2,name:'넣은 소리'}];app.sel=app.song.tracks[0].id;setPos(48000);try{await importFiles(cur())}finally{call=o}"); soft("이 트랙에 파일 넣기", js("const l=app.song.tracks[0].clips;return app.song.tracks.length===3&&l.length===2&&l[0].start===48000&&l[1].start===96000") == true)
+        js("const z=TL.fpp;fitAll();window.__fit=xOf(songEnd(app.song))<=TL.w&&app.pos===0;"); soft("전체 보기", js("return __fit") == true); shot("whole"); js("fitAll()")
+        js("while(app.hi>base)travel(-1)".replace("base", h0)); js("app.copy=null;app.set.snap=true;selectClip(0);fitView();setPos(0)"); soft("되돌리기 뒤 트랙 수", js("return app.song.tracks.length===2&&$tr.length===1") == true)
+
         // 반주에 맞춰 녹음, 중간에 다른 앱으로 나갔다 오고 화면도 꺼 본다
         js("app.sel=1;setPos(0);app.set.count=1;await startRec()", 20); Thread.sleep(1200); shot("countdown"); Thread.sleep(3200); shot("recording")
         log("rec ${js("return JSON.stringify([!!app.rec,app.pos,Nat.info()])")}")
@@ -166,7 +177,11 @@ class FlowTest {
 
         // 이펙트와 오래 걸리는 처리. 실제 소리가 있는 반주 트랙에 건다
         js("app.sel=app.song.tracks[1].id;renderHeads();openFx()"); shot("fx")
-        // 추천 묶음 24개를 하나씩 걸어 틀어 보고, 소리가 나는지와 끊기지 않는지 본다
+        // 이펙트 115: 그림을 누르면 지금 걸린 것 뒤에 더해지고, 다시 누르면 빠진다
+        js("[...document.querySelectorAll('.sw2 button')][1].click()"); Thread.sleep(400); shot("fx-all"); js("const t=cur();t.chain=[];document.querySelectorAll('.fxgrid .pic')[0].click();document.querySelectorAll('.fxgrid .pic')[2].click()"); soft("이펙트 더하기", js("return cur().chain.length===2&&document.querySelectorAll('.fxgrid .pic.on').length===2") == true); shot("fx-all-on")
+        js("document.querySelectorAll('.fxgrid .pic')[0].click();if(app.playing)togglePlay()"); soft("이펙트 빼기", js("return cur().chain.length===1") == true); js("FXP.view='sets';openFx(1)")
+        val broken = js("await Promise.all([...PRESETS.map(presetImg),...FXS.map(f=>'img/fx/'+f.id+'.webp'),...Array.from({length:12},(_,i)=>'img/song'+(i+1)+'.webp')].map(u=>new Promise(z=>{const i=new Image();i.onload=()=>z(0);i.onerror=()=>z(u);i.src=u}))).then(l=>window.__b=l.filter(Boolean).join());return __b"); soft("안 열리는 그림 $broken", broken == "")
+        // 추천 묶음을 하나씩 걸어 틀어 보고, 소리가 나는지와 끊기지 않는지 본다
         js("setPos(0);startPlay(0)")
         for (i in 0 until (js("return PRESETS.length") as Number).toInt()) {
             js("const p=PRESETS[$i],t=cur();t.chain=chainFrom(app.song,p.c);t.pid=p.id;t.preset=p.name;commit();setPos(0);if(!app.playing)startPlay(0);window.__pk=0;const z=performance.now();while(performance.now()-z<700){__pk=Math.max(__pk,+Nat.status().split(',')[4]);await new Promise(q=>setTimeout(q,60))}")
@@ -180,7 +195,7 @@ class FlowTest {
         js("const [t,c]=[app.song.tracks[1],app.song.tracks[1].clips[0]];selectClip(c.id);await applySpeed(false,t,c,1.25,2,true)", 120); shot("clip")
         assertEquals(12.0 * 48000 / 1.25, (js("return app.song.tracks[1].clips[0].len") as Number).toDouble(), 4000.0)
         js("travel(-1);travel(1)")
-        js("trackSheet()"); shot("track"); js("recSheet()"); shot("rec-settings"); js("calSheet()"); shot("calibrate"); js("closeSheet();setTab('setup')"); shot("setup"); js("setTab('words')"); shot("words"); js("setTab('track');exportSheet()"); shot("export"); js("closeSheet();setMode('auto')"); shot("volume-line"); js("setMode('')")
+        js("trackSheet()"); shot("track"); js("document.querySelector('.flip .btn').click()"); soft("트랙 끄기", js("const r=cur().mute;document.querySelector('.flip .btn').click();return r&&!cur().mute") == true); js("recSheet()"); shot("rec-settings"); js("calSheet()"); shot("calibrate"); js("closeSheet();setTab('setup')"); shot("setup"); js("setTab('words')"); shot("words"); js("setTab('track');exportSheet()"); shot("export"); js("closeSheet();setMode('auto')"); shot("volume-line"); js("setMode('')")
         js("openTuner();await new Promise(z=>setTimeout(z,1500))"); shot("tuner"); log("tuner ${js("return Nat.tuner()")} inputs ${js("return Nat.inputs()")}"); js("closeSheet()")
         // 드럼 머신: 만들고, 빠르기를 바꾸면 길이가 따라 바뀐다
         js("await openDrum()", 30); Thread.sleep(300); soft("드럼 추천 리듬이 안 보임", js("return document.querySelector('.p-drum .chips').offsetHeight>30") == true); shot("drum")
@@ -224,7 +239,7 @@ class FlowTest {
         js("toggleMixer(true)"); shot("land-mixer"); js("toggleMixer(false);setTab('setup')"); shot("land-setup"); js("setTab('words')"); shot("land-words"); js("setTab('track');markSheet()"); shot("land-marks"); js("closeSheet();exportSheet()"); shot("land-export"); js("closeSheet();recSheet()"); shot("land-rec-settings"); js("closeSheet();openTuner()"); Thread.sleep(600); shot("land-tuner"); js("closeSheet();setMode('auto')"); shot("land-volume"); js("setMode('')")
         js("await openDrum()"); shot("land-drum"); js("closePanel();closeSong()"); shot("land-home"); js("homeAll=true;showHome()"); shot("land-home-all"); js("homeAll=false;showHome()")
         dev.setOrientationNatural(); Thread.sleep(1200); js("await openSong(app.id)"); shot("back-upright")
-        js("FXP.tab='flute';openFx()"); shot("fx-flute"); js("cur().chain=[];addFx('harmony');addFx('slicer');FXP.cur=cur().chain[0].u;openEditor()"); shot("fx-harmony"); js("FXP.cur=cur().chain[1].u;openEditor()"); shot("fx-slicer"); js("closePanel()")
+        js("FXP.tab='flute';openFx()"); shot("fx-flute"); js("cur().chain=[];addFx('harmony');addFx('slicer');FXP.cur=cur().chain[0].u;openEditor()"); shot("fx-harmony"); val k0 = at("document.querySelector('.dial').getBoundingClientRect().left-r.left+36", "document.querySelector('.dial').getBoundingClientRect().top-r.top+36"); val v0 = js("return JSON.stringify(cur().chain[0].v)"); dev.swipe(k0.first, k0.second, k0.first, k0.second - 160, 30); Thread.sleep(400); val v1 = js("return JSON.stringify(cur().chain[0].v)"); log("dial $v0 -> $v1"); soft("손잡이 돌리기", v0 != v1); shot("fx-dial"); js("FXP.cur=cur().chain[1].u;openEditor()"); shot("fx-slicer"); js("closePanel()")
         assertEquals("[]", js("return JSON.stringify(window.__err)"))
         assertTrue("틀린 것: $bad", bad.isEmpty())
     }

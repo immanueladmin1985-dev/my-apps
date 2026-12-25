@@ -10,9 +10,13 @@ const GO = {
   fx: 'openFx()', fxall: "FXP.view='all';openFx()", fxfind: "FXP.view='sets';openFx();document.querySelector('.tabrow > .ibtn').click()", knob: 'FXP.cur=53;openEditor()', eq: "addFx('eq8');openEditor()", clean: "FXP.cur='clean';openEditor()", tune: 'tuneSheet()', fxadd: 'openEditor();addFxSheet()',
   mixer: 'toggleMixer(true)', master: 'masterSheet()', setup: "setTab('setup')", words: "setTab('words')", drum: 'openDrum()', tuner: 'openTuner()', metro: 'openMetronome()', speed: 'selectClip(11);speedSheet(...clipNow(),false)', rec: 'startRec()', export: 'exportSheet()', mic: 'recSheet()', color: "trackSheet();[...document.querySelectorAll('.rowbtn')].find(b=>/색/.test(b.textContent)).click()",
 };
+// 방금 고친 것이 보이게, 저장해 둔 옛 파일을 버리고 새로 받는다
+const B = '../app/src/main/assets/web/', get = (f) => fetch(B + f, { cache: 'reload' }).then((r) => r.text());
+get('index.html').then((t) => Promise.all([...t.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map((m) => get(m[1])).concat(get('js/mock.js')))).then(() => {
 for (const k of (q.get('go') || 'home').split(',')) {
-  const f = document.createElement('iframe'); f.width = q.get('w') || 360; f.height = q.get('h') || 740; f.src = '../app/src/main/assets/web/index.html'; document.body.append(f);
+  const f = document.createElement('iframe'); f.width = q.get('w') || 360; f.height = q.get('h') || 740; f.src = B + 'index.html'; document.body.append(f);
   f.onload = () => { const w = f.contentWindow; if (GO[k]) w.eval((['all'].includes(k) ? '' : "openSong('s1').then(()=>{") + GO[k] + (['all'].includes(k) ? '' : '})')); };
 }
+});
 </script>
 </html>
