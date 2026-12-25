@@ -94,7 +94,8 @@ function tlDraw() {
   s.tracks.forEach((t, i) => {
     const y = rowY(i); if (y > H || y + ROW < RULER) return;
     const col = TRACK_COLORS[t.color], quiet = t.mute || (s.tracks.some((q) => q.solo) && !t.solo);
-    const st = TL.st && t.clips.find((c) => c.id === TL.st.id);
+    // 고른 조각은 맨 위에 그려, 옆 조각이 손잡이를 가리지 않게 한다
+    const st = t.clips.find((c) => c.id === app.clip);
     for (const c of t.clips) if (c !== st) drawClip(s, t, c, y, col, quiet);
     if (st) drawClip(s, t, st, y, col, quiet);
     if (app.paste && app.paste.t === t.id) { cx.save(); cx.setLineDash([6, 5]); cx.lineWidth = 2; cx.strokeStyle = '#f2f2f0'; const w = Math.max(6, app.paste.len / TL.fpp); rr(xOf(app.paste.at) + 1, y + 5, w - 2, ROW - 11, 5); cx.stroke(); cx.restore(); }
