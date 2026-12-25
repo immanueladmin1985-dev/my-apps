@@ -30,6 +30,8 @@ function showHome() {
       tool('master', '마스터링', () => startWith(newName('마스터링'), async () => { if (!(await importFiles())) return false; masterSheet(); return true; })),
       tool('speed', '속도와 키', () => startWith(newName('속도와 키'), async () => { if (!(await importFiles())) return false; const t = cur(); speedSheet(t, t.clips[0], true); return true; })),
       tool('tuner', '조율기', openTuner), tool('metro', '메트로놈', openMetronome)))].filter(Boolean));
+  // 곡을 닫고 돌아왔을 때 기다리던 새 버전 소식이 있으면 알린다
+  setTimeout(offerUpdate, 700);
 }
 /* 새 곡을 열고 첫 일을 시킨다. 아무것도 고르지 않고 돌아오면 빈 곡을 남기지 않는다 */
 async function startWith(name, run) {

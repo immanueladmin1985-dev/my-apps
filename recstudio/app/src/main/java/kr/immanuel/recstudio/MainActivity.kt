@@ -30,6 +30,7 @@ import java.util.concurrent.Executors
 class MainActivity : Activity() {
     internal lateinit var web: WebView
     internal lateinit var songs: Songs
+    internal lateinit var update: Update
     private val main = Handler(Looper.getMainLooper())
     private val work = Executors.newSingleThreadExecutor()
     private var waiting: Pair<String, String>? = null
@@ -40,8 +41,8 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        songs = Songs(this)
-        work.execute { runCatching { songs.sweep() }; cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
+        songs = Songs(this); update = Update(this)
+        work.execute { runCatching { songs.sweep() }; runCatching { update.sweep() }; cacheDir.listFiles()?.forEach { it.deleteRecursively() } }
         copyIr()
         web = WebView(this)
         web.settings.apply { javaScriptEnabled = true; domStorageEnabled = true; textZoom = 100; allowFileAccess = true; mediaPlaybackRequiresUserGesture = false }
@@ -76,6 +77,7 @@ class MainActivity : Activity() {
         p.edit().putInt("ir", BuildConfig.VERSION_CODE).apply()
     }
 
+    override fun onResume() { super.onResume(); js("window.onShow && onShow()") }
     override fun onStop() { js("window.onHide && onHide()"); super.onStop() }
 
     override fun onDestroy() {
@@ -193,7 +195,7 @@ class MainActivity : Activity() {
         private val ctx get() = this@MainActivity
         private val prefs get() = getSharedPreferences("app", MODE_PRIVATE)
 
-        @JavascriptInterface fun about(): String = JSONObject().put("version", BuildConfig.VERSION_NAME).put("mic", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+        @JavascriptInterface fun about(): String = JSONObject().put("version", BuildConfig.VERSION_NAME).put("code", BuildConfig.VERSION_CODE).put("mic", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
             .put("raw", am.getProperty(AudioManager.PROPERTY_SUPPORT_AUDIO_SOURCE_UNPROCESSED) == "true").put("free", filesDir.usableSpace).put("model", Build.MODEL).toString()
         @JavascriptInterface fun getPref(k: String): String = prefs.getString(k, "") ?: ""
         @JavascriptInterface fun setPref(k: String, v: String) { prefs.edit().putString(k, v).apply() }
@@ -315,6 +317,17 @@ class MainActivity : Activity() {
             i.setType(mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION); i.clipData = ClipData.newRawUri("", l[0]).also { c -> l.drop(1).forEach { c.addItem(ClipData.Item(it)) } }
             runCatching { startActivity(Intent.createChooser(i, null)) }
         } }
+
+        // 새 버전. 녹음 작업 줄과 따로 돌려 서로 기다리지 않게 한다
+        @JavascriptInterface fun updLook(cb: String) = aside(cb) { update.look() }
+        @JavascriptInterface fun updFetch(cb: String, v: String) = aside(cb) { update.fetch(JSONObject(v)) { p -> js("window.onUpd && onUpd($p)") }; true }
+        @JavascriptInterface fun updCancel() = update.cancel()
+        @JavascriptInterface fun updAllowed(): Boolean = update.allowed()
+        @JavascriptInterface fun updAskAllow(cb: String) { main.post { done(cb, runCatching { update.askAllow() }.isSuccess, null) } }
+        @JavascriptInterface fun updInstall(cb: String) { main.post { runCatching { update.install() }.onSuccess { done(cb, true, null) }.onFailure { done(cb, false, it.message) } } }
+        private fun aside(cb: String, task: () -> Any?) { Thread {
+            try { done(cb, true, task()) } catch (e: Throwable) { android.util.Log.w("recstudio", "새 버전", e); done(cb, false, if (e is java.io.IOException) "net" else e.message ?: "net") }
+        }.start() }
 
         // 폰
         @JavascriptInterface fun askMic(cb: String) { main.post {

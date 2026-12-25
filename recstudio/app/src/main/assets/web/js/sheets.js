@@ -170,8 +170,9 @@ function settingsSheet() {
   const a = JSON.parse(Nat.about());
   sheet('설정', [h('div.list', null,
     rowBtn('folder-open', '백업 불러오기', '', async () => { closeSheet(); try { const id = await call('pickBackup'); if (typeof id === 'string') { showHome(); toast('백업한 곡을 불러왔습니다.'); } } catch (e) { toast('이 파일은 우리 녹음실 백업이 아닙니다.', { err: 1, ms: 5000 }); } }),
+    rowBtn('repeat', UPD.v ? '새 버전 받기' : '새 버전 확인', '버전 ' + (UPD.v ? UPD.v.name : a.version), () => { closeSheet(); if (UPD.v) updateSheet(); else checkUpdate(true); }),
     rowBtn('info', '쓰인 공개 프로그램', '', () => sheet('쓰인 공개 프로그램', h('div.note', { style: 'display:grid;gap:8px' }, ['Oboe (Google, Apache 2.0)', 'Airwindows 이펙트 (Chris Johnson, MIT)', 'LAME (LGPL 2)', 'RNNoise (Xiph.Org, BSD)', 'Signalsmith Stretch, Linear (MIT)', '기본 기호 Lucide (ISC)', 'LINE Seed 글꼴 (LY Corporation, OFL 1.1)'].map((x) => h('div', null, x)), h('b', null, '실제 공간의 울림'), h('div', null, 'OpenAIR (요크 대학교), reverb.js (Andi). 앞뒤를 다듬고 크기를 맞춰 넣었습니다.'), IR_CREDITS.map((x) => h('div', null, x)))))),
-    h('p.note', null, '남은 공간 ' + sizeText(a.free) + ' · 버전 ' + a.version),
+    h('p.note', null, '지금 버전 ' + a.version + ' · 남은 공간 ' + sizeText(a.free)),
     h('p.note', null, '앱을 지우면 곡도 함께 지워집니다. 오래 둘 곡은 백업 파일을 만들어 주세요.')]);
 }
 const IR_CREDITS = ['큰 대성당: York Minster (CC BY-SA)', '돔 건물: Hamilton Mausoleum (CC BY-SA)', '대성당 옆방: Lady Chapel, St Albans Cathedral (CC BY-SA)', '시골 성당: St Patrick’s Church, Patrington (CC BY-SA)', '돌로 지은 성당: St Andrew’s Church (CC BY-SA)', '작은 성당: Saint Lawrence Church, Molenbeek (공개)', '강당: Spokane Woman’s Club (CC BY)', '넓은 사무실: Terry’s Typing Room (CC BY-SA)', '지하 주차장: Underground Car Park (CC BY-SA)', '빈 방: Empty Apartment Bedroom (공개)', '계단: St Mary’s Abbey (CC BY-SA)', '돌방: Maes Howe (CC BY-SA)', '피아노 속: Yamaha 피아노, Andi (CC BY-SA)'];

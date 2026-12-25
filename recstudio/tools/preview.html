@@ -5,7 +5,7 @@
 <script>
 const q = new URLSearchParams(location.search), SP = 'app.pos=48000*12;redraw();';
 const GO = {
-  home: '', all: 'homeAll=true;showHome()', edit: SP, clip: SP + 'selectClip(11)', menu: SP + "selectClip(11);setTimeout(()=>$('ctool').lastChild.click(),300)", stretch: SP + "selectClip(11);setMode('stretch')", auto: SP + "setMode('auto')",
+  home: '', upd: 'closeSong();checkUpdate(true)', updask: "closeSong();checkUpdate(true).then(()=>updGo())", updget: "Nat.updAskAllow('x');closeSong();checkUpdate(true).then(()=>updGo())", set: 'closeSong();settingsSheet()', all: 'homeAll=true;showHome()', edit: SP, clip: SP + 'selectClip(11)', menu: SP + "selectClip(11);setTimeout(()=>$('ctool').lastChild.click(),300)", stretch: SP + "selectClip(11);setMode('stretch')", auto: SP + "setMode('auto')",
   multi: SP + 'startMulti(11);app.multi.add(14);multiBar();redraw()', paste: SP + 'selectClip(11);copyClip()', add: SP + 'addSheet()', track: SP + 'trackSheet()',
   fx: 'openFx()', fxall: "FXP.view='all';openFx()", fxfind: "FXP.view='sets';openFx();document.querySelector('.tabrow > .ibtn').click()", knob: 'FXP.cur=53;openEditor()', eq: "addFx('eq8');openEditor()", clean: "FXP.cur='clean';openEditor()", tune: 'tuneSheet()', fxadd: 'openEditor();addFxSheet()',
   mixer: 'toggleMixer(true)', master: 'masterSheet()', setup: "setTab('setup')", words: "setTab('words')", drum: 'openDrum()', tuner: 'openTuner()', metro: 'openMetronome()', speed: 'selectClip(11);speedSheet(...clipNow(),false)', rec: 'startRec()', export: 'exportSheet()', mic: 'recSheet()', color: "trackSheet();[...document.querySelectorAll('.rowbtn')].find(b=>/색/.test(b.textContent)).click()",

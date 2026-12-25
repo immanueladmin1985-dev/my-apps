@@ -189,4 +189,5 @@ function goBack() {
   const L = $('lyrics'); L.oninput = () => { app.song.lyrics = L.value; saveSoon(); };
   L.onfocus = () => document.body.classList.add('typing'); L.onblur = () => { document.body.classList.remove('typing'); if (app.song) commit(1); };
   tlInit(); showHome();
+  setTimeout(checkUpdate, 1200);
 })();

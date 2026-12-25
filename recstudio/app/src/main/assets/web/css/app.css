@@ -257,6 +257,9 @@ small { font-size: 14px; letter-spacing: 0; }
 .btn.pri .ic, .tbtn.on .ic, .pill .on .ic, #ctool .ic, #pmenu .ic { filter: none; }
 .mx b, .mx span, .mx small, .plate b, .dl b, .eqb b, .eqb span { text-shadow: 0 1px 1px rgba(0,0,0,.35); } .pedal:not(.red):not(.purple) b, .pedal:not(.red):not(.purple) .eqb span { text-shadow: 0 1px 0 rgba(255,255,255,.3); }
 
+.upd { display: grid; gap: 14px; padding: 4px 0 10px; } .upd > b { font-size: 18px; } .upd p { margin: 0; } .upd ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; } .upd li { padding-left: 14px; position: relative; } .upd li::before { content: ""; position: absolute; left: 0; top: .6em; width: 5px; height: 5px; border-radius: 50%; background: var(--tx2); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .upd .btn { width: 100%; }
+
 @media (min-width: 700px) {
   .pics, .pics.p3 { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }

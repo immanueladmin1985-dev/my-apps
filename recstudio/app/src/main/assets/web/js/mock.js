@@ -14,7 +14,9 @@ window.RecNative = (function () {
   mk('s1', '팬플룻 연습', 40); mk('s2', '12월 20일 녹음', 6000); mk('s3', '겨울 연주회 첫 곡', 12000); mk('s4', '새 반주 맞춰 보기', 30000); mk('s5', '긴 이름을 가진 곡은 이렇게 한 줄로 잘립니다', 90000);
   const adv = () => { const now = performance.now(); if (S.play) { S.pos += (now - S.t) * 48; if (S.b > S.a && S.pos >= S.b) S.pos = S.a; if (S.stopAt > 0 && S.pos > S.stopAt) { S.play = S.rec = false; } } S.t = now; };
   return {
-    about: () => JSON.stringify({ version: '1.0.0', mic: true, raw: true, free: 4.2e10 }), getPref: (k) => st[k] || '', setPref: (k, v) => { st[k] = v; },
+    updLook: (c) => cb(c, window.__noUpd ? null : { code: 99, name: '3.0.99', size: 19.9e6, sha256: '', notes: ['앱 안에서 새 버전을 바로 받을 수 있습니다.', '버튼과 조율기 화면을 다듬었습니다.'] }), updAllowed: () => !!st.allow, updAskAllow: (c) => { st.allow = 1; cb(c, null); setTimeout(() => onShow(), 1500); }, updCancel: () => {}, updInstall: (c) => cb(c, null),
+    updFetch: (c) => { let p = 0; const t = setInterval(() => { p += 4; if (window.onUpd) onUpd(p); if (p >= 100) { clearInterval(t); cb(c, true); } }, 120); },
+    about: () => JSON.stringify({ version: '3.0.46', code: 46, mic: true, raw: true, free: 4.2e10 }), getPref: (k) => st[k] || '', setPref: (k, v) => { st[k] = v; },
     list: () => JSON.stringify(Object.keys(songs).map((id) => { const j = JSON.parse(songs[id]); return { id, name: j.name, updated: j.updated, length: j.length, tracks: j.tracks.length, size: 48e6 }; }).sort((a, b) => b.updated - a.updated)),
     create: (j) => { const id = 's' + Date.now(); songs[id] = j; return id; }, load: (id) => songs[id] || '', save: (id, j) => { songs[id] = j; return ''; }, remove: (id) => { st['x' + id] = songs[id]; delete songs[id]; }, restore: (id) => { songs[id] = st['x' + id]; },
     copy: (c, id, n) => { const j = JSON.parse(songs[id]); j.name = n; j.updated = Date.now(); songs['s' + Date.now()] = JSON.stringify(j); cb(c, 1); }, audioPath: () => '/x', closeSong: () => { S.play = false; },

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 설치 화면에 넘겨 줄 수 있는 자리는 새 버전을 받아 두는 곳 하나뿐이다 -->
+<paths>
+    <files-path name="update" path="update/" />
+</paths>
