@@ -279,30 +279,45 @@
     if (ex && (!EXT || EXT.w !== W0 + EXW * ex)) { PATCH = PATCH.filter(function (p) { return !p[2]; }); layout({ ex: ex }); var n1 = OBJ.length; extScatter(); EXT = { w: W, list: OBJ.slice(n1) }; }
     layout(lay); addScatter(lay.m || {});
     built = true; builtSig = sig; cands = null; dailyCache = null;
-    rudyBuild();
+    rudyBuild(lay);
     return true;
   }
   // ---------- 루돌프의 집 (12월 1일 ~ 1월 15일, rudolph.js): 광장에서 가까운 빈 풀밭 3×2칸에 짓는다 ----------
-  var RUDY = null;
-  function rudyBuild() {
+  var RUDY = null, rudyTest = false;
+  // 자리는 한 번 정하면 기억한다 (예전에는 마을에 올 때마다 새로 찾아서 장식·길을 놓으면 집이 옮겨 갔다: 신고 2026-12-25)
+  // 옮기기에서 옮긴 자리(lay.m['o:rudy'])가 먼저, 그다음 처음 정한 자리(P.ui.rudyAt), 둘 다 못 쓰면 광장 가까운 빈 풀밭
+  function rudyBuild(lay) {
     RUDY = null; if (!(M.rudolphOpen && M.rudolphOpen())) return;
-    var mine = (M.decoPlaced ? M.decoPlaced() : []).map(function (d) { return d.y * W + d.x; }), before = reachSet(), cntB = Object.keys(before).length, spots = [];
-    for (var y = 4; y < RIVER_Y - 4; y++) for (var x = 3; x < W - 5; x++) spots.push([x, y, Math.abs(x + 1 - 22) + Math.abs(y - 18) * 1.3]);
-    spots.sort(function (a, b) { return a[2] - b[2]; });
-    for (var k = 0; k < spots.length; k++) {
-      var sx = spots[k][0], sy = spots[k][1], ok = true, i, dx, dy;
+    lay = lay || curLay();
+    var mine = (M.decoPlaced ? M.decoPlaced() : []).map(function (d) { return d.y * W + d.x; }), before = reachSet(), cntB = Object.keys(before).length;
+    function tryAt(sx, sy) {
+      var ok = true, i, dx, dy;
+      if (sx < 1 || sy < 3 || sx + 3 > W - 1 || sy + 2 >= RIVER_Y - 1) return false;
       for (dy = 0; dy < 2 && ok; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; if (G[i] !== 0 || occ(i) || DOORS[(sx + dx) + ',' + (sy + dy)] || mine.indexOf(i) >= 0) { ok = false; break; } }
       // 둘레 한 칸에도 다른 물건이 없어야 한다 (집이 다른 그림과 겹쳐 보이지 않게)
       for (dy = -1; dy <= 2 && ok; dy++) for (dx = -1; dx <= 3; dx++) { i = (sy + dy) * W + sx + dx; if (occ(i) || G[i] === 2) { ok = false; break; } }
-      if (!ok) continue;
-      var di = (sy + 2) * W + sx + 1; if (occ(di) || G[di] === 2 || G[di] === 4) continue;
-      var lose = 0; for (dy = 0; dy < 2; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; if (before[i]) lose++; SOLID[i] = 1; BLOCK[i] = 1; OWN[i] = 'rudy'; }
-      if (Object.keys(reachSet()).length !== cntB - lose || !reachSet()[di]) { for (dy = 0; dy < 2; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; SOLID[i] = 0; BLOCK[i] = 0; OWN[i] = ''; } continue; }
+      if (!ok) return false;
+      var di = (sy + 2) * W + sx + 1; if (occ(di) || G[di] === 2 || G[di] === 4) return false;
+      var lose = 0; for (dy = 0; dy < 2; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; if (before[i]) lose++; SOLID[i] = 1; BLOCK[i] = 1; OWN[i] = 'o:rudy'; }
+      if (Object.keys(reachSet()).length !== cntB - lose || !reachSet()[di]) { for (dy = 0; dy < 2; dy++) for (dx = 0; dx < 3; dx++) { i = (sy + dy) * W + sx + dx; SOLID[i] = 0; BLOCK[i] = 0; OWN[i] = ''; } return false; }
       RUDY = { x: sx, y: sy, door: { x: sx + 1, y: sy + 2 } };
       OBJ.push({ kind: 'rhouse', x: sx + 1.5, y: sy + 2, tx: sx, ty: sy });
+      MOV.push({ key: 'o:rudy', x: sx, y: sy, cells: function (x2, y2) { return rectCells(x2, y2, 3, 2); }, door: [1, 2], up: 2, name: '루돌프의 집' });
+      return true;
+    }
+    var moved = lay.m && lay.m['o:rudy'] ? layPos(lay.m, 'o:rudy', -1, -1) : null, ui = M.P.ui || {};
+    if (moved && moved[0] >= 0 && tryAt(moved[0], moved[1])) return;
+    if (!moved && !M.visiting && ui.rudyAt && tryAt(ui.rudyAt[0], ui.rudyAt[1])) return;
+    var spots = [];
+    for (var y = 4; y < RIVER_Y - 4; y++) for (var x = 3; x < W - 5; x++) spots.push([x, y, Math.abs(x + 1 - 22) + Math.abs(y - 18) * 1.3]);
+    spots.sort(function (a, b) { return a[2] - b[2]; });
+    for (var k = 0; k < spots.length; k++) {
+      if (!tryAt(spots[k][0], spots[k][1])) continue;
+      if (!moved && !rudyTest && !M.visiting && M.P.ui) { M.P.ui.rudyAt = [RUDY.x, RUDY.y]; M.save(); }
       return;
     }
   }
+
   // ---------- 마을 꾸미기: 내가 놓은 장식 (친구 마을에 놀러 가면 친구 장식) ----------
   var DSOL = [];
   function decoFree(x, y) {
@@ -442,7 +457,7 @@
   // ---------- 건물·집·시설·나무 옮기기 ----------
   function movOf(key) { return MOV.filter(function (e) { return e.key === key; })[0] || null; }
   function cellBox(e) { var c = e.cells(0, 0), w = 0, h = 0; c.forEach(function (q) { w = Math.max(w, q[0] + 1); h = Math.max(h, q[1] + 1); }); return { w: w, h: h }; }
-  function relay(lay) { built = false; builtSig = ''; layout(lay); addScatter(lay.m || {}); built = true; builtSig = laySig(lay); cands = null; dailyCache = null; rudyBuild(); decoApply(); }
+  function relay(lay) { built = false; builtSig = ''; layout(lay); addScatter(lay.m || {}); built = true; builtSig = laySig(lay); cands = null; dailyCache = null; rudyBuild(lay); decoApply(); }
   function mustReach() {
     var l = BUILD.map(function (b) { return b.door; }).concat([{ x: BOARD.x, y: BOARD.y + 1 }]), nr = M.V.residents().length;
     LOTOBJ.forEach(function (lot, k) { if (residentAt(k) || (k === nr && M.V.nextMover())) l.push(lot.door); });
@@ -472,11 +487,11 @@
     var real = curLay(), cand = { m: {}, pa: real.pa || {}, na: real.na ? 1 : 0 };
     Object.keys(real.m || {}).forEach(function (q) { cand.m[q] = real.m[q]; }); cand.m[key] = [nx, ny];
     var before = unreach(reachSet()), why = '';
-    relay(cand);
+    rudyTest = true; relay(cand);
     var e2 = movOf(key);
     if (!e2 || e2.x !== nx || e2.y !== ny) why = '여기에는 옮길 수 없어요';
     else { var rs = reachSet(); if (mustReach().some(function (d) { return !rs[d.y * W + d.x]; })) why = '여기에 두면 집이나 가게 문까지 가는 길이 막혀요'; else if (unreach(rs) > before) why = '여기에 두면 길이 막혀요'; }
-    relay(real);
+    relay(real); rudyTest = false;
     return why;
   }
   // 누른 칸에 있는 것: 내가 놓은 장식이 먼저, 그다음 앞쪽(아래쪽)에 있는 것
@@ -495,13 +510,23 @@
     });
     return best ? { key: best.e.key } : null;
   }
+  function moveSelect(p) {
+    sel = p;
+    if (p.d) { LIFT = p.d; decoApply(); ghostSet(p.d.id, p.d.x, p.d.y, p.d.s); }
+    else { var e = movOf(p.key); ghost = { mv: p.key, e: e, x: e.x, y: e.y, why: '' }; if (M.decoGhostChanged) M.decoGhostChanged(); }
+    M.sfx && M.sfx('tap');
+  }
+  // 반투명 미리보기가 그 칸을 덮고 있나
+  function onGhost(tx, ty) {
+    if (!ghost) return false;
+    if (ghost.id) return tx >= ghost.x && tx < ghost.x + ghost.w && ty >= ghost.y - 1 && ty <= ghost.y + ghost.h - 1;
+    if (ghost.mv) { var b = cellBox(ghost.e); return tx >= ghost.x && tx < ghost.x + b.w && ty >= ghost.y - (ghost.e.up || 0) && ty <= ghost.y + b.h - 1; }
+    return false;
+  }
   function moveTap(tx, ty) {
     if (!sel) {
       var p = pickAt(tx, ty); if (!p) { M.toast('옮길 것을 눌러 주세요'); return; }
-      sel = p;
-      if (p.d) { LIFT = p.d; decoApply(); ghostSet(p.d.id, p.d.x, p.d.y, p.d.s); }
-      else { var e = movOf(p.key); ghost = { mv: p.key, e: e, x: e.x, y: e.y, why: '' }; if (M.decoGhostChanged) M.decoGhostChanged(); }
-      M.sfx && M.sfx('tap'); return;
+      moveSelect(p); return;
     }
     if (ghost && ghost.id) {
       var nx = tx - Math.floor((ghost.w - 1) / 2), ny = ty - (ghost.h - 1);
@@ -823,7 +848,13 @@
 
   // ---------- 그리기 ----------
   function draw(now) {
-    if (!mounted || !cv.isConnected || (mounted.classList && mounted.classList.contains('hidden'))) { raf = 0; if (M.Family && M.Family.leaveVillage) M.Family.leaveVillage(); return; }
+    var go = true;
+    try { go = drawFrame(now) !== false; }
+    catch (e) { if (!draw.bad) { draw.bad = 1; if (M.logErr) M.logErr(e, '마을 화면'); } try { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; } catch (x) {} }
+    if (go) raf = requestAnimationFrame(draw);   // 한 장면에서 오류가 나도 다음 장면은 계속 그린다
+  }
+  function drawFrame(now) {
+    if (!mounted || !cv.isConnected || (mounted.classList && mounted.classList.contains('hidden'))) { raf = 0; if (M.Family && M.Family.leaveVillage) M.Family.leaveVillage(); return false; }
     var dt = Math.min(60, now - (lastT || now)); lastT = now;
     stepActor(me, dt); npcs.forEach(function (n) { npcThink(n, dt); stepActor(n, dt); }); mates().forEach(function (a) { stepActor(a, dt); });
     palStep(dt);
@@ -901,7 +932,6 @@
         ctx.restore();
       }
     }
-    raf = requestAnimationFrame(draw);
   }
   function label(text, x, y, color) {
     ctx.font = '700 11px ' + (M.uiFont || 'system-ui, sans-serif'); var w = ctx.measureText(text).width + 10;
@@ -957,7 +987,16 @@
     if (M.visiting || M.friendVisit) return null;
     return OBJ.filter(function (o) { return o.skin && (o.kind !== 'mail' || residentAt(o.k)) && tx >= o.stx && tx < o.stx + o.sw && ty >= o.sty - 1 && ty <= o.sty; })[0] || null;
   }
+  // 물건 하나를 그리다 오류가 나도 마을 전체가 멈추지 않게 한다 (신고 2026-12-25: 집을 넓힌 뒤 마을이 통째로 비어 보였다)
+  var badDraw = {};
   function drawObj(o) {
+    try { drawObj0(o); }
+    catch (e) {
+      var k = (o.kind || '') + ':' + (o.src || o.id || o.key || '');
+      if (!badDraw[k]) { badDraw[k] = 1; if (M.logErr) M.logErr(e, '마을 그리기 ' + k); }
+    }
+  }
+  function drawObj0(o) {
     var X, Y, r;
     var sk = o.skin && M.decoSkin && M.decoSkin(o.skin);
     if (sk && (o.kind !== 'mail' || residentAt(o.k))) {
@@ -1171,12 +1210,47 @@
   var freeCam = null, camEase = false, ptrs = {}, panFrom = null, panned = 0;
   // 손짓 하나마다 처음 12px 안쪽 움직임은 누르기로 본다. 예전에는 한 번 지도를 끌고 나면(freeCam) 이 기준이 꺼져서,
   // 그 뒤로는 누를 때 손가락이 1px만 흔들려도 끌기로 처리되어 눌러서 걷기가 안 됐다
+  // 마을 꾸미기 옮기기: 물건(또는 미리보기)을 누른 채 끌면 누른 자리에서부터 따라온다 (신고 2026-12-25)
+  // 끌지 않고 손을 떼면 예전처럼 누르기(고르기 → 놓을 곳 누르기)로 처리한다
+  var mvDrag = null;
+  function tileOf(e) { var r = cv.getBoundingClientRect(); return { x: Math.floor((e.clientX - r.left + cam.x) / T), y: Math.floor((e.clientY - r.top + cam.y) / T) }; }
+  function mvDown(e) {
+    if (!(M.decoEditing && M.decoEditing()) || M.friendVisit || M.visiting || !(M.decoMode && M.decoMode() === 'move') || !e.isPrimary) return false;
+    var t = tileOf(e), p = null;
+    if (!onGhost(t.x, t.y)) { if (sel) return false; p = pickAt(t.x, t.y); if (!p) return false; }
+    mvDrag = { pid: e.pointerId, cx: e.clientX, cy: e.clientY, t0: t, p: p, on: false };
+    return true;
+  }
+  function mvMove(e) {
+    if (!mvDrag || e.pointerId !== mvDrag.pid) return false;
+    e.preventDefault();
+    if (!mvDrag.on) {
+      if (Math.abs(e.clientX - mvDrag.cx) + Math.abs(e.clientY - mvDrag.cy) < 8) return true;
+      mvDrag.on = true;
+      if (mvDrag.p) moveSelect(mvDrag.p);
+      if (!ghost) { mvDrag = null; return true; }
+      mvDrag.gx = ghost.x; mvDrag.gy = ghost.y; mvDrag.last = '';
+    }
+    var t = tileOf(e), nx = mvDrag.gx + t.x - mvDrag.t0.x, ny = mvDrag.gy + t.y - mvDrag.t0.y, k = nx + ',' + ny;
+    if (k === mvDrag.last || !ghost) return true;
+    mvDrag.last = k;
+    if (ghost.id) ghostSet(ghost.id, nx, ny, ghost.s); else if (ghost.mv) ghostMv(ghost.mv, nx, ny);
+    panned = Date.now();
+    return true;
+  }
+  function mvUp(e) {
+    if (!mvDrag || e.pointerId !== mvDrag.pid) return false;
+    if (mvDrag.on) panned = Date.now();   // 끌기 뒤의 손 뗌은 누르기가 아니다
+    mvDrag = null; return true;
+  }
   function onDown(e) {
+    if (mvDown(e)) return;
     if (e.isPrimary) ptrs = {};   // 새 손짓: 손 뗌을 놓친 예전 손가락은 지운다
     ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
     panFrom = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, n: Object.keys(ptrs).length, pan: !!(panFrom && panFrom.pan && Object.keys(ptrs).length > 1) };
   }
   function onMove(e) {
+    if (mvMove(e)) return;
     if (!ptrs[e.pointerId]) return;
     ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
     var ks = Object.keys(ptrs), mx = 0, my = 0; ks.forEach(function (k) { mx += ptrs[k].x; my += ptrs[k].y; }); mx /= ks.length; my /= ks.length;
@@ -1186,7 +1260,7 @@
     panFrom.pan = true;
     freeCam = { x: panFrom.cx - dx, y: panFrom.cy - dy }; panned = Date.now(); e.preventDefault();
   }
-  function onUp(e) { delete ptrs[e.pointerId]; panFrom = null; }
+  function onUp(e) { if (mvUp(e)) return; delete ptrs[e.pointerId]; panFrom = null; }
 
   // ---------- 누르기 ----------
   var tapMark = null;
@@ -1407,6 +1481,7 @@
     decoObjs: function () { return OBJ.filter(function (o) { return o.deco; }).map(function (o) { return [o.src, o.x, o.y, o.h]; }); },
     decoCanPlace: function (x, y, w, h) { return decoCanPlace(x, y, w || 1, h || 1); },
     movs: function () { return MOV.map(function (e) { return [e.key, e.x, e.y]; }); },
+    camNow: function () { return { x: cam.x, y: cam.y, t: T }; },   // 시험용: 지금 시야 위치
     teleport: function (x, y) { me.x = me.px = me.tx = x; me.y = me.py = me.ty = y; me.path = []; },
     setMate: function (m) {
       if (!m) { mate = null; return; }

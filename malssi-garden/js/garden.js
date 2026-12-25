@@ -335,7 +335,7 @@
     if (!root) return;
     ensureOrders();
     var g = G(), R = g.rows, H = 296 + 191 * R;   // 그림 기준(가로 1496) 높이
-    var h = '<div class="garden">' + (M.inVillage ? '<button class="vback" id="vBack">← 뒷마당에서 나가기</button>' : '') + '<div class="stallwrap"><div class="shophead"><b>' + esc(M.P.petName) + '네 가게</b><span class="slv">Lv.' + g.lv + '</span><div class="mbar"><i style="width:' + Math.round(g.xp / xpNeed(g.lv) * 100) + '%"></i></div><small>' + g.xp + '/' + xpNeed(g.lv) + '</small>' + (g.lv >= FEST_LV ? '<button class="helpbtn' + (festHot() ? ' hot' : '') + '" id="gFest" aria-label="축제 큰 주문">🎪</button>' : '') + '<button class="helpbtn" id="gDeco" aria-label="가게 꾸미기">🎨</button><button class="helpbtn" id="gHelp" aria-label="도움말">' + M.ic('ic-help') + '</button></div>' +
+    var h = '<div class="garden">' + (M.inVillage ? '<button class="vback" id="vBack">← 뒷마당 정원에서 나가기</button>' : '') + '<div class="stallwrap"><div class="shophead"><b>' + esc(M.P.petName) + '네 가게</b><span class="slv">Lv.' + g.lv + '</span><div class="mbar"><i style="width:' + Math.round(g.xp / xpNeed(g.lv) * 100) + '%"></i></div><small>' + g.xp + '/' + xpNeed(g.lv) + '</small>' + (g.lv >= FEST_LV ? '<button class="helpbtn' + (festHot() ? ' hot' : '') + '" id="gFest" aria-label="축제 큰 주문">🎪</button>' : '') + '<button class="helpbtn" id="gDeco" aria-label="가게 꾸미기">🎨</button><button class="helpbtn" id="gHelp" aria-label="도움말">' + M.ic('ic-help') + '</button></div>' +
       '<div class="counter" id="gCounter"></div></div><div class="orders" id="gOrders"></div>' +
       '<div class="board" id="board" style="--bh:' + (H / 1496).toFixed(4) + ';aspect-ratio:1496/' + H + '"><img class="btop" src="img/garden-top.png" alt=""><img class="bbot" src="img/garden-bot.png" alt="">';
     h += '<div class="bcells" id="grid" style="top:' + (180 / H * 100) + '%;bottom:' + (116 / H * 100) + '%;grid-template-rows:repeat(' + R + ',minmax(0,1fr))">';
@@ -344,7 +344,17 @@
     root.innerHTML = h;
     for (i = 0; i < R * COLS; i++) paintCell(i);
     placeInbox(); paintOrders(); panel(); paintBar();
+    setTimeout(festIntro, 500);
   };
+  // 축제 큰 주문이 열린 뒤 처음 뒷마당에 오면 무엇인지 한 번 알려 준다 (신고 2026-12-19·24: 🎪 단추가 꾸미기인 줄 알았다)
+  function festIntro() {
+    var ui = M.P.ui = M.P.ui || {};
+    if (ui.festIntro || G().lv < FEST_LV || !$('gFest') || document.querySelector('.dim')) return;
+    ui.festIntro = 1; M.save();
+    var d = M.modal('<div class="center"><div class="tbig">🎪</div><h3>축제 큰 주문이 열렸어요</h3><p>가게 위쪽 <b>🎪</b> 단추를 누르면 마을 축제에 쓸 큰 주문이 열려요. 주문을 모두 채우면 큰 상자를 받아요. 주문은 주마다 바뀌어요.</p></div>' +
+      '<div class="row2"><button class="btn ghost" data-close>나중에</button><button class="btn primary" data-festgo>지금 보기</button></div>');
+    d.querySelector('[data-festgo]').onclick = function () { d.close(); festSheet(); };
+  }
   function cellEl(c) { return document.querySelector('#grid .cell[data-c="' + c + '"]'); }
   function paintCell(c) {
     var el = cellEl(c); if (!el) return null;

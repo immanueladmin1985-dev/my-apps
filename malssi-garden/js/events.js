@@ -149,20 +149,21 @@
     M.P.ui = M.P.ui || {};
     if (bd.length && M.P.ui.bdToast !== bdKeyDay) { M.P.ui.bdToast = bdKeyDay; M.save(); setTimeout(function () { M.toast('🎂 오늘은 ' + M.j(bd[0].name, '의', '의') + ' 생일이에요! 집에 찾아가 축하해 주세요'); }, 1200); }
   };
-  var newsItems = [];
+  var newsItems = [], newsTodo = 0;
   function newsFold(box, fl) {
-    newsItems = [];
-    Array.prototype.forEach.call(box.querySelectorAll('.wsb.chip'), function (c) { newsItems.push(c.outerHTML); c.remove(); });
+    newsItems = []; newsTodo = 0;
+    // 숫자는 아직 할 일만 센다. 이미 끝낸 것(✔ 표시: 루돌프 부탁·행사 놀이 등)은 목록에만 보여 준다 (신고 2026-12-20)
+    Array.prototype.forEach.call(box.querySelectorAll('.wsb.chip'), function (c) { newsItems.push(c.outerHTML); if (!/✔/.test(c.textContent)) newsTodo++; c.remove(); });
     Array.prototype.forEach.call(fl.querySelectorAll('.wface'), function (f) {
       var id = f.dataset.wbd, c = M.V.residents().filter(function (r) { return r.id === id; })[0]; if (!c) return;
       var bdc = f.querySelector('i') && /🎂/.test(f.querySelector('i').textContent);
-      newsItems.push('<button class="wsb chip wnface" data-wbd="' + id + '"><img src="' + M.custImg(id) + '" alt=""><span>' + esc(c.name) + (bdc ? ' 생일 🎂' : ' 부탁 ❗') + '</span></button>');
+      newsItems.push('<button class="wsb chip wnface" data-wbd="' + id + '"><img src="' + M.custImg(id) + '" alt=""><span>' + esc(c.name) + (bdc ? ' 생일 🎂' : ' 부탁 ❗') + '</span></button>'); newsTodo++;
     });
     fl.innerHTML = '';
     if (!newsItems.length) return;
     var first = box.querySelector('.wsb');
     var btn = document.createElement('button'); btn.className = 'wsb wnews'; btn.setAttribute('data-wnews', ''); btn.setAttribute('aria-label', '마을 소식');
-    btn.innerHTML = '🔔<i>' + newsItems.length + '</i>';
+    btn.innerHTML = '🔔' + (newsTodo ? '<i>' + newsTodo + '</i>' : '');
     if (first && first.nextSibling) box.insertBefore(btn, first.nextSibling); else box.appendChild(btn);
   }
   function newsOpen() {

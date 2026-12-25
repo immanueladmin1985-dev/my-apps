@@ -3274,3 +3274,5 @@ body.mtest #bFsTop { display: none !important; }
 .admin .rsub.lostbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #fff3d6; border-radius: 14px; padding: 10px 12px; margin: 0 14px 8px; }
 .rsub.lostbox .mslost { flex: 1 1 220px; color: #6b4a12; font-weight: 700; font-size: .9rem; line-height: 1.45; word-break: keep-all; }
 .rsub.lostbox .btn { flex: none; white-space: nowrap; }
+.g6skip { display: block; width: min(100%, 360px); margin: 12px auto 0; }
+.rperr { display: block; margin-top: 4px; color: #b3541e; font-size: .72rem; line-height: 1.4; word-break: break-all; }

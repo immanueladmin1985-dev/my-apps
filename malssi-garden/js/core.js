@@ -2,6 +2,18 @@
 (function () {
   if (window.parseLangs) window.parseLangs();   // 학습 내용 읽기 (추가 단어장 포함)
   var M = window.M = {};
+  // 최근 오류 몇 개를 기억해 두었다가 "이상한 곳 신고하기"에 함께 붙인다 (신고만으로는 무슨 오류인지 알 수 없었다)
+  M.errLog = [];
+  M.logErr = function (e, where) {
+    try {
+      var d = new Date(), t = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+      var msg = String((e && (e.message || e.reason || e)) || '').slice(0, 160), at = e && e.stack ? String(e.stack).split('\n')[1] || '' : '';
+      at = at.replace(/^\s*at\s*/, '').replace(/https?:\/\/[^\s)]*\//g, '').slice(0, 80);
+      M.errLog.push(t + ' ' + (where ? where + ' · ' : '') + msg + (at ? ' (' + at + ')' : ''));
+      if (M.errLog.length > 6) M.errLog.shift();
+    } catch (x) {}
+  };
+  window.addEventListener('error', function (ev) { if (!ev || !ev.message) return; M.logErr({ message: ev.message, stack: '\n at ' + String(ev.filename || '').split('/').pop() + ':' + ev.lineno }); });
   // 마스터 시험 모드: 마스터로 로그인한 기기에서 ?mtest 로 열면 모든 컨텐츠를 열어 둔 시험용 기록을 따로 쓴다 (원래 기록은 그대로)
   M.testMode = /[?&#]mtest\b/.test(location.search + location.hash) && (function () { try { return !!(JSON.parse(localStorage.getItem('malssi-master') || '{}') || {}).on; } catch (e) { return false; } })();
   var KEY = M.testMode ? 'malssi-garden-mtest' : 'malssi-garden-v1';

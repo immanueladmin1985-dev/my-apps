@@ -37,7 +37,7 @@
   M.mailSheet = function () {
     makeMail(); var x = X(), fresh = x.mail.filter(function (m) { return !m.seen; });
     fresh.forEach(function (m) { m.seen = true; }); if (fresh.length) M.save();
-    var d = M.modal('<div class="center"><img class="mbx" src="img/w/mail-box.png" alt=""></div><h3>📮 우체통</h3><div class="mlbox"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true });
+    var d = M.modal('<div class="center"><img class="mbx" src="img/w/mail-box.png" alt=""></div><h3>📮 우체통</h3><div class="mlbox"></div><button class="btn ghost wide" data-close>닫기</button>', { page: true, onClose: function () { var hv = document.getElementById('homeView'); if (hv && M.renderHome) M.renderHome(hv); } });   // 닫으면 집 화면의 편지 숫자를 다시 센다 (신고 2026-12-24)
     function row(m, i) {
       var gift = m.kind === 'gift', c = gift ? null : M.custOf(m.from), who = gift ? '👑 마스터' : esc((c && c.name) || '주민');
       var title = gift ? who + '의 선물 상자' : who + '의 ' + (m.mode === 'dict' ? '받아쓰기 편지 ✍️' : '편지');

@@ -310,6 +310,7 @@
     }
     return null;
   }
+  var JA_SMALL = /^[ーぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ]$/;
   G.search = function (g) {
     var lang = M.P.lang, isMath = lang === 'math', N = 6, n = 0, combo = 0, pool = [], filler = [];
     if (!isMath) {
@@ -334,6 +335,8 @@
         fill = sameKind(units[0], lang, filler).slice(0, 14).concat(filler);
         // 한자는 읽기를 아는 글자만 채운다 (글자판의 한자마다 후리가나·병음을 달 수 있게)
         if (lang === 'ja' || lang === 'zh') { fill = fill.filter(function (c) { return !/[一-鿿]/.test(c) || rmap[c]; }); if (lang === 'ja' && /[一-鿿]/.test(units[0])) fill = fill.concat(M.shuffle(HIRA.slice()).slice(0, 8)); }
+        // 늘임표(ー)·작은 글자(っ·ゃ…)는 채움 글자로 쓰지 않는다. 여기저기 있으면 낱말 끝을 헷갈린다 (신고 2026-12-19, コーヒー)
+        if (lang === 'ja') { var nf = fill.filter(function (c) { return !JA_SMALL.test(c); }); if (nf.length >= 6) fill = nf; }
         prompt = '<b class="g6mean">' + esc(it.k) + '</b><em>숨은 낱말의 첫 글자와 끝 글자를 눌러요</em>';
       }
       var b = buildGrid(units, fill) || buildGrid(units, (lang === 'en' || lang === 'ken') ? ABC : lang === 'kor' ? KOC : lang === 'ne' ? (M.neLetters() ? NEC : KOC) : isMath ? '0123456789'.split('') : HIRA);
@@ -344,25 +347,34 @@
         '<div class="g6grid lang-' + (isMath ? 'math' : lang) + '">' + b.grid.map(function (c, i) { return '<button class="g6cell" data-i="' + i + '">' + cellHtml(c, tRd && at[i] != null ? tRd[at[i]] : rmap[c]) + '</button>'; }).join('') + '</div></div>';
       var npc = $('srN');
       $('srP').onclick = function () { if (!isMath && tries) sayIt(it); else react(npc, false); };
+      // 첫 글자와 끝 글자를 누르면 된다. 낱말 글자를 차례로 눌러 가도 된다 (신고 2026-12-19: 차례로 누르면 가운데에서 틀렸다)
+      // 낱말에 없는 칸을 누르면 틀림. 두 번 틀리면 첫 글자를 알려 주고 "정답 보고 넘어가기" 단추를 보여 준다
+      var picked = {};
+      function clearPick() { Object.keys(picked).forEach(function (k) { var el = document.querySelector('.g6cell[data-i="' + k + '"]'); if (el) el.classList.remove('sel'); }); picked = {}; sel = -1; }
+      function solved(skip) {
+        each('.g6cell', function (x) { x.disabled = true; x.classList.remove('sel'); });
+        var sk = $('srSkip'); if (sk) sk.remove();
+        b.cells.forEach(function (ci, k) { var el = document.querySelector('.g6cell[data-i="' + ci + '"]'); if (el) setTimeout(function () { el.classList.add('found'); }, k * 70); });
+        if (skip) { combo = 0; M.sfx('pop'); } else { combo = tries ? 0 : combo + 1; X.setScore(g, g.score + (tries ? 9 : 15 + Math.min(3, combo))); M.sfx('ok'); react(npc, true, 'eagle'); }
+        if (!isMath) sayIt(it);
+        var em = document.querySelector('.g6 .gbub em'); if (em && !isMath) em.innerHTML = '<span class="lang-' + lang + '">' + esc(it.t) + '</span>' + (it.r && (lang === 'ne' || (lang === 'ja' && /[一-鿿]/.test(it.t))) ? ' (' + esc(it.r) + ')' : '');
+        later(g, round, skip ? 2200 : 1600);
+      }
       each('.g6cell', function (btn) {
         btn.onclick = function () {
           if (!alive(g) || btn.disabled) return;
           var i = +btn.dataset.i;
-          if (sel < 0) { sel = i; btn.classList.add('sel'); M.sfx('pop'); return; }
-          if (i === sel) { sel = -1; btn.classList.remove('sel'); return; }
-          var ok = (sel === first && i === last) || (sel === last && i === first);
-          if (ok) {
-            each('.g6cell', function (x) { x.disabled = true; });
-            b.cells.forEach(function (ci, k) { var el = document.querySelector('.g6cell[data-i="' + ci + '"]'); if (el) setTimeout(function () { el.classList.add('found'); }, k * 70); });
-            combo = tries ? 0 : combo + 1; X.setScore(g, g.score + (tries ? 9 : 15 + Math.min(3, combo)));
-            M.sfx('ok'); react(npc, true, 'eagle'); if (!isMath) sayIt(it);
-            var em = document.querySelector('.g6 .gbub em'); if (em && !isMath) em.innerHTML = '<span class="lang-' + lang + '">' + esc(it.t) + '</span>' + (it.r && (lang === 'ne' || (lang === 'ja' && /[一-鿿]/.test(it.t))) ? ' (' + esc(it.r) + ')' : '');
-            later(g, round, 1600);
-          } else {
-            tries++; combo = 0; M.sfx('bad'); react(npc, false);
-            var s = document.querySelector('.g6cell[data-i="' + sel + '"]'); if (s) s.classList.remove('sel');
-            btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake'); sel = -1;
-            if (tries >= 2) { var h = document.querySelector('.g6cell[data-i="' + first + '"]'); if (h) h.classList.add('hint'); }
+          if (picked[i]) { if (Object.keys(picked).length === 1) clearPick(); return; }   // 하나만 고른 것을 다시 누르면 고르기 취소
+          if (at[i] != null) {
+            picked[i] = 1; btn.classList.add('sel'); sel = i;
+            if (picked[first] && picked[last]) { solved(false); return; }
+            M.sfx('pop'); return;
+          }
+          tries++; combo = 0; M.sfx('bad'); react(npc, false); clearPick();
+          btn.classList.remove('shake'); void btn.offsetWidth; btn.classList.add('shake');
+          if (tries >= 2) {
+            var h = document.querySelector('.g6cell[data-i="' + first + '"]'); if (h) h.classList.add('hint');
+            if (!$('srSkip')) { var gd = document.querySelector('.g6grid'); if (gd) gd.insertAdjacentHTML('afterend', '<button class="btn wide g6skip" id="srSkip">정답 보고 넘어가기</button>'); $('srSkip').onclick = function () { if (alive(g)) solved(true); }; }
           }
         };
       });

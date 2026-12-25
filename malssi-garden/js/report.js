@@ -118,6 +118,7 @@
       var ver = '';
       try { ver = (document.querySelector('script[src*="app.js"]') || {}).src || ''; } catch (e) {}
       var rec = { uid: uid, at: Date.now(), text: o.text, where: o.where, name: String(M.myName ? M.myName() : '').slice(0, 20), lang: M.P.lang || '', size: window.innerWidth + 'x' + window.innerHeight, ua: navigator.userAgent.slice(0, 160), st: 'new', ver: String(M.CACHE_VER || ver).slice(-40) };
+      if (M.errLog && M.errLog.length) rec.err = M.errLog.join('\n').slice(0, 900);   // 최근 오류 (무슨 오류였는지 알 수 있게)
       if (M.testMode) rec.test = 1;   // 마스터 시험 모드에서 보낸 신고: 신고 탭의 '시험 신고'에 따로 모인다
       // 그림은 reports_img/<id> 에 따로 둔다 (신고 목록이 가볍게 열리게). 서버 규칙이 아직 없으면 예전처럼 신고 안에 넣는다
       var id = f.key ? f.key('reports') : '-r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 9);
@@ -251,7 +252,8 @@
   function line(id, x, i) {
     var dt = new Date(x.at || 0);
     return (i != null ? (i + 1) + '. ' : '') + (x.test ? '[시험] ' : '') + '[' + id.slice(-6) + '] ' + (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + dt.getHours() + ':' + String(dt.getMinutes()).padStart(2, '0') +
-      ' · ' + (x.name || '?') + ' · 화면: ' + (x.where || '') + ' · 기기: ' + (x.size || '') + (x.lang ? ' · ' + x.lang : '') + '\n   ' + String(x.text || '').replace(/\n/g, '\n   ');
+      ' · ' + (x.name || '?') + ' · 화면: ' + (x.where || '') + ' · 기기: ' + (x.size || '') + (x.lang ? ' · ' + x.lang : '') + '\n   ' + String(x.text || '').replace(/\n/g, '\n   ') +
+      (x.err ? '\n   [최근 오류] ' + String(x.err).replace(/\n/g, ' / ') : '');
   }
   function list() { return Object.keys(reps).filter(function (id) { var x = reps[id], st = x.st || 'new'; return rflt === 'all' || (rflt === 'test' ? x.test && st === 'new' : rflt === 'new' ? !x.test && st === 'new' : st === rflt); }).sort(function (a, b) { return (reps[b].at || 0) - (reps[a].at || 0); }); }
   function html() {
@@ -262,7 +264,7 @@
       (ids.length ? ids.map(function (id) {
         var x = reps[id];
         return '<div class="rpcard' + (x.st === 'fixed' ? ' fixed' : '') + '">' + (x.img || pics[id] ? '<img class="rpthumb" data-rpimg="' + id + '" src="' + (x.img || pics[id]) + '" alt="">' : x.pic ? '<div class="rpthumb none" data-rppic="' + id + '">그림 불러오는 중</div>' : '<div class="rpthumb none">그림 없음</div>') +
-          '<div class="rpin"><b>' + (x.test ? '<i class="rptest">🧪 시험</i>' : '') + esc(x.name || '?') + ' <small>' + ago(x.at || 0) + ' · ' + esc(id.slice(-6)) + '</small></b><small>📍 ' + esc(x.where || '') + ' · ' + esc(x.size || '') + '</small><p>' + esc(x.text || '') + '</p>' + (x.st === 'fixed' && !x.test ? '<small class="rpgiftline">🎁 ' + esc(giftText(cleanGift(x.gift) || { coins: THANKS, items: [] })) + '</small>' : '') +
+          '<div class="rpin"><b>' + (x.test ? '<i class="rptest">🧪 시험</i>' : '') + esc(x.name || '?') + ' <small>' + ago(x.at || 0) + ' · ' + esc(id.slice(-6)) + '</small></b><small>📍 ' + esc(x.where || '') + ' · ' + esc(x.size || '') + '</small><p>' + esc(x.text || '') + '</p>' + (x.err ? '<small class="rperr">⚠️ 최근 오류: ' + esc(x.err).replace(/\n/g, '<br>') + '</small>' : '') + (x.st === 'fixed' && !x.test ? '<small class="rpgiftline">🎁 ' + esc(giftText(cleanGift(x.gift) || { coins: THANKS, items: [] })) + '</small>' : '') +
           '<div class="rpbtns"><button class="btn" data-rpcopy="' + id + '">📋 복사</button>' + (x.st === 'fixed' ? '<button class="btn" data-rpst="' + id + ':new">↩ 다시 열기</button>' : (x.test ? '<button class="btn primary" data-rpst="' + id + ':fixed">✔ 고쳤어요</button>' : '<button class="btn primary" data-rpfix="' + id + '">✔ 고쳤어요 · 선물 고르기</button>')) +
           '<button class="btn ghost" data-rpdel="' + id + '">🗑</button></div></div></div>';
       }).join('') : '<p class="hint center">' + (rflt === 'new' ? '새 신고가 없어요 🎉' : rflt === 'test' ? '시험 모드에서 보낸 새 신고가 없어요' : '신고가 없어요') + '</p>');
