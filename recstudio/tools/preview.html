@@ -12,7 +12,7 @@ const GO = {
 };
 // 방금 고친 것이 보이게, 저장해 둔 옛 파일을 버리고 새로 받는다
 const B = '../app/src/main/assets/web/', get = (f) => fetch(B + f, { cache: 'reload' }).then((r) => r.text());
-get('index.html').then((t) => Promise.all([...t.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map((m) => get(m[1])).concat(get('js/mock.js')))).then(() => {
+get('index.html').then((t) => Promise.all([...t.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g)].map((m) => get(m[1])).concat(get('js/mock.js'), get('css/app.css').then((c) => Promise.all([...new Set([...c.matchAll(/img\/part\/[^"]+/g)].map((m) => m[0]))].map(get))))).then(() => {
 for (const k of (q.get('go') || 'home').split(',')) {
   const f = document.createElement('iframe'); f.width = q.get('w') || 360; f.height = q.get('h') || 740; f.src = B + 'index.html?' + Date.now(); document.body.append(f);
   f.onload = () => { const w = f.contentWindow, bad = (e) => { const d = document.createElement('pre'); d.textContent = k + ': ' + (e.message || e.reason); d.style = 'position:fixed;z-index:9;top:0;left:0;background:#fff;margin:0'; document.body.append(d); }; w.addEventListener('error', bad); w.addEventListener('unhandledrejection', bad); if (q.get('z')) w.document.documentElement.style.zoom = q.get('z'); if (GO[k]) w.eval((['all'].includes(k) ? '' : "openSong('s1').then(()=>{") + GO[k] + (['all'].includes(k) ? '' : '})')); };

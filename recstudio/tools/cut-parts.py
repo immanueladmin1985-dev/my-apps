@@ -97,7 +97,7 @@ def main():
 
     im = pic('12-surfaces.png'); at = lambda x, y: im.crop((51 + 314 * x + 2, 51 + 314 * y + 2, 51 + 314 * x + 292, 51 + 314 * y + 292))
     sq = lambda x, y: im.crop((51 + 314 * x + 62, 51 + 314 * y + 62, 51 + 314 * x + 234, 51 + 314 * y + 234))
-    save(times(sq(0, 0), .8), 'sq'); save(times(sq(0, 0), .56), 'sq-dim'); save(sq(0, 1), 'sq-red'); save(sq(1, 1), 'sq-lit'); save(sq(2, 0), 'sq-on')
+    save(times(sq(0, 0), .8), 'sq'); save(times(sq(0, 0), .56), 'sq-dim'); save(sq(0, 1), 'sq-red'); save(sq(1, 1), 'sq-lit'); save(fine(im.crop((758, 130, 894, 266)), 13, 1.2, 0), 'sq-on')
     save(times(at(2, 1), .62), 'metal', 84); save(times(at(2, 1), .84), 'metal-on', 84); save(at(1, 2), 'wood', 84)
 
     im = pic('13-buttons.png')
