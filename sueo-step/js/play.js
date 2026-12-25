@@ -1,0 +1,513 @@
+'use strict';
+/* 놀이 화면: 수어 추리, 여행 이야기. 규칙과 자료는 js/play-logic.js 에 있습니다. 같은 창 안의 #play 화면에서 열립니다. */
+
+/* 사용자가 만든 그림이 img/ 에 들어오면 여기에 이름을 적습니다. 없는 그림은 글자 카드로 보여 줍니다. */
+const PLAY_IMGS = [];
+function playPic(key, cls, fallbackIc) {
+  if (key && PLAY_IMGS.includes(key)) return `<img class="${cls}" src="img/${key}.png" alt="" width="128" height="128" loading="lazy" decoding="async">`;
+  return `<span class="${cls} pg-ph">${ic(fallbackIc || 'square-play')}</span>`;
+}
+function playRec() {
+  if (!P.play || typeof P.play !== 'object') P.play = {};
+  const R = P.play;
+  if (!R.mx || typeof R.mx !== 'object') R.mx = { n: 0, stars: 0, daily: {} };
+  if (!R.mx.daily || typeof R.mx.daily !== 'object') R.mx.daily = {};
+  if (!R.tr || typeof R.tr !== 'object') R.tr = { n: 0, cities: {} };
+  if (!R.tr.cities || typeof R.tr.cities !== 'object') R.tr.cities = {};
+  return R;
+}
+const MX_RANKS = [[0, '견습 탐정'], [10, '탐정'], [30, '베테랑 탐정'], [60, '명탐정']];
+function mxRank(stars) { let r = MX_RANKS[0][1]; MX_RANKS.forEach(([n, t]) => { if (stars >= n) r = t; }); return r; }
+function mxNextRank(stars) { const x = MX_RANKS.find(([n]) => n > stars); return x ? `${x[1]}까지 별 ${x[0] - stars}개` : '가장 높은 등급이에요'; }
+
+/* 낱말 기록: 맞히면 이미 배운 낱말만 올려 주고, 틀리면 그 낱말을 오늘 복습에 넣습니다. */
+function playMarkOk(words) { words.forEach(w => { const it = BY_W[w]; if (it && learned(it)) mark(it, true); }); }
+function playMarkBad(words, miss) { [...new Set(words)].forEach(w => { const it = BY_W[w]; if (it) { mark(it, false); if (miss) miss.add(it.id); } }); }
+/* 정답과 고른 보기의 수어를 견주어 서로 다른 낱말(헷갈린 낱말)만 골라냅니다. */
+function playDiff(right, chosen) { const d = right.filter(w => !chosen.includes(w)); return d.length ? d : right; }
+function playChips(words) {
+  const its = [...new Set(words)].map(w => BY_W[w]).filter(Boolean);
+  return its.length ? `<div class="chips">${its.map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}${learned(it) ? '' : ' <small>새 낱말</small>'}</button>`).join('')}</div>` : '';
+}
+function playChipClick(box) { box.addEventListener('click', e => { const c = e.target.closest('.chip[data-id]'); if (c) wordSheet(BY_ID[c.dataset.id]); }); }
+
+const Play = {
+  kind: '', player: null, auto: 0,
+  open(kind) {
+    Play.kind = kind;
+    show('play'); Wake.on();
+    if (kind === 'mx') Mx.menu(); else Tr.menu();
+  },
+  async close(askFirst) {
+    if (askFirst && Play.busy()) {
+      const v = await ask('<h2 class="one">놀이를 그만할까요?</h2><p class="dim">지금 하던 판은 기록하지 않아요. 틀린 낱말은 복습에 남아요.</p>', [{ label: '계속하기', val: 0 }, { label: '그만하기', val: 1, cls: 'pri' }]);
+      if (!v) return;
+    }
+    Play.cleanup(); show('home');
+  },
+  busy() { return (Play.kind === 'mx' && Mx.G && !Mx.G.over) || (Play.kind === 'tr' && Tr.T && !Tr.T.over); },
+  cleanup() { clearTimeout(Play.auto); Play.dropPlayer(); Sheet.close(); Wake.off(); Mx.G = null; Tr.T = null; },
+  dropPlayer() { if (Play.player) { Play.player.destroy(); Play.player = null; } },
+  /* 화면 틀: 제목, 본문, 아래 버튼 */
+  frame(title, html, foot) {
+    Play.dropPlayer(); clearTimeout(Play.auto);
+    $('#pTitle').textContent = title;
+    const b = $('#pBody'); b.innerHTML = html; b.scrollTop = 0;
+    Play.foot(foot || {});
+    return b;
+  },
+  /* foot: { state: 'ok'|'bad', msg, btns: [{ id, label, cls, on }] } */
+  foot(f) {
+    const ft = $('#pFoot');
+    ft.className = 'ls-foot' + (f.state ? ' ' + f.state : '');
+    $('#pMsg').innerHTML = f.msg || ''; $('#pMsg').hidden = !f.msg;
+    const btns = f.btns || [];
+    $('#pBtns').innerHTML = btns.map((x, i) => `<button class="btn lg ${x.cls || ''}" data-i="${i}"${x.off ? ' disabled' : ''}>${x.ic ? ic(x.ic) : ''}<span class="one">${esc(x.label)}</span></button>`).join('');
+    $('#pBtns').onclick = e => { const b = e.target.closest('button[data-i]'); if (b && !b.disabled) btns[+b.dataset.i].on(); };
+    ft.classList.toggle('empty', !f.msg && !btns.length);
+  },
+  play(host, signs, opt) {
+    Play.dropPlayer();
+    Play.player = makePlayer(host, opt);
+    const its = signs.map(w => BY_W[w]).filter(Boolean);
+    Play.player.play(its, { seq: true });
+    return Play.player;
+  }
+};
+
+/* ================= 수어 추리 ================= */
+const Mx = {
+  G: null, level: 'normal',
+  menu() {
+    const R = playRec().mx, today = dayStr(), dd = R.daily[today];
+    Mx.G = null;
+    const b = Play.frame('수어 추리', `<div class="pg-wrap">
+      <div class="card pg-hero">${playPic('g-mystery', 'pg-hero-ic', 'search')}<div class="grow"><b class="pg-hero-t one">수어 추리</b><span class="dim one">수어 단서를 읽고 누가, 어디서, 무엇을 가져갔는지 찾아요</span></div></div>
+      <div class="card pg-rank"><div class="grow"><b class="one">${mxRank(R.stars)}</b><span class="dim one">푼 사건 ${R.n}개 · 별 ${R.stars}개 · ${mxNextRank(R.stars)}</span></div></div>
+      <button class="card act" id="mxDaily"><span class="act-ic">${ic('calendar-check')}</span><span class="act-t"><span class="dim one">오늘의 사건 · 보통</span><b class="one">${dd !== undefined ? `풀었어요 · 별 ${dd}개` : '오늘 하루 같은 사건이에요'}</b></span>${ic('chevron-right')}</button>
+      <div class="card pg-new"><b class="one">새 사건</b>
+        <div class="seg" id="mxLv">${Object.keys(MX.LEVELS).map(k => `<button class="${Mx.level === k ? 'on' : ''}" data-k="${k}">${MX.LEVELS[k].label}</button>`).join('')}</div>
+        <p class="dim pg-note" id="mxLvNote"></p>
+        <button class="btn pri wide lg" id="mxNew">${ic('play')}<span class="one">새 사건 시작</span></button></div>
+      <button class="btn wide" id="mxHow">${ic('circle-help')}<span class="one">놀이 방법</span></button>
+    </div>`);
+    const note = () => { $('#mxLvNote', b).textContent = { easy: '인물·장소·물건 4장씩, 첫걸음 낱말로 만든 사건이에요.', normal: '5장씩, 두 단서를 합쳐야 풀리는 단서가 섞여요.', hard: '6장씩, 범인은 거짓말을 해요. 증언끼리 맞지 않으면 의심해 보세요.' }[Mx.level]; };
+    note();
+    $('#mxLv', b).onclick = e => { const x = e.target.closest('button'); if (!x) return; Mx.level = x.dataset.k; $$('#mxLv button', b).forEach(y => y.classList.toggle('on', y === x)); note(); };
+    $('#mxNew', b).onclick = () => Mx.start(Mx.level, (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, false);
+    $('#mxDaily', b).onclick = () => Mx.start('normal', playHash('mx' + today), true);
+    $('#mxHow', b).onclick = Mx.how;
+  },
+  how() {
+    Sheet.open('수어 추리 놀이 방법', `<div class="pg-how">
+      <p>선물이 없어졌어요. 범인 한 명이 혼자 몰래 가져갔어요. 인물, 장소, 물건 가운데 맞는 것을 하나씩 찾아요.</p>
+      <ol>
+        <li>단서는 수어 영상으로만 나와요. 뜻 보기 3개 가운데 맞는 것을 고르면 수첩에 적혀요.</li>
+        <li>수첩의 카드를 눌러 아닌 것은 지우고(한 번), 의심 가는 것은 표시해요(두 번).</li>
+        <li><b>추리 제안</b>: 인물·장소·물건을 하나씩 고르면 그중 틀린 것을 알려 주는 단서를 받아요. ${MX.MAX_ASK}번까지 할 수 있어요. 틀린 카드가 있으면 누군가 꼭 반박해요.</li>
+        <li><b>고발하기</b>: 답을 알면 고발해요. ${MX.MAX_ACCUSE}번까지 할 수 있어요.</li>
+      </ol>
+      <p class="dim">어려움에서는 범인의 말이 모두 거짓이에요. 문장은 사전의 낱말 영상을 이어 붙인 것이라 실제 수어 문법과 표정은 담지 못해요.</p></div>`);
+  },
+  start(level, seed, daily) {
+    const C = mxMake(level, seed);
+    if (!C) { toast('사건을 만들지 못했어요. 다시 눌러 주세요.', 'err'); return; }
+    Mx.G = { C, level, daily, got: [], read: [], asks: 0, accuses: 0, marks: { p: [], l: [], o: [] }, miss: new Set(), over: false, r: playRng(seed ^ 0x9e37) };
+    Mx.intro();
+  },
+  catOf(k) { const C = Mx.G.C; return k === 'p' ? C.P : k === 'l' ? C.L : C.O; },
+  caseWords() { const C = Mx.G.C; return C.intro.s.concat(['범인', '선물'], C.P.map(x => x.w), C.L.map(x => x.w), C.O.map(x => x.w)); },
+  cardHTML(k, i, opts) {
+    const x = Mx.catOf(k)[i], m = (Mx.G.marks[k] || [])[i] || '';
+    const tags = [];
+    if (k === 'p') Object.keys(MX_ATTR).forEach(a => { if (x[a]) tags.push(MX_ATTR[a]); });
+    if (k === 'o' && x.size) tags.push(MX_SIZE[x.size]);
+    const fic = k === 'p' ? 'user' : k === 'l' ? 'map-pin' : 'gift';
+    return `<button class="mx-card${m ? ' ' + m : ''}${opts && opts.sel ? ' sel' : ''}" data-k="${k}" data-i="${i}">
+      ${playPic(x.img, 'mx-pic', fic)}<b class="one">${esc(x.w)}</b>${tags.length ? `<span class="mx-tags one">${tags.map(esc).join(' · ')}</span>` : (k === 'p' ? '<span class="mx-tags one">없음</span>' : '')}
+      ${m === 'x' ? `<i class="mx-mk">${ic('x')}</i>` : m === 'q' ? '<i class="mx-mk q">?</i>' : ''}</button>`;
+  },
+  gridHTML(opts) {
+    const C = Mx.G.C;
+    const row = (k, name) => `<h3 class="sec-h one">${name}</h3><div class="mx-grid n${C.n}">${Mx.catOf(k).map((_, i) => Mx.cardHTML(k, i, opts && opts.sel && opts.sel[k] === i ? { sel: 1 } : null)).join('')}</div>`;
+    return row('p', '인물') + row('l', '장소') + row('o', '물건');
+  },
+  intro() {
+    const G = Mx.G, C = G.C, L = MX.LEVELS[G.level];
+    const b = Play.frame(G.daily ? '오늘의 사건' : `새 사건 · ${L.label}`, `<div class="pg-wrap">
+      <p class="ls-kind one">사건</p><h2 class="ls-q">${esc(C.intro.ko)}</h2>
+      <div class="pv"></div>
+      <div class="card pg-rule"><p>범인 한 명이 혼자 몰래 가져갔어요. 누가, 어디서, 무엇을 가져갔는지 찾아요.</p>${L.liar ? '<p><b>범인은 거짓말을 해요.</b> 사람이 한 말 가운데 서로 맞지 않는 것이 있으면 누가 거짓말하는지 생각해 보세요.</p>' : ''}</div>
+      ${Mx.gridHTML()}
+      <h3 class="sec-h one">이번 사건 낱말</h3><p class="dim pg-note">눌러서 영상을 볼 수 있어요.</p>${playChips(Mx.caseWords())}
+    </div>`, { btns: [{ label: '단서 보기', cls: 'pri', ic: 'play', on: () => Mx.readQueue([C.timeClue].concat(C.clues.filter(c => c.open))) }] });
+    Play.play($('.pv', b), C.intro.s);
+    playChipClick(b);
+    b.querySelectorAll('.mx-card').forEach(x => { x.disabled = true; });
+  },
+  /* 받은 단서를 차례로 읽은 뒤 수첩으로 */
+  readQueue(list) {
+    if (!list.length) { Mx.board(); return; }
+    Mx.read(list[0], () => Mx.readQueue(list.slice(1)));
+  },
+  read(c, next) {
+    const G = Mx.G, C = G.C, who = mxSpeaker(C, c);
+    const opts = mxOptions(c, G.r);
+    const label = c.type === 'time' ? '사건 시간' : `단서 ${G.read.filter(x => x.c.type !== 'time').length + 1}`;
+    const b = Play.frame(label, `<div class="pg-wrap">
+      <p class="ls-kind one">${who ? `${esc(who)}의 증언` : c.extra ? '조사 결과' : label}</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
+      <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
+    </div>`, { msg: '', btns: [] });
+    Play.play($('.pv', b), c.s);
+    let done = false;
+    $('.pg-opts', b).onclick = e => {
+      const x = e.target.closest('.pg-opt'); if (!x || done) return;
+      done = true;
+      const k = +x.dataset.k, ok = !!opts[k].ok;
+      $$('.pg-opt', b).forEach((y, j) => { y.disabled = true; if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad'); });
+      if (ok) playMarkOk(c.s); else playMarkBad(playDiff(c.s, opts[k].s), G.miss);
+      G.read.push({ c, ok });
+      if (c.type !== 'time' && !G.got.includes(c)) G.got.push(c);
+      buzz(ok);
+      Play.foot({ state: ok ? 'ok' : 'bad', msg: ok ? `<b>맞았어요</b><span>${esc(c.ko)}</span>` : `<b>뜻: ${esc(c.ko)}</b><span>헷갈린 낱말은 복습에 넣었어요. 단서는 수첩에 적어 둘게요.</span>`, btns: [{ label: '수첩에 적기', cls: 'pri', on: next }] });
+    };
+  },
+  board() {
+    const G = Mx.G, C = G.C;
+    const clues = [{ c: C.timeClue }].concat(G.got.map(c => ({ c })));
+    const b = Play.frame('탐정 수첩', `<div class="pg-wrap">
+      <div class="mx-stat"><span class="chip">${ic('search')}<span class="one">추리 제안 ${G.asks}/${MX.MAX_ASK}</span></span><span class="chip">${ic('target')}<span class="one">고발 ${G.accuses}/${MX.MAX_ACCUSE}</span></span><button class="btn sm quiet" id="mxHow2">${ic('circle-help')}<span class="one">방법</span></button></div>
+      <h3 class="sec-h one">단서</h3>
+      <div class="mx-clues">${clues.map((x, i) => { const who = mxSpeaker(C, x.c); const r = G.read.find(y => y.c === x.c); return `<button class="mx-clue" data-i="${i}"><i class="num">${i ? i : ic('flame')}</i><span class="grow">${who ? `<b class="one">${esc(who)}의 증언</b>` : ''}<span>${esc(x.c.ko)}</span></span>${r && !r.ok ? '<small class="mx-miss one">뜻 틀림</small>' : ''}${ic('square-play')}</button>`; }).join('')}</div>
+      <p class="dim pg-note">카드를 한 번 누르면 지우고, 두 번 누르면 의심 표시를 해요.</p>
+      ${Mx.gridHTML()}
+    </div>`, { btns: [
+      { label: G.asks >= MX.MAX_ASK ? '제안을 다 썼어요' : '추리 제안', off: G.asks >= MX.MAX_ASK, on: Mx.suggest },
+      { label: '고발하기', cls: 'pri', on: Mx.accuse }
+    ] });
+    $('#mxHow2', b).onclick = Mx.how;
+    $('.mx-clues', b).onclick = e => {
+      const x = e.target.closest('.mx-clue'); if (!x) return;
+      const c = clues[+x.dataset.i].c;
+      Sheet.open('단서 다시 보기', `<div class="pv"></div><p>${esc(c.ko)}</p><p class="dim">${esc(c.s.join(' · '))}</p>`, box => { const p = makePlayer($('.pv', box)); p.play(c.s.map(w => BY_W[w]).filter(Boolean), { seq: true }); Sheet.cur.onClose = () => p.destroy(); });
+    };
+    b.addEventListener('click', e => {
+      const x = e.target.closest('.mx-card'); if (!x) return;
+      const k = x.dataset.k, i = +x.dataset.i, cur = G.marks[k][i] || '';
+      G.marks[k][i] = cur === '' ? 'x' : cur === 'x' ? 'q' : '';
+      x.outerHTML = Mx.cardHTML(k, i);
+    });
+  },
+  /* 추리 제안, 고발: 인물·장소·물건을 하나씩 고르는 시트 */
+  pickSheet(title, btn, onPick) {
+    const sel = { p: -1, l: -1, o: -1 };
+    Sheet.open(title, `<div class="mx-pick">${Mx.gridHTML()}<button class="btn pri wide lg" id="mxGo" disabled><span class="one">${esc(btn)}</span></button></div>`, box => {
+      const paint = () => {
+        $$('.mx-card', box).forEach(x => x.classList.toggle('sel', sel[x.dataset.k] === +x.dataset.i));
+        $('#mxGo', box).disabled = sel.p < 0 || sel.l < 0 || sel.o < 0;
+      };
+      box.addEventListener('click', e => {
+        const x = e.target.closest('.mx-card'); if (x) { sel[x.dataset.k] = +x.dataset.i; paint(); return; }
+        if (e.target.closest('#mxGo') && !$('#mxGo', box).disabled) { Sheet.close(); onPick({ p: sel.p, l: sel.l, o: sel.o }); }
+      });
+    });
+  },
+  names(g) { const C = Mx.G.C; return `${C.P[g.p].w} · ${C.L[g.l].w} · ${C.O[g.o].w}`; },
+  suggest() {
+    const G = Mx.G;
+    if (G.asks >= MX.MAX_ASK) return;
+    Mx.pickSheet('추리 제안', '이 셋으로 제안하기', async g => {
+      const res = mxRefute(G, g);
+      if (res.already) { await ask(`<h2 class="one">이미 아닌 조합이에요</h2><p class="dim">${esc(Mx.names(g))}<br>지금까지 받은 단서로 지울 수 있어요. 제안 횟수는 그대로예요.</p>`, [{ label: '수첩 보기', val: 1, cls: 'pri' }]); return; }
+      G.asks++;
+      if (res.none) { await ask(`<h2 class="one">아무도 반박하지 못했어요</h2><p class="dim">${esc(Mx.names(g))}<br>틀린 카드가 있으면 누군가 꼭 반박했을 거예요.</p>`, [{ label: '수첩 보기', val: 1, cls: 'pri' }]); Mx.board(); return; }
+      const c = res.clue;
+      if (c.extra) G.C.clues.push(c);
+      const C = G.C, inG = [C.P[g.p].w];
+      const who = mxSpeaker(C, c) || pickWitness(C, inG);
+      await ask(`<h2 class="one">${esc(jo(who, '이'))} 단서를 알려 줘요</h2><p class="dim">제안: ${esc(Mx.names(g))}<br>단서를 수어로 보여 줄게요.</p>`, [{ label: '단서 보기', val: 1, cls: 'pri' }]);
+      Mx.read(c, Mx.board);
+    });
+    function pickWitness(C, not) { const xs = C.P.map(x => x.w).filter(w => !not.includes(w)); return xs[Math.floor(G.r() * xs.length)] || '이웃'; }
+  },
+  accuse() {
+    const G = Mx.G;
+    Mx.pickSheet('고발하기', '이 셋으로 고발하기', async g => {
+      const C = G.C, ok = g.p === C.A.p && g.l === C.A.l && g.o === C.A.o;
+      G.accuses++;
+      if (ok) { Mx.end(true); return; }
+      if (G.accuses < MX.MAX_ACCUSE) {
+        await ask(`<h2 class="one">범인이 아니에요</h2><p class="dim">${esc(Mx.names(g))}<br>${MX.MAX_ACCUSE - G.accuses}번 더 고발할 수 있어요. 단서를 다시 살펴보세요.</p>`, [{ label: '수첩 보기', val: 1, cls: 'pri' }]);
+        Mx.board(); return;
+      }
+      Mx.end(false);
+    });
+  },
+  end(win) {
+    const G = Mx.G, C = G.C, R = playRec().mx;
+    G.over = true;
+    const stars = !win ? 0 : G.accuses === 1 ? (G.asks <= 3 ? 3 : 2) : 1;
+    R.n += win ? 1 : 0; R.stars += stars;
+    if (G.daily) { const t = dayStr(); R.daily[t] = Math.max(R.daily[t] || 0, stars); const ks = Object.keys(R.daily).sort(); if (ks.length > 60) ks.slice(0, ks.length - 60).forEach(k => delete R.daily[k]); }
+    saveP(); studiedToday();
+    const all = G.got.concat(C.clues.filter(c => !G.got.includes(c)));
+    const tr = mxTrace(C, all);
+    const missWords = [...G.miss].map(id => BY_ID[id]).filter(Boolean).map(it => it.w);
+    const b = Play.frame(win ? '사건 해결' : '사건 풀이', `<div class="pg-wrap">
+      <div class="fin pg-fin"><div class="fin-ic">${ic(win ? 'circle-check' : 'search')}</div>
+      <h2 class="one">${win ? '범인을 찾았어요' : '이번에는 놓쳤어요'}</h2>
+      <div class="pg-stars" aria-label="별 ${stars}개">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}">${ic('star')}</i>`).join('')}</div>
+      <p class="fin-name">${esc(`${jo(C.P[C.A.p].w, '이')} ${C.L[C.A.l].w}에서 ${jo(C.O[C.A.o].w, '을')} 가져갔어요.`)}</p>
+      <p class="dim one">${mxRank(R.stars)} · 별 ${R.stars}개</p></div>
+      <h3 class="sec-h one">풀이</h3>
+      <ol class="mx-trace">${tr.map(t => `<li class="${G.got.includes(t.c) ? '' : 'not'}"><span>${mxSpeaker(C, t.c) ? `<b>${esc(mxSpeaker(C, t.c))}의 증언</b> ` : ''}${esc(t.c.ko)}</span><small class="dim">${t.gone.length ? '지운 것: ' + esc(t.gone.join(', ')) : '이 단서만으로는 아직 지울 것이 없어요'}${G.got.includes(t.c) ? '' : ' · 받지 않은 단서'}</small></li>`).join('')}</ol>
+      ${MX.LEVELS[G.level].liar ? `<p class="dim pg-note">${esc(C.P[C.A.p].w)}의 증언은 모두 거짓이었어요.</p>` : ''}
+      ${missWords.length ? `<h3 class="sec-h one">복습에 넣은 낱말</h3>${playChips(missWords)}` : ''}
+    </div>`, { btns: [{ label: '마치기', on: () => Play.close() }, { label: '새 사건', cls: 'pri', on: () => Mx.menu() }] });
+    playChipClick(b);
+  }
+};
+
+/* ================= 여행 이야기 ================= */
+const Tr = {
+  T: null,
+  menu() {
+    const R = playRec().tr;
+    Tr.T = null;
+    const been = TR_CITIES.filter(c => R.cities[c.id]).map(c => c.name);
+    const b = Play.frame('여행 이야기', `<div class="pg-wrap">
+      <div class="card pg-hero">${playPic('g-travel', 'pg-hero-ic', 'map-pin')}<div class="grow"><b class="pg-hero-t one">여행 이야기</b><span class="dim one">처음 가 보는 곳에서 수어로 묻고 답하며 하루를 보내요</span></div></div>
+      <div class="card pg-rank"><div class="grow"><b class="one">다녀온 여행 ${R.n}번</b><span class="dim one">${been.length ? '가 본 곳: ' + esc(been.join(', ')) : '아직 다녀온 곳이 없어요'}</span></div></div>
+      <div class="card pg-rule"><p>도시, 날씨, 여행 중에 생기는 일은 떠날 때마다 달라져요. 틀려도 이야기는 이어지고, 길을 조금 돌아갈 뿐이에요.</p></div>
+      <button class="btn pri wide lg" id="trGo">${ic('play')}<span class="one">여행 떠나기</span></button>
+    </div>`);
+    $('#trGo', b).onclick = () => Tr.start((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+  },
+  start(seed) {
+    const X = trMake(seed);
+    Tr.T = { X, si: -1, turns: [], ti: 0, sc: null, detour: false, inDetour: false, miss: new Set(), log: [], over: false, firstOk: 0, all: 0 };
+    const S = trScenes(X);
+    const b = Play.frame('여행 이야기', `<div class="pg-wrap">
+      <p class="ls-kind one">오늘의 여행</p><h2 class="ls-q">${esc(X.city.name)} · ${esc(TR_WEATHER[X.weather])}</h2>
+      <div class="card tr-note"><b class="one">여행 수첩</b><ol>${X.order.map(id => `<li><span class="one">${esc(S[id].title)}: ${esc(S[id].goal.split(' · ')[0])}</span></li>`).join('')}</ol></div>
+      <p class="dim pg-note">상대의 수어를 보고 알맞은 뜻이나 대답을 골라요. 틀리면 한 번 더 천천히 보여 줘요.</p>
+    </div>`, { btns: [{ label: '출발', cls: 'pri', ic: 'play', on: Tr.nextScene }] });
+    void b;
+  },
+  nextScene() {
+    const T = Tr.T;
+    T.si++;
+    if (T.si >= T.X.order.length) { Tr.end(); return; }
+    const id = T.X.order[T.si];
+    const { sc, turns } = trTurns(T.X, id);
+    T.sc = sc; T.turns = turns; T.ti = 0; T.detour = false; T.inDetour = false;
+    T.log.push({ id, title: sc.title, bad: 0 });
+    const words = turns.flatMap(t => (t.q ? t.q.s : []).concat(t.a ? t.a.s : [], (t.opts || []).filter(o => o.ok || t.k === 'pick').flatMap(o => o.s || [])));
+    const fresh = words.filter(w => BY_W[w] && !learned(BY_W[w]));
+    const b = Play.frame(`장면 ${T.si + 1}/${T.X.order.length}`, `<div class="pg-wrap">
+      <div class="tr-scene">${playPic(TR_IMG[id], 'tr-pic', 'map-pin')}<div class="grow"><p class="ls-kind one">장면 ${T.si + 1}</p><h2 class="one">${esc(sc.title)}</h2></div></div>
+      <div class="card tr-note"><b class="one">여행 수첩</b><p>${esc(sc.goal)}</p></div>
+      ${fresh.length ? `<h3 class="sec-h one">이 장면에 나오는 새 낱말</h3><p class="dim pg-note">눌러서 영상을 미리 볼 수 있어요.</p>${playChips(fresh)}` : ''}
+    </div>`, { btns: [{ label: '시작', cls: 'pri', ic: 'play', on: Tr.turn }] });
+    playChipClick(b);
+  },
+  turn() {
+    const T = Tr.T;
+    if (T.ti >= T.turns.length) {
+      if (T.detour && !T.inDetour) { Tr.detour(); return; }
+      Tr.sceneEnd(); return;
+    }
+    const t = T.turns[T.ti];
+    T.tries = 0;
+    ({ see: Tr.see, say: Tr.say, order: Tr.order, pick: Tr.pick })[t.k](t);
+  },
+  advance() { Tr.T.ti++; Tr.turn(); },
+  note(t) { return t.note ? `<div class="card tr-note sm"><b class="one">여행 수첩</b><span>${esc(t.note)}</span></div>` : ''; },
+  head() { const T = Tr.T; return `${T.sc.title}${T.inDetour ? ' · 돌아가는 길' : ''}`; },
+  /* 틀렸을 때: 첫 번째는 "다시 말해 주세요"와 함께 천천히 다시 보여 주고 보기를 하나 줄입니다. 두 번째는 답을 보여 주고 이야기를 이어 갑니다. */
+  wrong(t, b, opts, chosenIdx, wordsRight) {
+    const T = Tr.T;
+    T.tries++;
+    if (T.tries === 1) {
+      const wrongLeft = opts.map((o, j) => j).filter(j => !opts[j].ok && j !== chosenIdx);
+      const drop = [chosenIdx].concat(wrongLeft.length > 1 ? [wrongLeft[0]] : []);
+      $$('.pg-opt', b).forEach((y, j) => { if (drop.includes(j)) { y.disabled = true; y.classList.add('gone'); } y.classList.remove('sel'); });
+      Play.foot({ state: 'bad', msg: `<b>${esc(t.who)}: "다시 말해 주세요."</b><span>천천히 다시 보여 줄게요. 한 번 더 골라 보세요.</span>` });
+      const pv = $('.pv', b); if (pv && t.q) Play.play(pv, t.q.s).setRate(0.6);
+      return false;
+    }
+    playMarkBad(wordsRight, T.miss);
+    T.log[T.log.length - 1].bad++;
+    if (!T.inDetour) T.detour = true;
+    return true;
+  },
+  see(t) {
+    const T = Tr.T, opts = trOpts(T.X, t);
+    const b = Play.frame(Tr.head(), `<div class="pg-wrap">
+      <p class="ls-kind one">${esc(t.who)}의 말</p><h2 class="ls-q">무슨 뜻일까요?</h2>
+      <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
+    </div>`);
+    Play.play($('.pv', b), t.q.s);
+    let done = false;
+    $('.pg-opts', b).onclick = e => {
+      const x = e.target.closest('.pg-opt'); if (!x || done || x.disabled) return;
+      const k = +x.dataset.k;
+      T.all += T.tries ? 0 : 1;
+      if (opts[k].ok) {
+        done = true; if (!T.tries) { T.firstOk++; playMarkOk(t.q.s); }
+        $$('.pg-opt', b).forEach((y, j) => { y.disabled = true; if (j === k) y.classList.add('ok'); });
+        buzz(true);
+        Play.foot({ state: 'ok', msg: `<b>맞았어요</b><span>${esc(t.who)}: "${esc(t.q.ko)}"</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
+        return;
+      }
+      buzz(false);
+      const end = Tr.wrong(t, b, opts, k, playDiff(t.q.s, opts[k].s));
+      if (end) {
+        done = true;
+        $$('.pg-opt', b).forEach((y, j) => { y.disabled = true; if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad'); });
+        Play.foot({ state: 'bad', msg: `<b>뜻: "${esc(t.q.ko)}"</b><span>헷갈린 낱말은 복습에 넣었어요. 이야기는 이어져요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
+      }
+    };
+  },
+  say(t) {
+    const T = Tr.T, opts = trOpts(T.X, t);
+    const b = Play.frame(Tr.head(), `<div class="pg-wrap">
+      <p class="ls-kind one">${esc(t.who)}의 물음</p><h2 class="ls-q">알맞은 대답을 고르세요</h2>
+      ${Tr.note(t)}
+      <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">
+        <button class="opt pg-q" type="button">${ic('rotate-ccw')}<span class="one">물음 다시 보기</span></button>
+        ${opts.map((o, k) => `<button class="opt pg-opt tr-ans" data-k="${k}">${ic('square-play')}<span class="one">대답 ${k + 1}</span></button>`).join('')}</div></div>
+      <p class="dim pg-note">대답을 누르면 영상이 나와요. 알맞은 대답을 고른 뒤 아래 단추를 눌러요.</p>
+    </div>`, { btns: [{ label: '대답을 먼저 보세요', cls: 'pri', off: true, on: () => choose() }] });
+    const pv = $('.pv', b);
+    Play.play(pv, t.q.s);
+    let sel = -1, done = false;
+    const setBtn = () => Play.foot({ btns: [{ label: sel < 0 ? '대답을 먼저 보세요' : `대답 ${sel + 1} 고르기`, cls: 'pri', off: sel < 0, on: () => choose() }] });
+    $('.pg-q', b).onclick = () => { if (done) return; Play.play(pv, t.q.s); };
+    $('.pg-opts', b).addEventListener('click', e => {
+      const x = e.target.closest('.tr-ans'); if (!x || done || x.disabled) return;
+      sel = +x.dataset.k;
+      $$('.tr-ans', b).forEach(y => y.classList.toggle('sel', y === x));
+      Play.play(pv, opts[sel].s);
+      setBtn();
+    });
+    function choose() {
+      if (sel < 0 || done) return;
+      const k = sel, right = opts.find(o => o.ok);
+      T.all += T.tries ? 0 : 1;
+      if (opts[k].ok) {
+        done = true; if (!T.tries) { T.firstOk++; playMarkOk(right.s); }
+        $$('.tr-ans', b).forEach((y, j) => { y.disabled = true; if (j === k) { y.classList.add('ok'); y.querySelector('span').textContent = opts[j].ko; } });
+        buzz(true);
+        Play.foot({ state: 'ok', msg: `<b>맞았어요</b><span>${esc(t.who)}: "${esc(t.q.ko)}" · 나: "${esc(right.ko)}"</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
+        return;
+      }
+      buzz(false);
+      const end = Tr.wrong(t, b, opts, k, playDiff(right.s, opts[k].s));
+      sel = -1;
+      if (!end) { $$('.tr-ans', b).forEach(y => y.classList.remove('sel')); Play.foot({ state: 'bad', msg: $('#pMsg').innerHTML, btns: [{ label: '대답을 먼저 보세요', cls: 'pri', off: true, on: () => {} }] }); return; }
+      done = true;
+      $$('.tr-ans', b).forEach((y, j) => { y.disabled = true; y.querySelector('span').textContent = opts[j].ko; if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad'); });
+      Play.play(pv, right.s);
+      Play.foot({ state: 'bad', msg: `<b>알맞은 대답: "${esc(right.ko)}"</b><span>${esc(t.who)}: "${esc(t.q.ko)}" · 헷갈린 낱말은 복습에 넣었어요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
+    }
+  },
+  order(t) {
+    const T = Tr.T, its = t.a.s.map(w => BY_W[w]);
+    let bank = rShuffle(T.X.r, its.map((it, k) => ({ it, k })));
+    if (bank.every((x, i) => x.k === i)) bank = bank.slice(1).concat(bank[0]);
+    const b = Play.frame(Tr.head(), `<div class="pg-wrap">
+      <p class="ls-kind one">내가 할 말</p><h2 class="ls-q">"${esc(t.a.ko)}"</h2>
+      <p class="dim pg-note">수어 차례대로 낱말을 놓으세요.</p>
+      <div class="od"><div class="od-slots" aria-label="고른 차례"></div><div class="od-bank">${bank.map(x => `<button class="tile" data-k="${x.k}"><span class="one">${esc(x.it.w)}</span></button>`).join('')}</div></div>
+      <div class="pv" hidden></div>
+    </div>`);
+    const slots = $('.od-slots', b), bankEl = $('.od-bank', b);
+    let picked = [], done = false;
+    const reset = keepFirst => {
+      $$('.tile', slots).forEach(x => bankEl.appendChild(x)); picked = [];
+      if (keepFirst) { const f = $(`.tile[data-k="0"]`, bankEl); if (f) { slots.appendChild(f); picked.push(0); f.disabled = true; f.classList.add('hint'); } }
+    };
+    $('.od', b).onclick = e => {
+      const x = e.target.closest('.tile'); if (!x || done || x.disabled) return;
+      if (x.parentNode === slots) { picked.splice(picked.indexOf(+x.dataset.k), 1); bankEl.appendChild(x); return; }
+      picked.push(+x.dataset.k); slots.appendChild(x);
+      if (picked.length !== its.length) return;
+      const ok = picked.every((k, i) => its[k].w === its[i].w);
+      T.all += T.tries ? 0 : 1;
+      if (ok) {
+        done = true; if (!T.tries) { T.firstOk++; playMarkOk(t.a.s); }
+        $$('.tile', slots).forEach(y => { y.disabled = true; y.classList.add('ok'); });
+        const pv = $('.pv', b); pv.hidden = false; Play.play(pv, t.a.s);
+        buzz(true);
+        Play.foot({ state: 'ok', msg: `<b>맞았어요</b><span>영상을 보며 거울 앞에서 따라 해 보세요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
+        return;
+      }
+      buzz(false);
+      T.tries++;
+      if (T.tries === 1) {
+        reset(true);
+        Play.foot({ state: 'bad', msg: `<b>차례가 달라요</b><span>첫 낱말을 놓아 두었어요. 한 번 더 해 보세요.</span>` });
+        return;
+      }
+      done = true;
+      playMarkBad(t.a.s, T.miss);
+      T.log[T.log.length - 1].bad++;
+      if (!T.inDetour) T.detour = true;
+      $$('.tile', slots).forEach((y, i) => { y.disabled = true; y.classList.add(its[+y.dataset.k].w === its[i].w ? 'ok' : 'bad'); });
+      const pv = $('.pv', b); pv.hidden = false; Play.play(pv, t.a.s);
+      Play.foot({ state: 'bad', msg: `<b>차례: ${esc(t.a.s.join(' · '))}</b><span>영상으로 차례를 확인해 보세요. 낱말은 복습에 넣었어요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
+    };
+  },
+  pick(t) {
+    const T = Tr.T, opts = t.opts;
+    const b = Play.frame(Tr.head(), `<div class="pg-wrap">
+      <p class="ls-kind one">${esc(t.who)}의 물음</p><h2 class="ls-q">하고 싶은 대답을 고르세요</h2>
+      <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
+      <p class="dim pg-note">어느 것을 골라도 괜찮아요. 고른 것에 따라 뒤 이야기가 달라져요.</p>
+    </div>`);
+    const pv = $('.pv', b);
+    Play.play(pv, t.q.s);
+    let done = false;
+    $('.pg-opts', b).onclick = e => {
+      const x = e.target.closest('.pg-opt'); if (!x || done) return;
+      done = true;
+      const o = opts[+x.dataset.k];
+      if (o.set) Object.assign(T.X, o.set);
+      /* 고른 것에 따라 뒤 턴을 다시 만듭니다. */
+      const re = trTurns(T.X, T.sc.id); T.sc = re.sc; T.turns = re.turns;
+      $$('.pg-opt', b).forEach(y => { y.disabled = true; if (y === x) y.classList.add('ok'); });
+      Play.play(pv, o.s);
+      Play.foot({ state: 'ok', msg: `<b>나: "${esc(o.ko)}"</b><span>내가 하는 말을 수어로 보여 줄게요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
+    };
+  },
+  detour() {
+    const T = Tr.T;
+    T.inDetour = true;
+    T.turns = T.turns.concat(T.sc.detour.turns);
+    Play.frame(Tr.head(), `<div class="pg-wrap">
+      <p class="ls-kind one">돌아가는 길</p><h2 class="ls-q">${esc(T.sc.detour.note)}</h2>
+      <p class="dim pg-note">괜찮아요. 짧게 한 장면만 더 하고 이어 가요.</p></div>`, { btns: [{ label: '계속', cls: 'pri', on: Tr.turn }] });
+  },
+  sceneEnd() {
+    const T = Tr.T, sc = T.sc, last = T.si === T.X.order.length - 1;
+    if (sc.id === 'hotel' && T.X.weather === 'rain') T.X.umbrella = 1;
+    Play.frame(sc.title, `<div class="pg-wrap"><div class="fin pg-fin"><div class="fin-ic">${ic('circle-check')}</div>
+      <h2 class="one">${esc(sc.title)} 장면을 마쳤어요</h2>${sc.after ? `<p>${esc(sc.after)}</p>` : ''}<p class="dim">${esc(sc.goal.split(' · ')[0])}</p></div></div>`,
+    { btns: [{ label: last ? '여행 마치기' : '다음 장면', cls: 'pri', on: Tr.nextScene }] });
+  },
+  end() {
+    const T = Tr.T, R = playRec().tr;
+    T.over = true;
+    R.n++; R.cities[T.X.city.id] = (R.cities[T.X.city.id] || 0) + 1;
+    saveP(); studiedToday();
+    const missWords = [...T.miss].map(id => BY_ID[id]).filter(Boolean).map(it => it.w);
+    const b = Play.frame('여행 앨범', `<div class="pg-wrap">
+      <div class="fin pg-fin"><div class="fin-ic">${ic('circle-check')}</div><h2 class="one">${esc(T.X.city.name)} 여행을 마쳤어요</h2>
+      <p class="dim one">한 번에 맞힌 것 ${T.firstOk}/${T.all} · 다녀온 여행 ${R.n}번</p></div>
+      <div class="tr-album">${T.log.map(l => `<div class="tr-stamp${l.bad ? ' bad' : ''}">${ic(l.bad ? 'rotate-ccw' : 'check')}<span class="one">${esc(l.title)}</span></div>`).join('')}</div>
+      ${missWords.length ? `<h3 class="sec-h one">복습에 넣은 낱말</h3>${playChips(missWords)}` : '<p class="dim pg-note">틀린 낱말 없이 다녀왔어요.</p>'}
+    </div>`, { btns: [{ label: '마치기', on: () => Play.close() }, { label: '다시 떠나기', cls: 'pri', on: () => Tr.menu() }] });
+    playChipClick(b);
+  }
+};

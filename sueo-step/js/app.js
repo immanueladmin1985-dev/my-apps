@@ -2,7 +2,7 @@
 /* 화면 바꾸기, 첫 화면(배우기·복습·카메라·낱말장), 카메라 연습, 설정 */
 let curScreen = 'home';
 function show(name) {
-  ['home', 'lesson', 'cam', 'rec'].forEach(n => { $('#' + n).hidden = n !== name; });
+  ['home', 'lesson', 'cam', 'rec', 'play'].forEach(n => { $('#' + n).hidden = n !== name; });
   if (name === 'rec') renderRecord();
   if (name !== 'home' && curScreen === 'home') { try { history.pushState({ s: name }, ''); } catch (e) {} }
   if (name === 'home' && curScreen !== 'home' && history.state && history.state.s) { curScreen = 'home'; try { history.back(); } catch (e) {} }
@@ -13,6 +13,7 @@ function show(name) {
 window.addEventListener('popstate', () => {
   if (curScreen === 'lesson') { Lesson.cleanup(); $('#lesson').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   else if (curScreen === 'cam') { CamPage.close(true); }
+  else if (curScreen === 'play') { Play.cleanup(); $('#play').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   else if (curScreen === 'rec') { $('#rec').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   Sheet.close();
 });
@@ -78,6 +79,9 @@ function renderLearn(m) {
   const draw = () => {
     const c = COURSES.find(x => x.id === (S.course || 'letter')) || COURSES[0];
     let h = `<p class="dim c-desc">${esc(c.desc)} · ${c.units.filter(unitDone).length}/${c.units.length}단원 마침</p>`;
+    if (c.id === 'talk') h += `<h3 class="sec-h th"><span class="one">놀이</span></h3><div class="pg-row">
+      <button class="pg-card" data-g="mx">${playPic('g-mystery', 'pg-card-ic', 'search')}<span class="unit-t"><b class="one">수어 추리</b><span class="one dim">단서를 읽고 범인 찾기</span></span></button>
+      <button class="pg-card" data-g="tr">${playPic('g-travel', 'pg-card-ic', 'map-pin')}<span class="unit-t"><b class="one">여행 이야기</b><span class="one dim">묻고 답하며 하루 여행</span></span></button></div>`;
     let theme = '';
     c.units.forEach((u, k) => {
       if (u.theme && u.theme !== theme) {
@@ -94,7 +98,7 @@ function renderLearn(m) {
   };
   draw();
   $('#cSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.course = b.dataset.c; saveS(); $$('#cSeg button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
-  $('#units').onclick = e => { const b = e.target.closest('.unit'); if (b) Lesson.start(ALL_UNITS.find(u => u.id === b.dataset.u)); };
+  $('#units').onclick = e => { const g = e.target.closest('.pg-card'); if (g) { Play.open(g.dataset.g); return; } const b = e.target.closest('.unit'); if (b) Lesson.start(ALL_UNITS.find(u => u.id === b.dataset.u)); };
   if (nx) $('#goNext').onclick = () => Lesson.start(nx);
   $('#goRec').onclick = () => show('rec');
   $('#goToday').onclick = () => wordSheet(todayWord());
@@ -597,6 +601,7 @@ $('#lesson').addEventListener('click', e => {
 $('#cBack').onclick = () => CamPage.close();
 $('#cHelp').onclick = cameraGuideSheet;
 $('#rBack').onclick = () => show('home');
+$('#pBack').onclick = () => Play.close(true);
 $('#lHand').onclick = () => HandIn.toggle();
 $('#cHand').onclick = () => HandIn.toggle();
 /* 화면 크기가 바뀌면 다시 맞춤 */

@@ -537,3 +537,100 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .hand-on .cam-ov .cp-mid.num + .dim { display: none; }
 /* 채점 글이 카메라 위에 떠 있는 동안에는 위쪽 안내와 겹치지 않게 안내를 숨깁니다. */
 .hand-on :has(> .cam-ov:not([hidden])) > .fg { display: none; }
+
+/* 놀이(수어 추리, 여행 이야기) */
+.pg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pg-card { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px; border-radius: var(--r2); background: var(--s1); border: 1px solid var(--line); text-align: left; cursor: pointer; min-width: 0; }
+.pg-card:active { background: var(--s2); }
+.pg-card-ic { width: 48px; height: 48px; flex: none; object-fit: contain; }
+.pg-ph { display: grid; place-items: center; border-radius: var(--r2); background: var(--tint); color: var(--ac); }
+.pg-ph .ic { width: 24px; height: 24px; }
+@media (max-width: 420px) { .pg-row { grid-template-columns: 1fr; } }
+.pg .ls-top { padding-left: calc(8px + var(--sal)); }
+.pg-wrap { display: grid; gap: 12px; max-width: 720px; margin: 0 auto; }
+.pg-wrap > .ls-q, .pg-wrap > .ls-kind { margin: 0; }
+.pg-hero { display: flex; align-items: center; gap: 16px; }
+.pg-hero .grow, .pg-rank .grow { display: grid; gap: 4px; }
+.pg-hero-ic { width: 64px; height: 64px; flex: none; object-fit: contain; }
+.pg-hero-t { font-size: 20px; }
+.pg-new { display: grid; gap: 12px; }
+.pg-note { margin: 0; font-size: 14px; word-break: keep-all; }
+.pg-rule p { margin: 0; word-break: keep-all; }
+.pg-rule p + p { margin-top: 8px; }
+.pg-how ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.pg-how p { margin: 0; word-break: keep-all; }
+.pg-how li { word-break: keep-all; }
+.pg-stage { align-items: start; }
+.pg-opts { display: grid; gap: 8px; align-content: start; }
+.pg-opt { justify-content: flex-start; text-align: left; line-height: 1.45; padding: 10px 12px; }
+.pg-opt > span { word-break: keep-all; min-width: 0; }
+.pg-opt.gone { opacity: .35; }
+.pg-no { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--s2); color: var(--tx2); font-style: normal; font-size: 14px; }
+.pg-opts .pg-q { justify-content: flex-start; color: var(--tx2); }
+.tr-ans .ic { color: var(--ac); }
+.pg-btns { justify-content: stretch; }
+.pg-btns .btn { flex: 1; max-width: 360px; gap: 8px; }
+.pg-btns .btn:only-child { margin-left: auto; }
+.ls-foot.ok .pg-btns .btn.pri { background: var(--ok); }
+.ls-foot.bad .pg-btns .btn.pri { background: var(--err); }
+.pg-fin { padding: 8px 0; }
+.pg-stars { display: flex; gap: 8px; }
+.pg-stars i { color: var(--s3); }
+.pg-stars i .ic { width: 32px; height: 32px; }
+.pg-stars i.on { color: var(--warn); }
+.pg-stars i.on .ic { fill: currentColor; }
+/* 탐정 수첩 */
+.mx-stat { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mx-stat .chip { cursor: default; }
+.mx-stat .btn { margin-left: auto; }
+.mx-clues { display: grid; gap: 8px; }
+.mx-clue { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px; border-radius: var(--r2); background: var(--s1); border: 1px solid var(--line); text-align: left; cursor: pointer; }
+.mx-clue > i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); color: var(--ac); font-style: normal; font-size: 14px; font-weight: 700; }
+.mx-clue > i .ic { width: 16px; height: 16px; }
+.mx-clue .grow { display: grid; gap: 2px; line-height: 1.45; word-break: keep-all; }
+.mx-clue .grow b { font-size: 14px; color: var(--ac); }
+.mx-clue > .ic { flex: none; color: var(--tx3); margin-top: 2px; }
+.mx-miss { flex: none; font-size: 12px; color: var(--err); margin-top: 4px; }
+.mx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.mx-grid.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mx-grid.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 600px) { .mx-grid.n6 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.mx-card { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 8px 4px; border-radius: var(--r2); background: var(--s1); border: 2px solid var(--line); cursor: pointer; text-align: center; }
+.mx-card b { font-size: 14px; max-width: 100%; }
+.mx-card:disabled { cursor: default; opacity: 1; }
+.mx-pic { width: 48px; height: 48px; object-fit: contain; }
+.mx-tags { font-size: 12px; color: var(--tx3); max-width: 100%; }
+.mx-card.x { opacity: .45; }
+.mx-card.x b { text-decoration: line-through; }
+.mx-card.q { border-color: var(--warn); }
+.mx-card.sel { border-color: var(--ac); background: var(--tint); }
+.mx-mk { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--tx2); color: var(--s1); font-style: normal; font-size: 12px; font-weight: 700; }
+.mx-mk .ic { width: 14px; height: 14px; }
+.mx-mk.q { background: var(--warn); color: #fff; }
+.mx-pick { display: grid; gap: 8px; }
+.mx-pick .sec-h { margin-top: 4px; }
+.mx-pick .btn { margin-top: 8px; }
+.mx-trace { margin: 0; padding-left: 24px; display: grid; gap: 10px; }
+.mx-trace li { word-break: keep-all; line-height: 1.45; }
+.mx-trace li span { display: block; }
+.mx-trace li small { display: block; font-size: 13px; margin-top: 2px; }
+.mx-trace li.not { color: var(--tx2); }
+/* 여행 */
+.tr-note { display: grid; gap: 4px; }
+.tr-note b { font-size: 14px; color: var(--ac); }
+.tr-note p { margin: 0; word-break: keep-all; }
+.tr-note ol { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.tr-note.sm { padding: 10px 12px; }
+.tr-note.sm span { word-break: keep-all; }
+.tr-scene { display: flex; align-items: center; gap: 16px; }
+.tr-scene h2 { margin: 0; font-size: 24px; }
+.tr-scene .ls-kind { margin: 0; }
+.tr-pic { width: 88px; height: 88px; flex: none; object-fit: contain; }
+.tr-pic.pg-ph .ic { width: 32px; height: 32px; }
+.tr-album { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.tr-stamp { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border-radius: var(--r2); background: var(--ok-t); color: var(--tx); font-weight: 600; min-width: 0; }
+.tr-stamp .ic { flex: none; color: var(--ok); width: 20px; height: 20px; }
+.tr-stamp.bad { background: var(--s2); }
+.tr-stamp.bad .ic { color: var(--tx3); }
+.tile.hint { border-style: dashed; }
+.pg .pv[hidden] { display: none; }
