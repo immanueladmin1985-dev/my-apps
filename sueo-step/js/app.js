@@ -80,7 +80,7 @@ function renderLearn(m) {
     const c = COURSES.find(x => x.id === (S.course || 'letter')) || COURSES[0];
     let h = `<p class="dim c-desc">${esc(c.desc)} · ${c.units.filter(unitDone).length}/${c.units.length}단원 마침</p>`;
     if (c.id === 'talk') h += `<h3 class="sec-h th"><span class="one">놀이</span></h3><div class="pg-row">
-      <button class="pg-card" data-g="mx">${playPic('g-mystery', 'pg-card-ic', 'search')}<span class="unit-t"><b class="one">수어 추리</b><span class="one dim">단서를 읽고 범인 찾기</span></span></button>
+      <button class="pg-card" data-g="mx">${playPic('g-mystery', 'pg-card-ic', 'search')}<span class="unit-t"><b class="one">수어 추리</b><span class="one dim">단서를 읽고 사건 풀기</span></span></button>
       <button class="pg-card" data-g="tr">${playPic('g-travel', 'pg-card-ic', 'map-pin')}<span class="unit-t"><b class="one">여행 이야기</b><span class="one dim">묻고 답하며 하루 여행</span></span></button></div>`;
     let theme = '';
     c.units.forEach((u, k) => {

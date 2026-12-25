@@ -131,7 +131,7 @@ const Mx = {
     if (k === 'o' && OA && x[OA.key]) tags.push(OA.W[x[OA.key]]);
     const fic = k === 'p' ? 'user' : k === 'l' ? 'map-pin' : Mx.G.C.K.oIc;
     return `<button class="mx-card${m ? ' ' + m : ''}${opts && opts.sel ? ' sel' : ''}" data-k="${k}" data-i="${i}">
-      ${playPic(x.img, 'mx-pic', fic)}<b class="one">${esc(x.w)}</b>${tags.length ? `<span class="mx-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</span>` : (k === 'p' ? '<span class="mx-tags"><span>없음</span></span>' : '')}
+      ${k === 'o' && Mx.G.C.K.meet ? `<span class="mx-pic pg-ph mx-day">${esc(x.w[0])}</span>` : playPic(x.img, 'mx-pic', fic)}<b class="one">${esc(x.w)}</b>${tags.length ? `<span class="mx-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</span>` : (k === 'p' ? '<span class="mx-tags"><span>없음</span></span>' : '')}
       ${m === 'x' ? `<i class="mx-mk">${ic('x')}</i>` : m === 'q' ? '<i class="mx-mk q">?</i>' : ''}</button>`;
   },
   gridHTML(opts) {
@@ -144,7 +144,7 @@ const Mx = {
     const b = Play.frame(G.daily ? '오늘의 사건' : `새 사건 · ${L.label}`, `<div class="pg-wrap">
       <p class="ls-kind one">${esc(C.K.label)}</p><h2 class="ls-q">${esc(C.intro.ko)}</h2>
       <div class="pv"></div>
-      <div class="card pg-rule"><p>${esc(C.K.rule)}</p>${L.liar ? `<p><b>${esc(C.K.liarRule)}</b> 사람이 한 말 가운데 서로 맞지 않는 것이 있으면 누가 거짓말하는지 생각해 보세요.</p>` : ''}</div>
+      <div class="card pg-rule"><p>${esc(typeof C.K.rule === 'function' ? C.K.rule(C) : C.K.rule)}</p>${L.liar ? `<p><b>${esc(C.K.liarRule)}</b> 사람이 한 말 가운데 서로 맞지 않는 것이 있으면 누가 거짓말하는지 생각해 보세요.</p>` : ''}</div>
       ${Mx.gridHTML()}
       <h3 class="sec-h one">이번 사건 낱말</h3><p class="dim pg-note">눌러서 영상을 볼 수 있어요.</p>${playChips(Mx.caseWords())}
     </div>`, { btns: [{ label: '단서 보기', cls: 'pri', ic: 'play', on: () => Mx.readQueue([C.timeClue].filter(Boolean).concat(C.clues.filter(c => c.open))) }] });
