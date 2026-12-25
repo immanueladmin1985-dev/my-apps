@@ -53,11 +53,13 @@
       if (n >= list.length) { X.finish(g, list.length * 20); return; }
       var sn = list[n++], lang = sn.lang;
       var idxs = sn.w.map(function (w, i) { return i; }).filter(function (i) { return !PUNC.test(sn.w[i]); });
-      var bi = M.pick(idxs.length ? idxs : [0]), ans = sn.w[bi], tries = 0;
-      var opts = M.shuffle([ans].concat(M.shuffle(allW.filter(function (w) { return w !== ans && !PUNC.test(w); })).slice(0, 2)));
+      var bi = M.pick(idxs.length ? idxs : [0]), ans = sn.w[bi], tries = 0, swap = M.tipSwap ? M.tipSwap(lang, ans) : [];
+      var tm = M.tipOf && M.tipOf(sn), tip = tm && (tm.i === bi || tm.j === bi) ? tm.tip : null, tipShown = false;   // 💡 빈칸이 헷갈리는 표현이면 틀렸을 때 해설
+      var opts = M.shuffle([ans].concat(M.shuffle(allW.filter(function (w) { return w !== ans && swap.indexOf(w) < 0 && !PUNC.test(w); })).slice(0, 2)));
       $('mBody').innerHTML = '<div class="gcloze"><div class="gsignq"><img src="' + WI + 'mg4-sign.png" alt=""><div><small>' + n + ' / ' + list.length + '</small><b>' + esc(sn.k) + '</b></div></div>' +
         '<div class="gforest"><img class="gnpc gdeer" id="dN" src="' + sprite('deer', 'side') + '" alt=""><div class="gpath lang-' + lang + '">' + sn.w.map(function (w, i) { return i === bi ? '<span class="gstone hole" id="cB"><img src="' + WI + 'mg4-hole.png" alt=""><i>?</i></span>' : '<span class="gstone">' + esc(w) + '</span>'; }).join('') + '</div></div>' +
-        '<div class="gmush">' + opts.map(function (w, i) { return '<button class="gmushb" data-i="' + i + '"><img src="' + WI + 'mg2-mush.png" alt=""><span class="wtag"><b class="lang-' + lang + '">' + esc(w) + '</b></span></button>'; }).join('') + '</div></div>';
+        '<div class="gmush">' + opts.map(function (w, i) { return '<button class="gmushb" data-i="' + i + '"><img src="' + WI + 'mg2-mush.png" alt=""><span class="wtag"><b class="lang-' + lang + '">' + esc(w) + '</b></span></button>'; }).join('') + '</div>' +
+        (tip ? '<p class="ctip hid" id="cTip">💡 ' + esc(tip.l) + '</p>' : '') + '</div>';
       var npc = $('dN');
       Array.prototype.forEach.call(document.querySelectorAll('.gmushb'), function (b) {
         b.onclick = function () {
@@ -65,8 +67,8 @@
           if (opts[+b.dataset.i] === ans) {
             Array.prototype.forEach.call(document.querySelectorAll('.gmushb'), function (x) { x.disabled = true; }); X.setScore(g, g.score + (tries ? 8 : 20)); b.classList.add('planted'); var hole = $('cB');
             X.fly(b.querySelector('img'), WI + 'mg2-mush.png', hole, { size: 50, ms: 500, spin: 0, end: 0.5, done: function () { if (!hole.isConnected) return; hole.innerHTML = '<i>' + esc(ans) + '</i>'; hole.classList.remove('hole'); hole.classList.add('fill'); } });
-            M.sfx('ok'); M.say(sn.say, lang); npc.classList.add('walk'); setTimeout(round, 1700);
-          } else { tries++; b.disabled = true; b.classList.add('miss'); M.sfx('bad'); react(npc, false); }
+            M.sfx('ok'); M.say(sn.say, lang); npc.classList.add('walk'); setTimeout(round, tipShown ? 3800 : 1700);
+          } else { tries++; b.disabled = true; b.classList.add('miss'); M.sfx('bad'); react(npc, false); if (tip && $('cTip')) { $('cTip').classList.remove('hid'); tipShown = true; } }
         };
       });
     }

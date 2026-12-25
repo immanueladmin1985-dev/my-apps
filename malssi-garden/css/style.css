@@ -3251,3 +3251,13 @@ body.mtest #bFsTop { display: none !important; }
 .calr { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; }
 .calr em { font-style: normal; font-size: .8rem; font-weight: 700; color: #6b4e3d; }
 .calr i { font-style: normal; font-size: .74rem; font-weight: 800; color: var(--mint-d, #2b9c72); }
+
+/* 💡 헷갈리는 표현 해설 */
+.gl.tipw { position: relative; border-color: #f2c94c; }
+.gl .gtipm { position: absolute; top: -9px; right: -7px; font-style: normal; font-size: .8rem; line-height: 1; }
+.gtip { margin-top: 10px; word-break: keep-all; line-height: 1.5; }
+.gtip.hid { display: none; }
+.fbtip { margin-top: 8px; background: rgba(255, 246, 210, .9); color: #5a4a12; border-radius: 12px; padding: 8px 10px; font-size: .9rem; font-weight: 600; line-height: 1.5; text-align: left; word-break: keep-all; }
+.ctip { margin: 10px 0 0; background: #fff6d2; color: #5a4a12; border-radius: 14px; padding: 10px 12px; font-size: .95rem; font-weight: 600; line-height: 1.5; text-align: left; word-break: keep-all; }
+.ctip.hid { display: none; }
+.gcloze .ctip { margin: 0; }

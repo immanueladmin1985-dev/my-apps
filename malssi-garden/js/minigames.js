@@ -551,16 +551,18 @@
       if (n >= list.length) { finish(g, list.length * 20); return; }
       var sn = list[n++], lang = sn.lang, sp = M.sepOf(lang);
       var idxs = sn.w.map(function (w, i) { return i; }).filter(function (i) { return !/^[\s.,!?。、？！]+$/.test(sn.w[i]); });
-      var bi = M.pick(idxs.length ? idxs : [0]), ans = sn.w[bi], tries = 0;
-      var opts = [ans].concat(M.shuffle(allW.filter(function (w) { return w !== ans && !/^[\s.,!?。、？！]+$/.test(w); })).slice(0, 2));
+      var bi = M.pick(idxs.length ? idxs : [0]), ans = sn.w[bi], tries = 0, swap = M.tipSwap ? M.tipSwap(lang, ans) : [];
+      var tm = M.tipOf && M.tipOf(sn), tip = tm && (tm.i === bi || tm.j === bi) ? tm.tip : null, tipShown = false;   // 💡 빈칸이 헷갈리는 표현이면 틀렸을 때 해설
+      var opts = [ans].concat(M.shuffle(allW.filter(function (w) { return w !== ans && swap.indexOf(w) < 0 && !/^[\s.,!?。、？！]+$/.test(w); })).slice(0, 2));
       opts = M.shuffle(opts);
       $('mBody').innerHTML = headHtml(g, '<small>' + n + ' / ' + list.length + '</small><p>' + esc(sn.k) + '</p>') +
         '<div class="csent lang-' + lang + '">' + sn.w.map(function (w, i) { return i === bi ? '<span class="cblank" id="cB">？</span>' : M.tz(w, lang); }).join(sp) + '</div>' +
-        '<div class="ropts c3">' + opts.map(function (w, i) { return '<button class="ropt cmush" data-i="' + i + '"><img class="cm" src="img/w/mg2-mush.png" alt=""><b class="lang-' + lang + '">' + M.tz(w, lang) + '</b></button>'; }).join('') + '</div>';
+        '<div class="ropts c3">' + opts.map(function (w, i) { return '<button class="ropt cmush" data-i="' + i + '"><img class="cm" src="img/w/mg2-mush.png" alt=""><b class="lang-' + lang + '">' + M.tz(w, lang) + '</b></button>'; }).join('') + '</div>' +
+        (tip ? '<p class="ctip hid" id="cTip">💡 ' + esc(tip.l) + '</p>' : '');
       bindOpts('.cmush', function (b) {
         if (!g.alive || !$('mBody')) return;
-        if (opts[+b.dataset.i] === ans) { setScore(g, g.score + (tries ? 8 : 20)); b.classList.add('ok'); $('cB').textContent = ans; $('cB').classList.add('fill'); M.sfx('ok'); M.say(sn.say, lang); setTimeout(round, 1500); }
-        else { tries++; b.disabled = true; b.classList.add('miss'); M.sfx('bad'); }
+        if (opts[+b.dataset.i] === ans) { setScore(g, g.score + (tries ? 8 : 20)); b.classList.add('ok'); $('cB').textContent = ans; $('cB').classList.add('fill'); M.sfx('ok'); M.say(sn.say, lang); setTimeout(round, tipShown ? 3800 : 1500); }
+        else { tries++; b.disabled = true; b.classList.add('miss'); M.sfx('bad'); if (tip && $('cTip')) { $('cTip').classList.remove('hid'); tipShown = true; } }
       });
     }
     round(); timeBar(g, 100, function () { finish(g, list.length * 20); });

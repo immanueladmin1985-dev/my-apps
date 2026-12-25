@@ -330,11 +330,12 @@
       else h += '<div class="qcard ko"><div class="fk lang-' + q.item.lang + '">' + M.fz(q.p, q.item.lang) + '</div><div class="fk sm">' + esc(q.item.k) + '</div></div>';
       h += '<div class="opts xf">' + q.opts.map(function (o, i) { return '<button class="opt tgt lang-' + o.lang + '" data-i="' + i + '"><span class="ot">' + M.fz(o.t, o.lang) + '</span></button>'; }).join('') + '</div>';
     } else if (q.type === 'steach') {
-      var sn = q.sent, stg = stageOf(sn);
+      var sn = q.sent, stg = stageOf(sn), stp = M.tipOf && M.tipOf(sn);
       h = '<div class="qt"><span class="newtag">문장을 배워요</span></div><div class="teach steach lang-' + sn.lang + '">' +
         '<div class="tk">' + esc(sn.k) + '</div>' +
         '<button class="tt sm" data-say="' + esc(sn.say) + '">' + M.fz(sn.t, sn.lang) + '</button>' +
-        '<div class="gls">' + sn.w.map(function (w, wi) { var g = (sn.g && sn.g[wi]) || gloss(w, sn.lang); return '<button class="gl" data-say="' + esc((stg.kana && sn.lang === 'zh') || !soloOK(w, sn.lang) ? '' : w) + '"><b>' + M.fz(w, sn.lang) + '</b><small>' + esc(g || '·') + '</small></button>'; }).join('') + '</div>' +
+        '<div class="gls">' + sn.w.map(function (w, wi) { var g = (sn.g && sn.g[wi]) || gloss(w, sn.lang), tw = stp && stp.i === wi; return '<button class="gl' + (tw ? ' tipw" data-tip="1' : '') + '" data-say="' + esc((stg.kana && sn.lang === 'zh') || !soloOK(w, sn.lang) ? '' : w) + '"><b>' + M.fz(w, sn.lang) + '</b><small>' + esc(g || '·') + '</small>' + (tw ? '<i class="gtipm">💡</i>' : '') + '</button>'; }).join('') + '</div>' +
+        (stp ? '<div class="tip gtip hid" id="gTip">💡 ' + esc(stp.tip.l) + '</div>' : '') +
         '<div class="tsay">' + sayBtn(sn.say, true) + '</div>' +
         (!stg.kana && window.ORDER_TIP && window.ORDER_TIP[sn.lang] ? '<div class="tip">💡 ' + esc(window.ORDER_TIP[sn.lang]) + '</div>' : '') + '</div>';
     } else if (q.type === 'meaning') {
@@ -426,6 +427,22 @@
   function answerInfo(it) {
     return (it.e ? it.e + ' ' : '') + '<b class="lang-' + it.lang + '">' + (it.r ? esc(it.t) : M.tz(it.t, it.lang)) + '</b>' + (it.r ? ' <small>' + esc(it.r) + '</small>' : '') + ' = ' + esc(it.k);
   }
+  // 💡 헷갈리는 표현 해설: 틀리면 자세히, 맞히면 처음 한 번만 짧게
+  function tipLine(m, ok) {
+    if (!m) return '';
+    var first = M.tipFirst(m.tip);
+    if (ok && !first) return '';
+    return '<div class="fbtip">💡 ' + esc(ok ? m.tip.s : m.tip.l) + '</div>';
+  }
+  // 문법 바꾸기·회화 고르기: 틀리면 그 단계 규칙의 첫 줄(바꾸는 규칙이 묻는 것이므로 먼저), 규칙이 없으면 헷갈리는 표현 해설
+  function xfTip(q, ok) {
+    var m = M.tipOf && M.tipOf({ t: q.item.t, lang: S.lang }), st = stageOf(q.item);
+    var p1 = !ok && st && st.gram && !st.conv && st.rule && /^\s*<p/.test(st.rule) ? (st.rule.match(/<p[^>]*>([\s\S]*?)<\/p>/) || [])[1] : '';   // 표로 시작하는 규칙은 첫 문단이 덧붙임 말이라 쓰지 않는다
+    if (!p1) return tipLine(m, ok);
+    p1 = p1.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+    if (p1.length > 110) { var cut = p1.search(/[요다]\.\s/); if (cut > 20 && cut < 110) p1 = p1.slice(0, cut + 2); }
+    return '<div class="fbtip">💡 ' + esc(p1) + '</div>';
+  }
   function next() {
     S.i++;
     if (S.i >= S.qs.length) { finish(); return; }
@@ -446,6 +463,7 @@
     if (t.closest('[data-readall]')) { M.sayList(q.stage.lines.map(function (d) { return d.t; }), S.lang, q.stage.lines.map(function () { return 'N'; })); return; }
     if (t.closest('[data-rdk]')) { var rc = t.closest('.rdcard'); Array.prototype.forEach.call(rc.querySelectorAll('.rdk'), function (k) { k.classList.toggle('hid'); }); return; }
     if (t.closest('[data-sayall]')) { M.sayList(q.stage.dlg.map(function (d) { return d.t; }), S.lang, q.stage.dlg.map(function (d) { return d.who; })); return; }
+    if (t.closest('.gl[data-tip]')) { var gtb = $('gTip'); if (gtb) gtb.classList.remove('hid'); }   // 💡 낱말을 누르면 해설을 펼친다 (소리도 그대로 들려준다)
     var sayB = t.closest('[data-say]');
     if (sayB) { if (!sayB.dataset.say) { M.sfx('tap'); return; } M.say(sayB.dataset.say, S.lang, !!sayB.dataset.slow, false, sayB.dataset.who || (q.pw && q.audio && sayB.dataset.say === q.audio ? q.pw : q.pw && sayB.dataset.say === q.p ? q.pw : undefined)); return; }
     var opt = t.closest('.opt');
@@ -467,7 +485,7 @@
       if (q.di != null) { S.alt = S.alt || {}; S.alt[q.di] = ok ? { t: o.t, k: o.k || q.item.k, r: o.r || '', me: true } : null; }   // 고른 대답대로 다음 대화를 보여 준다
       var shown = ok ? (o.ok ? o : q.item) : q.item;
       if (q.read) { judge(ok, q, '정답: <b>' + esc(q.item.t) + '</b>'); return; }
-      judge(ok, q, answerInfo(shown) + (others.length ? '<br><small>' + (ok ? '이렇게도 말할 수 있어요' : '이것도 정답') + ': <b class="lang-' + S.lang + '">' + M.tz(others[0].t, S.lang) + '</b> = ' + esc(others[0].k) + '</small>' : ''), shown.say);
+      judge(ok, q, answerInfo(shown) + xfTip(q, ok) + (others.length ? '<br><small>' + (ok ? '이렇게도 말할 수 있어요' : '이것도 정답') + ': <b class="lang-' + S.lang + '">' + M.tz(others[0].t, S.lang) + '</b> = ' + esc(others[0].k) + '</small>' : ''), shown.say);
       return;
     }
     var tile = t.closest('.tile');
@@ -480,7 +498,7 @@
     if (t.closest('#bCheck') && !S.answered) {
       var got = q.chosen.map(function (id) { return tileOf(q, id).w; }).join('\u0001');
       var ok2 = got === q.sent.w.join('\u0001');
-      judge(ok2, q, (ok2 ? '' : '정답: ') + '<b class="lang-' + S.lang + '">' + M.tz(q.sent.t, S.lang) + '</b> = ' + esc(q.sent.k), q.sent.say);
+      judge(ok2, q, (ok2 ? '' : '정답: ') + '<b class="lang-' + S.lang + '">' + M.tz(q.sent.t, S.lang) + '</b> = ' + esc(q.sent.k) + tipLine(M.tipOf && M.tipOf(q.sent), ok2), q.sent.say);
       return;
     }
     if (t.closest('#mic')) { speak(q); return; }
