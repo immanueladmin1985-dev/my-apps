@@ -139,7 +139,7 @@ function fxCard(t, x) {
   const val = (q) => x.v[q.k] == null ? q.def : x.v[q.k], ps = f.p.filter((q) => q.k);
   const picks = ps.filter((q) => q.beat || q.opts).map((q) => h('div.field', null, h('span', null, q.name + (q.beat ? ' (박자에 맞춤)' : '')), seg(q.beat ? BEATS : q.opts, val(q), (v) => { x.v[q.k] = v; done(); })));
   const dials = ps.filter((q) => !q.beat && !q.opts).map((q) => dial(q.name, { min: q.min, max: q.max, step: q.step, value: val(q), def: q.def, fmt: q.fmt, input: set(q.k), change: done }));
-  return h('div.pedal.' + PEDAL[f.g] + (x.on ? '' : '.off'), { style: ['border-image-source', 'background-image'].map((k) => k + ':url("img/part/body-' + PEDAL[f.g] + '.webp")').join(';') },
+  return h('div.pedal.' + PEDAL[f.g] + (x.on ? '' : '.off'), { style: 'border-image-source:url("img/part/body-' + PEDAL[f.g] + '.webp")' },
     h('div.ptop', null, h('button.ibtn', { html: ic('arrow-left'), ariaLabel: '앞으로 옮기기', disabled: i === 0, onclick: () => move(-1) }), h('button.ibtn.flip', { html: ic('arrow-left'), ariaLabel: '뒤로 옮기기', disabled: i === t.chain.length - 1, onclick: () => move(1) }), h('i.grow'),
       h('button.ibtn', { html: ic('trash-2'), ariaLabel: f.name + ' 빼기', onclick: () => { t.chain.splice(i, 1); FXP.cur = (t.chain[i] || t.chain[i - 1] || { u: 0 }).u; touched(t); commit(); openEditor(1); toast(f.name + ' 이펙트를 뺐습니다.', { act: '되돌리기', run: () => travel(-1) }); } })),
     f.ir ? h('button.pickrow', { onclick: () => irSheet(t, x) }, h('span', null, '공간'), h('b.one', null, irName(x)), h('i', { html: ic('chevron-right') })) : null,

@@ -119,3 +119,10 @@ function natCb(id, ok, v) { const w = waits[id]; if (!w) return; delete waits[id
 function call(name, ...args) { return new Promise((a, b) => { const id = 'c' + (++cbN); waits[id] = [a, b]; Nat[name](id, ...args); }); }
 function prefGet(k, d) { try { const s = Nat.getPref(k); return s ? JSON.parse(s) : d; } catch (e) { return d; } }
 function prefSet(k, v) { try { Nat.setPref(k, JSON.stringify(v)); } catch (e) { toast('설정을 저장하지 못했습니다', { err: 1 }); } }
+
+// 단추 그림의 모서리 너비를 화면 점에 딱 떨어지게 맞춘다. 화면 배율이 바뀌면 다시 맞춘다
+function snapParts(d) {
+  for (const n of [7, 8, 10, 13, 16, 17, 20, 27, 42]) document.documentElement.style.setProperty('--p' + n, (Math.round(n * d) + .01) / d + 'px');
+}
+snapParts(devicePixelRatio || 1);
+addEventListener('resize', () => snapParts(devicePixelRatio || 1));
