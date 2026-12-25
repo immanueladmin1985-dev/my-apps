@@ -109,7 +109,9 @@ class UpdateTest {
         val was = args.getString("was")!!.toInt(); log("now ${BuildConfig.VERSION_CODE} was $was")
         assertTrue("버전이 그대로", ctx.packageManager.getPackageInfo(ctx.packageName, 0).longVersionCode > was)
         start(); val l = raw("Nat.list()"); log("songs after $l")
-        raw("(async()=>{const id=JSON.parse(Nat.list())[0].id;await openSong(id)})();0"); waitFor("app.song")
+        Thread.sleep(1500)
+        raw("document.querySelector('.hero').click();0"); waitFor("app.song"); Thread.sleep(2500); shot("opened")
+        log("draw " + raw("(()=>{let e='';try{tlDraw()}catch(x){e=x.stack}const c=$('tl'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data,s=new Set();for(let i=0;i<d.length;i+=4004)s.add(d[i]+','+d[i+1]+','+d[i+2]);return JSON.stringify({e,err:window.__err,dirty:TL.dirty,w:TL.w,h:TL.h,cw:c.width,ch:c.height,n:s.size,vis:document.visibilityState,fpp:TL.fpp,px:TL.px,clips:app.song.tracks.map(t=>t.clips.map(c=>[c.start,c.len])),parts:Object.keys(PARTS).map(k=>k+PARTS[k].complete+PARTS[k].naturalWidth)})})()"))
         assertEquals("\"업데이트 전에 만든 곡\"", raw("app.song.name")); assertEquals("\"그대로 있어야 하는 글\"", raw("app.song.lyrics")); assertEquals("\"남아라\"", raw("prefGet('keep','')"))
         val dir = File(JSONObject("{\"v\":" + raw("Nat.audioPath(app.id)") + "}").getString("v")); assertTrue("소리 파일이 없어짐", dir.listFiles().orEmpty().any { it.length() > 10000 })
         // 트랙과 소리 조각이 실제로 그려지는지 화면의 점으로 본다

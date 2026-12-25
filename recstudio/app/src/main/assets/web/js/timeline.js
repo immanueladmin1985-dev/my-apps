@@ -22,7 +22,8 @@ function tlInit() {
   cv = $('tl'); cx = cv.getContext('2d');
   new ResizeObserver(tlResize).observe($('stage'));
   tlTouch();
-  const draw = () => { if (TL.dirty && app.song) { TL.dirty = false; tlDraw(); } requestAnimationFrame(draw); };
+  // 다음 그리기를 먼저 맡겨, 한 번 잘못되어도 화면이 멈춰 버리지 않게 한다
+  const draw = () => { requestAnimationFrame(draw); if (TL.dirty && app.song) { TL.dirty = false; tlDraw(); } };
   requestAnimationFrame(draw);
 }
 function tlResize() {
