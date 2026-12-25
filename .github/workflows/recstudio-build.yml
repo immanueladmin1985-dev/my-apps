@@ -3,7 +3,7 @@ name: recstudio APK 빌드
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [claude/recstudio-crash-check]
     paths:
       - 'recstudio/**'
       - '.github/workflows/recstudio-build.yml'
@@ -12,15 +12,20 @@ permissions:
   contents: write
 
 concurrency:
-  group: recstudio-build
+  group: recstudio-check
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        v: [a, b, c]
     steps:
       - uses: actions/checkout@v4
+      - run: python3 recstudio/tools/variant.py ${{ matrix.v }}
 
       - name: 소리 엔진과 곡 편집 시험
         run: |
@@ -67,9 +72,9 @@ jobs:
         run: |
           mkdir -p dist && cd dist
           echo "${{ steps.phone.outcome }}" > phone-test.txt
-          git init -q -b recstudio-build
+          git init -q -b recstudio-check-${{ matrix.v }}
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git commit -q -m "빌드 ${{ github.run_number }} (${{ github.sha }})"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" recstudio-build
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" recstudio-check-${{ matrix.v }}
