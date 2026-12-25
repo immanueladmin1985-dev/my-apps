@@ -22,6 +22,10 @@ for (const p of PRESETS) {
     for (const k in v || {}) { const q = f.p.find((x) => x.k === k); if (!q) bad.push(p.id + ': ' + id + ' 에 없는 값 ' + k); else if (!q.beat && !q.opts && (v[k] < q.min || v[k] > q.max)) bad.push(p.id + ': ' + id + ' ' + k + ' 범위 밖'); else if (q.opts && !q.opts.some((o) => o[0] === v[k])) bad.push(p.id + ': ' + id + ' ' + k + ' 고를 수 없는 값'); }
   }
 }
+// 화면 모양이 쓰는 부품 그림이 모두 있는지 본다
+const css = fs.readFileSync(path.join(dir, '../css/app.css'), 'utf8'), fx = fs.readFileSync(path.join(dir, 'fx.js'), 'utf8');
+for (const m of css.matchAll(/url\("(\.\.\/[^"]+)"\)/g)) if (!fs.existsSync(path.join(dir, '../css', m[1]))) bad.push('부품 그림 없음: ' + m[1]);
+for (const c of new Function(fx.match(/const PEDAL = .*/)[0] + ';return Object.values(PEDAL);')()) for (const k of ['pedal-', 'body-']) if (!fs.existsSync(path.join(dir, '../img/part', k + c + '.webp'))) bad.push('페달 그림 없음: ' + k + c);
 if (bad.length) { console.error(bad.join('\n')); process.exit(1); }
 const song = { nextId: 1, key: 2, scale: 0 }, ir = process.argv[2] || '/ir';
 const at = (f, how) => { const v = fxDefaults(f.id); if (how) for (const q of f.p) if (q.k) { const t = how === 1 ? 0 : how === 2 ? 1 : rnd(); if (q.beat) v[q.k] = [0.25, 0.5, 0.75, 1, 2][Math.min(4, Math.floor(t * 5))]; else if (q.opts) v[q.k] = q.opts[Math.min(q.opts.length - 1, Math.floor(t * q.opts.length))][0]; else v[q.k] = q.min + (q.max - q.min) * t; } return v; };
