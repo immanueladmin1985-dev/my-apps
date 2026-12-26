@@ -88,7 +88,7 @@ export function solve(raw) {
   if (legs) stand(body, fps);
   const way = facing(body, pic, aspect, fps); body = hide(body, way.back, fps);
 
-  const q = new Float32Array(n * BONES.length * 4), x = new Float32Array(n), up = new Float32Array(n), face = new Float32Array(n * 5), mem = {};
+  const q = new Float32Array(n * BONES.length * 4), x = new Float32Array(n), up = new Float32Array(n), F = 9, face = new Float32Array(n * F), mem = {};
   /* 몸 길이(어깨에서 엉덩이)로 화면 거리를 실제 비율로 바꿉니다. */
   const torso = pick(pic.map(p => Math.hypot(((p[11][0] + p[12][0] - p[23][0] - p[24][0]) / 2) * aspect, (p[11][1] + p[12][1] - p[23][1] - p[24][1]) / 2)), 0.7) || 0.3;
   const cx = pic.map(p => ((p[23][0] + p[24][0]) / 2) * aspect), c0 = pick(cx, 0.5);
@@ -99,10 +99,10 @@ export function solve(raw) {
     const floor = pick(foot.slice(Math.max(0, i - win), i + win + 1), 0.85);
     up[i] = legs ? Math.min(0.6, Math.max(0, ((floor - foot[i]) / torso) * 0.5 - 0.06)) : 0;
   }
-  let lastFace = [0, 0, 0, 0, 0];
+  let lastFace = new Array(F).fill(0);
   for (let i = 0; i < n; i++) {
-    const f = frames[i].f; if (f) lastFace = lastFace.map((v, k) => v + (f[k] - v) * (k < 2 ? 0.8 : 0.6));
-    face.set(lastFace, i * 5);
+    const f = frames[i].f; if (f) lastFace = lastFace.map((v, k) => v + ((f[k] || 0) - v) * (k < 2 ? 0.8 : 0.6));
+    face.set(lastFace, i * F);
     const got = one(body[i], L[i], R[i], legs, mem, way.back[i], way.turn[i]);
     BONES.forEach((b, k) => { const r = got[b]; q.set(r ? [r.x, r.y, r.z, r.w] : [0, 0, 0, 1], (i * BONES.length + k) * 4); });
   }

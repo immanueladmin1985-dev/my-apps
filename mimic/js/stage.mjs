@@ -62,10 +62,10 @@ function vrmPerson(id, vrm, tint) {
       hip.position.set(old * mix(clip.x, 1, 0) * tall, hipY, 0); h.update(); vrm.scene.updateMatrixWorld(true);
       let min = 9; for (const [n, b] of low) { const y = b.getWorldPosition(v).y - (n === 'hips' ? 0.1 : /LowerLeg/.test(n) ? 0.03 : 0); if (y < min) min = y; }
       hip.position.y += rest - min + mix(clip.up, 1, 0) * tall;
-      if (!e) return;
-      const open = s => Math.min(1, Math.max(0, (s - 0.35) * 2.2)), joy = Math.min(0.7, Math.max(0, (mix(clip.face, 5, 3) + mix(clip.face, 5, 4)) / 2 - 0.25) * 1.4);
-      e.setValue('blinkLeft', open(mix(clip.face, 5, 0)) * (1 - joy)); e.setValue('blinkRight', open(mix(clip.face, 5, 1)) * (1 - joy));
-      e.setValue('aa', Math.min(0.9, Math.max(0, mix(clip.face, 5, 2) - 0.04) * 1.8)); e.setValue('happy', joy * 0.6);
+      if (!e) return; const F = Math.round(clip.face.length / clip.n);
+      const open = s => Math.min(1, Math.max(0, (s - 0.35) * 2.2)), joy = Math.min(0.7, Math.max(0, (mix(clip.face, F, 3) + mix(clip.face, F, 4)) / 2 - 0.25) * 1.4);
+      e.setValue('blinkLeft', open(mix(clip.face, F, 0)) * (1 - joy)); e.setValue('blinkRight', open(mix(clip.face, F, 1)) * (1 - joy));
+      e.setValue('aa', Math.min(0.9, Math.max(0, mix(clip.face, F, 2) - 0.04) * 1.8)); e.setValue('happy', joy * 0.6);
     },
     update(dt) { vrm.update(dt); }, wake() { if (vrm.springBoneManager) vrm.springBoneManager.reset(); }, free() { VRMUtils.deepDispose(vrm.scene); }
   };
@@ -155,5 +155,5 @@ export const Stage = {
   },
   resume() { on = true; last = -1; dirty = snap = true; prev = performance.now(); size(); if (!raf) raf = requestAnimationFrame(frame); },
   hide() { on = false; ro.disconnect(); if (canvas) canvas.remove(); },
-  get canvas() { return canvas; }
+  get canvas() { return canvas; }, get moving() { return !!(who && who.moving); }
 };

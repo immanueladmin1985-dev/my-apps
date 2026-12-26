@@ -80,6 +80,8 @@ html, body { height: 100%; }
 .slot-p { width: 100%; aspect-ratio: 3 / 4; border-radius: var(--r2); border: 1px dashed var(--tx3); background: var(--s1); display: grid; place-items: center; align-content: center; gap: 8px; padding: 8px; color: var(--tx2); font-size: 14px; overflow: hidden; }
 .slot.has .slot-p { border: 1px solid var(--line); background: var(--floor); padding: 4px; }
 .slot-p canvas { width: 100%; height: 100%; object-fit: contain; display: block; min-height: 0; }
+.slot.long { width: 100%; }
+.slot.long .slot-p { aspect-ratio: auto; height: 104px; }
 .slot b { max-width: 100%; }
 .say { width: 100%; height: min(46vh, 360px); resize: none; font-size: 14px; }
 .slot:active .slot-p { background: var(--s2); }

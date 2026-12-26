@@ -5,4 +5,6 @@
    무료로 쓰고 고칠 수 있음. 영리 사용 가능. 파일 자체를 돈 받고 나누어 줄 수 없고, CC0 로 다시 내놓을 수 없음.
 2. jun.vrm (후드티)
    pixiv VRoid Project 의 HairSample_Male 을 줄인 것(그림 크기, 옷 색). CC0.
+3. js/handmesh.mjs (그림 캐릭터의 움직이는 손)
+   jun.vrm 과 같은 CC0 인물의 손만 떼어 줄인 것. CC0.
 받은 곳: https://github.com/madjin/vrm-samples

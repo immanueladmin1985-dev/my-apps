@@ -167,7 +167,7 @@ export async function cut(src, getReader) {
     }
   }
   const out = mk(w, h); out.getContext('2d').putImageData(im, 0, 0);
-  return { how, figures: figures(out, src) };
+  return { how, figures: figures(out, src), whole: out };
 }
 /* 서로 떨어진 큰 덩어리마다 한 장씩 */
 function figures(c, src) {
@@ -187,7 +187,7 @@ function figures(c, src) {
     const im = g.getImageData(0, 0, bw, bh);
     /* 다른 덩어리는 지웁니다. 이 덩어리의 흐린 가장자리는 남깁니다. */
     for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { const j = (y + Y) * w + x + X; if (id[j] !== f.k && im.data[(y * bw + x) * 4 + 3]) { let near = false; for (const q of [j - 1, j + 1, j - w, j + w]) if (id[q] === f.k) near = true; if (!near) im.data[(y * bw + x) * 4 + 3] = 0; } }
-    g.putImageData(im, 0, 0); return { cut: o, src: r };
+    g.putImageData(im, 0, 0); return { cut: o, src: r, top: f.y0, bottom: f.y1 };
   });
 }
 /* 키를 똑같이 맞춘 그림(높이 TALL, 둘레 여백 PAD) */

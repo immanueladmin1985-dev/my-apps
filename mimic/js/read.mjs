@@ -5,7 +5,8 @@ const at = u => new URL('../' + u, import.meta.url).href;
 export const FILES = ['vendor/mediapipe/vision_bundle.mjs', 'vendor/mediapipe/wasm/vision_wasm_internal.js', 'vendor/mediapipe/wasm/vision_wasm_internal.wasm', ...[0, 1, 2].map(i => 'vendor/mediapipe/holistic_landmarker.task.part' + i)];
 const SIDE = 960;
 /* 얼굴에서 쓰는 값: 눈 감기 둘, 입 벌리기, 웃기 둘 */
-const FACE = ['eyeBlinkLeft', 'eyeBlinkRight', 'jawOpen', 'mouthSmileLeft', 'mouthSmileRight'];
+/* 묶음은 평균을 씁니다. 앞의 다섯은 순서를 바꾸지 않습니다(이미 저장된 동작). */
+const FACE = ['eyeBlinkLeft', 'eyeBlinkRight', 'jawOpen', 'mouthSmileLeft', 'mouthSmileRight', 'browInnerUp', ['browDownLeft', 'browDownRight'], ['mouthFrownLeft', 'mouthFrownRight'], ['eyeWideLeft', 'eyeWideRight']];
 
 let kit = null;
 async function makeReader(still) {
@@ -87,7 +88,7 @@ export async function read(blob, from, to, fps, step, stop) {
       aspect = pic.width / pic.height;
       const r = lm.detectForVideo(pic, Math.round((i * 1000) / fps) + 1), f = r.faceBlendshapes && r.faceBlendshapes[0];
       const o = { w: pts(r.poseWorldLandmarks && r.poseWorldLandmarks[0], 4), p: pts(r.poseLandmarks && r.poseLandmarks[0], 4), l: pts(r.leftHandWorldLandmarks && r.leftHandWorldLandmarks[0], 3), r: pts(r.rightHandWorldLandmarks && r.rightHandWorldLandmarks[0], 3), f: null };
-      if (f && f.categories && f.categories.length) { const m = {}; f.categories.forEach(c => { m[c.categoryName] = c.score; }); o.f = FACE.map(k => m[k] || 0); }
+      if (f && f.categories && f.categories.length) { const m = {}; f.categories.forEach(c => { m[c.categoryName] = c.score; }); o.f = FACE.map(k => (Array.isArray(k) ? k.reduce((a, x) => a + (m[x] || 0), 0) / k.length : m[k] || 0)); }
       frames.push(o);
       if (!thumb && o.p && i >= n * 0.3) thumb = shrink(pic);
       step(++i, n, pic, o.p);

@@ -1,12 +1,14 @@
 /* 사진으로 만든 인형을 화면에 올리고, 영상에서 읽은 관절 회전을 입힙니다. */
 import * as THREE from '../vendor/three/three.module.min.js';
 import { BONES } from './solve.mjs';
+import { makeHand, palm } from './hand.mjs';
+import { faceTrack } from './faces.mjs';
 
 const PARENT = { spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' };
 for (const s of ['left', 'right']) Object.assign(PARENT, { [s + 'Shoulder']: 'chest', [s + 'UpperArm']: s + 'Shoulder', [s + 'LowerArm']: s + 'UpperArm', [s + 'Hand']: s + 'LowerArm', [s + 'UpperLeg']: 'hips', [s + 'LowerLeg']: s + 'UpperLeg', [s + 'Foot']: s + 'LowerLeg' });
 const LIFT = 0.55, SIDE = [0.2, 0.36], CHAIN = Object.keys(PARENT), AT = Object.fromEntries(BONES.map((b, i) => [b, i]));
 
-function paint(tex, side, arm, hand) {
+function paint(tex, side, arm, hand, face) {
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
     if (hand) {
@@ -36,10 +38,24 @@ if (vHd > 0.01) {
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvSide; attribute float sideMix; varying vec2 vS; varying float vM;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvS = uvSide; vM = sideMix;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D sideMap; varying vec2 vS; varying float vM;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, texture2D(sideMap, vS).rgb, clamp(vM, 0.0, 1.0));');
     }
+    if (face) {
+      /* 얼굴 자리에 표정 그림을 끼웁니다: 바탕 얼굴 위에 눈, 입을 앞 표정에서 지금 표정으로 섞습니다. */
+      Object.assign(s.uniforms, { faceMap: { value: face.map }, faceMask: { value: face.mask }, faceAt: { value: face.at }, faceEye: face.eye, faceLip: face.lip });
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform sampler2D faceMap; uniform sampler2D faceMask; uniform vec4 faceAt; uniform vec3 faceEye; uniform vec3 faceLip;
+vec3 faceCell(float i, vec2 f) { return texture2D(faceMap, vec2((mod(i, 3.0) + f.x) / 3.0, 1.0 - (floor(i / 3.0) + f.y) / 2.0)).rgb; }`).replace('#include <map_fragment>', `#include <map_fragment>
+vec2 ff = (vec2(vMapUv.x, 1.0 - vMapUv.y) - faceAt.xy) / faceAt.zw;
+if (ff.x > 0.01 && ff.y > 0.01 && ff.x < 0.99 && ff.y < 0.99) {
+  vec3 fm = texture2D(faceMask, vec2(ff.x, 1.0 - ff.y)).rgb;
+  diffuseColor.rgb = mix(diffuseColor.rgb, faceCell(0.0, ff), fm.b);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(faceCell(faceEye.x, ff), faceCell(faceEye.y, ff), faceEye.z), fm.r);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(faceCell(faceLip.x, ff), faceCell(faceLip.y, ff), faceLip.z), fm.g);
+}`);
+    }
     /* 사진에 이미 빛이 들어 있으므로, 둥근 느낌만 살짝 더합니다. */
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = diffuseColor.rgb * (0.80 + 0.20 * clamp(normal.z, 0.0, 1.0));\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'doll' + (side ? 1 : 0) + (arm ? 1 : 0) + (hand ? 1 : 0); return m;
+  m.customProgramCacheKey = () => 'doll' + (side ? 1 : 0) + (arm ? 1 : 0) + (hand ? 1 : 0) + (face ? 1 : 0); return m;
 }
 /* 옆 그림과 앞뒤 그림이 바뀌는 선이 톱니처럼 되지 않게 이웃 점끼리 고릅니다. */
 function smooth(v, idx, n, times) {
@@ -47,7 +63,27 @@ function smooth(v, idx, n, times) {
 }
 const picture = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
 
+/* 움직이는 손을 붙일 캐릭터인지, 손 색은 무엇인지. 뭉툭한 손(동물 발, 장난감)은 그림의 손을 그대로 씁니다. */
+export function handsOf(d) {
+  if (!d.handZ) return null; const c = d.tex.frontArm || d.tex.front, get = o => o.getContext('2d').getImageData(0, 0, o.width, o.height).data, px = { D: get(c), M: get(d.mask), w: c.width, h: c.height }, l = palm(d, 'left', px), r = palm(d, 'right', px);
+  if (!l && !r) return null; const at = { left: l || r, right: r || l }; at.blunt = Math.max(...[l, r].filter(Boolean).map(o => o.wide / o.reach)); return at;
+}
+/* 소매와 팔의 가장자리: 그림 맨 바깥 줄이 옆으로 길게 늘어나 얼룩지지 않게, 조금 안쪽의 색을 씁니다. */
+function tuck(d) {
+  const out = {}, L = ['leftUpperArm', 'leftLowerArm', 'rightUpperArm', 'rightLowerArm'].map(k => d.bones.find(b => b.name === k)), P = d.front.pos, n = d.armOf.length, near = new Array(n), wide = L.map(() => new Float32Array(16));
+  const rate = (uv, c) => { let x = 0, y = 0, xx = 0, xy = 0; for (let i = 0; i < n; i++) { const u = P[i * 3 + c], t = uv[i * 2 + c]; x += u; y += t; xx += u * u; xy += u * t; } return (n * xy - x * y) / (n * xx - x * x); };
+  for (let i = 0; i < n; i++) {
+    if (d.armOf[i] < 0.5 || d.handOf[i] > 0.3) continue; let best = null; const x = P[i * 3], y = P[i * 3 + 1];
+    L.forEach((b, m) => { if ((b.name[0] === 'l') !== x > 0) return; const dx = b.b[0] - b.a[0], dy = b.b[1] - b.a[1], l = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((x - b.a[0]) * dx + (y - b.a[1]) * dy) / l)), ox = x - b.a[0] - dx * t, oy = y - b.a[1] - dy * t, o = Math.hypot(ox, oy); if (!best || o < best.o) best = { m, k: Math.min(15, Math.floor(t * 16)), o, ox, oy, end: t === 1 && m % 2 === 1 }; });
+    if (best && !best.end) { near[i] = best; wide[best.m][best.k] = Math.max(wide[best.m][best.k], best.o); }
+  }
+  for (const k of ['front', 'back']) { const uv = d[k].uv.slice(), ku = rate(uv, 0), kv = rate(uv, 1); near.forEach((b, i) => { const w = wide[b.m][b.k]; if (!w) return; const e = 0.34 * Math.max(0, (b.o / w - 0.5) / 0.5) ** 2 * (w / (b.o || 1)); uv[i * 2] -= b.ox * e * ku; uv[i * 2 + 1] -= b.oy * e * kv; }); out[k] = { ...d[k], uv }; }
+  return { ...d, ...out };
+}
+const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8); return c; };
+
 export function makeDoll(id, d) {
+  const info = d.hands === false ? null : handsOf(d), moving = !!info && (d.hands === true || (info.blunt < 0.55 && info.left.reach < info.left.fore)); d = tuck(d); if (moving) d = { ...d, mask: blank() };
   const root = new THREE.Group(), body = new THREE.Group(), bones = d.bones.map(b => { const o = new THREE.Bone(); o.name = b.name; return o; }), node = Object.fromEntries(bones.map(b => [b.name, b]));
   d.bones.forEach((b, i) => { const p = b.par < 0 ? [0, 0, 0] : d.bones[b.par].a; bones[i].position.set(b.a[0] - p[0], b.a[1] - p[1], b.a[2] - p[2]); (b.par < 0 ? body : bones[b.par]).add(bones[i]); });
     root.add(body); body.updateMatrixWorld(true);
@@ -58,11 +94,12 @@ export function makeDoll(id, d) {
   const na = normals[0].attributes.normal, nb = normals[1].attributes.normal, pa = d.front.pos, pb = d.back.pos, v = new THREE.Vector3(), u = new THREE.Vector3();
   for (let i = 0; i < n; i++) if (Math.abs(pa[i * 3 + 2] - pb[i * 3 + 2]) < 1e-5) { v.fromBufferAttribute(na, i).add(u.fromBufferAttribute(nb, i)).normalize(); na.setXYZ(i, v.x, v.y, v.z); nb.setXYZ(i, v.x, v.y, v.z); }
   const hand = d.handZ ? { at: d.handZ, map: picture(d.tex.frontArm || d.tex.front), cut: picture(d.mask) } : null; if (hand) { hand.cut.colorSpace = THREE.NoColorSpace; trash.push(hand.map, hand.cut); }
+  let face = null; if (d.face) { const [x, y, s] = d.face.box, [w, h] = d.face.size, mask = picture(d.face.mask); mask.colorSpace = THREE.NoColorSpace; mask.generateMipmaps = false; mask.minFilter = THREE.LinearFilter; face = { map: picture(d.face.map), mask, at: new THREE.Vector4(x / w, y / h, s / w, s / h), eye: { value: new THREE.Vector3() }, lip: { value: new THREE.Vector3() } }; trash.push(face.map, mask); }
   ['front', 'back'].forEach((k, w) => {
     const g = normals[w], t = picture(d.tex[k]); g.setAttribute('uv', new THREE.BufferAttribute(d[k].uv, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(d.ji, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(d.jw, 4));
     if (sideTex) { const m = new Float32Array(n), N = g.attributes.normal; for (let i = 0; i < n; i++) { const a = Math.abs(N.getX(i)), e = Math.max(0, Math.min(1, (a - 0.48) / 0.16)); m[i] = Math.abs(pa[i * 3 + 2] - pb[i * 3 + 2]) < 1e-5 && a > 0.4 ? 1 : e * e * (3 - 2 * e); } smooth(m, d.idx, n, 4); for (let i = 0; i < n; i++) { const e = Math.max(0, Math.min(1, (m[i] - 0.3) / 0.35)); m[i] = e * e * (3 - 2 * e); } for (let i = 0; i < n; i++) m[i] *= d.sideW[i] * (w ? 1 : d.fore[i]); g.setAttribute('uvSide', new THREE.BufferAttribute(d[k].uvs, 2)); g.setAttribute('sideMix', new THREE.BufferAttribute(m, 1)); }
     if (hand) { g.setAttribute('uvHand', new THREE.BufferAttribute(d.front.uv, 2)); g.setAttribute('handOf', new THREE.BufferAttribute(d.handOf, 1)); }
-    const at = d.tex[k + 'Arm'] ? picture(d.tex[k + 'Arm']) : null; if (at) g.setAttribute('armOf', new THREE.BufferAttribute(d.armOf, 1)); const mat = paint(t, sideTex, at, hand), mesh = new THREE.SkinnedMesh(g, mat); mesh.frustumCulled = false; body.add(mesh); mesh.bind(sk, new THREE.Matrix4()); trash.push(g, t, at, mat);
+    const at = d.tex[k + 'Arm'] ? picture(d.tex[k + 'Arm']) : null; if (at) g.setAttribute('armOf', new THREE.BufferAttribute(d.armOf, 1)); const mat = paint(t, sideTex, at, hand, w ? null : face), mesh = new THREE.SkinnedMesh(g, mat); mesh.frustumCulled = false; body.add(mesh); mesh.bind(sk, new THREE.Matrix4()); trash.push(g, t, at, mat);
   });
   /* 사진 속 자세(팔을 벌린 각도)를 표준 자세와 이어 주는 값 */
   const rest = {}; d.bones.forEach(b => { const w = new THREE.Vector3(b.b[0] - b.a[0], b.b[1] - b.a[1], 0).normalize(), q = new THREE.Quaternion(); if (/Arm|Hand/.test(b.name)) q.setFromUnitVectors(u.set(b.name[0] === 'l' ? 1 : -1, 0, 0), w); else if (/UpperLeg|LowerLeg/.test(b.name)) q.setFromUnitVectors(u.set(0, -1, 0), w); rest[b.name] = q.invert(); });
@@ -76,8 +113,10 @@ export function makeDoll(id, d) {
     const e = high(b, quat, 0), l = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]) || 1, sx = Math.sign(b.b[0] - b.a[0]) || 1, nx = (-(b.b[1] - b.a[1]) / l) * sx, ny = ((b.b[0] - b.a[0]) / l) * sx, c = -b.slim * e, E = C.identity().elements;
     E[0] += c * nx * nx; E[1] = E[4] = c * nx * ny; E[5] += c * ny * ny; E[10] += c * 0.35; return C;
   };
+  /* 움직이는 손 */
+  const hands = moving ? ['left', 'right'].map(s => { const h = makeHand(s, info[s]), b = d.bones.find(o => o.name === s + 'LowerArm'); node[s + 'Hand'].scale.setScalar(0.7); body.add(h.root); trash.push({ dispose: () => h.free() }); return { h, s, arm: node[s + 'LowerArm'], tip: new THREE.Vector3(b.b[0] - b.a[0], b.b[1] - b.a[1], b.b[2] - b.a[2]) }; }) : [];
   return {
-    id, root, top, node,
+    id, root, top, node, moving,
     pose(clip, i, j, k) {
       const B = BONES.length, local = name => q.fromArray(clip.q, (i * B + AT[name]) * 4).slerp(q2.fromArray(clip.q, (j * B + AT[name]) * 4), k);
       W.hips.copy(local('hips')); for (const c of CHAIN) W[c].copy(W[PARENT[c]]).multiply(local(c));
@@ -86,13 +125,15 @@ export function makeDoll(id, d) {
         if (b.flank) { const p = d.bones[b.par].a, e = high(b, node[b.of].quaternion, 0) * b.lift, x = Math.sign(b.b[0] - b.a[0]); bones[m].position.set(b.a[0] - p[0] + x * e * SIDE[0], b.a[1] - p[1] + e * SIDE[1], b.a[2] - p[2]); return; }
         if (b.sleeve) { bones[m].matrixAutoUpdate = false; bones[m].matrix.copy(slim(b, node[b.of].quaternion)); bones[m].matrixWorldNeedsUpdate = true; return; }
         if (b.frac) t.copy(par).slerp(G[b.of], b.frac); else t.copy(W[b.name]).multiply(rest[b.name]);
-        /* 손가락이 없으니 손은 팔을 많이 따라가게, 발도 너무 꺾이지 않게 합니다. */
-        if (/Hand/.test(b.name)) t.copy(q.copy(par).slerp(t, 0.35)); else if (/Foot/.test(b.name)) t.copy(q.copy(par).slerp(t, 0.6));
+        /* 그림의 손은 손가락이 없으니 팔을 많이 따라가게, 발도 너무 꺾이지 않게 합니다. */
+        if (/Hand/.test(b.name)) t.copy(q.copy(par).slerp(t, moving ? 0.5 : 0.35)); else if (/Foot/.test(b.name)) t.copy(q.copy(par).slerp(t, 0.6));
         bones[m].quaternion.copy(par ? q.copy(par).invert().multiply(t) : t);
         /* 팔을 어깨보다 높이 들면 어깨도 조금 따라 올라갑니다. */
         if (b.lift) { const p = d.bones[b.par].a, e = high(b, b.frac ? node[b.of].quaternion : bones[m].quaternion, 1) * b.lift * LIFT; bones[m].position.set(b.a[0] - p[0], b.a[1] - p[1] + e, b.a[2] - p[2]); }
         if (b.frac && b.slim) { bones[m].matrixAutoUpdate = false; bones[m].matrix.compose(bones[m].position, bones[m].quaternion, one).multiply(slim(b, node[b.of].quaternion)); bones[m].matrixWorldNeedsUpdate = true; }
       });
+      if (moving) { body.updateMatrixWorld(true); for (const o of hands) o.h.set(body.worldToLocal(o.arm.localToWorld(v.copy(o.tip))), W[o.s + 'Hand'], local); }
+      if (face) { const T = faceTrack(clip), p = i + k, put = (u, r) => u.value.set(r[0], r[1], Math.max(0, Math.min(1, (p - r[2] + 0.5) / (clip.fps * 0.07)))); put(face.eye, T.eyes[i]); put(face.lip, T.lips[i]); }
       const mix = (a, s, c) => a[i * s + c] * (1 - k) + a[j * s + c] * k, hip = bones[0]; hip.position.set(d.bones[0].a[0] + mix(clip.x, 1, 0), hipY, d.bones[0].a[2]); body.updateMatrixWorld(true);
       let min = 9; for (const l of low) { const r = l.foot ? Math.max(0.01, l.b.a[1] - floor) : 0.05; const y = l.o.getWorldPosition(v).y - r; if (y < min) min = y; if (l.foot) { const e = l.o.localToWorld(u.set(l.b.b[0] - l.b.a[0], l.b.b[1] - l.b.a[1], 0)).y; if (e < min) min = e; } }
       hip.position.y += -min + mix(clip.up, 1, 0); body.updateMatrixWorld(true);
