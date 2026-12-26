@@ -18,6 +18,8 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0xc9c4bd, 1.6));
 const key = new THREE.DirectionalLight(0xfff6ec, 2.05); scene.add(key, key.target);
 const camera = new THREE.PerspectiveCamera(27, 1.5, 0.1, 40);
 
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+
 /* ---------- 불러오기 ---------- */
 const loader = new GLTFLoader();
 /* 그림을 <img> 로 읽어, blob 주소 fetch 를 막는 곳에서도 옷과 얼굴 그림이 나오게 합니다. */
@@ -48,10 +50,77 @@ const loadMotion = (id, file) => keep(motions, id + '/' + file, async () => {
   return w;
 });
 
+/* ---------- 낱말 여러 개를 한 문장으로 잇기 ----------
+   낱말마다 팔을 내렸다가 다시 올리지 않고, 앞 낱말의 마지막 자세에서 다음 낱말의 첫 자세로 바로 넘어가게 새 동작 하나로 묶습니다.
+   ab[0] 은 첫 자세에 닿는 장면, ab[1] 은 마지막 자세를 보여 준 장면입니다. */
+const JOINTS = ['L_UpperArm', 'R_UpperArm', 'L_Forearm', 'R_Forearm', 'L_Hand', 'R_Hand'];
+const ease = u => u * u * u * (10 - 15 * u + 6 * u * u);
+const quat = (out, w, i) => out.set(w.q[i], w.q[i + 1], w.q[i + 2], w.q[i + 3]).normalize();
+/* 뼈 회전 한 벌(배열)을 인물에 입히고 두 손의 자리를 잽니다. */
+const put = (p, a, i, pos) => { p.bones.forEach((b, n) => b.quaternion.set(a[i + n * 4], a[i + n * 4 + 1], a[i + n * 4 + 2], a[i + n * 4 + 3]).normalize()); p.root.position.fromArray(pos); p.root.updateMatrixWorld(true); };
+const hands = p => ['R', 'L'].map(s => p.node[s + '_Finger2'].getWorldPosition(new THREE.Vector3()));
+const wq = new THREE.Quaternion(), rq = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3();
+/* 위팔을 어깨에서 돌려 손을 move 만큼 옮깁니다. */
+function swing(p, side, move) {
+  const arm = p.node[side + '_UpperArm'];
+  arm.getWorldPosition(va); p.node[side + '_Finger2'].getWorldPosition(vb).sub(va);
+  vc.copy(vb).add(move).setLength(vb.length());
+  rq.setFromUnitVectors(vb.normalize(), vc.normalize());
+  arm.parent.getWorldQuaternion(wq);
+  arm.quaternion.premultiply(wq.clone().invert().multiply(rq).multiply(wq)).normalize();
+  p.root.updateMatrixWorld(true);
+}
+function stitch(p, ws) {
+  const B = p.bones.length * 4, names = [...new Set(ws.flatMap(w => w.fxNames))], q = [], pos = [], fx = [], at = [0];
+  const jt = JOINTS.map(n => p.bones.indexOf(p.node[n]) * 4);
+  const ab = ws.map(w => { const a = w.ab || [Math.min(18, w.frames >> 2), Math.max(w.frames - 26, w.frames >> 1)]; return [Math.min(a[0], a[1]), a[1]]; });
+  const val = (w, f, n) => { const k = w.fxNames.indexOf(n); return k < 0 ? 0 : w.fx[f * w.fxNames.length + k]; };
+  ws.forEach((w, n) => {
+    const from = n ? ab[n][0] : 0, to = n < ws.length - 1 ? ab[n][1] : w.frames - 1;
+    if (n) {
+      const v = ws[n - 1], e = ab[n - 1][1];
+      /* 팔이 멀리 돌아갈수록 넘어가는 시간을 길게 잡습니다. */
+      const far = Math.max(...jt.map(j => quat(qa, v, e * B + j).angleTo(quat(qb, w, from * B + j)))) * 180 / Math.PI;
+      put(p, v.q, e * B, [0, 1, 2].map(i => v.p0[i] + v.p[e * 3 + i])); const A = hands(p);
+      put(p, w.q, from * B, [0, 1, 2].map(i => w.p0[i] + w.p[from * 3 + i])); const Z = hands(p);
+      const go = Math.max(A[0].distanceTo(Z[0]), A[1].distanceTo(Z[1]));
+      const N = Math.round(Math.min(28, Math.max(8, 4 + far * 0.13, 5 + go * 12))), one = new Array(B);
+      for (let k = 1; k < N; k++) {
+        const u = ease(k / N), f = Math.max(0, Math.round(from - (N - k) * 0.35)), g = Math.min(v.frames - 1, e + Math.round(k * 0.2));
+        for (let b = 0; b < B; b += 4) {
+          quat(qa, v, g * B + b).slerp(quat(qb, w, f * B + b), u);
+          one[b] = qa.x; one[b + 1] = qa.y; one[b + 2] = qa.z; one[b + 3] = qa.w;
+        }
+        const at3 = [0, 1, 2].map(i => (v.p0[i] + v.p[g * 3 + i]) * (1 - u) + (w.p0[i] + w.p[f * 3 + i]) * u);
+        /* 관절만 섞으면 손이 가슴이나 얼굴 안쪽으로 돌아갈 수 있어, 앞뒤 자세를 곧게 잇는 길보다 안쪽이면 앞으로 밉니다. 두 손이 겹치면 오른손을 더 앞으로 보냅니다. */
+        put(p, one, 0, at3); const bump = Math.sin(Math.PI * u), fix = [0, 0];
+        for (let r = 0; r < 3; r++) hands(p).forEach((h, i) => {
+          const need = A[i].z + (Z[i].z - A[i].z) * u + 0.07 * bump - h.z;
+          if (need > 0.004) { swing(p, 'RL'[i], new THREE.Vector3(0, 0, need)); fix[i] = 1; }
+        });
+        for (let r = 0; r < 2; r++) {
+          const [R, L] = hands(p), gap = R.distanceTo(L), keepOff = Math.min(0.16, A[0].distanceTo(A[1]) * (1 - u) + Z[0].distanceTo(Z[1]) * u);
+          if (gap < keepOff - 0.004) { R.sub(L); R.z += 0.03; swing(p, 'R', R.setLength(keepOff - gap)); fix[0] = 1; }
+        }
+        'RL'.split('').forEach((s, i) => { if (fix[i]) { const b = p.bones.indexOf(p.node[s + '_UpperArm']) * 4, x = p.node[s + '_UpperArm'].quaternion; one[b] = x.x; one[b + 1] = x.y; one[b + 2] = x.z; one[b + 3] = x.w; } });
+        for (let i = 0; i < B; i++) q.push(Math.round(one[i] * 32767));
+        pos.push(...at3);
+        names.forEach(m => fx.push(Math.round(val(v, g, m) * (1 - u) + val(w, f, m) * u)));
+        if (k === N >> 1) at.push(q.length / B);
+      }
+    }
+    for (let f = from; f <= to; f++) {
+      for (let i = 0; i < B; i++) q.push(w.q[f * B + i]);
+      for (let i = 0; i < 3; i++) pos.push(w.p0[i] + w.p[f * 3 + i]);
+      names.forEach(m => fx.push(val(w, f, m)));
+    }
+  });
+  return { word: ws.map(w => w.word).join(' '), frames: q.length / B, p0: [0, 0, 0], p: pos, q: Int16Array.from(q), fxNames: names, fx: Uint8Array.from(fx), at };
+}
+
 /* ---------- 자세 ---------- */
 let who = null, word = null, t = 0, rest = 0, speed = 1, on = false, dirty = true, flip = false;
-let blinkAt = 1.5, blinkT = -1;
-const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+let blinkAt = 1.5, blinkT = -1, step = 0, once = false;
 const pa = new THREE.Vector3(), pb = new THREE.Vector3(), want = new THREE.Vector3();
 function pose(f, blink) {
   const last = word.frames - 1, i = Math.min(last, Math.floor(f)), j = Math.min(last, i + 1), k = f - i, q = word.q;
@@ -142,7 +211,8 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
   const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
   if (rest > 0) { rest -= dt; if (rest <= 0) t = 0; }
-  else { t += dt * who.fps * speed; if (t >= word.frames - 1) { t = word.frames - 1; rest = REST; } dirty = true; }
+  else { t += dt * who.fps * speed; if (t >= word.frames - 1) { t = word.frames - 1; rest = once ? 1e9 : REST; if (once && View.onStep) View.onStep(word.at.length); } dirty = true; }
+  if (once && rest <= 0) { let k = 0; while (k + 1 < word.at.length && t >= word.at[k + 1]) k++; if (k !== step) { step = k; if (View.onStep) View.onStep(k); } }
   blinkAt -= dt; if (blinkAt <= 0) { blinkT = 0; blinkAt = 2.4 + Math.random() * 3; }
   if (blinkT >= 0) { blinkT += dt; dirty = true; if (blinkT > 0.2) blinkT = -1; }
   if (!dirty) return;
@@ -151,26 +221,36 @@ function frame(now) {
   renderer.render(scene, camera);
 }
 
+let waiting = [];
 export const View = {
-  onTurn: null, owner: null,
-  /* 인물과 동작을 불러온 뒤 box 에 붙여 재생합니다. 그사이 다른 칸이 쓰거나 그만뒀으면 false */
-  async show(box, owner, id, file, label) {
-    View.owner = owner;
-    const [p, m] = await Promise.all([loadPerson(id), loadMotion(id, file)]);
+  onTurn: null, onStep: null, owner: null,
+  /* 인물과 동작을 불러온 뒤 box 에 붙여 재생합니다. 그사이 다른 칸이 쓰거나 그만뒀으면 false
+     files 가 여럿이면 한 문장으로 이어서 한 번 보여 주고 멈춥니다. 낱말이 넘어갈 때마다 onStep(몇째), 끝나면 onStep(개수)을 부릅니다. */
+  async show(box, owner, id, files, label) {
+    /* 다른 칸이 쓰고 있었으면 기억해 두었다가, 새 칸(시트 등)이 닫히면 돌려줍니다. */
+    if (View.owner && View.owner !== owner) waiting.push(View.owner);
+    View.owner = owner; View.onTurn = null; View.onStep = null;
+    const [p, ...ws] = await Promise.all([loadPerson(id), ...[].concat(files).map(f => loadMotion(id, f))]);
     if (View.owner !== owner) return false;
     if (who) scene.remove(who.root);
-    who = p; word = m; scene.add(who.root);
+    who = p; once = ws.length > 1; word = once ? stitch(p, ws) : ws[0]; scene.add(who.root);
     canvas.setAttribute('aria-label', label); box.prepend(canvas); ro.disconnect(); ro.observe(box);
     low = lowest(); near = false; View.front(); snap = true; resize(); View.again();
     on = true; prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
     return true;
   },
-  again() { t = 0; rest = 0; dirty = true; },
+  again() { t = 0; rest = 0; step = 0; dirty = true; if (once && View.onStep) View.onStep(0); },
   front() { goal.yaw = 0; goal.pitch = 0.03; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); zoom = 1; dirty = true; },
   setNear(v) { near = v; zoom = 1; dirty = true; },
   setSpeed(v) { speed = v; },
   setFlip(v) { flip = v; },
-  hide(owner) { if (View.owner !== owner) return; View.owner = null; View.onTurn = null; on = false; ro.disconnect(); canvas.remove(); },
+  hide(owner) {
+    waiting = waiting.filter(o => o !== owner);
+    if (View.owner !== owner) return;
+    View.owner = null; View.onTurn = null; View.onStep = null; on = false; ro.disconnect(); canvas.remove();
+    const back = waiting.pop(); if (back && back.back) back.back();
+  },
+  get length() { return word ? word.frames : 0; },
   get info() { return { t, on, id: who && who.id, word: word && word.word, frames: renderer.info.render.frame }; },
   seek(f) { t = f; rest = 1e9; dirty = true; }
 };

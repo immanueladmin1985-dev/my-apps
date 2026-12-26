@@ -50,9 +50,9 @@ button { font: inherit; color: inherit; }
 #units { display: grid; gap: 8px; }
 
 /* 아래 메뉴 */
-.nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(4, 1fr); padding: 4px calc(8px + var(--sar)) calc(4px + var(--sab)) calc(8px + var(--sal)); background: var(--s1); border-top: 1px solid var(--line); }
+.nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 4px calc(8px + var(--sar)) calc(4px + var(--sab)) calc(8px + var(--sal)); background: var(--s1); border-top: 1px solid var(--line); }
 .nav-b { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 56px; padding: 6px 4px; border: 0; background: none; color: var(--tx3); font-size: 12px; font-weight: 600; cursor: pointer; max-width: 100%; }
-.nav-b .ic { width: 24px; height: 24px; }
+.nav-b .ic { width: 26px; height: 26px; }
 .nav-b.on { color: var(--ac); }
 .nav-dot { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--rr); background: var(--err); color: #fff; font-style: normal; font-size: 12px; line-height: 20px; }
 
@@ -112,6 +112,9 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .pl-steps i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.35); }
 .pl-steps i.done { background: rgba(255,255,255,.8); }
 .pl-steps i.cur { background: #2fd3a8; width: 20px; border-radius: 4px; }
+/* 보는 방법 단추가 함께 있을 때는 점을 아래로 내려 겹치지 않게 합니다. */
+.pl-box.low .pl-steps:not([hidden]) { left: 50%; right: auto; top: auto; bottom: 10px; transform: translateX(-50%); padding: 6px 10px; border-radius: var(--rr); background: rgba(0,0,0,.6); }
+.pl-box.low .pl-tip { bottom: 40px; }
 .pl-kind { position: absolute; left: 8px; top: 8px; display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.6); }
 .pl-kind[hidden], .pl-near[hidden], .pl-tip[hidden] { display: none; }
 .pl-kind button, .pl-near { min-height: 36px; padding: 0 9px; border: 0; border-radius: 9px; background: none; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
@@ -569,13 +572,13 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .hand-on :has(> .cam-ov:not([hidden])) > .fg { display: none; }
 
 /* 놀이(수어 추리, 여행 이야기) */
-.pg-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.pg-card { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px; border-radius: var(--r2); background: var(--s1); border: 1px solid var(--line); text-align: left; cursor: pointer; min-width: 0; }
-.pg-card:active { background: var(--s2); }
-.pg-card-ic { width: 48px; height: 48px; flex: none; object-fit: contain; }
+.pg-go { min-height: 96px; }
+@media (max-width: 345px) { .pg-go { gap: 10px; padding: 12px 10px; } .pg-go .pg-go-ic { width: 48px; height: 48px; } }
+.pg-go-ic { width: 64px; height: 64px; flex: none; object-fit: contain; }
+.pg-go .act-t b { font-size: 18px; }
+.pg-go-r { margin-top: 2px; color: var(--ac); font-size: 13px; font-weight: 600; }
 .pg-ph { display: grid; place-items: center; border-radius: var(--r2); background: var(--tint); color: var(--ac); }
 .pg-ph .ic { width: 24px; height: 24px; }
-@media (max-width: 420px) { .pg-row { grid-template-columns: 1fr; } }
 .pg .ls-top { padding-left: calc(8px + var(--sal)); }
 .pg-wrap { display: grid; gap: 12px; max-width: 720px; margin: 0 auto; }
 .pg-wrap > .ls-q, .pg-wrap > .ls-kind { margin: 0; }

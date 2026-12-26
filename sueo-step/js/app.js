@@ -1,5 +1,5 @@
 'use strict';
-/* 화면 바꾸기, 첫 화면(배우기·복습·카메라·낱말장), 카메라 연습, 설정 */
+/* 화면 바꾸기, 첫 화면(배우기·복습·놀이·카메라·낱말장), 카메라 연습, 설정 */
 let curScreen = 'home';
 function show(name) {
   ['home', 'lesson', 'cam', 'rec', 'play'].forEach(n => { $('#' + n).hidden = n !== name; });
@@ -20,14 +20,16 @@ window.addEventListener('popstate', () => {
 
 /* ---------- 첫 화면 ---------- */
 let tab = 'learn';
-const TABS = [['learn', '배우기'], ['review', '복습'], ['camera', '카메라'], ['words', '낱말장']];
+const TABS = [['learn', '배우기'], ['review', '복습'], ['play', '놀이'], ['camera', '카메라'], ['words', '낱말장']];
+/* 사용자가 만든 그림(img/t-이름.png)이 아직 없는 탭은 앱에 있는 아이콘으로 보여 줍니다. 그림이 들어오면 여기에서 지우고 css 의 .nav-ic 에 적습니다. */
+const TAB_TEMP_IC = { play: 'sparkles' };
 function renderHome() {
   $('#hStreak').innerHTML = `${ic('flame')}<span class="num">${streak()}</span>`;
   $('#hStreak').classList.toggle('on', P.days.includes(dayStr()));
-  $('#nav').innerHTML = TABS.map(([id, label]) => `<button class="nav-b${tab === id ? ' on' : ''}" data-t="${id}"><i class="nav-ic t-${id}" aria-hidden="true"></i><span class="one">${label}</span>${id === 'review' && dueItems().length ? `<i class="nav-dot num">${Math.min(99, dueItems().length)}</i>` : ''}</button>`).join('');
+  $('#nav').innerHTML = TABS.map(([id, label]) => `<button class="nav-b${tab === id ? ' on' : ''}" data-t="${id}">${TAB_TEMP_IC[id] ? ic(TAB_TEMP_IC[id]) : `<i class="nav-ic t-${id}" aria-hidden="true"></i>`}<span class="one">${label}</span>${id === 'review' && dueItems().length ? `<i class="nav-dot num">${Math.min(99, dueItems().length)}</i>` : ''}</button>`).join('');
   const m = $('#main');
   m.innerHTML = ''; m.onclick = null;
-  ({ learn: renderLearn, review: renderReview, camera: renderCamera, words: renderWords })[tab](m);
+  ({ learn: renderLearn, review: renderReview, play: renderPlay, camera: renderCamera, words: renderWords })[tab](m);
   paintInstall();
 }
 function weekDots() {
@@ -79,9 +81,6 @@ function renderLearn(m) {
   const draw = () => {
     const c = COURSES.find(x => x.id === (S.course || 'letter')) || COURSES[0];
     let h = `<p class="dim c-desc">${esc(c.desc)} · ${c.units.filter(unitDone).length}/${c.units.length}단원 마침</p>`;
-    if (c.id === 'talk') h += `<h3 class="sec-h th"><span class="one">놀이</span></h3><div class="pg-row">
-      <button class="pg-card" data-g="mx">${playPic('g-mystery', 'pg-card-ic', 'search')}<span class="unit-t"><b class="one">수어 추리</b><span class="one dim">단서를 읽고 사건 풀기</span></span></button>
-      <button class="pg-card" data-g="tr">${playPic('g-travel', 'pg-card-ic', 'map-pin')}<span class="unit-t"><b class="one">여행 이야기</b><span class="one dim">묻고 답하며 하루 여행</span></span></button></div>`;
     let theme = '';
     c.units.forEach((u, k) => {
       if (u.theme && u.theme !== theme) {
@@ -98,10 +97,19 @@ function renderLearn(m) {
   };
   draw();
   $('#cSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.course = b.dataset.c; saveS(); $$('#cSeg button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
-  $('#units').onclick = e => { const g = e.target.closest('.pg-card'); if (g) { Play.open(g.dataset.g); return; } const b = e.target.closest('.unit'); if (b) Lesson.start(ALL_UNITS.find(u => u.id === b.dataset.u)); };
+  $('#units').onclick = e => { const b = e.target.closest('.unit'); if (b) Lesson.start(ALL_UNITS.find(u => u.id === b.dataset.u)); };
   if (nx) $('#goNext').onclick = () => Lesson.start(nx);
   $('#goRec').onclick = () => show('rec');
   $('#goToday').onclick = () => wordSheet(todayWord());
+}
+/* 놀이 탭: 수어 추리, 여행 이야기, 빨리 읽기 놀이를 한곳에 모읍니다. */
+function renderPlay(m) {
+  const R = playRec();
+  const row = (g, pic, t, d, rec) => `<button class="card act pg-go" data-g="${g}">${pic}<span class="act-t"><b class="one">${t}</b><span class="dim one">${d}</span><span class="pg-go-r one">${rec}</span></span>${ic('chevron-right')}</button>`;
+  m.innerHTML = row('mx', playPic('g-mystery', 'pg-go-ic', 'search'), '수어 추리', '증언을 읽고 사건을 풀어요', `${mxRank(R.mx.stars)} · 별 ${R.mx.stars}개`)
+    + row('tr', playPic('g-travel', 'pg-go-ic', 'map-pin'), '여행 이야기', '묻고 답하며 하루 여행해요', `다녀온 여행 ${R.tr.n}번`)
+    + row('fast', playPic('', 'pg-go-ic', 'sparkles'), '빨리 읽기 놀이', '점점 빨라지는 손을 읽어요', `지문자 ${fastBest('spell')}점 · 지숫자 ${fastBest('num')}점`);
+  m.onclick = e => { const b = e.target.closest('.pg-go'); if (!b) return; if (b.dataset.g === 'fast') gameSheet(); else Play.open(b.dataset.g); };
 }
 /* 카메라로 복습할 낱말: 오늘 복습할 낱말 가운데 채점 견본이 있는 것부터, 모자라면 배운 낱말에서 채워 10개까지 */
 function camRevList() {
@@ -120,7 +128,6 @@ function renderReview(m) {
       ${all.length >= 4 ? `<button class="btn wide" id="rvMix">${ic('shuffle')}<span>배운 낱말 섞어 풀기</span></button>` : ''}
     </div>
     ${camRevList().length ? `<button class="card act" id="rvCam"><span class="act-ic">${ic('camera')}</span><span class="act-t"><b class="one">카메라로 복습</b><span class="dim">한국어 낱말만 보고 수어로 해 보면 채점해요</span></span>${ic('chevron-right')}</button>` : ''}
-    <button class="card act" id="rvFast"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><b class="one">빨리 읽기 놀이</b><span class="dim">지문자·지숫자 영상이 점점 빨라져요</span></span>${ic('chevron-right')}</button>
     <button class="card act" id="rvTheme"><span class="act-ic">${ic('library')}</span><span class="act-t"><b class="one">주제 골라 풀기</b><span class="dim">가족, 음식처럼 한 주제만 골라서 풀어요</span></span>${ic('chevron-right')}</button>
     ${stars.length ? `<button class="card act" id="rvStar"><span class="act-ic">${ic('star')}</span><span class="act-t"><b class="one">별표 낱말 풀기</b><span class="dim">별표 해 둔 낱말 <span class="num">${stars.length}</span>개를 섞어서 풀어요</span></span>${ic('chevron-right')}</button>` : ''}
     ${due.length ? `<h3 class="sec-h one">복습할 낱말</h3><div class="chips">${due.slice(0, 40).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}</button>`).join('')}</div>` : ''}
@@ -129,7 +136,6 @@ function renderReview(m) {
   if (due.length) $('#rvGo').onclick = () => Lesson.startReview(due.slice(0, 12), '오늘의 복습');
   if ($('#rvMix')) $('#rvMix').onclick = () => Lesson.startReview(shuffle(all).slice(0, 10), '섞어 풀기');
   m.onclick = e => { const c = e.target.closest('.chip[data-id]'); if (c) wordSheet(BY_ID[c.dataset.id]); };
-  $('#rvFast').onclick = () => gameSheet();
   if ($('#rvCam')) $('#rvCam').onclick = () => { const l = camRevList(); if (l.length) Lesson.open({ id: '', name: '카메라로 복습' }, l.map(it => ({ k: 'sign', it }))); };
   $('#rvTheme').onclick = () => themePracticeSheet();
   if ($('#rvStar')) $('#rvStar').onclick = () => Lesson.startReview(shuffle(stars).slice(0, 12), '별표 낱말');

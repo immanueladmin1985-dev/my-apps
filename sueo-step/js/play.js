@@ -111,7 +111,7 @@ const Mx = {
       <p>사건마다 한 사람이 혼자 몰래 한 일이 있어요. 인물, 장소, 그리고 세 번째 카드(물건·간식·선물·요일) 가운데 맞는 것을 하나씩 찾아요.</p>
       <ul>${MX_KIND_IDS.map(k => `<li><b>${esc(MX_KINDS[k].label)}</b>: ${esc(MX_KINDS[k].sub)}</li>`).join('')}</ul>
       <ol>
-        <li>단서는 수어 영상으로만 나와요. 뜻 보기 3개 가운데 맞는 것을 고르면 수첩에 적혀요.</li>
+        <li>단서는 수어로만 나와요. 영상과 아바타 가운데 편한 쪽으로 볼 수 있어요. 뜻 보기 3개 가운데 맞는 것을 고르면 수첩에 적혀요.</li>
         <li>수첩의 카드를 눌러 아닌 것은 지우고(한 번), 의심 가는 것은 표시해요(두 번).</li>
         <li><b>추리 제안</b>: 카드를 갈래마다 한 장씩 고르면 그중 틀린 것을 알려 주는 단서를 받아요. ${MX.MAX_ASK}번까지 할 수 있어요. 틀린 카드가 있으면 누군가 꼭 반박해요.</li>
         <li><b>고발하기</b>: 답을 알면 고발해요. ${MX.MAX_ACCUSE}번까지 할 수 있어요.</li>
@@ -151,7 +151,7 @@ const Mx = {
       ${Mx.gridHTML()}
       <h3 class="sec-h one">이번 사건 낱말</h3><p class="dim pg-note">눌러서 영상을 볼 수 있어요.</p>${playChips(Mx.caseWords())}
     </div>`, { btns: [{ label: '단서 보기', cls: 'pri', ic: 'play', on: () => Mx.readQueue([C.timeClue].filter(Boolean).concat(C.clues.filter(c => c.open))) }] });
-    Play.play($('.pv', b), C.intro.s);
+    Play.play($('.pv', b), C.intro.s, { avatar: true });
     playChipClick(b);
     b.querySelectorAll('.mx-card').forEach(x => { x.disabled = true; });
   },
@@ -168,7 +168,7 @@ const Mx = {
       <p class="ls-kind one">${label}${who ? ` · ${esc(who)}의 증언` : c.extra ? ' · 조사 결과' : ''}</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
       <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
     </div>`, { msg: '', btns: [] });
-    Play.play($('.pv', b), c.s);
+    Play.play($('.pv', b), c.s, { avatar: true, quiz: true });
     let done = false;
     $('.pg-opts', b).onclick = e => {
       const x = e.target.closest('.pg-opt'); if (!x || done) return;
@@ -199,7 +199,7 @@ const Mx = {
     $('.mx-clues', b).onclick = e => {
       const x = e.target.closest('.mx-clue'); if (!x) return;
       const c = clues[+x.dataset.i].c;
-      Sheet.open('단서 다시 보기', `<div class="pv"></div><p>${esc(c.ko)}</p><p class="dim">${esc(c.s.join(' · '))}</p>`, box => { const p = makePlayer($('.pv', box)); p.play(c.s.map(w => BY_W[w]).filter(Boolean), { seq: true }); Sheet.cur.onClose = () => p.destroy(); });
+      Sheet.open('단서 다시 보기', `<div class="pv"></div><p>${esc(c.ko)}</p><p class="dim">${esc(c.s.join(' · '))}</p>`, box => { const p = makePlayer($('.pv', box), { avatar: true }); p.play(c.s.map(w => BY_W[w]).filter(Boolean), { seq: true }); Sheet.cur.onClose = () => p.destroy(); });
     };
     b.addEventListener('click', e => {
       const x = e.target.closest('.mx-card'); if (!x) return;

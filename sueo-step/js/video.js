@@ -27,6 +27,7 @@ const Avatar = {
 
 /* 영상 칸 하나. 한 낱말을 되풀이해서 보여 주거나, 여러 낱말을 차례로 이어서 보여 줍니다.
    opts.avatar 를 켠 칸에서는 아바타 동작이 있는 낱말에 영상·아바타를 바꿔 보는 단추가 나오고, 마지막에 고른 쪽을 다음 영상에도 씁니다.
+   여러 낱말을 이어서 보여 줄 때는 낱말마다 모두 아바타 동작이 있을 때만 단추가 나옵니다(하나라도 없으면 영상으로만).
    opts.quiz 는 문제 화면이라 아바타 설명 글에 낱말을 넣지 않습니다. */
 function makePlayer(host, opts) {
   opts = opts || {};
@@ -42,6 +43,7 @@ function makePlayer(host, opts) {
   const slowBtn = $('.pl-slow', host), spin = $('.pl-load', host);
   const kind = $('.pl-kind', host), near = $('.pl-near', host), tip = $('.pl-tip', host), box = $('.pl-box', host), me = {};
   let av = false, view = null, avRun = 0;
+  me.back = () => { if (av && !dead) showAvatar(); };
   let list = [], seq = false, idx = 0, cur = 0, slow = !opts.noSlow && !!S.slow, onEnd = null, dead = false, base = 1;
   const rate = () => (slow ? 0.6 : 1) * base;
   if (opts.noSlow) slowBtn.hidden = true;
@@ -49,6 +51,7 @@ function makePlayer(host, opts) {
   /* 미리보기 그림(비율이 다름)은 쓰지 않고, 첫 장면이 준비되면 영상을 보여 줍니다. */
   function load(v, it) { v.classList.remove('rdy'); v.removeAttribute('poster'); v.src = Video.src(it); v.load(); }
   function paintLoad() { spin.hidden = dead || !msg.hidden || (av ? box.classList.contains('av-rdy') : vs[cur].classList.contains('rdy')); }
+  function paintDots(i) { $$('i', steps).forEach((d, k) => { d.className = k < i ? 'done' : k === i ? 'cur' : ''; }); }
   function show(i) {
     const it = list[i]; if (!it || av) return;
     const v = vs[cur], other = vs[1 - cur];
@@ -61,7 +64,7 @@ function makePlayer(host, opts) {
     paintLoad();
     const p = v.play(); if (p && p.catch) p.catch(() => {});
     if (seq) {
-      $$('i', steps).forEach((d, k) => { d.className = k < i ? 'done' : k === i ? 'cur' : ''; });
+      paintDots(i);
       if (v.classList.contains('rdy')) preloadNext();
     }
   }
@@ -74,7 +77,7 @@ function makePlayer(host, opts) {
     v.addEventListener('ended', () => {
       if (dead || k !== cur || !seq) return;
       if (idx < list.length - 1) { idx++; cur = 1 - cur; show(idx); }
-      else { $$('i', steps).forEach(d => { d.className = 'done'; }); if (onEnd) onEnd(); }
+      else { paintDots(list.length); if (onEnd) onEnd(); }
     });
     const ready = () => { if (v.readyState >= 2) { v.classList.add('rdy'); if (k === cur && !dead) { vs[1 - k].classList.remove('on'); preloadNext(); } paintLoad(); } };
     v.addEventListener('loadeddata', ready);
@@ -96,12 +99,13 @@ function makePlayer(host, opts) {
     else start();
   }
   async function showAvatar() {
-    const n = ++avRun, it = list[0];
+    const n = ++avRun, its = list;
     msg.hidden = true; box.classList.remove('av-rdy'); paintLoad();
     try {
       const v = await Avatar.load(); if (n !== avRun || dead) return;
       view = v; view.setSpeed(rate()); view.setFlip(!!S.mirrorVid);
-      if (!await view.show(box, me, Avatar.who(), Avatar.file(it), opts.quiz ? '수어를 하는 아바타' : `${it.w} 수어를 하는 아바타`) || n !== avRun || dead) return;
+      if (!await view.show(box, me, Avatar.who(), its.map(Avatar.file), opts.quiz ? '수어를 하는 아바타' : `${its.map(x => x.w).join(' ')} 수어를 하는 아바타`) || n !== avRun || dead) return;
+      if (seq) { paintDots(0); view.onStep = k => { if (n !== avRun || dead) return; paintDots(k); if (k >= its.length && onEnd) onEnd(); }; }
       box.classList.add('av-rdy'); near.hidden = false; near.classList.remove('on'); near.setAttribute('aria-pressed', 'false');
       tip.hidden = !!S.avTip; if (!S.avTip) setTimeout(() => { tip.hidden = true; }, 4000);
       view.onTurn = () => { if (!S.avTip) { S.avTip = true; saveS(); } tip.hidden = true; };
@@ -120,7 +124,8 @@ function makePlayer(host, opts) {
       steps.hidden = !seq || list.length < 2;
       steps.innerHTML = list.map(() => '<i></i>').join('');
       vs.forEach(v => { v.dataset.w = ''; });
-      kind.hidden = !(opts.avatar && !seq && list.length === 1 && Avatar.has(list[0]));
+      kind.hidden = !(opts.avatar && list.length && list.every(Avatar.has));
+      box.classList.toggle('low', !kind.hidden && !steps.hidden);
       const want = !kind.hidden && !!S.avView;
       if (want !== av) setKind(want);
       else if (av) showAvatar();
