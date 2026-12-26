@@ -89,6 +89,9 @@ function mask(c) { const o = mk(c.width, c.height), a = data(c), d = a.data; for
 const near4p = (i, w) => [i - 1, i + 1, i - w, i + w];
 const seg = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = x * x + y * y || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / l)); return Math.hypot(p[0] - a[0] - x * t, p[1] - a[1] - y * t); };
 
+/* 뒤 그림을 좌우로 뒤집어 앞 그림에 포개 봅니다. 거의 같으면(한 번에 그린 그림) 관절로 옮기지 않고 그대로 붙입니다. 뒤에서 읽은 관절은 위아래로 많이 틀립니다. */
+const SLIP = 0.012, FORE = 0.85;
+function twin(F, w, h, fm, D, bw, bh, bm) { let u = 0, v = 0; for (let y = 0; y < Math.min(h, bh); y += 4) for (let x = 0; x < w; x += 4) { const q = Math.round(bm - (x - fm)), a = F[(y * w + x) * 4 + 3] > 127, b = q >= 0 && q < bw && D[(y * bw + q) * 4 + 3] > 127; if (a || b) v++; if (a && b) u++; } return u > v * 0.88; }
 export function build({ front, side, back, joints: J, backJoints = null, sideLeft = true }) {
   const w = front.width, h = front.height, W = Math.ceil(w / STEP) + 1, H = Math.ceil(h / STEP) + 1, N = W * H;
   const F = data(front).data, alpha = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : F[((y | 0) * w + (x | 0)) * 4 + 3] / 255);
@@ -348,13 +351,13 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
   if (back) {
     /* 뒷모습은 좌우가 뒤집혀 있습니다. 머리 가운데를 앞모습과 맞추고, 뒤 그림의 관절을 알면 팔다리를 뼈마다 그 자리로 옮깁니다. */
     const D = data(back).data, bw = back.width, midOf = (d, ww, hh) => { let s = 0, c = 0; const y1 = PAD + TALL * 0.02, y2 = Math.min(hh, G.neck[1] * STEP); for (let y = y1 | 0; y < y2; y += 4) for (let x = 0; x < ww; x += 2) if (d[(y * ww + x) * 4 + 3] > 127) { s += x; c++; } return c ? s / c : ww / 2; };
-    const fm = midOf(F, w, h), bm = midOf(D, bw, back.height), move = backJoints ? limbs(J, backJoints, p => [bm - (p[0] - fm), p[1]]) : null;
+    const fm = midOf(F, w, h), bm = midOf(D, bw, back.height), same = twin(F, w, h, fm, D, bw, back.height, bm), move = backJoints && !same ? limbs(J, backJoints, p => [bm - (p[0] - fm), p[1]]) : null;
     const bh = back.height, slideB = match(y => { const c = [0, 0, 0]; let k = 0; for (let x = 0; x < W; x++) { const i = y * W + x; if (!inn[i] || part[i] || edt[i] < 2 || edt[i] > 7) continue; add(c, F, (Math.min(h - 1, y * STEP) * w + Math.min(w - 1, x * STEP)) * 4); k++; } return k ? c.map(v => v / k) : null; },
       y => { const c = [0, 0, 0]; let k = 0; const Y = Math.min(bh - 1, y * STEP); if (Y < 0) return null; const wide = Math.abs(G.lHip[0] - G.rHip[0]) * STEP * 1.6; for (let x = 0; x < bw; x += STEP) { if (Math.abs(x - bm) > wide && y < hipC[1] + (bot - hipC[1]) * 0.35) continue; const o = (Y * bw + x) * 4; if (D[o + 3] < 200 || D[o - 7 * 4 + 3] < 200 && D[o + 7 * 4 + 3] < 200) continue; if (D[o - 45 * 4 + 3] > 200 && D[o + 45 * 4 + 3] > 200) continue; add(c, D, o); k++; } return k ? c.map(v => v / k) : null; });
     list.forEach((i, k) => {
       const p = [Ux[i] * STEP, Uy[i] * STEP]; let x = bm - (p[0] - fm), y = p[1];
       if (move) { const b0 = [x, y]; for (let m = 0; m < M; m++) { const t = move[B[m][0]], v = wt[i * M + m]; if (!t || v < 0.01) continue; const q = t(p); x += (q[0] - b0[0]) * v; y += (q[1] - b0[1]) * v; } }
-      { const a = Math.min(1, arm[i] * 1.6), gy = Math.max(0, Math.min(H - 1, (y / STEP) | 0)); y = move ? y + (slideB[gy] * STEP * (1 - a)) * (wt[i * M + 2] < 0.5 ? 1 : 1) : y + slideB[gy] * STEP * (1 - a); }
+      if (same) { const v = SLIP * TALL * (1 - Math.min(1, arm[i] * 1.6)), gy = Math.max(0, Math.min(H - 1, (y / STEP) | 0)); y += Math.max(-v, Math.min(v, slideB[gy] * STEP)); } else { const a = Math.min(1, arm[i] * 1.6), gy = Math.max(0, Math.min(H - 1, (y / STEP) | 0)); y = move ? y + (slideB[gy] * STEP * (1 - a)) * (wt[i * M + 2] < 0.5 ? 1 : 1) : y + slideB[gy] * STEP * (1 - a); }
       bpos[k * 2] = x; bpos[k * 2 + 1] = y; bk.uv[k * 2] = x / bw; bk.uv[k * 2 + 1] = 1 - y / back.height;
     });
   }
@@ -377,8 +380,8 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
     }
     const o = row.map((_, m) => m).sort((p, q) => row[q] - row[p]).slice(0, 4); let s = 0; o.forEach(m => { s += row[m]; }); o.forEach((m, c) => { ji[k * 4 + c] = m; jw[k * 4 + c] = row[m] / s; });
     /* 옆 사진의 무늬는 머리와 다리에만 씁니다(몸통은 옆 사진에서 팔에 가려져 있음). */
-    if (side) { let v = wt[i * M + headM]; const y = (i / W) | 0, fwd = thick[i] / Math.max(1, big[y]), X0 = i % W; for (let m = 0; m < M; m++) if (bare ? !isArm[m] && m !== headM : /Leg|Foot/.test(B[m][0])) v += wt[i * M + m] * (bare ? 1 : clear(y)); let inner = 1; for (let m = 0; m < M; m++) if (/Leg|Foot/.test(B[m][0])) { const c = B[m][1][0] + (B[m][2][0] - B[m][1][0]) * Math.max(0, Math.min(1, (y - B[m][1][1]) / (B[m][2][1] - B[m][1][1] || 1))), out = (X0 - c) * Math.sign(c - hipC[0]); if (out < 0) inner -= wt[i * M + m]; }
-      sideW[k] = Math.max(0, Math.min(1, v * 1.5 - 0.5)) * Math.max(0, inner); fore[k] = Math.max(0, Math.min(1, (0.62 - fwd) / 0.25)); }
+    if (side) { let v = wt[i * M + headM]; const y = (i / W) | 0, fwd = thick[i] / Math.max(1, big[y]), X0 = i % W; for (let m = 0; m < M; m++) if (bare ? !isArm[m] && m !== headM : /Leg|Foot/.test(B[m][0])) v += wt[i * M + m] * (bare ? 1 : clear(y)); let inner = 1; for (let m = 0; m < M; m++) if (/Leg/.test(B[m][0])) { const c = B[m][1][0] + (B[m][2][0] - B[m][1][0]) * Math.max(0, Math.min(1, (y - B[m][1][1]) / (B[m][2][1] - B[m][1][1] || 1))), out = (X0 - c) * Math.sign(c - hipC[0]); if (out < 0) inner -= wt[i * M + m]; }
+      sideW[k] = Math.max(0, Math.min(1, v * 1.5 - 0.5)) * Math.max(0, inner); fore[k] = Math.max(0, Math.min(1, ((wt[i * M + B.findIndex(b => b[0] === 'leftFoot')] + wt[i * M + B.findIndex(b => b[0] === 'rightFoot')] > 0.5 ? 1.3 : FORE) - fwd) / 0.25)); }
   });
   const pt = (p, z) => [(p[0] - cx) * S, (bot - p[1]) * S, z * S];
   const bones = B.map(b => { const y = Math.max(0, Math.min(H - 1, Math.round(b[1][1]))), z = /Arm|Hand/.test(b[0]) ? armZ : mid[y]; return { name: b[0], par: b[3], a: pt(b[1], z), b: pt(b[2], z) }; });

@@ -8,7 +8,7 @@ const PARENT = { spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' };
 for (const s of ['left', 'right']) Object.assign(PARENT, { [s + 'Shoulder']: 'chest', [s + 'UpperArm']: s + 'Shoulder', [s + 'LowerArm']: s + 'UpperArm', [s + 'Hand']: s + 'LowerArm', [s + 'UpperLeg']: 'hips', [s + 'LowerLeg']: s + 'UpperLeg', [s + 'Foot']: s + 'LowerLeg' });
 const LIFT = 0.55, SIDE = [0.2, 0.36], CHAIN = Object.keys(PARENT), AT = Object.fromEntries(BONES.map((b, i) => [b, i]));
 
-function paint(tex, side, arm, hand, face) {
+function paint(tex, side, arm, hand, face, tone) {
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
     if (hand) {
@@ -40,22 +40,29 @@ if (vHd > 0.01) {
     }
     if (face) {
       /* 얼굴 자리에 표정 그림을 끼웁니다: 바탕 얼굴 위에 눈, 입을 앞 표정에서 지금 표정으로 섞습니다. */
-      Object.assign(s.uniforms, { faceMap: { value: face.map }, faceMask: { value: face.mask }, faceAt: { value: face.at }, faceEye: face.eye, faceLip: face.lip });
+      Object.assign(s.uniforms, { faceMap: { value: face.map }, faceMask: { value: face.mask }, faceAt: { value: face.at }, faceEye: face.eye, faceLip: face.lip, faceJaw: face.jaw });
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-uniform sampler2D faceMap; uniform sampler2D faceMask; uniform vec4 faceAt; uniform vec3 faceEye; uniform vec3 faceLip;
+uniform sampler2D faceMap; uniform sampler2D faceMask; uniform vec4 faceAt; uniform vec3 faceEye; uniform vec3 faceLip; uniform float faceJaw;
 vec3 faceCell(float i, vec2 f) { return texture2D(faceMap, vec2((mod(i, 3.0) + f.x) / 3.0, 1.0 - (floor(i / 3.0) + f.y) / 2.0)).rgb; }`).replace('#include <map_fragment>', `#include <map_fragment>
 vec2 ff = (vec2(vMapUv.x, 1.0 - vMapUv.y) - faceAt.xy) / faceAt.zw;
 if (ff.x > 0.01 && ff.y > 0.01 && ff.x < 0.99 && ff.y < 0.99) {
   vec3 fm = texture2D(faceMask, vec2(ff.x, 1.0 - ff.y)).rgb;
-  diffuseColor.rgb = mix(diffuseColor.rgb, faceCell(0.0, ff), fm.b);
+  /* faceJaw 가 1이면, 표정 그림의 머리카락이나 그늘이 앞모습의 턱을 어둡게 덮는 곳은 앞모습을 그대로 둡니다. */
+  vec3 f0 = faceCell(0.0, ff); float jaw = faceJaw * smoothstep(0.03, 0.09, dot(diffuseColor.rgb - f0, vec3(0.333))) * smoothstep(0.75, 0.8, ff.y); fm.b *= 1.0 - jaw; fm.g *= 1.0 - jaw * (1.0 - smoothstep(0.6, 0.95, fm.g));
+  diffuseColor.rgb = mix(diffuseColor.rgb, f0, fm.b);
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(faceCell(faceEye.x, ff), faceCell(faceEye.y, ff), faceEye.z), fm.r);
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(faceCell(faceLip.x, ff), faceCell(faceLip.y, ff), faceLip.z), fm.g);
 }`);
     }
+    if (tone) {
+      s.uniforms.toneAt = { value: tone.at }; s.uniforms.toneBy = { value: tone.by };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float bareOf; varying float vB;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvB = clamp(bareOf, 0.0, 1.0);');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 toneAt; uniform vec3 toneBy; varying float vB;');
+    }
     /* 사진에 이미 빛이 들어 있으므로, 둥근 느낌만 살짝 더합니다. */
-    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = diffuseColor.rgb * (0.80 + 0.20 * clamp(normal.z, 0.0, 1.0));\n#include <opaque_fragment>');
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', (tone ? 'vec3 sk = toneAt / dot(toneAt, vec3(1.0)); diffuseColor.rgb *= mix(vec3(1.0), toneBy, vB * (1.0 - smoothstep(0.12, 0.22, distance(diffuseColor.rgb / max(0.001, dot(diffuseColor.rgb, vec3(1.0))), sk))));\n' : '') + 'outgoingLight = diffuseColor.rgb * (0.80 + 0.20 * clamp(normal.z, 0.0, 1.0)) * (gl_FrontFacing ? 1.0 : 0.7);\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'doll' + (side ? 1 : 0) + (arm ? 1 : 0) + (hand ? 1 : 0) + (face ? 1 : 0); return m;
+  m.customProgramCacheKey = () => 'doll' + (side ? 1 : 0) + (arm ? 1 : 0) + (hand ? 1 : 0) + (face ? 1 : 0) + (tone ? 1 : 0); return m;
 }
 /* 옆 그림과 앞뒤 그림이 바뀌는 선이 톱니처럼 되지 않게 이웃 점끼리 고릅니다. */
 function smooth(v, idx, n, times) {
@@ -66,7 +73,9 @@ const picture = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THRE
 /* 움직이는 손을 붙일 캐릭터인지, 손 색은 무엇인지. 뭉툭한 손(동물 발, 장난감)은 그림의 손을 그대로 씁니다. */
 export function handsOf(d) {
   if (!d.handZ) return null; const c = d.tex.frontArm || d.tex.front, get = o => o.getContext('2d').getImageData(0, 0, o.width, o.height).data, px = { D: get(c), M: get(d.mask), w: c.width, h: c.height }, l = palm(d, 'left', px), r = palm(d, 'right', px);
-  if (!l && !r) return null; const turn = o => ({ ...o, mid: [-o.mid[0], o.mid[1], o.mid[2]] }), at = { left: l || turn(r), right: r || turn(l) }; at.blunt = Math.max(...[l, r].filter(Boolean).map(o => o.wide / o.reach)); return at;
+  if (!l && !r) return null; const turn = o => ({ ...o, mid: [-o.mid[0], o.mid[1], o.mid[2]] }), at = { left: l || turn(r), right: r || turn(l) }; 
+  /* 그림의 빛 때문에 두 손의 색이 조금 다르면 가운데 색으로 맞춥니다. */
+  if (l && r) l.col = r.col = l.col.map((c, i) => { const e = r.col[i]; return Math.hypot(c[0] - e[0], c[1] - e[1], c[2] - e[2]) < 70 ? c.map((v, k) => Math.round((v + e[k]) / 2)) : c; }); at.blunt = Math.max(...[l, r].filter(Boolean).map(o => o.wide / o.reach)); return at;
 }
 /* 소매와 팔의 가장자리: 그림 맨 바깥 줄이 옆으로 길게 늘어나 얼룩지지 않게, 조금 안쪽의 색을 씁니다. */
 function tuck(d) {
@@ -82,25 +91,32 @@ function tuck(d) {
 }
 /* 머리에서 앞 그림과 옆 그림을 잇는 자리. 섞으면 앞 그림의 머리카락 위에 옆 그림의 볼과 귀가 비쳐 보이므로,
    줄마다 두 그림의 색이 가장 비슷한 곳을 골라 거기서 한 번에 바꿉니다. 비슷하면 앞 그림이 길게 늘어나기 바로 전을 고릅니다. */
-function seam(d, N, m) {
+const PULL = 0.16;
+function seam(d, N, m, toe) {
   const n = d.sideW.length, P = d.front.pos, of = d.bones.map(b => (/^(head|neck)$/.test(b.name) ? 1 : 0)), H = new Float32Array(n); for (let i = 0; i < n * 4; i++) H[i >> 2] += of[d.ji[i]] * d.jw[i];
   const L = []; for (let i = 0; i < Math.min(d.idx.length, 3000); i += 3) { const a = d.idx[i] * 3, b = d.idx[i + 1] * 3; L.push(Math.abs(P[a + 1] - P[b + 1])); } const cell = L.filter(v => v > 1e-5).sort((a, b) => a - b)[L.length >> 2] || 0.01;
   const read = (c, uv) => { const D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return i => { const x = Math.max(0, Math.min(c.width - 1, Math.round(uv[i * 2] * c.width))), y = Math.max(0, Math.min(c.height - 1, Math.round((1 - uv[i * 2 + 1]) * c.height))), o = (y * c.width + x) * 4; return [D[o], D[o + 1], D[o + 2]]; }; };
   let x = 0, y = 0, xx = 0, xy = 0; for (let i = 0; i < n; i++) { const u = P[i * 3], t = d.front.uv[i * 2]; x += u; y += t; xx += u * u; xy += u * t; } const rate = (n * xy - x * y) / (n * xx - x * x);
-  const A = read(d.tex.front, d.front.uv), B = read(d.tex.side, d.front.uvs), K = 14;
+  const A = read(d.tex.front, d.front.uv), B = read(d.tex.side, d.front.uvs), K = 24;
   /* 몸통: 앞에서 잘 보이는 곳에 옆 그림의 다른 색(스카프, 옷깃)이 비치면 앞 그림을 씁니다. */
-  const keep = new Float32Array(n).fill(1); for (let i = 0; i < n; i++) if (H[i] < 0.7 && m[i] > 0.01) { const a = A(i), b = B(i), e = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 255, face = Math.max(0, Math.min(1, (0.93 - Math.abs(N.getX(i))) / 0.12)); keep[i] = 1 - face * Math.max(0, Math.min(1, (e - 0.12) / 0.12)); }
+  const keep = new Float32Array(n).fill(1); for (let i = 0; i < n; i++) if (H[i] < 0.7 && m[i] > 0.01 && toe[i] < 0.5) { const a = A(i), b = B(i), e = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 255, face = Math.max(0, Math.min(1, (0.93 - Math.abs(N.getX(i))) / 0.12)); keep[i] = 1 - face * Math.max(0, Math.min(1, (e - 0.12) / 0.12)); }
   for (let r = 0; r < 2; r++) { const q = keep.slice(); for (let k = 0; k < d.idx.length; k += 3) { const v = Math.min(q[d.idx[k]], q[d.idx[k + 1]], q[d.idx[k + 2]]); for (let e = 0; e < 3; e++) keep[d.idx[k + e]] = Math.min(keep[d.idx[k + e]], v + 0.25); } } for (let i = 0; i < n; i++) m[i] *= keep[i];
   for (const s of [1, -1]) {
     const rows = new Map(); for (let i = 0; i < n; i++) if (H[i] > 0.3 && P[i * 3] * s > 0) { const y = Math.round(P[i * 3 + 1] / cell); rows.has(y) ? rows.get(y).push(i) : rows.set(y, [i]); }
     /* 머리 둘레의 맨 바깥 줄은 배경과 섞인 색이라, 조금 안쪽의 색을 씁니다. */
     for (const l of rows.values()) { l.sort((a, b) => (P[b * 3] - P[a * 3]) * s); if (l.length > 8) [1.5, 0.9, 0.4].forEach((v, q) => { d.front.uv[l[q] * 2] -= s * v * cell * rate; }); }
     const ys = [...rows.keys()].sort((a, b) => a - b), cost = [], from = [];
+    /* 귀 높이의 맨 바깥이 얼굴빛이면(귀가 드러난 머리) 늘어난 귀가 안 보이게 이음줄을 앞으로 당깁니다. 긴 머리면 앞 그림을 그대로 씁니다. */
+    const face = ys.filter((_, r) => r > ys.length * 0.12 && r < ys.length * 0.5), tone = ys => { const v = ys.map(y => { const l = rows.get(y); return A(l.reduce((a, b) => (Math.abs(P[b * 3]) < Math.abs(P[a * 3]) ? b : a))); }); return [0, 1, 2].map(k => v.map(c => c[k]).sort((a, b) => a - b)[v.length >> 1]); }, skin = face.length ? tone(face) : [0, 0, 0], rim = y => { const l = rows.get(y).slice().sort((a, b) => (P[b * 3] - P[a * 3]) * s); return [2, 4].some(q => { const c = A(l[Math.min(q, l.length - 1)]); return Math.hypot(c[0] - skin[0], c[1] - skin[1], c[2] - skin[2]) < 70; }); }, near = face.filter(rim).length, bare = d.flat ? 0 : near > face.length * 0.15, [low, tall] = (() => { let at = 1e9, miss = 0, hi = -1e9; if (bare) for (let r = Math.floor(ys.length * 0.5); r >= 0; r--) { if (rim(ys[r])) { if (at === 1e9) hi = ys[r]; at = ys[r]; miss = 0; } else if (at < 1e9 && ++miss > 4) break; } return [at, hi + ys.length * 0.13]; })();
+    
     ys.forEach((y, r) => {
       const l = rows.get(y).sort((a, b) => (P[b * 3] - P[a * 3]) * s), e = l.slice(0, K + 2).map(i => { const a = A(i), b = B(i); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 255; }), c = new Float32Array(K).fill(9), f = new Int8Array(K);
+      /* 앞 그림은 옆면에서, 옆 그림은 앞면에서 길게 늘어납니다. 늘어난 줄이 가장 적게 보이는 자리를 좋아합니다. */
+      const tan = q => { const a = Math.abs(N.getX(l[q])), b = Math.max(0.08, Math.abs(N.getZ(l[q]))); return [Math.min(4, Math.max(0, a / b - 1)), Math.min(4, Math.max(0, b / Math.max(0.08, a) - 1))]; }, end = Math.min(l.length, K + 2), pull = []; { let f = 0, s = 0; const T = []; for (let q = 0; q < end; q++) { T.push(tan(q)); f += T[q][0]; } for (let q = 0; q < end; q++) { pull.push(f + s); f -= T[q][0]; s += T[q][1]; } }
       /* 바깥쪽 색이 크게 다르면(머리카락 자리에 옆 그림의 귀) 앞 그림만 씁니다. */
-      let odd = 0, k0 = 0; while (k0 < K - 1 && k0 < l.length - 1 && Math.abs(N.getX(l[k0])) > 0.78) k0++;
-      for (let k = 0; k < K && k < l.length; k++) { if (k && (Math.abs(N.getX(l[k])) < 0.42 || d.fore[l[k - 1]] < 0.25)) break; c[k] = (e[k] * 2 + (e[k - 1] ?? e[k]) + (e[k + 1] ?? e[k])) / 4 + Math.abs(k - k0) * 0.03 + odd * 0.35; odd += Math.max(0, (e[k] || 0) - 0.3); }
+      /* 귀에서 멀리 위쪽과, 귀 아래로 머리카락이 바깥인 줄(묶은 머리)은 앞 그림대로 */
+      const bareEar = bare && y <= tall && (y >= low || rim(y)); let odd = 0, k0 = 0; while (k0 < K - 1 && k0 < l.length - 1 && Math.abs(N.getX(l[k0])) > 0.78) k0++;
+      for (let k = 0; k < K && k < l.length; k++) { if (k && (Math.abs(N.getX(l[k])) < (bareEar ? 0.25 : 0.42) || d.fore[l[k - 1]] < 0.25)) break; c[k] = (e[k] * 2 + (e[k - 1] ?? e[k]) + (e[k + 1] ?? e[k])) / 4 + (bareEar ? (pull[k] || 0) * PULL : Math.abs(k - k0) * 0.03) + odd * 0.35; odd += Math.max(0, (e[k] || 0) - 0.3); }
       if (r) for (let k = 0; k < K; k++) { let b = 1e9; for (let j = 0; j < K; j++) { const v = cost[r - 1][j] + Math.abs(j - k) * 0.12; if (v < b) { b = v; f[k] = j; } } c[k] += b; }
       cost.push(c); from.push(f);
     });
@@ -109,17 +125,25 @@ function seam(d, N, m) {
     ys.forEach((y, r) => { let a = 0, c = 0; for (let e = -4; e <= 4; e++) if (way[r + e] !== undefined && Math.abs(ys[r + e] - y) <= 5) { const g = 5 - Math.abs(e); a += way[r + e] * g; c += g; } const e = a / c; rows.get(y).forEach((i, q) => { const h = Math.min(1, (H[i] - 0.3) / 0.4), v = Math.max(0, Math.min(1, (e - q) / 1.6 + 0.2 * Math.min(1, e))); m[i] = m[i] * (1 - h) + v * h; }); });
   }
 }
+/* 맨팔이면 뒷모습 그림의 팔 살빛을 앞모습의 살빛에 맞출 값. 팔을 들면 팔 뒤쪽이 앞에 보입니다. */
+function toneOf(d, info) {
+  const c = d.tex.backArm || d.tex.back, w = c.width, h = c.height, P = d.front.pos, uv = d.back.uv, l = []; let hue = null, X = null;
+  for (const s of ['left', 'right']) { const { bare, far, end, u } = info[s]; if (!bare) continue; if (!X) { const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0); X = g.getImageData(0, 0, w, h).data; } hue = hue ? hue.map((v, i) => (v + far.hue[i]) / 2) : far.hue;
+    for (let i = 0; i < d.armOf.length; i++) { const x = P[i * 3] - end[0], y = P[i * 3 + 1] - end[1], t = x * u[0] + y * u[1], o = y * u[0] - x * u[1]; if (t > -bare * 0.4 || t < -bare || Math.abs(o) > 0.03) continue; const k = (Math.min(h - 1, Math.round((1 - uv[i * 2 + 1]) * h)) * w + Math.min(w - 1, Math.round(uv[i * 2] * w))) * 4; l.push([X[k], X[k + 1], X[k + 2]]); } }
+  if (l.length < 8) return null; const mid = [0, 1, 2].map(k => l.map(c => c[k]).sort((a, b) => a - b)[l.length >> 1]), lin = a => new THREE.Vector3(...a.map(v => (v / 255) ** 2.2)), at = lin(mid), to = lin(hue); if (Math.hypot(...mid.map((v, k) => v - hue[k])) > 110) return null;
+  return { at, by: new THREE.Vector3(...['x', 'y', 'z'].map(k => Math.max(0.6, Math.min(1.8, to[k] / Math.max(0.01, at[k]))))) };
+}
 const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8); return c; };
 
 /* 움직이는 손을 붙일 때 그림의 손을 지웁니다. 손목(소매가 있으면 소매 끝)을 지난 곳은 팔에서 떨어져 나온 손가락까지 모두 */
 function bareWrist(d, info) {
-  const n = d.handOf.length, P = d.front.pos, handOf = d.handOf.slice(), of = {}; for (const s of ['left', 'right']) of[s] = d.bones.map(b => (b.name === s + 'Hand' || b.name === s + 'LowerArm' ? 1 : 0));
-  for (const s of ['left', 'right']) { const { hem, u, end } = info[s]; if (!end || (end[0] > 0) !== (s === 'left')) continue; for (let i = 0; i < n; i++) { let v = 0; for (let k = i * 4; k < i * 4 + 4; k++) v += of[s][d.ji[k]] * d.jw[k]; if (v < 0.35) continue; const x = P[i * 3] - end[0], y = P[i * 3 + 1] - end[1], t = x * u[0] + y * u[1], o = y * u[0] - x * u[1], e = Math.max(0, Math.min(1, 0.5 + (t - (hem ? hem.at(o) : 0.004)) / 0.02)); handOf[i] = hem ? e : Math.max(handOf[i], e); } }
+  const n = d.handOf.length, was = info.was || info, P = was.pos || d.front.pos, handOf = d.handOf.slice(), of = {}; for (const s of ['left', 'right']) of[s] = d.bones.map(b => (b.name === s + 'Hand' || b.name === s + 'LowerArm' ? 1 : 0));
+  for (const s of ['left', 'right']) { const { hem, u, end, bare } = was[s]; if (!end || (end[0] > 0) !== (s === 'left')) continue; for (let i = 0; i < n; i++) { let v = 0; for (let k = i * 4; k < i * 4 + 4; k++) v += of[s][d.ji[k]] * d.jw[k]; if (v < 0.35) continue; const x = P[i * 3] - end[0], y = P[i * 3 + 1] - end[1], t = x * u[0] + y * u[1], o = y * u[0] - x * u[1], e = Math.max(0, Math.min(1, 0.5 + (t - (hem ? hem.at(o) - 0.003 : 0.004 - bare * 0.42)) / 0.03)); handOf[i] = hem || bare ? e : Math.max(handOf[i], e); } }
   return { ...d, handOf };
 }
 
 export function makeDoll(id, d) {
-  const info = d.hands === false ? null : d.info || handsOf(d), moving = !!info && (d.hands === true || (info.blunt < (info.left.hem && info.right.hem ? 0.75 : 0.55) && info.left.reach < info.left.fore)); d = tuck(d); if (moving) d = bareWrist({ ...d, mask: blank() }, info);
+  const info = d.hands === false ? null : d.info || handsOf(d), moving = !!info && (d.hands === true || (info.blunt < (info.left.hem && info.right.hem ? 0.75 : 0.55) && info.left.reach < info.left.fore)); d = tuck(d); const tone = moving ? toneOf(d, info) : null; if (moving) d = bareWrist({ ...d, mask: blank() }, info);
   const root = new THREE.Group(), body = new THREE.Group(), bones = d.bones.map(b => { const o = new THREE.Bone(); o.name = b.name; return o; }), node = Object.fromEntries(bones.map(b => [b.name, b]));
   d.bones.forEach((b, i) => { const p = b.par < 0 ? [0, 0, 0] : d.bones[b.par].a; bones[i].position.set(b.a[0] - p[0], b.a[1] - p[1], b.a[2] - p[2]); (b.par < 0 ? body : bones[b.par]).add(bones[i]); });
     root.add(body); body.updateMatrixWorld(true);
@@ -130,12 +154,13 @@ export function makeDoll(id, d) {
   const na = normals[0].attributes.normal, nb = normals[1].attributes.normal, pa = d.front.pos, pb = d.back.pos, v = new THREE.Vector3(), u = new THREE.Vector3();
   for (let i = 0; i < n; i++) if (Math.abs(pa[i * 3 + 2] - pb[i * 3 + 2]) < 1e-5) { v.fromBufferAttribute(na, i).add(u.fromBufferAttribute(nb, i)).normalize(); na.setXYZ(i, v.x, v.y, v.z); nb.setXYZ(i, v.x, v.y, v.z); }
   const hand = d.handZ ? { at: d.handZ, map: picture(d.tex.frontArm || d.tex.front), cut: picture(d.mask) } : null; if (hand) { hand.cut.colorSpace = THREE.NoColorSpace; trash.push(hand.map, hand.cut); }
-  let face = null; if (d.face) { const [x, y, s] = d.face.box, [w, h] = d.face.size, mask = picture(d.face.mask); mask.colorSpace = THREE.NoColorSpace; mask.generateMipmaps = false; mask.minFilter = THREE.LinearFilter; face = { map: picture(d.face.map), mask, at: new THREE.Vector4(x / w, y / h, s / w, s / h), eye: { value: new THREE.Vector3() }, lip: { value: new THREE.Vector3() } }; trash.push(face.map, mask); }
+  let face = null; if (d.face) { const [x, y, s] = d.face.box, [w, h] = d.face.size, mask = picture(d.face.mask); mask.colorSpace = THREE.NoColorSpace; mask.generateMipmaps = false; mask.minFilter = THREE.LinearFilter; face = { map: picture(d.face.map), mask, at: new THREE.Vector4(x / w, y / h, s / w, s / h), eye: { value: new THREE.Vector3() }, lip: { value: new THREE.Vector3() }, jaw: { value: 0 } }; trash.push(face.map, mask); }
   ['front', 'back'].forEach((k, w) => {
     const g = normals[w], t = picture(d.tex[k]); g.setAttribute('uv', new THREE.BufferAttribute(d[k].uv, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(d.ji, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(d.jw, 4));
-    if (sideTex) { const m = new Float32Array(n), N = g.attributes.normal; for (let i = 0; i < n; i++) { const a = Math.abs(N.getX(i)), e = Math.max(0, Math.min(1, (a - 0.48) / 0.16)); m[i] = Math.abs(pa[i * 3 + 2] - pb[i * 3 + 2]) < 1e-5 && a > 0.4 ? 1 : e * e * (3 - 2 * e); } smooth(m, d.idx, n, 4); for (let i = 0; i < n; i++) { const e = Math.max(0, Math.min(1, (m[i] - 0.3) / 0.35)); m[i] = e * e * (3 - 2 * e); } for (let i = 0; i < n; i++) m[i] *= d.sideW[i] * (w ? 1 : d.fore[i]); if (!w) seam(d, N, m); g.setAttribute('uvSide', new THREE.BufferAttribute(d[k].uvs, 2)); g.setAttribute('sideMix', new THREE.BufferAttribute(m, 1)); }
+    if (sideTex) { const m = new Float32Array(n), N = g.attributes.normal, toe = new Float32Array(n); { const of = d.bones.map(b => (/Foot/.test(b.name) ? 1 : 0)); for (let i = 0; i < n * 4; i++) toe[i >> 2] += of[d.ji[i]] * d.jw[i]; }  for (let i = 0; i < n; i++) { const a = Math.abs(N.getX(i)), e = Math.max(0, Math.min(1, toe[i] > 0.5 ? (a / (a + Math.abs(N.getZ(i)) + 0.02) - 0.52) / 0.1 : (a - 0.48) / 0.16)); m[i] = Math.abs(pa[i * 3 + 2] - pb[i * 3 + 2]) < 1e-5 && a > 0.4 ? 1 : e * e * (3 - 2 * e); } smooth(m, d.idx, n, 4); for (let i = 0; i < n; i++) { const e = Math.max(0, Math.min(1, (m[i] - 0.3) / 0.35)); m[i] = e * e * (3 - 2 * e); } for (let i = 0; i < n; i++) m[i] *= d.sideW[i] * (w ? 1 : d.fore[i]); if (!w) seam(d, N, m, toe); g.setAttribute('uvSide', new THREE.BufferAttribute(d[k].uvs, 2)); g.setAttribute('sideMix', new THREE.BufferAttribute(m, 1)); }
     if (hand) { g.setAttribute('uvHand', new THREE.BufferAttribute(d.front.uv, 2)); g.setAttribute('handOf', new THREE.BufferAttribute(d.handOf, 1)); }
-    const at = d.tex[k + 'Arm'] ? picture(d.tex[k + 'Arm']) : null; if (at) g.setAttribute('armOf', new THREE.BufferAttribute(d.armOf, 1)); const mat = paint(t, sideTex, at, hand, w ? null : face), mesh = new THREE.SkinnedMesh(g, mat); mesh.frustumCulled = false; body.add(mesh); mesh.bind(sk, new THREE.Matrix4()); trash.push(g, t, at, mat);
+    if (w && tone) { const of = d.bones.map(b => (/Arm|Hand/.test(b.name) ? 1 : 0)), m = new Float32Array(n); for (let i = 0; i < n * 4; i++) m[i >> 2] += of[d.ji[i]] * d.jw[i]; g.setAttribute('bareOf', new THREE.BufferAttribute(m, 1)); }
+    const at = d.tex[k + 'Arm'] ? picture(d.tex[k + 'Arm']) : null; if (at) g.setAttribute('armOf', new THREE.BufferAttribute(d.armOf, 1)); const mat = paint(t, sideTex, at, hand, w ? null : face, w ? tone : null), mesh = new THREE.SkinnedMesh(g, mat); mesh.frustumCulled = false; body.add(mesh); mesh.bind(sk, new THREE.Matrix4()); trash.push(g, t, at, mat);
   });
   /* 사진 속 자세(팔을 벌린 각도)를 표준 자세와 이어 주는 값 */
   const rest = {}; d.bones.forEach(b => { const w = new THREE.Vector3(b.b[0] - b.a[0], b.b[1] - b.a[1], 0).normalize(), q = new THREE.Quaternion(); if (/Arm|Hand/.test(b.name)) q.setFromUnitVectors(u.set(b.name[0] === 'l' ? 1 : -1, 0, 0), w); else if (/UpperLeg|LowerLeg/.test(b.name)) q.setFromUnitVectors(u.set(0, -1, 0), w); rest[b.name] = q.invert(); });
@@ -150,7 +175,7 @@ export function makeDoll(id, d) {
     E[0] += c * nx * nx; E[1] = E[4] = c * nx * ny; E[5] += c * ny * ny; E[10] += c * 0.35; return C;
   };
   /* 움직이는 손 */
-  const hands = moving ? ['left', 'right'].map(s => { const h = makeHand(s, info[s]), b = d.bones.find(o => o.name === s + 'LowerArm'); node[s + 'Hand'].scale.setScalar(0.7); body.add(h.root); trash.push({ dispose: () => h.free() }); return { h, s, arm: node[s + 'LowerArm'], tip: new THREE.Vector3(info[s].mid[0] - b.a[0], info[s].mid[1] - b.a[1], info[s].mid[2] - b.a[2]) }; }) : [];
+  const hands = moving ? ['left', 'right'].map(s => { const h = makeHand(s, info[s]), b = d.bones.find(o => o.name === s + 'LowerArm'); node[s + 'Hand'].scale.setScalar(1); body.add(h.root); trash.push({ dispose: () => h.free() }); return { h, s, arm: node[s + 'LowerArm'], tip: new THREE.Vector3(info[s].mid[0] - b.a[0], info[s].mid[1] - b.a[1], info[s].mid[2] - b.a[2]) }; }) : [];
   return {
     id, root, top, node, moving, hands, face,
     pose(clip, i, j, k) {
@@ -168,7 +193,7 @@ export function makeDoll(id, d) {
         if (b.lift) { const p = d.bones[b.par].a, e = high(b, b.frac ? node[b.of].quaternion : bones[m].quaternion, 1) * b.lift * LIFT; bones[m].position.set(b.a[0] - p[0], b.a[1] - p[1] + e, b.a[2] - p[2]); }
         if (b.frac && b.slim) { bones[m].matrixAutoUpdate = false; bones[m].matrix.compose(bones[m].position, bones[m].quaternion, one).multiply(slim(b, node[b.of].quaternion)); bones[m].matrixWorldNeedsUpdate = true; }
       });
-      if (moving) { body.updateMatrixWorld(true); for (const o of hands) o.h.set(body.worldToLocal(o.arm.localToWorld(v.copy(o.tip))), W[o.s + 'Hand'], local); }
+      if (moving) { body.updateMatrixWorld(true); for (const o of hands) o.h.set(body.worldToLocal(o.arm.localToWorld(v.copy(o.tip))), W[o.s + 'Hand'], local, W[o.s + 'LowerArm']); }
       const mix = (a, s, c) => a[i * s + c] * (1 - k) + a[j * s + c] * k, hip = bones[0]; hip.position.set(d.bones[0].a[0] + mix(clip.x, 1, 0), hipY, d.bones[0].a[2]); body.updateMatrixWorld(true);
       let min = 9; for (const l of low) { const r = l.foot ? Math.max(0.01, l.b.a[1] - floor) : 0.05; const y = l.o.getWorldPosition(v).y - r; if (y < min) min = y; if (l.foot) { const e = l.o.localToWorld(u.set(l.b.b[0] - l.b.a[0], l.b.b[1] - l.b.a[1], 0)).y; if (e < min) min = e; } }
       hip.position.y += -min + mix(clip.up, 1, 0); body.updateMatrixWorld(true);

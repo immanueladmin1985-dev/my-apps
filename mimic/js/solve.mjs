@@ -73,6 +73,27 @@ function stand(body, fps) {
   }
 }
 
+/* 몸의 점(입체)은 짐작이 섞여 있고, 화면 위의 점은 정확합니다. 팔다리의 화면 방향과 길이를 화면의 점에 맞추고,
+   앞뒤 깊이는 뼈 길이가 늘 같다는 것으로 다시 셈합니다. 앞인지 뒤인지는 짐작한 깊이의 부호를 따릅니다. */
+const CHAIN = [[11, 13, 0.85], [13, 15, 0.85], [12, 14, 0.85], [14, 16, 0.85], [23, 25, 0.85], [25, 27, 0.85], [24, 26, 0.85], [26, 28, 0.85]], KIN = { 15: [17, 19, 21], 16: [18, 20, 22], 27: [29, 31], 28: [30, 32] };
+function pin(body, pic, aspect, fps) {
+  const n = body.length, d2 = (p, a, b) => Math.hypot((p[b][0] - p[a][0]) * aspect, p[b][1] - p[a][1]), w2 = (w, a, b) => Math.hypot(w[b][0] - w[a][0], w[b][1] - w[a][1]);
+  const pairs = [...CHAIN.map(c => c.slice(0, 2)), [11, 23], [12, 24]], raw = body.map((w, i) => { const l = pairs.filter(([a, b]) => Math.min(pic[i][a][3], pic[i][b][3]) > 0.5 && w2(w, a, b) > 0.12).map(([a, b]) => d2(pic[i], a, b) / w2(w, a, b)); return l.length > 2 ? pick(l, 0.5) : null; });
+  const known = raw.filter(v => v !== null); if (known.length < n * 0.3) return body; const base = pick(known, 0.5), win = Math.round(fps * 0.4), size = raw.map((_, i) => { const l = raw.slice(Math.max(0, i - win), i + win + 1).filter(v => v !== null); return l.length ? pick(l, 0.5) : base; });
+  const long = Object.fromEntries(CHAIN.map(([a, b]) => { const c = a % 2 ? a : a - 1, e = b % 2 ? b : b - 1; return [a, pick(body.flatMap(w => [[c, e], [c + 1, e + 1]].map(([p, q]) => Math.hypot(w[q][0] - w[p][0], w[q][1] - w[p][1], w[q][2] - w[p][2]))), 0.5)]; }));
+  return body.map((w, i) => {
+    const o = w.map(q => q.slice()), p = pic[i];
+    for (const [a, b, most] of CHAIN) {
+      const u = most * Math.max(0, Math.min(1, (Math.min(p[a][3], p[b][3]) - 0.35) / 0.4)), d = [0, 1, 2].map(k => w[b][k] - w[a][k]);
+      if (u > 0) { const L = long[a], x = ((p[b][0] - p[a][0]) * aspect) / size[i], y = (p[b][1] - p[a][1]) / size[i], m = Math.hypot(x, y), k = m > L ? L / m : 1, z = Math.sqrt(Math.max(0, L * L - (m * k) ** 2)) * Math.tanh(d[2] / 0.04); d[0] += (x * k - d[0]) * u; d[1] += (y * k - d[1]) * u; d[2] += (z - d[2]) * u * DEEP; }
+      const was = o[b].slice(); for (let k = 0; k < 3; k++) o[b][k] = o[a][k] + d[k];
+      for (const t of KIN[b] || []) for (let k = 0; k < 3; k++) o[t][k] += o[b][k] - was[k];
+    }
+    return o;
+  });
+}
+const DEEP = 0.5;
+
 /* raw = read() 의 결과 → { fps, n, q(관절 회전), x(좌우 자리), up(뛴 높이), face, legs, hands } */
 export function solve(raw) {
   const { fps, aspect } = raw, n = raw.frames.length, dt = 1 / fps;
@@ -85,6 +106,7 @@ export function solve(raw) {
   const out = i => pic.filter(p => p[i][1] > 1.02 || p[i][3] < 0.3).length / n;
   const legs = Math.min(out(27), out(28)) < 0.6 && Math.min(out(25), out(26)) < 0.5;
 
+  body = pin(body, pic, aspect, fps);
   if (legs) stand(body, fps);
   const way = facing(body, pic, aspect, fps); body = hide(body, way.back, fps);
 

@@ -73,6 +73,11 @@ export async function* pictures(blob, times) {
   } finally { v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); }
 }
 
+/* 얼굴 자리 다섯 곳(코, 두 눈, 입 양끝)의 색. 뒤돌면 얼굴빛 대신 머리카락이나 모자의 색이 됩니다. */
+export function tints(c, p) {
+  const g = c.getContext('2d', { willReadFrequently: true });
+  return [0, 2, 5, 9, 10].map(k => { const x = Math.round(p[k][0] * c.width) - 1, y = Math.round(p[k][1] * c.height) - 1; if (x < 0 || y < 0 || x > c.width - 3 || y > c.height - 3) return null; const d = g.getImageData(x, y, 3, 3).data, s = [0, 0, 0]; for (let i = 0; i < 36; i += 4) for (let e = 0; e < 3; e++) s[e] += d[i + e] / 9; return s.map(Math.round); });
+}
 const pts = (a, d) => (a && a.length ? a.map(p => [p.x, p.y, p.z, p.visibility == null ? 1 : p.visibility].slice(0, d)) : null);
 
 /* step(지금 몇 번째, 모두 몇 개, 장면 그림, 몸의 점) 을 장면마다 부릅니다. stop.now 가 참이 되면 그만둡니다. */
@@ -89,6 +94,7 @@ export async function read(blob, from, to, fps, step, stop) {
       const r = lm.detectForVideo(pic, Math.round((i * 1000) / fps) + 1), f = r.faceBlendshapes && r.faceBlendshapes[0];
       const o = { w: pts(r.poseWorldLandmarks && r.poseWorldLandmarks[0], 4), p: pts(r.poseLandmarks && r.poseLandmarks[0], 4), l: pts(r.leftHandWorldLandmarks && r.leftHandWorldLandmarks[0], 3), r: pts(r.rightHandWorldLandmarks && r.rightHandWorldLandmarks[0], 3), f: null };
       if (f && f.categories && f.categories.length) { const m = {}; f.categories.forEach(c => { m[c.categoryName] = c.score; }); o.f = FACE.map(k => (Array.isArray(k) ? k.reduce((a, x) => a + (m[x] || 0), 0) / k.length : m[k] || 0)); }
+      if (o.p) try { o.t = tints(pic, o.p); } catch (e) {}
       frames.push(o);
       if (!thumb && o.p && i >= n * 0.3) thumb = shrink(pic);
       step(++i, n, pic, o.p);
