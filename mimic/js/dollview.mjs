@@ -80,10 +80,41 @@ function tuck(d) {
   for (const k of ['front', 'back']) { const uv = d[k].uv.slice(), ku = rate(uv, 0), kv = rate(uv, 1); near.forEach((b, i) => { const w = wide[b.m][b.k]; if (!w) return; const e = 0.34 * Math.max(0, (b.o / w - 0.5) / 0.5) ** 2 * (w / (b.o || 1)); uv[i * 2] -= b.ox * e * ku; uv[i * 2 + 1] -= b.oy * e * kv; }); out[k] = { ...d[k], uv }; }
   return { ...d, ...out };
 }
+/* 머리에서 앞 그림과 옆 그림을 잇는 자리. 섞으면 앞 그림의 머리카락 위에 옆 그림의 볼과 귀가 비쳐 보이므로,
+   줄마다 두 그림의 색이 가장 비슷한 곳을 골라 거기서 한 번에 바꿉니다. 비슷하면 앞 그림이 길게 늘어나기 바로 전을 고릅니다. */
+function seam(d, N, m) {
+  const n = d.sideW.length, P = d.front.pos, of = d.bones.map(b => (/^(head|neck)$/.test(b.name) ? 1 : 0)), H = new Float32Array(n); for (let i = 0; i < n * 4; i++) H[i >> 2] += of[d.ji[i]] * d.jw[i];
+  const L = []; for (let i = 0; i < Math.min(d.idx.length, 3000); i += 3) { const a = d.idx[i] * 3, b = d.idx[i + 1] * 3; L.push(Math.abs(P[a + 1] - P[b + 1])); } const cell = L.filter(v => v > 1e-5).sort((a, b) => a - b)[L.length >> 2] || 0.01;
+  const read = (c, uv) => { const D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return i => { const x = Math.max(0, Math.min(c.width - 1, Math.round(uv[i * 2] * c.width))), y = Math.max(0, Math.min(c.height - 1, Math.round((1 - uv[i * 2 + 1]) * c.height))), o = (y * c.width + x) * 4; return [D[o], D[o + 1], D[o + 2]]; }; };
+  const A = read(d.tex.front, d.front.uv), B = read(d.tex.side, d.front.uvs), K = 14;
+  /* 몸통: 앞에서 잘 보이는 곳에 옆 그림의 다른 색(스카프, 옷깃)이 비치면 앞 그림을 씁니다. */
+  const keep = new Float32Array(n).fill(1); for (let i = 0; i < n; i++) if (H[i] < 0.7 && m[i] > 0.01) { const a = A(i), b = B(i), e = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 255, face = Math.max(0, Math.min(1, (0.93 - Math.abs(N.getX(i))) / 0.12)); keep[i] = 1 - face * Math.max(0, Math.min(1, (e - 0.12) / 0.12)); }
+  for (let r = 0; r < 2; r++) { const q = keep.slice(); for (let k = 0; k < d.idx.length; k += 3) { const v = Math.min(q[d.idx[k]], q[d.idx[k + 1]], q[d.idx[k + 2]]); for (let e = 0; e < 3; e++) keep[d.idx[k + e]] = Math.min(keep[d.idx[k + e]], v + 0.25); } } for (let i = 0; i < n; i++) m[i] *= keep[i];
+  for (const s of [1, -1]) {
+    const rows = new Map(); for (let i = 0; i < n; i++) if (H[i] > 0.3 && P[i * 3] * s > 0) { const y = Math.round(P[i * 3 + 1] / cell); rows.has(y) ? rows.get(y).push(i) : rows.set(y, [i]); }
+    const ys = [...rows.keys()].sort((a, b) => a - b), cost = [], from = [];
+    ys.forEach((y, r) => {
+      const l = rows.get(y).sort((a, b) => (P[b * 3] - P[a * 3]) * s), e = l.slice(0, K + 2).map(i => { const a = A(i), b = B(i); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 255; }), c = new Float32Array(K).fill(9), f = new Int8Array(K);
+      let k0 = 0; while (k0 < K - 1 && k0 < l.length - 1 && Math.abs(N.getX(l[k0])) > 0.78) k0++;
+      for (let k = 0; k < K && k < l.length; k++) { if (k && (Math.abs(N.getX(l[k])) < 0.42 || d.fore[l[k - 1]] < 0.25)) break; c[k] = (e[k] * 2 + (e[k - 1] ?? e[k]) + (e[k + 1] ?? e[k])) / 4 + Math.abs(k - k0) * 0.03; }
+      if (r) for (let k = 0; k < K; k++) { let b = 1e9; for (let j = 0; j < K; j++) { const v = cost[r - 1][j] + Math.abs(j - k) * 0.12; if (v < b) { b = v; f[k] = j; } } c[k] += b; }
+      cost.push(c); from.push(f);
+    });
+    if (!ys.length) continue; let k = cost.at(-1).indexOf(Math.min(...cost.at(-1)));
+    for (let r = ys.length - 1; r >= 0; r--) { rows.get(ys[r]).forEach((i, q) => { const h = Math.min(1, (H[i] - 0.3) / 0.4), v = q < k ? 1 : 0; m[i] = m[i] * (1 - h) + v * h; }); k = from[r][k]; }
+  }
+}
 const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8); return c; };
 
+/* 움직이는 손을 붙일 때 그림의 손을 지웁니다. 손목(소매가 있으면 소매 끝)을 지난 곳은 팔에서 떨어져 나온 손가락까지 모두 */
+function bareWrist(d, info) {
+  const n = d.handOf.length, P = d.front.pos, handOf = d.handOf.slice(), of = {}; for (const s of ['left', 'right']) of[s] = d.bones.map(b => (b.name === s + 'Hand' || b.name === s + 'LowerArm' ? 1 : 0));
+  for (const s of ['left', 'right']) { const { hem, u, end } = info[s]; if (!end || (end[0] > 0) !== (s === 'left')) continue; for (let i = 0; i < n; i++) { let v = 0; for (let k = i * 4; k < i * 4 + 4; k++) v += of[s][d.ji[k]] * d.jw[k]; if (v < 0.35) continue; const x = P[i * 3] - end[0], y = P[i * 3 + 1] - end[1], t = x * u[0] + y * u[1], o = y * u[0] - x * u[1], e = Math.max(0, Math.min(1, 0.5 + (t - (hem ? hem.at(o) : 0.004)) / 0.02)); handOf[i] = hem ? e : Math.max(handOf[i], e); } }
+  return { ...d, handOf };
+}
+
 export function makeDoll(id, d) {
-  const info = d.hands === false ? null : handsOf(d), moving = !!info && (d.hands === true || (info.blunt < 0.55 && info.left.reach < info.left.fore)); d = tuck(d); if (moving) d = { ...d, mask: blank() };
+  const info = d.hands === false ? null : handsOf(d), moving = !!info && (d.hands === true || (info.blunt < (info.left.hem && info.right.hem ? 0.75 : 0.55) && info.left.reach < info.left.fore)); d = tuck(d); if (moving) d = bareWrist({ ...d, mask: blank() }, info);
   const root = new THREE.Group(), body = new THREE.Group(), bones = d.bones.map(b => { const o = new THREE.Bone(); o.name = b.name; return o; }), node = Object.fromEntries(bones.map(b => [b.name, b]));
   d.bones.forEach((b, i) => { const p = b.par < 0 ? [0, 0, 0] : d.bones[b.par].a; bones[i].position.set(b.a[0] - p[0], b.a[1] - p[1], b.a[2] - p[2]); (b.par < 0 ? body : bones[b.par]).add(bones[i]); });
     root.add(body); body.updateMatrixWorld(true);
@@ -97,7 +128,7 @@ export function makeDoll(id, d) {
   let face = null; if (d.face) { const [x, y, s] = d.face.box, [w, h] = d.face.size, mask = picture(d.face.mask); mask.colorSpace = THREE.NoColorSpace; mask.generateMipmaps = false; mask.minFilter = THREE.LinearFilter; face = { map: picture(d.face.map), mask, at: new THREE.Vector4(x / w, y / h, s / w, s / h), eye: { value: new THREE.Vector3() }, lip: { value: new THREE.Vector3() } }; trash.push(face.map, mask); }
   ['front', 'back'].forEach((k, w) => {
     const g = normals[w], t = picture(d.tex[k]); g.setAttribute('uv', new THREE.BufferAttribute(d[k].uv, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(d.ji, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(d.jw, 4));
-    if (sideTex) { const m = new Float32Array(n), N = g.attributes.normal; for (let i = 0; i < n; i++) { const a = Math.abs(N.getX(i)), e = Math.max(0, Math.min(1, (a - 0.48) / 0.16)); m[i] = Math.abs(pa[i * 3 + 2] - pb[i * 3 + 2]) < 1e-5 && a > 0.4 ? 1 : e * e * (3 - 2 * e); } smooth(m, d.idx, n, 4); for (let i = 0; i < n; i++) { const e = Math.max(0, Math.min(1, (m[i] - 0.3) / 0.35)); m[i] = e * e * (3 - 2 * e); } for (let i = 0; i < n; i++) m[i] *= d.sideW[i] * (w ? 1 : d.fore[i]); g.setAttribute('uvSide', new THREE.BufferAttribute(d[k].uvs, 2)); g.setAttribute('sideMix', new THREE.BufferAttribute(m, 1)); }
+    if (sideTex) { const m = new Float32Array(n), N = g.attributes.normal; for (let i = 0; i < n; i++) { const a = Math.abs(N.getX(i)), e = Math.max(0, Math.min(1, (a - 0.48) / 0.16)); m[i] = Math.abs(pa[i * 3 + 2] - pb[i * 3 + 2]) < 1e-5 && a > 0.4 ? 1 : e * e * (3 - 2 * e); } smooth(m, d.idx, n, 4); for (let i = 0; i < n; i++) { const e = Math.max(0, Math.min(1, (m[i] - 0.3) / 0.35)); m[i] = e * e * (3 - 2 * e); } for (let i = 0; i < n; i++) m[i] *= d.sideW[i] * (w ? 1 : d.fore[i]); if (!w) seam(d, N, m); g.setAttribute('uvSide', new THREE.BufferAttribute(d[k].uvs, 2)); g.setAttribute('sideMix', new THREE.BufferAttribute(m, 1)); }
     if (hand) { g.setAttribute('uvHand', new THREE.BufferAttribute(d.front.uv, 2)); g.setAttribute('handOf', new THREE.BufferAttribute(d.handOf, 1)); }
     const at = d.tex[k + 'Arm'] ? picture(d.tex[k + 'Arm']) : null; if (at) g.setAttribute('armOf', new THREE.BufferAttribute(d.armOf, 1)); const mat = paint(t, sideTex, at, hand, w ? null : face), mesh = new THREE.SkinnedMesh(g, mat); mesh.frustumCulled = false; body.add(mesh); mesh.bind(sk, new THREE.Matrix4()); trash.push(g, t, at, mat);
   });

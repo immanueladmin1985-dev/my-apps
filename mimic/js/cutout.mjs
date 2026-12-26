@@ -208,21 +208,31 @@ export async function facing(c, rd) {
   const d = p[0][0] - (p[7][0] + p[8][0]) / 2; return Math.abs(d) < 0.008 ? null : d < 0;
 }
 
+/* 바깥을 두른 굵은 선을 안쪽 색으로 덮은 작은 그림. 몸을 알아볼 때만 씁니다. */
+function unline(src) {
+  const H = 640, k = H / src.height, W = Math.round(src.width * k), c = mk(W, H), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0, W, H);
+  const I = g.getImageData(0, 0, W, H), D = I.data, N = W * H, d = new Int16Array(N).fill(99), R = 7, near = i => [i - 1, i + 1, i - W, i + W]; let q = []; for (let i = 0; i < N; i++) if (D[i * 4 + 3] < 200) { d[i] = 0; q.push(i); }
+  for (let r = 1; r <= R && q.length; r++) { const n = []; for (const i of q) for (const j of near(i)) if (j >= 0 && j < N && d[j] === 99) { d[j] = r; n.push(j); } q = n; }
+  for (let r = R - 1; r > 0; r--) for (let i = 0; i < N; i++) if (d[i] === r) { let n = 0, s = [0, 0, 0]; for (const j of near(i)) if (j >= 0 && j < N && d[j] > r) { n++; for (let e = 0; e < 3; e++) s[e] += D[j * 4 + e]; } if (n) { for (let e = 0; e < 3; e++) D[i * 4 + e] = s[e] / n; } }
+  g.putImageData(I, 0, 0); return c;
+}
 /* ---------- 관절 자리 ---------- */
 export const JOINTS = [['neck', '목'], ['lSh', '어깨'], ['lEl', '팔꿈치'], ['lWr', '손목'], ['rSh', '어깨'], ['rEl', '팔꿈치'], ['rWr', '손목'], ['lHip', '다리 시작'], ['lKn', '무릎'], ['lAn', '발목'], ['rHip', '다리 시작'], ['rKn', '무릎'], ['rAn', '발목']];
 /* l 은 캐릭터의 왼쪽(그림에서는 오른쪽) */
 /* behind: 뒷모습. 이때 l 은 그림에서도 왼쪽입니다. */
 export async function joints(front, rd, behind = false) {
-  const w = front.width, h = front.height, c = mk(Math.max(w, h), h), g = c.getContext('2d', { willReadFrequently: true }), dx = (c.width - w) / 2;
-  g.fillStyle = '#cfcfca'; g.fillRect(0, 0, c.width, c.height); g.drawImage(front, dx, 0);
-  let p = null; try { p = rd && (await rd.see(c)).p; } catch (e) { console.warn(e); }
+  const w = front.width, h = front.height;
   const d = px(front).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[((y | 0) * w + (x | 0)) * 4 + 3] > 127;
-  if (p) {
+  /* 그대로 못 알아보면 둘레를 넓혀 보고, 그래도 안 되면 굵은 테두리를 지운 그림으로 다시 봅니다. */
+  let soft = null; for (const [pad, plain] of rd ? [[1, 0], [1.3, 0], [1.3, 1], [1, 1], [1.6, 1]] : []) {
+    const S = Math.max(w, h) * pad, c = mk(pad > 1 ? S : Math.max(w, h), pad > 1 ? S : h), g = c.getContext('2d', { willReadFrequently: true }), dx = (c.width - w) / 2, dy = (c.height - h) / 2;
+    g.fillStyle = '#cfcfca'; g.fillRect(0, 0, c.width, c.height); g.drawImage(plain ? soft || (soft = unline(front)) : front, dx, dy, w, h);
+    let p = null; try { p = (await rd.see(c)).p; } catch (e) { console.warn(e); } if (!p) continue;
     if (behind && p[11][0] > p[12][0]) p = [0, 4, 5, 6, 1, 2, 3, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15, 18, 17, 20, 19, 22, 21, 24, 23, 26, 25, 28, 27, 30, 29, 32, 31].map(i => p[i]);
-    const q = i => [p[i][0] * c.width - dx, p[i][1] * c.height], sh = [q(11), q(12)], hp = [q(23), q(24)], body = (hp[0][1] + hp[1][1] - sh[0][1] - sh[1][1]) / 2;
+    const q = i => [p[i][0] * c.width - dx, p[i][1] * c.height - dy], sh = [q(11), q(12)], hp = [q(23), q(24)], body = (hp[0][1] + hp[1][1] - sh[0][1] - sh[1][1]) / 2;
     const all = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].map(q);
     /* 점이 거의 다 그림 안에 있고 위아래 순서가 맞을 때만 믿습니다. */
-    if (all.filter(a => on(a[0], a[1])).length >= 10 && body > h * 0.12 && (behind ? sh[0][0] < sh[1][0] : sh[0][0] > sh[1][0]) && q(27)[1] > q(25)[1] && q(25)[1] > hp[0][1]) {
+    if (all.filter(a => on(a[0], a[1])).length >= 10 && body > h * 0.12 && (behind ? sh[0][0] < sh[1][0] : sh[0][0] > sh[1][0]) && q(27)[1] > q(25)[1] && q(25)[1] > hp[0][1] && Math.min(q(27)[1], q(28)[1]) > h * 0.72) {
       const chin = (q(9)[1] + q(10)[1]) / 2, sy = (sh[0][1] + sh[1][1]) / 2;
       const o = { neck: [(sh[0][0] + sh[1][0]) / 2, sy - (sy - chin) * 0.45], lSh: sh[0], rSh: sh[1], lEl: q(13), rEl: q(14), lWr: q(15), rWr: q(16), lHip: hp[0], rHip: hp[1], lKn: q(25), rKn: q(26), lAn: q(27), rAn: q(28) };
       /* 무릎과 발목이 두 다리 사이의 빈 곳이나 가장자리에 찍히면 그 다리의 한가운데로 옮깁니다. */

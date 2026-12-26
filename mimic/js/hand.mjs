@@ -22,6 +22,21 @@ function shape() {
   return (raw = { p, n, i, j, w, t, B });
 }
 
+/* 소매가 끝나고 손이 시작하는 줄을 그림의 색으로 찾습니다. 팔을 가로지르는 자리마다 [가로 자리, 손목에서 잰 거리]. 소매가 없으면 null */
+function cuff(d, b, u, px, skin, reach, fore) {
+  const { D, M, w, h } = px, P = d.front.pos, U = d.front.uv, fit = c => { let n = 0, x = 0, y = 0, xx = 0, xy = 0; for (let i = 0; i < d.armOf.length; i++) { const p = P[i * 3 + c], t = U[i * 2 + c]; n++; x += p; y += t; xx += p * p; xy += p * t; } const k = (n * xy - x * y) / (n * xx - x * x); return [k, (y - k * x) / n]; }, fx = fit(0), fy = fit(1);
+  const at = (t, o) => { const x = b.b[0] + u[0] * t - u[1] * o, y = b.b[1] + u[1] * t + u[0] * o, X = Math.round((fx[0] * x + fx[1]) * w), Y = Math.round((1 - fy[0] * y - fy[1]) * h); if (X < 0 || Y < 0 || X >= w || Y >= h) return null; const k = (Y * w + X) * 4; return M[k] < 200 ? null : [D[k], D[k + 1], D[k + 2]]; };
+  const mark = c => { const s = c[0] + c[1] + c[2] + 1; return [(c[0] / s) * 420, (c[1] / s) * 420, (c[2] / s) * 420, s * 0.16]; }, far = (a, c) => Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2], a[3] - c[3]), mid = l => [0, 1, 2].map(k => l.map(c => c[k]).sort((p, q) => p - q)[l.length >> 1]);
+  const arm = []; for (let t = -fore * 0.55; t < -fore * 0.25; t += 0.006) for (let o = -0.02; o <= 0.02; o += 0.01) { const c = at(t, o); if (c) arm.push(c); } if (arm.length < 10) return null;
+  const H = mark(skin), S = mark(mid(arm)); if (far(H, S) < 26) return null;
+  const row = []; for (let o = -0.09; o <= 0.0901; o += 0.006) { let hit = null, off = 0, seen = 0; for (let t = reach * 0.4; t > -fore * 0.45; t -= 0.002) { const c = at(t, o); if (!c) { if (seen) off++; if (off > 8) break; continue; } const m = mark(c); if (far(m, H) < far(m, S)) { seen++; off = 0; hit = null; } else if (seen > 1) { if (hit === null) hit = t; if (++off >= 4) break; } } if (hit !== null && off >= 4) row.push([o, hit]); }
+  if (row.length < 5) return null; const m = row.map(r => r[1]).sort((p, q) => p - q)[row.length >> 1], good = row.filter(r => Math.abs(r[1] - m) < 0.035); if (good.length < row.length * 0.6 || good.length < 5) return null;
+  /* 줄을 매끈하게: 이차 곡선에 맞춥니다. */
+  const A = [0, 0, 0, 0, 0], B = [0, 0, 0]; for (const [o, t] of good) { for (let k = 0; k < 5; k++) A[k] += o ** k; for (let k = 0; k < 3; k++) B[k] += t * o ** k; } const det = (a, b, c, e, f, g, p, q, r) => a * (f * r - g * q) - b * (e * r - g * p) + c * (e * q - f * p), Z = det(A[0], A[1], A[2], A[1], A[2], A[3], A[2], A[3], A[4]); if (Math.abs(Z) < 1e-18) return { mid: m, at: () => m };
+  const K = [det(B[0], A[1], A[2], B[1], A[2], A[3], B[2], A[3], A[4]) / Z, det(A[0], B[0], A[2], A[1], B[1], A[3], A[2], B[2], A[4]) / Z, det(A[0], A[1], B[0], A[1], A[2], B[1], A[2], A[3], B[2]) / Z], lo = good[0][0], hi = good.at(-1)[0];
+  return { mid: m, at: o => { const q = Math.max(lo, Math.min(hi, o)); return Math.max(m - 0.04, Math.min(m + 0.04, K[0] + K[1] * q + K[2] * q * q)) - Math.abs(o - q) * 0.8 - 0.007; } };
+}
+
 /* 그림의 손에서 손목부터 손끝까지의 색과 손 길이를 뽑습니다. 손을 못 찾으면 null */
 export function palm(d, side, px) {
   const { D, M, w, h } = px, b = d.bones.find(o => o.name === side + 'LowerArm'), fore = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]), u = [(b.b[0] - b.a[0]) / fore, (b.b[1] - b.a[1]) / fore], { pos, uv } = d.front, sg = side === 'left' ? 1 : -1, pts = []; let reach = 0, wide = 0;
@@ -32,11 +47,13 @@ export function palm(d, side, px) {
   }
   if (pts.length < 12 || reach < 0.03) return null;
   const n = 48, bins = Array.from({ length: n }, () => []); for (const p of pts) { const k = Math.floor(((p[0] / reach) * 0.8 + 0.2) * n); if (k >= 0 && k < n) bins[k].push(p.slice(1, 4)); }
+  /* 손은 소매가 끝나는 곳에서 시작합니다. 손목 점이 어긋나 있어도 소매 끝을 따릅니다. */
+  const mids = pts.filter(p => p[0] > reach * 0.25 && p[0] < reach * 0.75), hue = mids.length > 5 ? [1, 2, 3].map(k => mids.map(p => p[k]).sort((a, b) => a - b)[mids.length >> 1]) : null, hem = hue && cuff(d, b, u, px, hue, reach, fore), T = hem ? hem.mid + 0.006 : 0;
   /* 손목 자리에서 잰 팔의 굵기와 한가운데. 소매에 가려진 손목이 아니면(장갑이나 맨살) 손목 굵기로 씁니다. */
-  const cut = [[1e9, -1e9], [1e9, -1e9]]; for (const P of [d.front.pos, d.back.pos]) for (let i = 0; i < d.armOf.length; i++) { if (!d.armOf[i] || P[i * 3] * sg < 0) continue; const dx = P[i * 3] - b.b[0], dy = P[i * 3 + 1] - b.b[1], t = dx * u[0] + dy * u[1], o = dy * u[0] - dx * u[1]; if (Math.abs(t + 0.004) > 0.012 || Math.abs(o) > 0.1) continue; for (const [c, v] of [[0, o], [1, P[i * 3 + 2]]]) { cut[c][0] = Math.min(cut[c][0], v); cut[c][1] = Math.max(cut[c][1], v); } }
-  const ok = cut[0][1] > cut[0][0], half = cut.map(c => (c[1] - c[0]) / 2), off = ok ? (cut[0][0] + cut[0][1]) / 2 : 0, mid = [b.b[0] - u[1] * off, b.b[1] + u[0] * off, ok ? (cut[1][0] + cut[1][1]) / 2 : b.b[2]], girth = ok ? Math.sqrt(half[0] * half[1]) : 0;
+  const cut = [[1e9, -1e9], [1e9, -1e9]]; for (const P of [d.front.pos, d.back.pos]) for (let i = 0; i < d.armOf.length; i++) { if (!d.armOf[i] || P[i * 3] * sg < 0) continue; const dx = P[i * 3] - b.b[0], dy = P[i * 3 + 1] - b.b[1], t = dx * u[0] + dy * u[1], o = dy * u[0] - dx * u[1]; if (Math.abs(t - T + 0.004) > 0.012 || Math.abs(o) > 0.1) continue; for (const [c, v] of [[0, o], [1, P[i * 3 + 2]]]) { cut[c][0] = Math.min(cut[c][0], v); cut[c][1] = Math.max(cut[c][1], v); } }
+  const ok = cut[0][1] > cut[0][0], half = cut.map(c => (c[1] - c[0]) / 2), off = ok ? (cut[0][0] + cut[0][1]) / 2 : 0, mid = [b.b[0] + u[0] * T - u[1] * off, b.b[1] + u[1] * T + u[0] * off, ok ? (cut[1][0] + cut[1][1]) / 2 : b.b[2]], girth = ok ? Math.sqrt(half[0] * half[1]) : 0;
   let last = null; const col = bins.map(b => { if (b.length > 1) { b.sort((p, q) => p[0] + p[1] + p[2] - q[0] - q[1] - q[2]); last = b[Math.floor(b.length * 0.6)]; } return last; }), first = col.find(Boolean) || [200, 170, 150]; col.forEach((c, i) => { if (!c) col[i] = first; });
-  const c = parts(col), same = Math.hypot(...[0, 1, 2].map(k => c[3][k] - c[13][k])) < 40; return { col: c, reach, wide, fore, girth: same ? girth : 0, mid };
+  const c = parts(col), same = Math.hypot(...[0, 1, 2].map(k => c[3][k] - c[13][k])) < 40; return { col: hem ? c.map(() => hue) : c, reach: reach - T, wide, fore, girth: same || hem ? girth : 0, mid, hem, u, end: b.b };
 }
 /* 장갑과 맨손처럼 색이 한 번 바뀌면 그 자리를 찾아 두 색으로 나눕니다. */
 function parts(col) {
@@ -58,7 +75,7 @@ function skin(ramp, line, size) {
 /* 손 하나를 만듭니다. at(손목 뼈의 자리)와 회전은 set 으로 넣습니다. */
 export function makeHand(side, info) {
   /* 손이 팔보다 너무 크거나 작아 보이지 않게, 손목은 그림의 굵기로 */
-  const S = shape(), scale = Math.min(info.fore * 0.95, Math.max(info.fore * 0.55, info.reach)) / TIP, P = S.p.slice(), R = info.girth ? Math.min(0.034, (info.girth * 0.8) / scale) : 0;
+  const S = shape(), scale = Math.min(info.fore * 0.95, Math.max(info.fore * 0.55, info.reach)) / TIP, P = S.p.slice(), R = info.girth ? (info.hem ? Math.min(0.02, (info.girth * 0.6) / scale) : Math.min(0.034, (info.girth * 0.8) / scale)) : 0;
   /* 손목 둘레를 그림의 굵기(R)에 맞추고, 손바닥으로 갈수록 원래 모양으로 돌아갑니다. */
   if (R) for (let i = 0; i < P.length; i += 3) { const x = P[i], e = Math.max(0, Math.min(1, (0.05 - x) / 0.05)), k = e * e * (3 - 2 * e); if (!k) continue; const y = P[i + 1] - RIM[0], z = P[i + 2] - RIM[1], l = Math.hypot(y / RIM[2], z / RIM[3]) || 1, a = Math.max(1, (R * 0.9) / RIM[2]) - 1, b = Math.max(1, R / RIM[3]) - 1, u = l > 0.7 || x < 0.005 ? 1 : l; P[i + 1] = y * (1 + a * k * u) + RIM[0] * (1 - k); P[i + 2] = z * (1 + b * k * u) + RIM[1] * (1 - k); if (x < -0.02) { P[i + 1] *= 0.8; P[i + 2] *= 0.8; } }
   const f = side === 'left' ? 1 : -1, flip = a => (f > 0 ? a : a.map((v, i) => (i % 3 ? v : -v))), g = new THREE.BufferGeometry();
