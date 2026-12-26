@@ -66,7 +66,7 @@ const picture = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THRE
 /* 움직이는 손을 붙일 캐릭터인지, 손 색은 무엇인지. 뭉툭한 손(동물 발, 장난감)은 그림의 손을 그대로 씁니다. */
 export function handsOf(d) {
   if (!d.handZ) return null; const c = d.tex.frontArm || d.tex.front, get = o => o.getContext('2d').getImageData(0, 0, o.width, o.height).data, px = { D: get(c), M: get(d.mask), w: c.width, h: c.height }, l = palm(d, 'left', px), r = palm(d, 'right', px);
-  if (!l && !r) return null; const at = { left: l || r, right: r || l }; at.blunt = Math.max(...[l, r].filter(Boolean).map(o => o.wide / o.reach)); return at;
+  if (!l && !r) return null; const turn = o => ({ ...o, mid: [-o.mid[0], o.mid[1], o.mid[2]] }), at = { left: l || turn(r), right: r || turn(l) }; at.blunt = Math.max(...[l, r].filter(Boolean).map(o => o.wide / o.reach)); return at;
 }
 /* 소매와 팔의 가장자리: 그림 맨 바깥 줄이 옆으로 길게 늘어나 얼룩지지 않게, 조금 안쪽의 색을 씁니다. */
 function tuck(d) {
@@ -114,7 +114,7 @@ export function makeDoll(id, d) {
     E[0] += c * nx * nx; E[1] = E[4] = c * nx * ny; E[5] += c * ny * ny; E[10] += c * 0.35; return C;
   };
   /* 움직이는 손 */
-  const hands = moving ? ['left', 'right'].map(s => { const h = makeHand(s, info[s]), b = d.bones.find(o => o.name === s + 'LowerArm'); node[s + 'Hand'].scale.setScalar(0.7); body.add(h.root); trash.push({ dispose: () => h.free() }); return { h, s, arm: node[s + 'LowerArm'], tip: new THREE.Vector3(b.b[0] - b.a[0], b.b[1] - b.a[1], b.b[2] - b.a[2]) }; }) : [];
+  const hands = moving ? ['left', 'right'].map(s => { const h = makeHand(s, info[s]), b = d.bones.find(o => o.name === s + 'LowerArm'); node[s + 'Hand'].scale.setScalar(0.7); body.add(h.root); trash.push({ dispose: () => h.free() }); return { h, s, arm: node[s + 'LowerArm'], tip: new THREE.Vector3(info[s].mid[0] - b.a[0], info[s].mid[1] - b.a[1], info[s].mid[2] - b.a[2]) }; }) : [];
   return {
     id, root, top, node, moving,
     pose(clip, i, j, k) {
