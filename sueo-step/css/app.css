@@ -629,6 +629,18 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .mx-clue .grow b { font-size: 14px; color: var(--ac); }
 .mx-clue > .ic { flex: none; color: var(--tx3); margin-top: 2px; }
 .mx-miss { flex: none; font-size: 12px; color: var(--err); margin-top: 4px; }
+.mx-hint { display: grid; gap: 8px; margin-bottom: 4px; }
+.mx-hint[hidden] { display: none; }
+.mx-hws { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+.mx-hws.n4 { grid-template-columns: 1fr 1fr; }
+.mx-hw { min-width: 0; min-height: 56px; padding: 6px; border-radius: var(--r2); background: var(--s1); border: 1px solid var(--line); color: var(--tx); font: inherit; display: grid; align-content: center; justify-items: center; gap: 2px; cursor: pointer; }
+.mx-hw small { font-size: 13px; line-height: 1.3; color: var(--tx2); }
+.mx-hw b { max-width: 100%; font-size: 16px; line-height: 1.35; }
+.mx-hw.seen b { color: var(--ac); }
+.mx-hw.on { background: var(--tint); border-color: var(--ac); }
+#mxHintBtn.on { background: var(--tint); color: var(--ac); border-color: var(--ac); }
+/* 힌트 칸으로 화면이 길어지면, 비어 있는 아래 자리까지 보기를 보여 줍니다. */
+.pg:has(.mx-hint:not([hidden])) .ls-foot.empty { min-height: 0; padding-top: 0; padding-bottom: 0; border-top: 0; }
 .mx-tip { display: block; margin-top: 4px; font-weight: 700; color: var(--tx); }
 .mx-clash { display: grid; gap: 8px; margin: 12px 0 4px; text-align: left; }
 .mx-clash > div { padding: 12px; border-radius: var(--r2); background: var(--bg); }
@@ -704,3 +716,15 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 @keyframes ls-flash { from { opacity: 0; transform: translate(-50%, -50%) scale(.92); } }
 @media (max-height: 520px) and (orientation: landscape) { .ls-flash { padding: 16px 28px; } .ls-flash .ic { width: 44px; height: 44px; } }
 @media (prefers-reduced-motion: reduce) { .ls-flash { animation: none; } }
+/* 눕힌 폰의 추리 단서: 인물을 왼쪽에 붙여 두고 힌트와 보기를 오른쪽에 놓아, 힌트 칸을 눌러도 수어가 보이게 합니다. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .pg-stage:has(.mx-hint) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .pg-stage:has(.mx-hint) .pv { position: sticky; top: 0; align-self: start; }
+  .pg-stage:has(.mx-hint) .pl-box { aspect-ratio: auto; height: clamp(150px, calc(100dvh - 158px), 300px); }
+  .pg-stage:has(.mx-hint) .pl-bar { flex-wrap: nowrap; }
+  .pg-stage:has(.mx-hint) .pl-bar .btn { flex: 1 1 auto; min-width: 0; padding-left: 8px; padding-right: 8px; }
+  .pg-wrap:has(.mx-hint) { grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 6px 12px; }
+  .pg-wrap:has(.mx-hint) .ls-q { font-size: 17px; }
+  .pg-wrap:has(.mx-hint) .pg-stage { grid-column: 1 / -1; }
+  .pg:has(.mx-hint) .ls-foot.empty { min-height: 0; padding-top: 0; padding-bottom: 0; border-top: 0; }
+}

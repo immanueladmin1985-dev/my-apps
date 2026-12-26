@@ -24,7 +24,8 @@ async function unpack(buf) {
 }
 
 /* 몸 앞면의 깊이: 손이 얼굴과 가슴에 닿는 자리를 두 몸에서 맞추는 데 씁니다. */
-const CELL = 0.02, BIG = 1.9, LONG = 1.5, EDGE = 2.2;
+/* HAND: 손 길이(키 1.6 기준). 얼굴이 작은 인물은 얼굴 크기에 맞춰 줄입니다. */
+const CELL = 0.02, HAND = 0.258, LONG = 1.5, EDGE = 2.2;
 function relief(cells) { return (x, y) => { const X = Math.round(x / CELL), Y = Math.round(y / CELL); for (let r = 0; r < 6; r++) { let best = -9; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const v = cells.get((X + a) * 1000 + Y + b); if (v !== undefined && v > best) best = v; } if (best > -8) return best; } return 0; }; }
 
 /* 머리가 큰 인물은 팔이 짧아 눈과 이마에 손이 닿지 않습니다. 어깨에서 손목까지를 k 배로 늘이고 손은 그대로 옮깁니다. */
@@ -59,13 +60,14 @@ export async function castPerson(id) {
   const doll = makeDoll('cast-' + id, d); root.add(doll.root);
   /* 수어가 잘 보이게 손을 그림보다 조금 크게 */
   for (const o of doll.hands) {
+    const BIG = Math.max(1.2, Math.min(HAND, (d.marks.eye - at0('head').a[1]) * 1.5) / (o.h.scale * 0.162)), wrist = (info[o.s].hem ? 1.3 : 1.02) / BIG;
     o.h.scale *= BIG; o.h.root.scale.setScalar(o.h.scale); const [flesh, line] = o.h.root.children.filter(x => x.isSkinnedMesh), p = flesh.geometry.attributes.position, f = o.s === 'left' ? 1 : -1;
-    /* 커진 손의 손목이 소매 밖으로 비어져 나오지 않게, 손목만 소매 굵기로 되돌립니다. */
-    for (let i = 0; i < p.count; i++) { const e = clamp((0.05 - p.getX(i) * f) / 0.06, 0, 1), k = 1 - (1 - 1.3 / BIG) * e * e * (3 - 2 * e); p.setY(i, p.getY(i) * k); p.setZ(i, p.getZ(i) * k); }
-    /* 얼굴 앞에서도 손이 구별되게 테두리를 굵고 진하게 */
+    /* 커진 손의 손목이 소매 밖으로 비어져 나오지 않게, 손목만 소매나 팔의 굵기로 되돌립니다. */
+    for (let i = 0; i < p.count; i++) { const e = clamp((0.05 - p.getX(i) * f) / 0.06, 0, 1), k = 1 - (1 - wrist) * e * e * (3 - 2 * e); p.setY(i, p.getY(i) * k); p.setZ(i, p.getZ(i) * k); }
+    /* 얼굴 앞에서도 손이 구별되게 테두리를 굵고 진하게. 팔과 이어지는 손목에는 두지 않습니다. */
     const was = line.material.onBeforeCompile;
-    line.material.onBeforeCompile = s => { was(s); s.uniforms.edge.value *= EDGE; s.fragmentShader = s.fragmentShader.replace('vec3(0.40, 0.30, 0.33)', 'vec3(0.30, 0.17, 0.17)'); };
-    line.material.customProgramCacheKey = () => 'cast-line';
+    line.material.onBeforeCompile = s => { was(s); s.uniforms.edge.value *= EDGE; s.vertexShader = s.vertexShader.replace('normal * edge', `normal * edge * smoothstep(0.0, 0.03, position.x * ${f}.0)`); s.fragmentShader = s.fragmentShader.replace('vec3(0.40, 0.30, 0.33)', 'vec3(0.30, 0.17, 0.17)'); };
+    line.material.customProgramCacheKey = () => 'cast-line' + f;
   }
 
   const bone = n => d.bones.find(b => b.name === n), len = b => Math.hypot(b.a[0] - b.b[0], b.a[1] - b.b[1], b.a[2] - b.b[2]), sides = { left: 'L', right: 'R' };

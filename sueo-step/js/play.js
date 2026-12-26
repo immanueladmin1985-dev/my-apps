@@ -111,7 +111,7 @@ const Mx = {
       <p>사건마다 한 사람이 혼자 몰래 한 일이 있어요. 인물, 장소, 그리고 세 번째 카드(물건·간식·선물·요일) 가운데 맞는 것을 하나씩 찾아요.</p>
       <ul>${MX_KIND_IDS.map(k => `<li><b>${esc(MX_KINDS[k].label)}</b>: ${esc(MX_KINDS[k].sub)}</li>`).join('')}</ul>
       <ol>
-        <li>단서는 수어로만 나와요. 영상과 아바타 가운데 편한 쪽으로 볼 수 있어요. 뜻 보기 3개 가운데 맞는 것을 고르면 수첩에 적혀요.</li>
+        <li>단서는 수어로만 나와요. 영상과 아바타 가운데 편한 쪽으로 볼 수 있어요. 뜻 보기 3개 가운데 맞는 것을 고르면 수첩에 적혀요. 모르는 수어가 있으면 <b>힌트</b>를 눌러 낱말마다 뜻을 볼 수 있어요. 별은 그대로예요.</li>
         <li>수첩의 단서를 누르면 무엇을 지울 수 있는지 볼 수 있어요. 모자·안경·가방은 그림이 아니라 카드에 적힌 글을 보세요.</li>
         <li>수첩의 카드를 눌러 아닌 것은 지우고(한 번), 의심 가는 것은 표시해요(두 번).</li>
         <li><b>추리 제안</b>: 카드를 갈래마다 한 장씩 고르면 그중 틀린 것을 알려 주는 단서를 받아요. ${MX.MAX_ASK}번까지 할 수 있어요. 틀린 카드가 있으면 누군가 꼭 반박해요.</li>
@@ -168,22 +168,46 @@ const Mx = {
     const label = c.type === 'time' ? '사건 시간' : `단서 ${G.read.filter(x => x.c.type !== 'time').length + 1}`;
     const b = Play.frame(G.daily ? '오늘의 사건' : '수어 추리', `<div class="pg-wrap">
       <p class="ls-kind one">${label}${who ? ` · ${esc(who)}의 증언` : c.extra ? ' · 조사 결과' : ''}</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
-      <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
+      <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts"><div class="mx-hint" id="mxHint" hidden></div>${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
     </div>`, { msg: '', btns: [] });
-    Play.play($('.pv', b), c.s, { avatar: true, quiz: true, person: Avatar.cast(who || by || '') });
+    const pl = Play.play($('.pv', b), c.s, { avatar: true, quiz: true, person: Avatar.cast(who || by || '') });
     let done = false;
+    const seen = Mx.hint(b, c, pl, () => done), fresh = ws => ws.filter(w => !seen.has(w));
     $('.pg-opts', b).onclick = e => {
       const x = e.target.closest('.pg-opt'); if (!x || done) return;
       done = true;
       const k = +x.dataset.k, ok = !!opts[k].ok;
       $$('.pg-opt', b).forEach((y, j) => { y.disabled = true; if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad'); });
-      if (ok) playMarkOk(c.s); else playMarkBad(playDiff(c.s, opts[k].s), G.miss);
+      if (ok) playMarkOk(fresh(c.s)); else playMarkBad(fresh(playDiff(c.s, opts[k].s)), G.miss);
       G.read.push({ c, ok });
       if (c.type !== 'time' && !G.got.includes(c)) G.got.push(c);
       buzz(ok);
       const tip = G.level === 'hard' ? '' : `<span class="mx-tip">${esc(mxHelp(C, c))}</span>`;
       Play.foot({ state: ok ? 'ok' : 'bad', msg: (ok ? `<b>맞았어요</b><span>${esc(c.ko)}</span>` : `<b>뜻: ${esc(c.ko)}</b><span>헷갈린 낱말은 복습에 넣었어요. 단서는 수첩에 적어 둘게요.</span>`) + tip, btns: [{ label: '수첩에 적기', cls: 'pri', on: next }] });
     };
+  },
+  /* 낱말 뜻 힌트: 수어 순서대로 칸을 보여 주고, 누른 칸의 수어만 다시 보여 주면서 뜻을 알려 줍니다. 뜻을 본 낱말은 복습에 넣고 별은 깎지 않습니다.
+     뜻을 본 낱말을 돌려줘서, 답을 고른 뒤에 그 낱말을 맞힌 것으로 적지 않게 합니다. */
+  hint(b, c, pl, isDone) {
+    const G = Mx.G, seen = new Set(), its = c.s.filter(w => BY_W[w]), box = $('#mxHint', b), open = new Set();
+    let cur = -1;
+    const btn = document.createElement('button');
+    btn.className = 'btn sm'; btn.type = 'button'; btn.id = 'mxHintBtn'; btn.innerHTML = `${ic('circle-help')}<span>힌트</span>`; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'mxHint');
+    $('.pl-bar', b).append(btn);
+    const all = () => { cur = -1; paint(); pl.play(its.map(w => BY_W[w]), { seq: true }); };
+    const paint = () => $$('.mx-hw', box).forEach((x, i) => { x.classList.toggle('seen', open.has(i)); x.classList.toggle('on', i === cur); $('b', x).textContent = open.has(i) ? its[i] : '뜻 보기'; });
+    box.innerHTML = `<div class="mx-hws n${its.length}">${its.map((w, i) => `<button class="mx-hw" type="button" data-i="${i}"><small class="num">${i + 1}번째</small><b class="one">뜻 보기</b></button>`).join('')}</div><p class="dim pg-note">뜻을 본 낱말은 복습에 넣어요.</p>`;
+    btn.onclick = () => { box.hidden = !box.hidden; btn.setAttribute('aria-expanded', String(!box.hidden)); btn.classList.toggle('on', !box.hidden); if (box.hidden && cur >= 0) all(); };
+    box.onclick = e => {
+      const x = e.target.closest('.mx-hw'); if (!x) return;
+      const i = +x.dataset.i, w = its[i];
+      if (!isDone() && !seen.has(w)) { seen.add(w); playMarkBad([w], G.miss); }
+      open.add(i); cur = i; paint();
+      pl.play([BY_W[w]]);
+    };
+    /* 한 낱말만 보던 중에 다시 보기를 누르면 처음처럼 문장 전체를 보여 줍니다. */
+    $('.pl-again', b).addEventListener('click', e => { if (cur >= 0) { e.stopImmediatePropagation(); all(); } }, true);
+    return seen;
   },
   board() {
     const G = Mx.G, C = G.C;
