@@ -36,8 +36,11 @@ const list = ITEMS.filter(it => it.g === G && (!PICK.length || PICK.includes(it.
 const cnt = +(q.get('n') || 1);
 /* 지문자·지숫자: 가운데를 1.5배로 키움. 낱말: 가운데 448px 폭 전체 높이를 z 배로. */
 const Z = +(q.get('z') || 0.75);
-const SRC = WORD ? [126, 0, 448, 466] : [175 / 1.5, 140 / 1.5, 700 / 1.5, 466 / 1.5];
-const CW = WORD ? Math.round(448 * Z) : 700, CH = WORD ? Math.round(466 * Z) : 466;
+const CUT = (q.get('s') || '').split(',').map(Number); /* &s=x,y,너비,높이 : 영상에서 잘라 볼 자리, &m=한 줄 낱말 수(1보다 크면 낱말 이름도 적음) */
+const M = +(q.get('m') || 1);
+const SRC = CUT.length === 4 ? CUT : WORD ? [126, 0, 448, 466] : [175 / 1.5, 140 / 1.5, 700 / 1.5, 466 / 1.5];
+const CW = WORD ? Math.round(SRC[2] * Z) : 700, CH = WORD ? Math.round(SRC[3] * Z) : 466;
+if (M > 1) { const x = document.getElementById('box').style; x.display = 'grid'; x.gridTemplateColumns = `repeat(${M}, max-content)`; x.gap = '3px 6px'; }
 const COLS = +(q.get('c') || (WORD ? 4 : 2));
 document.body.style.setProperty('--cols', COLS);
 document.body.style.setProperty('--cw', CW + 'px');
@@ -63,6 +66,7 @@ function grab(it, row, my) {
         if (my !== gen || over) return;
         const g = cvs[k].getContext('2d');
         g.drawImage(v, SRC[0], SRC[1], SRC[2], SRC[3], 0, 0, CW, CH);
+        if (M > 1 && !k) { g.font = 'bold 15px sans-serif'; g.fillStyle = '#ff0'; g.fillText(it.w, 3, 15); }
         k++; next();
       });
       v.addEventListener('loadeddata', next, { once: true });
