@@ -159,7 +159,9 @@ export function fit(c) {
 export async function facing(c, rd) {
   const o = mk(Math.max(c.width, c.height), c.height), g = o.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#cfcfca'; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, (o.width - c.width) / 2, 0);
   let p = null; try { p = (await rd.see(o)).p; } catch (e) { console.warn(e); }
-  if (!p) return null; const d = p[0][0] - (p[7][0] + p[8][0]) / 2; return Math.abs(d) < 0.008 ? null : d < 0;
+  /* 사람으로 못 읽으면 신발코가 나온 쪽을 봅니다. */
+  if (!p) { const w = c.width, h = c.height, a = px(c).data, mean = (y0, y1) => { let s = 0, n = 0; for (let y = Math.round(y0); y < y1; y += 2) for (let x = 0; x < w; x += 2) if (a[(y * w + x) * 4 + 3] > 127) { s += x; n++; } return n ? s / n : 0; }, T = h - PAD * 2, e = mean(h - PAD - T * 0.035, h - PAD) - mean(h - PAD - T * 0.16, h - PAD - T * 0.1); return Math.abs(e) < T * 0.012 ? null : e < 0; }
+  const d = p[0][0] - (p[7][0] + p[8][0]) / 2; return Math.abs(d) < 0.008 ? null : d < 0;
 }
 
 /* ---------- 관절 자리 ---------- */
@@ -187,7 +189,10 @@ export async function joints(front, rd, behind = false) {
   const T = h - PAD * 2, row = y => { let a = -1, b = -1, m = w / 2, best = 0, s = -1; for (let x = 0; x <= w; x++) { const v = x < w && on(x, y); if (v && s < 0) s = x; if (!v && s >= 0) { if (x - s > best && s <= m + w * 0.12 && x >= m - w * 0.12) { best = x - s; a = s; b = x; } s = -1; } } return [a, b]; };
   let ny = PAD + T * 0.2, low = 1e9;
   const wide = []; for (let y = PAD; y < h - PAD; y += 4) { const r = row(y); wide.push([y, r[1] - r[0], (r[0] + r[1]) / 2]); }
-  for (const [y, v] of wide) { const u = (y - PAD) / T; if (u < 0.14 || u > 0.62) continue; const above = Math.max(...wide.filter(z => z[0] < y).map(z => z[1])); const sc = v / above + Math.abs(u - 0.35) * 0.15; if (v > 0 && sc < low) { low = sc; ny = y; } }
+  /* 두 다리로 갈라지는 곳부터는 목을 찾지 않습니다. */
+  const legs = y => { const l = []; let s = -1; for (let x = Math.round(w * 0.2); x <= w * 0.8; x++) { const v = on(x, y); if (v && s < 0) s = x; if (!v && s >= 0) { l.push(x - s); s = -1; } } if (s >= 0) l.push(w * 0.8 - s); const b = l.filter(v => v > T * 0.02).sort((a, c) => c - a); return b.length === 2 && b[1] > b[0] * 0.6; };
+  let fork = 1; for (let y = h - PAD * 2; y > PAD + T * 0.4; y -= 4) if (legs(y)) fork = (y - PAD) / T; else if (fork < 1 && fork - (y - PAD) / T > 0.03) break;
+  for (const [y, v] of wide) { const u = (y - PAD) / T; if (u < 0.14 || u > Math.min(0.62, fork < 1 ? fork - 0.12 : 1)) continue; const above = Math.max(...wide.filter(z => z[0] < y).map(z => z[1])); const sc = v / above + Math.abs(u - 0.35) * 0.15; if (v > 0 && sc < low) { low = sc; ny = y; } }
   const nr = row(ny), nx = (nr[0] + nr[1]) / 2, rest = h - PAD - ny, half = Math.min(nr[1] - nr[0], T * 0.3) / 2, sy = ny + rest * 0.1, hy = ny + rest * 0.6, an = h - PAD - rest * 0.08, br = row(sy), wide2 = Math.min((br[1] - br[0]) / 2, T * 0.24);
   const far = s => { let best = [nx + s * half * 1.6, ny + rest * 0.4], m = 0; for (let y = ny - rest * 0.5; y < hy; y += 3) for (let x = nx; x > 0 && x < w; x += s * 3) if (on(x, y) && Math.abs(x - nx) + (y > ny ? (y - ny) * 0.35 : 0) > m && y > ny - rest * 0.3) { m = Math.abs(x - nx) + (y > ny ? (y - ny) * 0.35 : 0); best = [x, y]; } return best; };
   const o = { neck: [nx, ny] };
@@ -197,6 +202,12 @@ export async function joints(front, rd, behind = false) {
     if (f[1] > sy) { let y = f[1]; const edge = q => { const r = row(q); return s > 0 ? r[1] - nx : nx - r[0]; }, m = edge(f[1]); while (y < hy + rest * 0.2 && edge(y) > m - T * 0.045) y += 3; f = [f[0] - s * T * 0.035, Math.max(f[1], y - T * 0.02)]; }
     const S = [nx + s * Math.max(half * 0.72, wide2 * 0.66), sy], W = [S[0] + (f[0] - S[0]) * 0.74, S[1] + (f[1] - S[1]) * 0.74], x = nx + s * half * 0.45;
     Object.assign(o, { [k + 'Sh']: S, [k + 'El']: [(S[0] + W[0]) / 2, (S[1] + W[1]) / 2], [k + 'Wr']: W, [k + 'Hip']: [x, hy], [k + 'Kn']: [x, (hy + an) / 2], [k + 'An']: [x, an] });
+  }
+  /* 다리가 갈라져 보이면 두 다리 한가운데에 맞춥니다. */
+  if (fork < 1 && fork > (ny - PAD) / T + 0.12) {
+    const cen = y => { const l = []; let s = -1; for (let x = Math.round(w * 0.2); x <= w * 0.8; x++) { const v = on(x, y); if (v && s < 0) s = x; if (!v && s >= 0) { l.push([x - s, (x + s) / 2]); s = -1; } } return l.sort((a, b) => b[0] - a[0]).slice(0, 2).map(v => v[1]).sort((a, b) => a - b); }, top = PAD + T * fork, H = Math.max(ny + rest * 0.3, top - T * 0.05), k = (top + an) / 2;
+    const up = cen(top + 6), md = cen(k), lo = cen(an - T * 0.05);
+    if (up.length === 2) for (const [n, i] of [['r', 0], ['l', 1]]) { o[n + 'Hip'] = [up[i], H]; o[n + 'Kn'] = [(md.length === 2 ? md : up)[i], (H + an) / 2]; o[n + 'An'] = [(lo.length === 2 ? lo : up)[i], an]; }
   }
   return { at: o, found: false };
 }
