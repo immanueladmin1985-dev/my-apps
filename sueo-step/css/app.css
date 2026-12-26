@@ -697,8 +697,16 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .tr-note b { font-size: 14px; color: var(--ac); }
 .tr-note p { margin: 0; word-break: keep-all; }
 .tr-note ol { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
-.tr-note.sm { padding: 10px 12px; }
-.tr-note.sm span { word-break: keep-all; }
+.tr-plan { display: flex; gap: 8px; align-items: baseline; padding: 8px 10px 8px 12px; border-radius: var(--r2); background: var(--tint); }
+.tr-plan b { flex: none; font-size: 14px; color: var(--ac); }
+.tr-plan ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 5px 6px; font-size: 14px; line-height: 1.4; }
+.tr-plan li { white-space: nowrap; padding: 2px 10px; border-radius: 999px; background: var(--s1); }
+.tr-asks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tr-asks .opt { justify-content: center; padding: 10px 6px; }
+.pg-opts.done .tr-asks { grid-template-columns: minmax(0, 1fr); }
+.pg-opts.done .opt { justify-content: flex-start; min-height: 46px; padding: 6px 12px; }
+.tr-ans > span + .ic { margin-left: auto; }
+.tr-ans.now { box-shadow: 0 0 0 2px var(--ac); }
 .tr-scene { display: flex; align-items: center; gap: 16px; }
 .tr-scene h2 { margin: 0; font-size: 24px; }
 .tr-scene .ls-kind { margin: 0; }

@@ -39,7 +39,10 @@ const Play = {
     if (kind === 'mx') Mx.menu(); else Tr.menu();
   },
   async close(askFirst) {
-    if (askFirst && Play.busy()) {
+    if (askFirst && Play.kind === 'tr' && Tr.saved() && Play.busy()) {
+      const v = await ask('<h2 class="one">여행을 쉬었다 할까요?</h2><p class="dim">여기까지 저장했어요. 여행 이야기에서 이어할 수 있어요.</p>', [{ label: '계속하기', val: 0 }, { label: '쉬기', val: 1, cls: 'pri' }]);
+      if (!v) return;
+    } else if (askFirst && Play.busy()) {
       const v = await ask('<h2 class="one">놀이를 그만할까요?</h2><p class="dim">지금 하던 판은 기록하지 않아요. 틀린 낱말은 복습에 남아요.</p>', [{ label: '계속하기', val: 0 }, { label: '그만하기', val: 1, cls: 'pri' }]);
       if (!v) return;
     }
@@ -316,17 +319,49 @@ const Tr = {
   T: null,
   /* 수어 보여 주기. who 가 '나'이면 고른 아바타, 아니면 그 장면의 상대 */
   sign(pv, s, who) { return Play.play(pv, s, { avatar: true, quiz: true, first: true, person: who === '나' ? '' : Avatar.cast(TR_CAST[Tr.T.sc.id] || '') }); },
+  /* 이어하기: 문제를 하나 마칠 때마다 저장합니다. next 를 1로 주면 지금 문제는 끝낸 것으로 봅니다. */
+  save(next) {
+    const T = Tr.T, X = T.X;
+    playRec().tr.save = { v: 1, city: X.city.id, weather: X.weather, ev: X.ev, hours: X.hours, room: X.room, movie: X.movie, lostAt: X.lostAt, gift: X.gift, umbrella: X.umbrella, order: X.order,
+      si: T.si, ti: T.ti + (next || 0), detour: T.detour, inDetour: T.inDetour, miss: [...T.miss], log: T.log, firstOk: T.firstOk, all: T.all };
+    saveP();
+  },
+  saved() {
+    const R = playRec().tr, V = R.save;
+    if (!V) return null;
+    const ok = V.v === 1 && TR_CITIES.some(c => c.id === V.city) && Array.isArray(V.order) && !!TR_IMG[V.order[V.si]] && Array.isArray(V.miss) && Array.isArray(V.log) && V.log.length > 0 && Array.isArray(V.ev);
+    if (!ok) { R.save = null; return null; }
+    return V;
+  },
+  resume() {
+    const V = Tr.saved(); if (!V) { Tr.menu(); return; }
+    const X = { r: playRng((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0), city: TR_CITIES.find(c => c.id === V.city) };
+    ['weather', 'ev', 'hours', 'room', 'movie', 'lostAt', 'gift', 'umbrella', 'order'].forEach(k => { X[k] = V[k]; });
+    const { sc, turns } = trTurns(X, X.order[V.si]);
+    Tr.T = { X, si: V.si, turns: V.inDetour ? turns.concat(sc.detour.turns) : turns, ti: V.ti, sc, detour: V.detour, inDetour: V.inDetour, miss: new Set(V.miss), log: V.log.map(l => ({ ...l })), over: false, firstOk: V.firstOk, all: V.all };
+    if (!V.ti && !V.inDetour) Tr.scene(); else Tr.turn();
+  },
   menu() {
-    const R = playRec().tr;
+    const R = playRec().tr, V = Tr.saved();
     Tr.T = null;
     const been = TR_CITIES.filter(c => R.cities[c.id]).map(c => c.name);
     const b = Play.frame('여행 이야기', `<div class="pg-wrap">
       <div class="card pg-hero">${playPic('g-travel', 'pg-hero-ic', 'map-pin')}<div class="grow"><b class="pg-hero-t one">여행 이야기</b><span class="dim pg-sub">처음 가 보는 곳에서 수어로 묻고 답하며 하루를 보내요</span></div></div>
+      ${V ? `<div class="card pg-new"><b class="one">하던 여행</b><span class="dim one">${esc(TR_CITIES.find(c => c.id === V.city).name)} · 장면 ${V.si + 1}/${V.order.length} ${esc(V.log[V.log.length - 1].title)}</span>
+        <button class="btn pri wide lg" id="trOn">${ic('play')}<span class="one">이어하기</span></button></div>` : ''}
       <div class="card pg-rank"><div class="grow"><b class="one">다녀온 여행 ${R.n}번</b><span class="dim one">${been.length ? '가 본 곳: ' + esc(been.join(', ')) : '아직 다녀온 곳이 없어요'}</span></div></div>
       <div class="card pg-rule"><p>도시, 날씨, 여행 중에 생기는 일은 떠날 때마다 달라져요. 틀려도 이야기는 이어지고, 길을 조금 돌아갈 뿐이에요.</p></div>
-      <button class="btn pri wide lg" id="trGo">${ic('play')}<span class="one">여행 떠나기</span></button>
+      <button class="btn wide lg${V ? '' : ' pri'}" id="trGo">${ic(V ? 'map-pin' : 'play')}<span class="one">${V ? '새로 떠나기' : '여행 떠나기'}</span></button>
     </div>`);
-    $('#trGo', b).onclick = () => Tr.start((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+    if (V) $('#trOn', b).onclick = Tr.resume;
+    $('#trGo', b).onclick = async () => {
+      if (V) {
+        const v = await ask('<h2 class="one">새로 떠날까요?</h2><p class="dim">하던 여행은 지워져요.</p>', [{ label: '아니요', val: 0 }, { label: '새로 떠나기', val: 1, cls: 'pri' }]);
+        if (!v) return;
+        playRec().tr.save = null; saveP();
+      }
+      Tr.start((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+    };
   },
   start(seed) {
     const X = trMake(seed);
@@ -334,7 +369,7 @@ const Tr = {
     const S = trScenes(X);
     const b = Play.frame('여행 이야기', `<div class="pg-wrap">
       <p class="ls-kind one">오늘의 여행</p><h2 class="ls-q">${esc(X.city.name)} · ${esc(TR_WEATHER[X.weather])}</h2>
-      <div class="card tr-note"><b class="one">여행 수첩</b><ol>${X.order.map(id => `<li><span class="one">${esc(S[id].title)}: ${esc(S[id].goal.split(' · ')[0])}</span></li>`).join('')}</ol></div>
+      <div class="card tr-note"><b class="one">여행 계획</b><ol>${X.order.map(id => `<li><span class="one">${esc(S[id].title)}: ${esc(S[id].goal.split(' · ')[0])}</span></li>`).join('')}</ol></div>
       <p class="dim pg-note">상대의 수어를 보고 알맞은 뜻이나 대답을 골라요. 틀리면 한 번 더 천천히 보여 줘요.</p>
     </div>`, { btns: [{ label: '출발', cls: 'pri', ic: 'play', on: Tr.nextScene }] });
     void b;
@@ -347,6 +382,12 @@ const Tr = {
     const { sc, turns } = trTurns(T.X, id);
     T.sc = sc; T.turns = turns; T.ti = 0; T.detour = false; T.inDetour = false;
     T.log.push({ id, title: sc.title, bad: 0 });
+    Tr.save();
+    Tr.scene();
+  },
+  /* 장면 첫 화면 */
+  scene() {
+    const T = Tr.T, { sc, turns } = T, id = sc.id;
     /* 미리 보여 줄 낱말: 답을 알려 주지 않게, 보기끼리 다른 낱말(정답을 가르는 낱말)은 빼고 모든 보기에 같이 나오는 낱말만 넣습니다. */
     const common = lists => lists.length ? lists[0].filter(w => lists.every(l => l.includes(w))) : [];
     const words = turns.flatMap(t => {
@@ -358,7 +399,7 @@ const Tr = {
     const fresh = words.filter(w => BY_W[w] && !learned(BY_W[w]));
     const b = Play.frame(`장면 ${T.si + 1}/${T.X.order.length}`, `<div class="pg-wrap">
       <div class="tr-scene">${playPic(TR_IMG[id], 'tr-pic', 'map-pin')}<div class="grow"><p class="ls-kind one">장면 ${T.si + 1}</p><h2 class="one">${esc(sc.title)}</h2></div></div>
-      <div class="card tr-note"><b class="one">여행 수첩</b><p>${esc(sc.goal)}</p></div>
+      ${Tr.plan({})}
       ${fresh.length ? `<h3 class="sec-h one">이 장면에 나오는 새 낱말</h3><p class="dim pg-note">눌러서 수어를 미리 볼 수 있어요.</p>${playChips(fresh)}` : ''}
     </div>`, { btns: [{ label: '시작', cls: 'pri', ic: 'play', on: Tr.turn }] });
     playChipClick(b);
@@ -374,7 +415,11 @@ const Tr = {
     ({ see: Tr.see, say: Tr.say, order: Tr.order, pick: Tr.pick })[t.k](t);
   },
   advance() { Tr.T.ti++; Tr.turn(); },
-  note(t) { return t.note ? `<div class="card tr-note sm"><b class="one">여행 수첩</b><span>${esc(t.note)}</span></div>` : ''; },
+  /* 대답을 고르는 문제에서는 맨 위에 계획을 보여 줍니다. 정해진 답이 여기에서 나옵니다. */
+  plan(t) {
+    const l = Tr.T.sc.goal.split(' · ').concat(t.note || []);
+    return `<div class="tr-plan"><b class="one">계획</b><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  },
   head() { const T = Tr.T; return `${T.sc.title}${T.inDetour ? ' · 돌아가는 길' : ''}`; },
   /* 틀렸을 때: 첫 번째는 "다시 말해 주세요"와 함께 천천히 다시 보여 주고 보기를 하나 줄입니다. 두 번째는 답을 보여 주고 이야기를 이어 갑니다. */
   wrong(t, b, opts, chosenIdx, wordsRight) {
@@ -407,6 +452,7 @@ const Tr = {
       T.all += T.tries ? 0 : 1;
       if (opts[k].ok) {
         done = true; if (!T.tries) { T.firstOk++; playMarkOk(t.q.s); }
+        Tr.save(1);
         $$('.pg-opt', b).forEach((y, j) => { y.disabled = true; if (j === k) y.classList.add('ok'); });
         buzz(true);
         Play.foot({ state: 'ok', msg: `<b>맞았어요</b><span>${esc(t.who)}: "${esc(t.q.ko)}"</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
@@ -415,7 +461,7 @@ const Tr = {
       buzz(false);
       const end = Tr.wrong(t, b, opts, k, playDiff(t.q.s, opts[k].s));
       if (end) {
-        done = true;
+        done = true; Tr.save(1);
         $$('.pg-opt', b).forEach((y, j) => { y.disabled = true; if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad'); });
         Play.foot({ state: 'bad', msg: `<b>뜻: "${esc(t.q.ko)}"</b><span>헷갈린 낱말은 복습에 넣었어요. 이야기는 이어져요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
       }
@@ -424,32 +470,48 @@ const Tr = {
   say(t) {
     const T = Tr.T, opts = trOpts(T.X, t);
     const b = Play.frame(Tr.head(), `<div class="pg-wrap">
+      ${Tr.plan(t)}
       <p class="ls-kind one">${esc(t.who)}의 물음</p><h2 class="ls-q">알맞은 대답을 고르세요</h2>
-      ${Tr.note(t)}
       <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">
         <button class="opt pg-q" type="button">${ic('rotate-ccw')}<span class="one">물음 다시 보기</span></button>
-        ${opts.map((o, k) => `<button class="opt pg-opt tr-ans" data-k="${k}">${ic('square-play')}<span class="one">대답 ${k + 1}</span></button>`).join('')}</div></div>
+        <div class="tr-asks">${opts.map((o, k) => `<button class="opt pg-opt tr-ans" data-k="${k}">${ic('square-play')}<span class="one">대답 ${k + 1}</span></button>`).join('')}</div></div></div>
       <p class="dim pg-note">대답을 누르면 수어로 보여 줘요. 알맞은 대답을 고른 뒤 아래 단추를 눌러요.</p>
     </div>`, { btns: [{ label: '대답을 먼저 보세요', cls: 'pri', off: true, on: () => choose() }] });
     const pv = $('.pv', b);
     Tr.sign(pv, t.q.s, t.who);
     let sel = -1, done = false;
     const setBtn = () => Play.foot({ btns: [{ label: sel < 0 ? '대답을 먼저 보세요' : `대답 ${sel + 1} 고르기`, cls: 'pri', off: sel < 0, on: () => choose() }] });
-    $('.pg-q', b).onclick = () => { if (done) return; Tr.sign(pv, t.q.s, t.who); };
+    const now = x => $$('.tr-ans', b).forEach(y => y.classList.toggle(done ? 'now' : 'sel', y === x));
+    $('.pg-q', b).onclick = () => { if (done) now(null); Tr.sign(pv, t.q.s, t.who); };
     $('.pg-opts', b).addEventListener('click', e => {
-      const x = e.target.closest('.tr-ans'); if (!x || done || x.disabled) return;
+      const x = e.target.closest('.tr-ans'); if (!x || x.disabled) return;
+      now(x);
+      Tr.sign(pv, opts[+x.dataset.k].s, '나');
+      if (done) return;
       sel = +x.dataset.k;
-      $$('.tr-ans', b).forEach(y => y.classList.toggle('sel', y === x));
-      Tr.sign(pv, opts[sel].s, '나');
       setBtn();
     });
+    /* 문제가 끝나면 대답마다 뜻을 보여 주고, 눌러서 수어를 다시 볼 수 있게 합니다. */
+    const reveal = k => {
+      $$('.tr-ans', b).forEach((y, j) => {
+        y.disabled = false; y.classList.remove('sel', 'gone');
+        if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad');
+        y.innerHTML = `<i class="pg-no num">${j + 1}</i><span>${esc(opts[j].ko)}</span>${ic('square-play')}`;
+        y.setAttribute('aria-label', `대답 ${j + 1}, ${opts[j].ko} 수어 다시 보기`);
+      });
+      $('.pg-opts', b).classList.add('done');
+      $('.pg-note', b).textContent = '대답을 누르면 뜻과 견주며 수어를 다시 볼 수 있어요.';
+      Tr.save(1);
+      /* 아래 칸이 커져도 인물과 세 대답이 함께 보이게 올립니다. */
+      requestAnimationFrame(() => { b.scrollTop += $('.pg-stage', b).getBoundingClientRect().top - b.getBoundingClientRect().top - 8; });
+    };
     function choose() {
       if (sel < 0 || done) return;
       const k = sel, right = opts.find(o => o.ok);
       T.all += T.tries ? 0 : 1;
       if (opts[k].ok) {
         done = true; if (!T.tries) { T.firstOk++; playMarkOk(right.s); }
-        $$('.tr-ans', b).forEach((y, j) => { y.disabled = true; if (j === k) { y.classList.add('ok'); y.querySelector('span').textContent = opts[j].ko; } });
+        reveal(-1);
         buzz(true);
         Play.foot({ state: 'ok', msg: `<b>맞았어요</b><span>${esc(t.who)}: "${esc(t.q.ko)}" · 나: "${esc(right.ko)}"</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
         return;
@@ -459,7 +521,8 @@ const Tr = {
       sel = -1;
       if (!end) { $$('.tr-ans', b).forEach(y => y.classList.remove('sel')); Play.foot({ state: 'bad', msg: $('#pMsg').innerHTML, btns: [{ label: '대답을 먼저 보세요', cls: 'pri', off: true, on: () => {} }] }); return; }
       done = true;
-      $$('.tr-ans', b).forEach((y, j) => { y.disabled = true; y.querySelector('span').textContent = opts[j].ko; if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad'); });
+      reveal(k);
+      now($('.tr-ans.ok', b));
       Tr.sign(pv, right.s, '나');
       Play.foot({ state: 'bad', msg: `<b>알맞은 대답: "${esc(right.ko)}"</b><span>${esc(t.who)}: "${esc(t.q.ko)}" · 헷갈린 낱말은 복습에 넣었어요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
     }
@@ -489,6 +552,7 @@ const Tr = {
       T.all += T.tries ? 0 : 1;
       if (ok) {
         done = true; if (!T.tries) { T.firstOk++; playMarkOk(t.a.s); }
+        Tr.save(1);
         $$('.tile', slots).forEach(y => { y.disabled = true; y.classList.add('ok'); });
         const pv = $('.pv', b); pv.hidden = false; Tr.sign(pv, t.a.s, '나');
         buzz(true);
@@ -506,6 +570,7 @@ const Tr = {
       playMarkBad(t.a.s, T.miss);
       T.log[T.log.length - 1].bad++;
       if (!T.inDetour) T.detour = true;
+      Tr.save(1);
       $$('.tile', slots).forEach((y, i) => { y.disabled = true; y.classList.add(its[+y.dataset.k].w === its[i].w ? 'ok' : 'bad'); });
       const pv = $('.pv', b); pv.hidden = false; Tr.sign(pv, t.a.s, '나');
       Play.foot({ state: 'bad', msg: `<b>차례: ${esc(t.a.s.join(' · '))}</b><span>수어로 차례를 확인해 보세요. 낱말은 복습에 넣었어요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
@@ -514,6 +579,7 @@ const Tr = {
   pick(t) {
     const T = Tr.T, opts = t.opts;
     const b = Play.frame(Tr.head(), `<div class="pg-wrap">
+      ${Tr.plan(t)}
       <p class="ls-kind one">${esc(t.who)}의 물음</p><h2 class="ls-q">하고 싶은 대답을 고르세요</h2>
       <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
       <p class="dim pg-note">어느 것을 골라도 괜찮아요. 고른 것에 따라 뒤 이야기가 달라져요.</p>
@@ -528,6 +594,7 @@ const Tr = {
       if (o.set) Object.assign(T.X, o.set);
       /* 고른 것에 따라 뒤 턴을 다시 만듭니다. */
       const re = trTurns(T.X, T.sc.id); T.sc = re.sc; T.turns = re.turns;
+      Tr.save(1);
       $$('.pg-opt', b).forEach(y => { y.disabled = true; if (y === x) y.classList.add('ok'); });
       Tr.sign(pv, o.s, '나');
       Play.foot({ state: 'ok', msg: `<b>나: "${esc(o.ko)}"</b><span>내가 하는 말을 수어로 보여 줄게요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
@@ -537,6 +604,7 @@ const Tr = {
     const T = Tr.T;
     T.inDetour = true;
     T.turns = T.turns.concat(T.sc.detour.turns);
+    Tr.save();
     Play.frame(Tr.head(), `<div class="pg-wrap">
       <p class="ls-kind one">돌아가는 길</p><h2 class="ls-q">${esc(T.sc.detour.note)}</h2>
       <p class="dim pg-note">괜찮아요. 짧게 한 장면만 더 하고 이어 가요.</p></div>`, { btns: [{ label: '계속', cls: 'pri', on: Tr.turn }] });
@@ -544,13 +612,14 @@ const Tr = {
   sceneEnd() {
     const T = Tr.T, sc = T.sc, last = T.si === T.X.order.length - 1;
     if (sc.id === 'hotel' && T.X.weather === 'rain') T.X.umbrella = 1;
+    Tr.save();
     Play.frame(sc.title, `<div class="pg-wrap"><div class="fin pg-fin"><div class="fin-ic">${ic('circle-check')}</div>
       <h2 class="one">${esc(sc.title)} 장면을 마쳤어요</h2>${sc.after ? `<p>${esc(sc.after)}</p>` : ''}<p class="dim">${esc(sc.goal.split(' · ')[0])}</p></div></div>`,
-    { btns: [{ label: last ? '여행 마치기' : '다음 장면', cls: 'pri', on: Tr.nextScene }] });
+    { btns: (last ? [] : [{ label: '여기서 쉬기', on: () => { toast('여기까지 저장했어요'); Play.close(); } }]).concat({ label: last ? '여행 마치기' : '다음 장면', cls: 'pri', on: Tr.nextScene }) });
   },
   end() {
     const T = Tr.T, R = playRec().tr;
-    T.over = true;
+    T.over = true; R.save = null;
     R.n++; R.cities[T.X.city.id] = (R.cities[T.X.city.id] || 0) + 1;
     saveP(); studiedToday();
     const missWords = [...T.miss].map(id => BY_ID[id]).filter(Boolean).map(it => it.w);
