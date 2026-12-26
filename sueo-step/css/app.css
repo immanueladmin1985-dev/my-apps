@@ -629,6 +629,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .mx-clue .grow b { font-size: 14px; color: var(--ac); }
 .mx-clue > .ic { flex: none; color: var(--tx3); margin-top: 2px; }
 .mx-miss { flex: none; font-size: 12px; color: var(--err); margin-top: 4px; }
+.mx-tip { display: block; margin-top: 4px; font-weight: 700; color: var(--tx); }
 .mx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .mx-grid.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mx-grid.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -639,6 +640,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .mx-pic { width: 48px; height: 48px; object-fit: contain; }
 .mx-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; font-size: 12px; line-height: 1.4; color: var(--tx3); max-width: 100%; }
 .mx-tags > span { white-space: nowrap; }
+.mx-card[data-k="p"] .mx-tags { color: var(--tx); }
 .mx-card.x { opacity: .45; }
 .mx-card.x b { text-decoration: line-through; }
 .mx-card.q { border-color: var(--warn); }

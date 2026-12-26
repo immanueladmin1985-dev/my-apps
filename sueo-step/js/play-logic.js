@@ -19,7 +19,7 @@ function hasJong(w) {
   return /[013678]$/.test(String(w));
 }
 function isRieul(w) { const c = String(w).charCodeAt(String(w).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 === 8; }
-const JOSA = { 은: ['은', '는'], 이: ['이', '가'], 을: ['을', '를'], 과: ['과', '와'], 이에요: ['이에요', '예요'], 이랑: ['이랑', '랑'] };
+const JOSA = { 도: ['도', '도'],  은: ['은', '는'], 이: ['이', '가'], 을: ['을', '를'], 과: ['과', '와'], 이에요: ['이에요', '예요'], 이랑: ['이랑', '랑'] };
 function jo(w, k) {
   if (k === '으로') return w + (hasJong(w) && !isRieul(w) ? '으로' : '로');
   const p = JOSA[k]; return w + (hasJong(w) ? p[0] : p[1]);
@@ -30,16 +30,16 @@ const MX_ATTR = { hat: '모자', gl: '안경', bag: '가방' };
 const MX_SIZE = { s: '작다', b: '크다', l: '길다' };
 const MX_SIZE_KO = { s: '작아요', b: '커요', l: '길어요' };
 const MX = {
-  /* 그림 카드를 쓰는 인물·장소·물건(보통, 어려움). 인물의 모자·안경·가방은 그림과 똑같아야 합니다. */
+  /* 그림 카드를 쓰는 인물·장소·물건(보통, 어려움). 인물의 모자·안경·가방은 사건마다 무작위로 정합니다(mxWear). 그림과는 상관없습니다. */
   people: [
-    { w: '요리사', img: 'p-cook', hat: 1, gl: 0, bag: 0 },
-    { w: '화가', img: 'p-painter', hat: 1, gl: 1, bag: 0 },
-    { w: '기자', img: 'p-reporter', hat: 0, gl: 1, bag: 1 },
-    { w: '간호사', img: 'p-nurse', hat: 0, gl: 0, bag: 1 },
-    { w: '사진사', img: 'p-photo', hat: 1, gl: 0, bag: 1 },
-    { w: '미용사', img: 'p-hair', hat: 0, gl: 1, bag: 0 },
-    { w: '가수', img: 'p-singer', hat: 0, gl: 0, bag: 0 },
-    { w: '농부', img: 'p-farmer', hat: 1, gl: 1, bag: 1 }
+    { w: '요리사', img: 'p-cook' },
+    { w: '화가', img: 'p-painter' },
+    { w: '기자', img: 'p-reporter' },
+    { w: '간호사', img: 'p-nurse' },
+    { w: '사진사', img: 'p-photo' },
+    { w: '미용사', img: 'p-hair' },
+    { w: '가수', img: 'p-singer' },
+    { w: '농부', img: 'p-farmer' }
   ],
   places: [
     { w: '부엌', img: 'l-kitchen' }, { w: '도서관', img: 'l-library' }, { w: '미용실', img: 'l-salon' }, { w: '극장', img: 'l-theater' },
@@ -222,7 +222,7 @@ const MX_T = {
     const [ko, sg] = V.notO2(x, y), [k2, s2] = V.notO2(x, sw), [k3, s3] = V.isO2(x, y);
     return { type: 'notO2', ko, s: sg, pred: w => !a.os.includes(w.o), alts: [{ ko: k2, s: s2 }, { ko: k3, s: s3 }] };
   },
-  /* 찾는 사람의 모습: 카드에 그려진 모자·안경·가방을 보고 지웁니다. */
+  /* 찾는 사람의 모습: 이번 사건에서 정한 차림(카드에 적힌 글)을 보고 지웁니다. */
   attrP(C, a) {
     const [who, whoS] = C.V.who;
     const say = (k, has) => {
@@ -242,21 +242,21 @@ const MX_T = {
     return { type: 'attrO', ko, s: sg, pred: w => C.O[w.o][A.key] === a.z,
       alts: others.map(z => { const [k2, s2] = C.V.oAttr(z); return { ko: k2, s: s2 }; }) };
   },
-  /* 그 시간에 아무도 없던 곳(사건 시간과 이어서 생각해야 함) */
+  /* 그 시간에 아무도 가지 않은 곳 */
   empty(C, a) {
     const ns = a.ls.map(i => C.L[i].w), T = C.T;
-    const txt = (xs, t) => xs.length > 1 ? `${t}에는 ${jo(xs[0], '과')} ${xs[1]}에 아무도 없었어요.` : `${t}에는 ${xs[0]}에 아무도 없었어요.`;
-    const crowd = (xs, t) => xs.length > 1 ? `${t}에는 ${jo(xs[0], '과')} ${xs[1]}에 사람이 많았어요.` : `${t}에는 ${xs[0]}에 사람이 많았어요.`;
+    const nm = xs => xs.length > 1 ? `${jo(xs[0], '과')} ${xs[1]}` : xs[0];
     const sw = mxSwap(C, 'L', a.ls, 1)[0];
     const ns2 = ns.slice(); ns2[ns2.length - 1] = C.L[sw].w;
-    return { type: 'empty', ko: txt(ns, T), s: [T, ...ns, '사람', '없다'], pred: w => !a.ls.includes(w.l),
-      alts: [{ ko: txt(ns2, T), s: [T, ...ns2, '사람', '없다'] }, { ko: crowd(ns, T), s: [T, ...ns, '사람', '많다'] }] };
+    const no = xs => ({ ko: `${T}에 ${nm(xs)}에는 아무도 가지 않았어요.`, s: [T, ...xs, '사람', '가다', '아니요'] });
+    return Object.assign(no(ns), { type: 'empty', pred: w => !a.ls.includes(w.l),
+      alts: [no(ns2), { ko: `${T}에 ${nm(ns)}에 사람이 갔어요.`, s: [T, ...ns, '사람', '가다'] }] });
   },
-  /* 사람이 많던 곳에서는 몰래 가져갈 수 없어요. */
-  crowd(C, a) {
+  /* 그 시간에 잠겨 있던 곳(아무도 못 들어감) */
+  shut(C, a) {
     const n = C.L[a.l].w, T = C.T, sw = C.L[mxSwap(C, 'L', a.l, 1)[0]].w;
-    return { type: 'crowd', ko: `${T}에는 ${n}에 내내 사람이 많았어요.`, s: [T, n, '사람', '많다'], pred: w => w.l !== a.l,
-      alts: [{ ko: `${T}에는 ${sw}에 내내 사람이 많았어요.`, s: [T, sw, '사람', '많다'] }, { ko: `${T}에는 ${n}에 아무도 없었어요.`, s: [T, n, '사람', '없다'] }] };
+    const txt = (L, op) => ({ ko: `${T}에 ${jo(L, '은')} ${op ? '열려' : '잠겨'} 있었어요.`, s: [T, L, op ? '열다' : '닫다'] });
+    return Object.assign(txt(n), { type: 'shut', pred: w => w.l !== a.l, alts: [txt(sw), txt(n, 1)] });
   },
   /* 함께 있던 두 사람(범인은 혼자 움직였어요) */
   alibi(C, a) {
@@ -269,14 +269,13 @@ const MX_T = {
   ifthen(C, a) {
     const V = C.V, n = C.P[a.p].w, o = C.O[a.o].w, so = C.O[mxSwap(C, 'O', a.o, 1)[0]].w, sp = C.P[mxSwap(C, 'P', a.p, 1)[0]].w;
     const [ko, sg] = V.ifthen(n, o), [k2, s2] = V.ifthen(n, so), [k3, s3] = V.ifthen(sp, o);
-    return { type: 'ifthen', ko, s: sg, pred: w => w.p !== a.p || w.o === a.o, alts: [{ ko: k2, s: s2 }, { ko: k3, s: s3 }] };
+    return { type: 'ifthen', tip: `${jo(n, '이')} 맞다면 ${jo(o, '도')} 맞아요. ${jo(o, '을')} 지우면 ${jo(n, '도')} 지워요.`, ko, s: sg, pred: w => w.p !== a.p || w.o === a.o, alts: [{ ko: k2, s: s2 }, { ko: k3, s: s3 }] };
   },
-  /* 잠긴 곳과 열쇠 */
-  locked(C, a) {
+  /* 어려움: 그 시간에 그곳에 혼자 간 사람. 그 사람이 답이면 장소도 그곳, 그 사람이 아니면 그곳도 아닙니다. */
+  alone(C, a) {
     const l = C.L[a.l].w, p = C.P[a.p].w, T = C.T, sp = C.P[mxSwap(C, 'P', a.p, 1)[0]].w, sl = C.L[mxSwap(C, 'L', a.l, 1)[0]].w;
-    const txt = (L, P) => `${T}에 ${jo(L, '은')} 잠겨 있었고, 열쇠는 ${P}만 가지고 있어요.`;
-    return { type: 'locked', ko: txt(l, p), s: [T, l, '닫다', '열쇠', p, '혼자', '있다'], pred: w => w.l !== a.l || w.p === a.p,
-      alts: [{ ko: txt(l, sp), s: [T, l, '닫다', '열쇠', sp, '혼자', '있다'] }, { ko: txt(sl, p), s: [T, sl, '닫다', '열쇠', p, '혼자', '있다'] }] };
+    const txt = (L, P) => ({ ko: `${T}에 ${L}에는 ${P} 혼자 갔어요.`, s: [T, L, P, '혼자', '가다'] });
+    return Object.assign(txt(l, p), { type: 'alone', tip: `${jo(p, '과')} ${jo(l, '은')} 둘 다 맞거나 둘 다 아니에요.`, pred: w => (w.l === a.l) === (w.p === a.p), alts: [txt(l, sp), txt(sl, p)] });
   },
   /* 어려움: 인물의 증언. 범인의 말은 모두 거짓이에요. */
   sayAlibi(C, a) {
@@ -321,30 +320,30 @@ const MX_T = {
   closed(C, a) {
     const l = C.L[a.l].w, d = C.O[a.d].w, sl = C.L[mxSwap(C, 'L', a.l, 1)[0]].w, sd = C.O[mxSwap(C, 'O', a.d, 1)[0]].w;
     const txt = (L, D) => ({ ko: `${jo(L, '은')} ${D}에 쉬어요.`, s: [L, D, '쉬다'] });
-    return Object.assign(txt(l, d), { type: 'closed', pred: w => !(w.l === a.l && w.o === a.d), alts: [txt(l, sd), txt(sl, d)] });
+    return Object.assign(txt(l, d), { type: 'closed', tip: `${jo(l, '과')} ${jo(d, '이')} 함께 답일 수는 없어요.`, pred: w => !(w.l === a.l && w.o === a.d), alts: [txt(l, sd), txt(sl, d)] });
   },
   /* 그 요일에 바빴던 사람 */
   busy(C, a) {
     const n = C.P[a.p].w, d = C.O[a.d].w, sp = C.P[mxSwap(C, 'P', a.p, 1)[0]].w, sd = C.O[mxSwap(C, 'O', a.d, 1)[0]].w;
     const txt = (N, D) => ({ ko: `${jo(N, '은')} ${D}에 바빴어요.`, s: [N, D, '바쁘다'] });
-    return Object.assign(txt(n, d), { type: 'busy', pred: w => !(w.p === a.p && w.o === a.d), alts: [txt(n, sd), txt(sp, d)] });
+    return Object.assign(txt(n, d), { type: 'busy', tip: `${jo(n, '과')} ${jo(d, '이')} 함께 답일 수는 없어요.`, pred: w => !(w.p === a.p && w.o === a.d), alts: [txt(n, sd), txt(sp, d)] });
   },
   /* 그 요일이었다면 그곳에서 */
   ifthenDL(C, a) {
     const d = C.O[a.d].w, l = C.L[a.l].w, sl = C.L[mxSwap(C, 'L', a.l, 1)[0]].w, sd = C.O[mxSwap(C, 'O', a.d, 1)[0]].w;
     const txt = (D, L) => ({ ko: `약속이 ${D}이었다면, ${L}에서 만났어요.`, s: ['약속', D, L, '만나다'] });
-    return Object.assign(txt(d, l), { type: 'ifthenDL', pred: w => w.o !== a.d || w.l === a.l, alts: [txt(d, sl), txt(sd, l)] });
+    return Object.assign(txt(d, l), { type: 'ifthenDL', tip: `${jo(d, '이')} 맞다면 ${jo(l, '도')} 맞아요. ${jo(l, '을')} 지우면 ${jo(d, '도')} 지워요.`, pred: w => w.o !== a.d || w.l === a.l, alts: [txt(d, sl), txt(sd, l)] });
   },
   /* 비밀 약속의 증언 */
   sayBusy(C, a) {
     const d = C.O[a.d].w, sd = C.O[mxSwap(C, 'O', a.d, 1)[0]].w;
-    return { type: 'sayBusy', by: a.by, ko: `"저는 ${d}에 바빴어요."`, s: ['나', d, '바쁘다'], pred: w => !(w.p === a.by && w.o === a.d),
+    return { type: 'sayBusy', by: a.by, tip: `${jo(C.P[a.by].w, '과')} ${jo(d, '이')} 함께 답일 수는 없어요.`, ko: `"저는 ${d}에 바빴어요."`, s: ['나', d, '바쁘다'], pred: w => !(w.p === a.by && w.o === a.d),
       alts: [{ ko: `"저는 ${sd}에 바빴어요."`, s: ['나', sd, '바쁘다'] }, { ko: `"저는 ${d}에 쉬었어요."`, s: ['나', d, '쉬다'] }] };
   },
   sayClosed(C, a) {
     const b = MX_T.closed(C, a), l = C.L[a.l].w, d = C.O[a.d].w;
     const txt = (L, D) => ({ ko: `"${D}에 ${L}에 가 보니 쉬는 날이었어요."`, s: ['나', D, L, '가다', '쉬다'] });
-    return Object.assign(txt(l, d), { type: 'sayClosed', by: a.by, pred: b.pred, alts: b.alts.map(x => txt(x.s[0], x.s[1])) });
+    return Object.assign(txt(l, d), { type: 'sayClosed', by: a.by, tip: b.tip, pred: b.pred, alts: b.alts.map(x => txt(x.s[0], x.s[1])) });
   },
   sayNotL(C, a) {
     const H = C.host, l = C.L[a.l].w, sl = C.L[mxSwap(C, 'L', a.l, 1)[0]].w;
@@ -369,7 +368,7 @@ function mxSolve(clues, n) { return mxWorlds(n).filter(w => clues.every(c => mxH
 function mxMake(level, seed, kind) {
   const L = MX.LEVELS[level] || MX.LEVELS.normal;
   const K = MX_KINDS[kind] || MX_KINDS.theft;
-  for (let tries = 0; tries < 80; tries++) {
+  for (let tries = 0; tries < 240; tries++) {
     const r = playRng((seed + tries * 7919) >>> 0);
     const src = level === 'easy' ? MX.easy : MX;
     const intro = rPick(r, K.intros);
@@ -382,6 +381,7 @@ function mxMake(level, seed, kind) {
     };
     /* 요일은 차례대로 놓습니다. */
     if (K.meet) C.O.sort((x, y) => MX_DAYS.indexOf(x.w) - MX_DAYS.indexOf(y.w));
+    if (level !== 'easy') mxWear(C);
     C.V = K.v(C);
     C.A = { p: Math.floor(r() * L.n), l: Math.floor(r() * L.n), o: Math.floor(r() * L.n) };
     const set = mxPick(C, L, r);
@@ -391,6 +391,26 @@ function mxMake(level, seed, kind) {
     return C;
   }
   return null;
+}
+/* 이번 사건의 차림: 모자·안경·가방을 그림과 상관없이 무작위로. 한 가지마다 두 명 이상이 가지고, 두 명 이상은 가지지 않습니다. */
+function mxWear(C) {
+  const n = C.n, on = {};
+  Object.keys(MX_ATTR).forEach(k => { const idx = []; for (let i = 0; i < n; i++) idx.push(i); on[k] = rShuffle(C.r, idx).slice(0, 2 + Math.floor(C.r() * (n - 3))); });
+  C.P = C.P.map((x, i) => Object.assign({}, x, ...Object.keys(MX_ATTR).map(k => ({ [k]: on[k].includes(i) ? 1 : 0 }))));
+}
+/* 단서를 읽은 뒤 무엇을 지울 수 있는지 한 줄로 알려 줍니다. */
+function mxHelp(C, c) {
+  if (c.type === 'time') return '이 시간에 누가 어디에 있었는지 살펴봐요.';
+  const cats = { p: C.P, l: C.L, o: C.O }, ws = mxWorlds(C.n).filter(w => c.pred(w)), gone = [];
+  ['p', 'l', 'o'].forEach(k => cats[k].forEach((x, i) => { if (!ws.some(w => w[k] === i)) gone.push(x.w); }));
+  const del = gone.length ? `${jo(gone.join(', '), '을')} 지워요.` : '', f = C.K.finder;
+  const why = {
+    empty: `${jo(f, '도')} 거기에 가지 않았어요. `, shut: '아무도 들어갈 수 없었어요. ', alibi: `${jo(f, '은')} 혼자였어요. `
+  }[c.type] || '';
+  const t = del ? why + del : (c.tip || '');
+  if (c.by === undefined) return t;
+  const who = C.P[c.by].w;
+  return `이 말이 참이면 ${t} 거짓이면 ${jo(who, '이')} ${f}이에요.`;
 }
 function mxTimeClue(C) {
   if (!C.V.time) return null;
@@ -414,30 +434,29 @@ function mxPool(C, L, r) {
     if (C.K.oAttr && C.O[A.o][C.K.oAttr.key]) add('attrO', { z: C.O[A.o][C.K.oAttr.key] }, 4);
   }
   /* 범인이 아닌 사람마다 그 시간에 한 일을 하나씩 정합니다: 둘이 함께 있었거나, 어느 곳을 혼자 지켰거나.
-     장소마다 그 시간의 모습도 하나씩 정합니다(빈 곳, 붐빈 곳, 잠긴 곳, 누가 지킨 곳). 서로 어긋나는 단서가 나오지 않게 합니다. */
-  const easy = C.level === 'easy';
+     장소마다 그 시간의 모습도 하나씩 정합니다(빈 곳, 잠긴 곳, 누가 혼자 간 곳, 누가 지킨 곳). 서로 어긋나는 단서가 나오지 않게 합니다. */
   const inno = rShuffle(r, others('p')), pairs = [], watchers = [];
   for (let i = 0; i < inno.length;) {
     if (i + 1 < inno.length && r() < 0.5) { pairs.push([inno[i], inno[i + 1]]); i += 2; } else { watchers.push(inno[i]); i++; }
   }
-  const st = {}, watchOf = {};
-  st[A.l] = easy ? 'none' : (r() < 0.5 ? 'lockedA' : 'none');
+  const st = {}, watchOf = {}, hard = !!L.liar;
+  /* 혼자 어느 곳에 간 사람: 함께 있던 두 사람은 빼고, 한 사람이 한 곳만 */
   let wi = 0;
+  st[A.l] = hard && r() < 0.5 ? 'aloneA' : 'none';
   rShuffle(r, others('l')).forEach(l => {
-    if (L.liar && wi < watchers.length && r() < 0.6) { st[l] = 'watched'; watchOf[watchers[wi]] = l; wi++; }
-    else st[l] = rPick(r, easy ? ['empty', 'crowd'] : ['empty', 'crowd', 'locked']);
+    const k = hard && wi < watchers.length ? r() : 1;
+    if (k < 0.35) { st[l] = 'watched'; watchOf[watchers[wi]] = l; wi++; }
+    else if (k < 0.7) { st[l] = 'alone'; add('alone', { l, p: watchers[wi] }, 5); wi++; }
+    else st[l] = rPick(r, ['empty', 'shut']);
   });
   const empties = Object.keys(st).filter(l => st[l] === 'empty').map(Number);
   empties.forEach(l => add('empty', { ls: [l] }, 3));
   for (let i = 0; i < empties.length; i++) for (let j = i + 1; j < empties.length; j++) add('empty', { ls: [empties[i], empties[j]] }, 4);
-  Object.keys(st).filter(l => st[l] === 'crowd').forEach(l => add('crowd', { l: +l }, 3));
-  Object.keys(st).forEach(l => {
-    l = +l;
-    if (st[l] === 'lockedA') add('locked', { l, p: A.p }, 5);
-    if (st[l] === 'locked') add('locked', { l, p: Math.floor(r() * n) }, 5);
-  });
+  Object.keys(st).filter(l => st[l] === 'shut').forEach(l => add('shut', { l: +l }, 3));
+  if (st[A.l] === 'aloneA') add('alone', { l: A.l, p: A.p }, 5);
   pairs.forEach(([a1, a2]) => add('alibi', { p1: a1, p2: a2 }, 4));
-  if (C.level !== 'easy') {
+  /* '만약' 단서는 바로 지울 카드가 없어서 어려움에만 냅니다. */
+  if (hard) {
     others('p').forEach(p => { const o = rPick(r, others('o')); add('ifthen', { p, o }, 5); });
     add('ifthen', { p: A.p, o: A.o }, 3);
   }
@@ -481,10 +500,12 @@ function mxPoolMeet(C, L, r) {
   const closed = [], busy = [];
   for (let l = 0; l < n; l++) for (let d = 0; d < n; d++) if (!(l === A.l && d === A.o) && r() < 0.28) closed.push({ l, d });
   for (let p = 0; p < n; p++) for (let d = 0; d < n; d++) if (!(p === A.p && d === A.o) && r() < 0.28) busy.push({ p, d });
-  closed.forEach(x => add('closed', x, 4));
-  busy.forEach(x => add('busy', x, 4));
+  /* 두 카드를 이어서 생각해야 하는 단서는 어려움에만 냅니다. */
+  if (L.liar) { closed.forEach(x => add('closed', x, 4)); busy.forEach(x => add('busy', x, 4)); }
   if (!easy) {
     Object.keys(MX_ATTR).forEach(k => add('attrP', { k, has: C.P[A.p][k] ? 1 : 0 }, 4));
+  }
+  if (L.liar) {
     others('p').forEach(p => add('ifthen', { p, o: rPick(r, others('o')) }, 5));
     add('ifthen', { p: A.p, o: A.o }, 3);
     others('o').forEach(d => add('ifthenDL', { d, l: rPick(r, others('l')) }, 5));
@@ -545,14 +566,14 @@ function mxTells(set, n) {
 function mxGood(C, L, set) {
   if (set.length < L.min || set.length > L.max) return false;
   if (set.length - L.open > MX.MAX_ASK) return false;
-  if (set.filter(c => c.direct).length > L.maxDirect) return false;
+  if (set.filter(c => c.direct).length > L.maxDirect + (C.K.meet && !L.liar ? 1 : 0)) return false;
   if (new Set(set.map(c => c.type)).size < L.types) return false;
   /* 같은 종류의 단서가 너무 많이 나오지 않게 */
   const cnt = {}; set.forEach(c => { cnt[c.type] = (cnt[c.type] || 0) + 1; });
   /* 단서 하나로 답이 정해지면 안 됩니다(모자 쓴 사람이 한 명뿐인데 '모자를 썼어요'가 나오는 경우). */
   if (set.some(c => mxTells([c], C.n))) return false;
   if ((cnt.notO2 || 0) > 1 || (cnt.notP2 || 0) > 1 || (cnt.notL2 || 0) > 1) return false;
-  if (Object.keys(cnt).some(t => cnt[t] > (C.level === 'easy' ? 3 : 2) && !/^say/.test(t))) return false;
+  if (Object.keys(cnt).some(t => cnt[t] > (C.level === 'easy' || (C.K.meet && !L.liar) ? 3 : 2) && !/^say/.test(t))) return false;
   if (L.liar) {
     if (!set.some(c => c.by === C.A.p)) return false;
     if (!set.some(c => c.by !== undefined && c.by !== C.A.p)) return false;
