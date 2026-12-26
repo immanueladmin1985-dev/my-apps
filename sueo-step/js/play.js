@@ -310,8 +310,12 @@ const Mx = {
 };
 
 /* ================= 여행 이야기 ================= */
+/* 여행 이야기에서 말하는 사람: 장면마다 어울리는 그림 인물을 맡기고, 없는 사람과 내 말은 고른 아바타가 합니다. */
+const TR_CAST = { market: '농부', bakery: '요리사', theater: '가수', train: '사진사' };
 const Tr = {
   T: null,
+  /* 수어 보여 주기. who 가 '나'이면 고른 아바타, 아니면 그 장면의 상대 */
+  sign(pv, s, who) { return Play.play(pv, s, { avatar: true, quiz: true, first: true, person: who === '나' ? '' : Avatar.cast(TR_CAST[Tr.T.sc.id] || '') }); },
   menu() {
     const R = playRec().tr;
     Tr.T = null;
@@ -355,7 +359,7 @@ const Tr = {
     const b = Play.frame(`장면 ${T.si + 1}/${T.X.order.length}`, `<div class="pg-wrap">
       <div class="tr-scene">${playPic(TR_IMG[id], 'tr-pic', 'map-pin')}<div class="grow"><p class="ls-kind one">장면 ${T.si + 1}</p><h2 class="one">${esc(sc.title)}</h2></div></div>
       <div class="card tr-note"><b class="one">여행 수첩</b><p>${esc(sc.goal)}</p></div>
-      ${fresh.length ? `<h3 class="sec-h one">이 장면에 나오는 새 낱말</h3><p class="dim pg-note">눌러서 영상을 미리 볼 수 있어요.</p>${playChips(fresh)}` : ''}
+      ${fresh.length ? `<h3 class="sec-h one">이 장면에 나오는 새 낱말</h3><p class="dim pg-note">눌러서 수어를 미리 볼 수 있어요.</p>${playChips(fresh)}` : ''}
     </div>`, { btns: [{ label: '시작', cls: 'pri', ic: 'play', on: Tr.turn }] });
     playChipClick(b);
   },
@@ -381,7 +385,7 @@ const Tr = {
       const drop = [chosenIdx].concat(wrongLeft.length > 1 ? [wrongLeft[0]] : []);
       $$('.pg-opt', b).forEach((y, j) => { if (drop.includes(j)) { y.disabled = true; y.classList.add('gone'); } y.classList.remove('sel'); });
       Play.foot({ state: 'bad', msg: `<b>${esc(t.who)}: "다시 말해 주세요."</b><span>천천히 다시 보여 줄게요. 한 번 더 골라 보세요.</span>` });
-      const pv = $('.pv', b); if (pv && t.q) Play.play(pv, t.q.s).setRate(0.6);
+      const pv = $('.pv', b); if (pv && t.q) Tr.sign(pv, t.q.s, t.who).setRate(0.6);
       return false;
     }
     playMarkBad(wordsRight, T.miss);
@@ -395,7 +399,7 @@ const Tr = {
       <p class="ls-kind one">${esc(t.who)}의 말</p><h2 class="ls-q">무슨 뜻일까요?</h2>
       <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
     </div>`);
-    Play.play($('.pv', b), t.q.s);
+    Tr.sign($('.pv', b), t.q.s, t.who);
     let done = false;
     $('.pg-opts', b).onclick = e => {
       const x = e.target.closest('.pg-opt'); if (!x || done || x.disabled) return;
@@ -425,18 +429,18 @@ const Tr = {
       <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">
         <button class="opt pg-q" type="button">${ic('rotate-ccw')}<span class="one">물음 다시 보기</span></button>
         ${opts.map((o, k) => `<button class="opt pg-opt tr-ans" data-k="${k}">${ic('square-play')}<span class="one">대답 ${k + 1}</span></button>`).join('')}</div></div>
-      <p class="dim pg-note">대답을 누르면 영상이 나와요. 알맞은 대답을 고른 뒤 아래 단추를 눌러요.</p>
+      <p class="dim pg-note">대답을 누르면 수어로 보여 줘요. 알맞은 대답을 고른 뒤 아래 단추를 눌러요.</p>
     </div>`, { btns: [{ label: '대답을 먼저 보세요', cls: 'pri', off: true, on: () => choose() }] });
     const pv = $('.pv', b);
-    Play.play(pv, t.q.s);
+    Tr.sign(pv, t.q.s, t.who);
     let sel = -1, done = false;
     const setBtn = () => Play.foot({ btns: [{ label: sel < 0 ? '대답을 먼저 보세요' : `대답 ${sel + 1} 고르기`, cls: 'pri', off: sel < 0, on: () => choose() }] });
-    $('.pg-q', b).onclick = () => { if (done) return; Play.play(pv, t.q.s); };
+    $('.pg-q', b).onclick = () => { if (done) return; Tr.sign(pv, t.q.s, t.who); };
     $('.pg-opts', b).addEventListener('click', e => {
       const x = e.target.closest('.tr-ans'); if (!x || done || x.disabled) return;
       sel = +x.dataset.k;
       $$('.tr-ans', b).forEach(y => y.classList.toggle('sel', y === x));
-      Play.play(pv, opts[sel].s);
+      Tr.sign(pv, opts[sel].s, '나');
       setBtn();
     });
     function choose() {
@@ -456,7 +460,7 @@ const Tr = {
       if (!end) { $$('.tr-ans', b).forEach(y => y.classList.remove('sel')); Play.foot({ state: 'bad', msg: $('#pMsg').innerHTML, btns: [{ label: '대답을 먼저 보세요', cls: 'pri', off: true, on: () => {} }] }); return; }
       done = true;
       $$('.tr-ans', b).forEach((y, j) => { y.disabled = true; y.querySelector('span').textContent = opts[j].ko; if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad'); });
-      Play.play(pv, right.s);
+      Tr.sign(pv, right.s, '나');
       Play.foot({ state: 'bad', msg: `<b>알맞은 대답: "${esc(right.ko)}"</b><span>${esc(t.who)}: "${esc(t.q.ko)}" · 헷갈린 낱말은 복습에 넣었어요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
     }
   },
@@ -486,9 +490,9 @@ const Tr = {
       if (ok) {
         done = true; if (!T.tries) { T.firstOk++; playMarkOk(t.a.s); }
         $$('.tile', slots).forEach(y => { y.disabled = true; y.classList.add('ok'); });
-        const pv = $('.pv', b); pv.hidden = false; Play.play(pv, t.a.s);
+        const pv = $('.pv', b); pv.hidden = false; Tr.sign(pv, t.a.s, '나');
         buzz(true);
-        Play.foot({ state: 'ok', msg: `<b>맞았어요</b><span>영상을 보며 거울 앞에서 따라 해 보세요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
+        Play.foot({ state: 'ok', msg: `<b>맞았어요</b><span>수어를 보며 거울 앞에서 따라 해 보세요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
         return;
       }
       buzz(false);
@@ -503,8 +507,8 @@ const Tr = {
       T.log[T.log.length - 1].bad++;
       if (!T.inDetour) T.detour = true;
       $$('.tile', slots).forEach((y, i) => { y.disabled = true; y.classList.add(its[+y.dataset.k].w === its[i].w ? 'ok' : 'bad'); });
-      const pv = $('.pv', b); pv.hidden = false; Play.play(pv, t.a.s);
-      Play.foot({ state: 'bad', msg: `<b>차례: ${esc(t.a.s.join(' · '))}</b><span>영상으로 차례를 확인해 보세요. 낱말은 복습에 넣었어요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
+      const pv = $('.pv', b); pv.hidden = false; Tr.sign(pv, t.a.s, '나');
+      Play.foot({ state: 'bad', msg: `<b>차례: ${esc(t.a.s.join(' · '))}</b><span>수어로 차례를 확인해 보세요. 낱말은 복습에 넣었어요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
     };
   },
   pick(t) {
@@ -515,7 +519,7 @@ const Tr = {
       <p class="dim pg-note">어느 것을 골라도 괜찮아요. 고른 것에 따라 뒤 이야기가 달라져요.</p>
     </div>`);
     const pv = $('.pv', b);
-    Play.play(pv, t.q.s);
+    Tr.sign(pv, t.q.s, t.who);
     let done = false;
     $('.pg-opts', b).onclick = e => {
       const x = e.target.closest('.pg-opt'); if (!x || done) return;
@@ -525,7 +529,7 @@ const Tr = {
       /* 고른 것에 따라 뒤 턴을 다시 만듭니다. */
       const re = trTurns(T.X, T.sc.id); T.sc = re.sc; T.turns = re.turns;
       $$('.pg-opt', b).forEach(y => { y.disabled = true; if (y === x) y.classList.add('ok'); });
-      Play.play(pv, o.s);
+      Tr.sign(pv, o.s, '나');
       Play.foot({ state: 'ok', msg: `<b>나: "${esc(o.ko)}"</b><span>내가 하는 말을 수어로 보여 줄게요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
     };
   },

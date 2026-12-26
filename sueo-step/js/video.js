@@ -32,6 +32,7 @@ const Avatar = {
    opts.avatar 를 켠 칸에서는 아바타 동작이 있는 낱말에 영상·아바타를 바꿔 보는 단추가 나오고, 마지막에 고른 쪽을 다음 영상에도 씁니다.
    여러 낱말을 이어서 보여 줄 때는 낱말마다 모두 아바타 동작이 있을 때만 단추가 나옵니다(하나라도 없으면 영상으로만).
    opts.person 을 주면 고른 아바타 대신 그 인물이 나오고, 영상을 고른 적이 없으면 처음부터 아바타로 보여 줍니다(추리 게임의 증인).
+   opts.first 를 켜면 고른 아바타라도 영상을 고른 적이 없을 때 처음부터 아바타로 보여 줍니다(여행 이야기).
    opts.quiz 는 문제 화면이라 아바타 설명 글에 낱말을 넣지 않습니다. */
 function makePlayer(host, opts) {
   opts = opts || {};
@@ -133,7 +134,7 @@ function makePlayer(host, opts) {
       vs.forEach(v => { v.dataset.w = ''; });
       kind.hidden = !(opts.avatar && list.length && list.every(Avatar.has));
       box.classList.toggle('low', !kind.hidden && !steps.hidden);
-      const want = !kind.hidden && (person ? S.avView !== false : !!S.avView);
+      const want = !kind.hidden && (person || opts.first ? S.avView !== false : !!S.avView);
       if (want !== av) setKind(want);
       else if (av) showAvatar();
       else if (list.length) start();
