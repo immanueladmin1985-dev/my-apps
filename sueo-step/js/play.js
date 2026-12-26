@@ -114,7 +114,7 @@ const Mx = {
         <li>단서는 수어로만 나와요. 영상과 아바타 가운데 편한 쪽으로 볼 수 있어요. 뜻 보기 3개 가운데 맞는 것을 고르면 수첩에 적혀요.</li>
         <li>수첩의 카드를 눌러 아닌 것은 지우고(한 번), 의심 가는 것은 표시해요(두 번).</li>
         <li><b>추리 제안</b>: 카드를 갈래마다 한 장씩 고르면 그중 틀린 것을 알려 주는 단서를 받아요. ${MX.MAX_ASK}번까지 할 수 있어요. 틀린 카드가 있으면 누군가 꼭 반박해요.</li>
-        <li><b>고발하기</b>: 답을 알면 고발해요. ${MX.MAX_ACCUSE}번까지 할 수 있어요.</li>
+        <li><b>고발하기</b>: 답을 알면 고발해요. 범인이 없는 깜짝 선물과 비밀 약속에서는 <b>정답 말하기</b>를 눌러요. ${MX.MAX_ACCUSE}번까지 할 수 있어요.</li>
       </ol>
       <p class="dim">어려움에서는 찾는 사람(범인, 선물을 준비한 사람, 몰래 만난 사람)의 말이 모두 거짓이에요. 문장은 사전의 낱말 영상을 이어 붙인 것이라 실제 수어 문법과 표정은 담지 못해요.</p></div>`);
   },
@@ -186,14 +186,14 @@ const Mx = {
     const G = Mx.G, C = G.C;
     const clues = (C.timeClue ? [{ c: C.timeClue }] : []).concat(G.got.map(c => ({ c }))), off = C.timeClue ? 0 : 1;
     const b = Play.frame('탐정 수첩', `<div class="pg-wrap">
-      <div class="mx-stat"><span class="chip">${ic('search')}<span class="one">추리 제안 ${G.asks}/${MX.MAX_ASK}</span></span><span class="chip">${ic('target')}<span class="one">고발 ${G.accuses}/${MX.MAX_ACCUSE}</span></span><button class="btn sm quiet" id="mxHow2">${ic('circle-help')}<span class="one">방법</span></button></div>
+      <div class="mx-stat"><span class="chip">${ic('search')}<span class="one">추리 제안 ${G.asks}/${MX.MAX_ASK}</span></span><span class="chip">${ic('target')}<span class="one">${C.K.acc[0]} ${G.accuses}/${MX.MAX_ACCUSE}</span></span><button class="btn sm quiet" id="mxHow2">${ic('circle-help')}<span class="one">방법</span></button></div>
       <h3 class="sec-h one">단서</h3>
       <div class="mx-clues">${clues.map((x, i) => { const who = mxSpeaker(C, x.c); const r = G.read.find(y => y.c === x.c); return `<button class="mx-clue" data-i="${i}"><i class="num">${i + off ? i + off : ic('calendar-check')}</i><span class="grow">${who ? `<b class="one">${esc(who)}의 증언</b>` : ''}<span>${esc(x.c.ko)}</span></span>${r && !r.ok ? '<small class="mx-miss one">뜻 틀림</small>' : ''}${ic('square-play')}</button>`; }).join('')}</div>
       <p class="dim pg-note">카드를 한 번 누르면 지우고, 두 번 누르면 의심 표시를 해요.</p>
       ${Mx.gridHTML()}
     </div>`, { btns: [
       { label: G.asks >= MX.MAX_ASK ? '제안을 다 썼어요' : '추리 제안', off: G.asks >= MX.MAX_ASK, on: Mx.suggest },
-      { label: '고발하기', cls: 'pri', on: Mx.accuse }
+      { label: C.K.acc[1], cls: 'pri', on: Mx.accuse }
     ] });
     $('#mxHow2', b).onclick = Mx.how;
     $('.mx-clues', b).onclick = e => {
@@ -242,12 +242,12 @@ const Mx = {
   },
   accuse() {
     const G = Mx.G;
-    Mx.pickSheet('고발하기', '이 셋으로 고발하기', async g => {
+    Mx.pickSheet(G.C.K.acc[1], `이 셋으로 ${G.C.K.acc[1]}`, async g => {
       const C = G.C, ok = g.p === C.A.p && g.l === C.A.l && g.o === C.A.o;
       G.accuses++;
       if (ok) { Mx.end(true); return; }
       if (G.accuses < MX.MAX_ACCUSE) {
-        await ask(`<h2 class="one">${esc(G.C.K.wrongTitle)}</h2><p class="dim">${esc(Mx.names(g))}<br>${MX.MAX_ACCUSE - G.accuses}번 더 고발할 수 있어요. 단서를 다시 살펴보세요.</p>`, [{ label: '수첩 보기', val: 1, cls: 'pri' }]);
+        await ask(`<h2 class="one">${esc(G.C.K.wrongTitle)}</h2><p class="dim">${esc(Mx.names(g))}<br>${MX.MAX_ACCUSE - G.accuses}번 더 ${C.K.acc[2]} 있어요. 단서를 다시 살펴보세요.</p>`, [{ label: '수첩 보기', val: 1, cls: 'pri' }]);
         Mx.board(); return;
       }
       Mx.end(false);

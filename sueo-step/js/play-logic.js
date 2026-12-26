@@ -73,6 +73,7 @@ const MX = {
 
 /* ---------- 사건 종류 ----------
    종류마다 세 번째 카드(물건·간식·선물·요일)와 문장 틀이 다릅니다. 풀이 규칙(세 장 가운데 하나씩 맞히기)은 같습니다.
+   acc 는 답을 낼 때 쓰는 말입니다(범인이 없는 사건에서는 고발이라고 하지 않습니다).
    v(C) 는 그 사건에서 쓸 문장 틀을 돌려줍니다. 문장마다 [뜻, 수어 낱말 차례] 입니다. */
 const MX_TASTE = { h: '뜨겁다', c: '시원하다', m: '맵다', z: '짜다', s: '달다' };
 const MX_TASTE_KO = { h: '뜨거웠어요', c: '시원했어요', m: '매웠어요', z: '짰어요', s: '달았어요' };
@@ -85,7 +86,7 @@ const MX_KINDS = {
     objects: MX.objects, easyObjects: MX.easy.objects, intros: MX.intros, words: ['범인', '선물'],
     oAttr: { key: 'size', W: MX_SIZE },
     rule: '범인 한 명이 혼자 몰래 가져갔어요. 누가, 어디서, 무엇을 가져갔는지 찾아요.',
-    liarRule: '범인은 거짓말을 해요.', finder: '범인', winTitle: '범인을 찾았어요', wrongTitle: '범인이 아니에요',
+    liarRule: '범인은 거짓말을 해요.', finder: '범인', acc: ['고발', '고발하기', '고발할 수'], winTitle: '범인을 찾았어요', wrongTitle: '범인이 아니에요',
     end: (P, L, O) => `${jo(P, '이')} ${L}에서 ${jo(O, '을')} 가져갔어요.`,
     v: () => ({
       notP: n => [`${jo(n, '은')} 범인이 아니에요.`, [n, '범인', '아니요']],
@@ -117,7 +118,7 @@ const MX_KINDS = {
     words: ['범인', '먹다', '마시다'],
     oAttr: { key: 'taste', W: MX_TASTE },
     rule: '범인 한 명이 혼자 몰래 먹었어요. 누가, 어디서, 무엇을 먹었는지 찾아요.',
-    liarRule: '범인은 거짓말을 해요.', finder: '범인', winTitle: '간식 도둑을 찾았어요', wrongTitle: '범인이 아니에요',
+    liarRule: '범인은 거짓말을 해요.', finder: '범인', acc: ['고발', '고발하기', '고발할 수'], winTitle: '간식 도둑을 찾았어요', wrongTitle: '범인이 아니에요',
     end: (P, L, O) => `${jo(P, '이')} ${L}에서 ${jo(O, '을')} 몰래 ${mxEat(O)[0]}.`,
     v: () => ({
       notP: n => [`${jo(n, '은')} 범인이 아니에요.`, [n, '범인', '아니요']],
@@ -147,7 +148,7 @@ const MX_KINDS = {
     words: ['선물', '준비'],
     oAttr: { key: 'size', W: MX_SIZE },
     rule: '한 사람이 혼자 몰래 선물을 준비했어요. 누가, 어디서, 무슨 선물을 준비했는지 찾아요.',
-    liarRule: '선물을 준비한 사람은 깜짝 선물을 숨기려고 거짓말을 해요.', finder: '준비한 사람', winTitle: '선물을 준비한 사람을 찾았어요', wrongTitle: '준비한 사람이 아니에요',
+    liarRule: '선물을 준비한 사람은 깜짝 선물을 숨기려고 거짓말을 해요.', finder: '준비한 사람', acc: ['정답', '정답 말하기', '말할 수'], winTitle: '선물을 준비한 사람을 찾았어요', wrongTitle: '준비한 사람이 아니에요',
     end: (P, L, O) => `${jo(P, '이')} ${L}에서 ${jo(O, '을')} 몰래 준비했어요.`,
     v: () => ({
       notP: n => [`${jo(n, '은')} 선물을 준비하지 않았어요.`, [n, '선물', '준비', '아니요']],
@@ -174,7 +175,7 @@ const MX_KINDS = {
     ],
     words: ['비밀', '약속', '만나다'],
     rule: C => `${jo(C.host, '은')} 이번 주에 딱 한 사람을 몰래 만났어요. 누구를, 어디서, 무슨 요일에 만났는지 찾아요.`,
-    liarRule: '몰래 만난 사람은 비밀을 지키려고 거짓말을 해요.', finder: '만난 사람', winTitle: '비밀 약속을 찾았어요', wrongTitle: '그 약속이 아니에요',
+    liarRule: '몰래 만난 사람은 비밀을 지키려고 거짓말을 해요.', finder: '만난 사람', acc: ['정답', '정답 말하기', '말할 수'], winTitle: '비밀 약속을 찾았어요', wrongTitle: '그 약속이 아니에요',
     end: (P, L, O, C) => `${jo(C.host, '은')} ${O}에 ${L}에서 ${jo(P, '을')} 만났어요.`,
     v: C => {
       const H = C.host;
@@ -530,9 +531,15 @@ function mxPick(C, L, r) {
       if (mxSolve(t, C.n).length === 1) set = t;
     }
     if (!mxGood(C, L, set)) continue;
-    return mxOrder(C, L, set, r);
+    const s = mxOrder(C, L, set, r);
+    if (s) return s;
   }
   return null;
+}
+/* 단서 묶음만 보고도 인물·장소·세 번째 카드 가운데 하나가 정해지는지 */
+function mxTells(set, n) {
+  const ws = mxSolve(set, n);
+  return ['p', 'l', 'o'].some(k => new Set(ws.map(w => w[k])).size < 2);
 }
 /* 고른 단서 묶음이 이 단계의 조건에 맞는지 */
 function mxGood(C, L, set) {
@@ -542,6 +549,8 @@ function mxGood(C, L, set) {
   if (new Set(set.map(c => c.type)).size < L.types) return false;
   /* 같은 종류의 단서가 너무 많이 나오지 않게 */
   const cnt = {}; set.forEach(c => { cnt[c.type] = (cnt[c.type] || 0) + 1; });
+  /* 단서 하나로 답이 정해지면 안 됩니다(모자 쓴 사람이 한 명뿐인데 '모자를 썼어요'가 나오는 경우). */
+  if (set.some(c => mxTells([c], C.n))) return false;
   if ((cnt.notO2 || 0) > 1 || (cnt.notP2 || 0) > 1 || (cnt.notL2 || 0) > 1) return false;
   if (Object.keys(cnt).some(t => cnt[t] > (C.level === 'easy' ? 3 : 2) && !/^say/.test(t))) return false;
   if (L.liar) {
@@ -550,13 +559,17 @@ function mxGood(C, L, set) {
   }
   return mxCheck(C, set).ok;
 }
-/* 처음에 줄 단서와 나중에(추리 제안으로) 받을 단서를 나눕니다. 처음 단서만으로는 풀리지 않게 합니다. */
+/* 처음에 줄 단서와 나중에(추리 제안으로) 받을 단서를 나눕니다. 처음 단서만으로는 누가·어디서·무엇을 가운데 어느 것도 정해지지 않게 합니다. */
 function mxOrder(C, L, set, r) {
-  const s = rShuffle(r, set);
-  /* 증언은 처음에 하나 이상 보여 줘서 어려움 규칙을 바로 느끼게 합니다. */
-  if (L.liar) { const i = s.findIndex(c => c.by !== undefined); if (i > 0) { const [x] = s.splice(i, 1); s.unshift(x); } }
-  s.forEach((c, i) => { c.open = i < L.open; });
-  return s;
+  for (let t = 0; t < 12; t++) {
+    const s = rShuffle(r, set);
+    /* 증언은 처음에 하나 이상 보여 줘서 어려움 규칙을 바로 느끼게 합니다. */
+    if (L.liar) { const i = s.findIndex(c => c.by !== undefined); if (i > 0) { const [x] = s.splice(i, 1); s.unshift(x); } }
+    if (mxTells(s.slice(0, L.open), C.n)) continue;
+    s.forEach((c, i) => { c.open = i < L.open; });
+    return s;
+  }
+  return null;
 }
 
 /* 자동 검사: 답이 하나뿐인지, 단서마다 꼭 필요한지, 뜻 보기의 정답이 하나뿐인지 */
