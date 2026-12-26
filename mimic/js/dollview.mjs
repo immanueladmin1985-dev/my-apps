@@ -98,14 +98,15 @@ function seam(d, N, m) {
     const ys = [...rows.keys()].sort((a, b) => a - b), cost = [], from = [];
     ys.forEach((y, r) => {
       const l = rows.get(y).sort((a, b) => (P[b * 3] - P[a * 3]) * s), e = l.slice(0, K + 2).map(i => { const a = A(i), b = B(i); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 255; }), c = new Float32Array(K).fill(9), f = new Int8Array(K);
-      let k0 = 0; while (k0 < K - 1 && k0 < l.length - 1 && Math.abs(N.getX(l[k0])) > 0.78) k0++;
-      for (let k = 0; k < K && k < l.length; k++) { if (k && (Math.abs(N.getX(l[k])) < 0.42 || d.fore[l[k - 1]] < 0.25)) break; c[k] = (e[k] * 2 + (e[k - 1] ?? e[k]) + (e[k + 1] ?? e[k])) / 4 + Math.abs(k - k0) * 0.03; }
+      /* 바깥쪽 색이 크게 다르면(머리카락 자리에 옆 그림의 귀) 앞 그림만 씁니다. */
+      let odd = 0, k0 = 0; while (k0 < K - 1 && k0 < l.length - 1 && Math.abs(N.getX(l[k0])) > 0.78) k0++;
+      for (let k = 0; k < K && k < l.length; k++) { if (k && (Math.abs(N.getX(l[k])) < 0.42 || d.fore[l[k - 1]] < 0.25)) break; c[k] = (e[k] * 2 + (e[k - 1] ?? e[k]) + (e[k + 1] ?? e[k])) / 4 + Math.abs(k - k0) * 0.03 + odd * 0.35; odd += Math.max(0, (e[k] || 0) - 0.3); }
       if (r) for (let k = 0; k < K; k++) { let b = 1e9; for (let j = 0; j < K; j++) { const v = cost[r - 1][j] + Math.abs(j - k) * 0.12; if (v < b) { b = v; f[k] = j; } } c[k] += b; }
       cost.push(c); from.push(f);
     });
     if (!ys.length) continue; let k = cost.at(-1).indexOf(Math.min(...cost.at(-1))); const way = new Array(ys.length); for (let r = ys.length - 1; r >= 0; r--) { way[r] = k; k = from[r][k]; }
     /* 이음줄이 톱니처럼 들쭉날쭉하지 않게 위아래로 고릅니다. */
-    ys.forEach((y, r) => { let a = 0, c = 0; for (let e = -4; e <= 4; e++) if (way[r + e] !== undefined && Math.abs(ys[r + e] - y) <= 5) { const g = 5 - Math.abs(e); a += way[r + e] * g; c += g; } const e = a / c; rows.get(y).forEach((i, q) => { const h = Math.min(1, (H[i] - 0.3) / 0.4), v = Math.max(0, Math.min(1, (e - q) / 1.6 + 0.2)); m[i] = m[i] * (1 - h) + v * h; }); });
+    ys.forEach((y, r) => { let a = 0, c = 0; for (let e = -4; e <= 4; e++) if (way[r + e] !== undefined && Math.abs(ys[r + e] - y) <= 5) { const g = 5 - Math.abs(e); a += way[r + e] * g; c += g; } const e = a / c; rows.get(y).forEach((i, q) => { const h = Math.min(1, (H[i] - 0.3) / 0.4), v = Math.max(0, Math.min(1, (e - q) / 1.6 + 0.2 * Math.min(1, e))); m[i] = m[i] * (1 - h) + v * h; }); });
   }
 }
 const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8); return c; };

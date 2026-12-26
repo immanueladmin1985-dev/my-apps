@@ -530,6 +530,19 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .cs-chk { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--s2); font-weight: 600; line-height: 1.45; cursor: pointer; }
 .cs-chk input { width: 22px; height: 22px; flex: none; margin: 0; accent-color: var(--ac); }
 .cs-dlg .btn[disabled] { opacity: .45; }
+/* 화면이 낮으면 설명만 밀어서 보고, 확인 칸과 단추는 늘 보이게 합니다. */
+.dlg > .cs-dlg { max-height: calc(100dvh - 32px); grid-template-rows: auto auto minmax(0, 1fr) auto auto; }
+/* 아래에 글이 더 있으면 끝에 그림자가 생깁니다. */
+.cs-list { overflow-y: auto; background: linear-gradient(var(--s1), var(--s1)) bottom / 100% 24px no-repeat local, linear-gradient(transparent, rgba(0,0,0,.22)) bottom / 100% 12px no-repeat scroll; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .dlg:has(.cs-dlg) { padding: 10px; }
+  .dlg > .cs-dlg { width: min(760px, 100%); max-height: calc(100dvh - 20px); padding: 14px 18px; gap: 8px 18px; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+  .cs-dlg > h2, .cs-dlg > p, .cs-dlg > .cs-list { grid-column: 1; }
+  .cs-dlg > .cs-list { grid-row: 3 / 5; }
+  .cs-dlg > .cs-chk { grid-area: 1 / 2 / 4 / 3; align-self: end; }
+  .cs-dlg > .acts { grid-area: 4 / 2; }
+  .cs-dlg > .acts .btn { flex: 1 1 auto; padding-left: 10px; padding-right: 10px; }
+}
 
 /* 손으로 조작하기를 켜면 떨어져서 보므로 번호, 보기, 손 동작 안내, 채점 글을 크게 보여 줍니다. */
 .hand-on .hn { position: static; flex: none; min-width: 44px; height: 44px; padding: 0 6px; background: var(--ac); color: var(--on-ac); font-size: 32px; line-height: 44px; text-align: center; }

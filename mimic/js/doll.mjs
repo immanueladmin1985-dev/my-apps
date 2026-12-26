@@ -122,10 +122,21 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
     const S = G[s + 'Sh'], El = G[s + 'El'], Wr = G[s + 'Wr'], tip = mix(El, Wr, 1.45 + Math.max(0, 0.5 - len(El, Wr) / (E(Wr) * 8 + 1))), r = Math.max(2, Math.min(Math.max(E(El), E(Wr)) * 1.2 || 99, len(S, Wr) * 0.62 + 1));
     arms[s] = { S, El, Wr, tip, r, k };
   }
+  /* 긴 머리: 턱 높이의 맨 바깥이 얼굴빛이 아니면 머리카락입니다. 그 색을 따라 어깨 위로 내려온 곳까지 찾아, 팔이 아니라 머리를 따라 움직이게 합니다. */
+  const hair = new Uint8Array(N); {
+    const tint = i => { const o = (Math.min(h - 1, ((i / W) | 0) * STEP) * w + Math.min(w - 1, (i % W) * STEP)) * 4; return [F[o], F[o + 1], F[o + 2]]; }, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), ny = Math.round(G.neck[1]), hh = ny - top, med = l => [0, 1, 2].map(k => { const v = l.map(c => c[k]).sort((a, b) => a - b); return v[v.length >> 1]; });
+    const skin = []; for (let y = Math.round(ny - hh * 0.3); y < ny - hh * 0.12; y++) for (let x = -4; x <= 4; x++) { const i = y * W + Math.round(G.neck[0]) + x; if (inn[i]) skin.push(tint(i)); }
+    for (const d of [-1, 1]) {
+      const edge = []; for (let y = Math.round(ny - hh * 0.22); y <= ny; y++) { let x = d < 0 ? 0 : W - 1; while (x >= 0 && x < W && !(inn[y * W + x] && edt[y * W + x] > 2)) x -= d; if (x >= 0 && x < W && Math.abs(x - G.neck[0]) > 3) edge.push(y * W + x); }
+      if (edge.length < 4 || !skin.length) continue; const c = med(edge.map(tint)), sk = med(skin); if (far(c, sk) < 70) continue;
+      const hue = t => { const m = t[0] + t[1] + t[2] + 24; return [t[0] / m, t[1] / m, t[2] / m]; }, cloth = [0.4, 0.6, 0.8].map(k => mix(G.lEl, G.lWr, k)).concat([0.4, 0.6, 0.8].map(k => mix(G.rEl, G.rWr, k))).map(p => Math.round(p[1]) * W + Math.round(p[0])).filter(i => inn[i]).map(tint).filter(t => far(t, c) > 20), same = i => { const t = tint(i), v = far(t, c); return v < 48 && v < far(t, sk) && cloth.every(k => far(hue(k), hue(c)) > 0.07 ? far(hue(t), hue(c)) < far(hue(t), hue(k)) : v < far(t, k) * 0.9); }, q = edge.filter(same), lim = ny + hh * 0.9; q.forEach(i => { hair[i] = 1; });
+      while (q.length) { const i = q.pop(); for (const j of near4(i)) if (j >= 0 && j < N && inn[j] && !hair[j] && ((j / W) | 0) < lim && ((j / W) | 0) > ny - hh * 0.6 && (same(j) || edt[j] < 1.6)) { hair[j] = 1; if (same(j)) q.push(j); } }
+    }
+  }
   const headR = Math.max(3, Math.min(E(head), (G.neck[1] - top) / 2 + 1)), torsoR = Math.max(3, len(G.lHip, G.rHip) * 0.6), legR = Math.max(2, Math.min(E(G.lKn) || 9, E(G.rKn) || 9), len(G.lHip, G.rHip) * 0.55);
   const quad = [G.lSh, G.lHip, G.rHip, G.rSh], inQuad = p => { let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const a = quad[i], b = quad[j]; if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
   for (let i = 0; i < N; i++) {
-    if (!inn[i]) continue; const p = [i % W, (i / W) | 0];
+    if (!inn[i] || hair[i]) continue; const p = [i % W, (i / W) | 0];
     let b = inQuad(p) ? 0 : Math.min(...quad.map((a, k) => seg(p, a, quad[(k + 1) % 4]))) / (torsoR * 0.45);
     b = Math.min(b, seg(p, mix(G.neck, head, 0.6), mix(head, [head[0], top], 0.3)) / headR, seg(p, G.neck, hipC) / torsoR);
     for (const s of ['l', 'r']) b = Math.min(b, seg(p, G[s + 'Hip'], G[s + 'Kn']) / legR, seg(p, G[s + 'Kn'], G[s + 'An']) / legR);
@@ -139,14 +150,14 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
   for (const s of ['l', 'r']) {
     const a = arms[s], d = Math.sign(a.El[0] - a.S[0]) || 1, on = (x, y) => { const X = Math.round(x), Y = Math.round(y); return X >= 0 && Y >= 0 && X < W && Y < H && inn[Y * W + X]; };
     const armX = y => { const P = [a.S, a.El, a.Wr, a.tip]; for (let k = 0; k < 3; k++) if (y >= Math.min(P[k][1], P[k + 1][1]) && y <= Math.max(P[k][1], P[k + 1][1]) && P[k][1] !== P[k + 1][1]) return P[k][0] + ((y - P[k][1]) / (P[k + 1][1] - P[k][1])) * (P[k + 1][0] - P[k][0]); return null; };
-    let A = null; for (let y = Math.ceil(a.S[1] + 2); y < Math.min(hipC[1], a.Wr[1]) && !A; y++) { const e = armX(y); if (e == null) continue; for (let x = Math.round(a.S[0] - d * 3); d > 0 ? x < e : x > e; x += d) if (!on(x, y) && !on(x, y + 2)) { A = [x, y]; break; } }
+    let A = null; for (let y = Math.ceil(a.S[1] + 2); y < Math.min(hipC[1], a.Wr[1]) && !A; y++) { const e = armX(y); if (e == null || !on(e, y)) continue; for (let x = Math.round(a.S[0] - d * 3); d > 0 ? x < e : x > e; x += d) if (!on(x, y) && !on(x, y + 2)) { A = [x, y]; break; } }
     if (!A || A[1] - a.S[1] > (hipC[1] - a.S[1]) * 0.75) continue;
-    const l = len(A, a.S) || 1, v = [(a.S[0] - A[0]) / l, (a.S[1] - A[1]) / l]; let T = a.S; for (let t = l; t < l + torsoR * 2; t += 0.5) { const p = [A[0] + v[0] * t, A[1] + v[1] * t]; if (!on(...p)) break; T = p; }
+    const l = len(A, a.S) || 1, v = [(a.S[0] - A[0]) / l, (a.S[1] - A[1]) / l]; let T = a.S; for (let t = l; t < l + torsoR * 2; t += 0.5) { const p = [A[0] + v[0] * t, A[1] + v[1] * t]; if (!on(...p) || p[1] < G.neck[1]) break; T = p; }
     a.gap = { A, T, w: len(A, T), n: [-v[1], v[0]] }; if ((a.El[0] - A[0]) * a.gap.n[0] + (a.El[1] - A[1]) * a.gap.n[1] < 0) a.gap.n = a.gap.n.map(q => -q);
     /* 팔꿈치에서 줄을 넘지 않고 닿는 곳이 팔 */
-    const sg = i => ((i % W) - A[0]) * a.gap.n[0] + (((i / W) | 0) - A[1]) * a.gap.n[1], seen = new Uint8Array(N); let q = []; for (let i = 0; i < N; i++) if (inn[i] && part[i] === a.k && sg(i) > 0) { seen[i] = 1; q.push(i); }
+    const sg = i => ((i % W) - A[0]) * a.gap.n[0] + (((i / W) | 0) - A[1]) * a.gap.n[1], seen = new Uint8Array(N); let q = []; for (let i = 0; i < N; i++) if (inn[i] && !hair[i] && part[i] === a.k && sg(i) > 0) { seen[i] = 1; q.push(i); }
     const inBand = i => { const t = ((i % W) - A[0]) * v[0] + (((i / W) | 0) - A[1]) * v[1]; return t > -2 && t < a.gap.w + 2; }; a.gap.sg = sg;
-    while (q.length) { const i = q.pop(); for (const j of near4(i)) if (j >= 0 && j < N && inn[j] && !seen[j] && sg(j) > 0 && inBand(j)) { seen[j] = 1; q.push(j); } }
+    while (q.length) { const i = q.pop(); for (const j of near4(i)) if (j >= 0 && j < N && inn[j] && !hair[j] && !seen[j] && sg(j) > 0 && inBand(j)) { seen[j] = 1; q.push(j); } }
     for (let i = 0; i < N; i++) if (inn[i]) { if (seen[i]) part[i] = a.k; else if (part[i] === a.k) part[i] = 0; }
     /* 어깨 관절은 팔의 가운데 줄이 그 줄과 만나는 곳에 둡니다. 더 아래에 두면 팔을 들 때 어깨가 가라앉습니다. */
     const mids = []; for (const t of [0.45, 0.6, 0.75, 0.9]) { const c = mix(a.S, a.El, t), e = len(a.S, a.El) || 1, u = [-(a.El[1] - a.S[1]) / e, (a.El[0] - a.S[0]) / e], go = z => { let k = 0; while (k < torsoR * 2 && on(c[0] + u[0] * z * k, c[1] + u[1] * z * k)) k += 0.5; return k; }; if (on(...c)) { const p = go(1), q = go(-1); mids.push({ c: [c[0] + (u[0] * (p - q)) / 2, c[1] + (u[1] * (p - q)) / 2], w: (p + q) / 2 }); } }
@@ -175,7 +186,7 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
     for (; y > lim; y--) { const gap = []; for (let x = Math.ceil(mx - half); x <= mx + half; x++) if (!inn[y * W + x]) gap.push(x); if (!gap.length) met = true; else if (met) { x0 = gap[gap.length >> 1]; e = y; met = false; } }
     if (x0 >= 0) for (y = e + 1; y <= bot; y++) for (let x = 0; x < W; x++) if (inn[y * W + x]) feet[y * W + x] = x < x0 ? 1 : 2;
   }
-  const cutAt = (i, j) => { if (feet[i] && feet[j] && feet[i] !== feet[j]) return true; const a = part[i], b = part[j]; if (a === b) return false; const s = a === 1 || b === 1 ? arms.l : arms.r, o = a && b ? null : s; if (!o) return true; const x = ((i % W) + (j % W)) / 2, y = (((i / W) | 0) + ((j / W) | 0)) / 2; if (o.gap) return seg([x, y], o.gap.A, o.gap.T) > 2.5; return Math.hypot(x - o.S[0], y - o.S[1]) > o.r * 1.2; };
+  const cutAt = (i, j) => { if (feet[i] && feet[j] && feet[i] !== feet[j]) return true; const a = part[i], b = part[j]; if (a === b) return false; if (hair[i] !== hair[j]) return true; const s = a === 1 || b === 1 ? arms.l : arms.r, o = a && b ? null : s; if (!o) return true; const x = ((i % W) + (j % W)) / 2, y = (((i / W) | 0) + ((j / W) | 0)) / 2; if (o.gap) return seg([x, y], o.gap.A, o.gap.T) > 2.5; return Math.hypot(x - o.S[0], y - o.S[1]) > o.r * 1.2; };
   const link = (i, j) => j >= 0 && j < N && inn[i] && inn[j] && !cutAt(i, j);
 
   /* 부풀리기: 테두리는 0, 안쪽은 불룩하게 */
@@ -215,6 +226,10 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
   }
   const norm = () => { for (const i of list) { let s = 0; for (let m = 0; m < M; m++) s += wt[i * M + m]; for (let m = 0; m < M; m++) wt[i * M + m] /= s || 1; } };
   norm(); { const t = new Float32Array(wt.length); for (let k = 0; k < 10; k++) { for (const i of list) for (let m = 0; m < M; m++) { let s = wt[i * M + m] * 2, c = 2; for (const j of nb[i]) if (j >= 0) { s += wt[j * M + m]; c++; } t[i * M + m] = s / c; } wt.set(t); } }
+  /* 턱보다 위와 머리카락은 머리만 따르게 합니다. 몸이 조금이라도 섞이면 얼굴 선이 우글거립니다. */
+  { let hv = new Float32Array(N); const reachY = (bot - top) * 0.05; for (const i of list) { const t = Math.max(0, Math.min(1, (G.neck[1] - ((i / W) | 0)) / reachY)); hv[i] = Math.max(hair[i], t * t * (3 - 2 * t)); }
+    for (let k = 0; k < 3; k++) { const t = hv.slice(); for (const i of list) { if (hair[i] || part[i]) continue; let s = hv[i] * 2, c = 2; for (const j of nb[i]) if (j >= 0) { s += hv[j]; c++; } t[i] = Math.max(hv[i], s / c); } hv = t; }
+    for (const i of list) { const v = part[i] ? 0 : hv[i]; if (!v) continue; for (let m = 0; m < M; m++) wt[i * M + m] *= 1 - v; wt[i * M + 2] += v; } }
 
   /* 옆 그림이 팔 없이 그려졌는지: 앞 그림의 팔꿈치 아래에만 있는 색이 옆 그림의 손 높이에 보이지 않으면 팔이 없는 그림입니다.
      팔에만 있는 색이 없어 알 수 없으면(온몸이 한 색) 팔이 있다고 봅니다. */
@@ -353,7 +368,7 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
     /* 어깨: 몸과 팔 사이에 반만 도는 뼈를 끼워, 접히는 곳이 꺼지지 않고 둥글게 이어지게 합니다. */
     for (const [b, e0] of [['left', M], ['right', M + 4]]) {
       const mine = m => isArm[m] && B[m][0].startsWith(b), ua = B.findIndex(q => q[0] === b + 'UpperArm'), o = B[ua], g = arms[b[0]], L = len(o[1], o[2]) || 1, px = (i % W) - o[1][0], py = ((i / W) | 0) - o[1][1], dx = (o[2][0] - o[1][0]) / L, dy = (o[2][1] - o[1][1]) / L, sg = Math.sign(dx) || 1;
-      { const v = g.gap && part[i] !== g.k ? flank(g, i % W, (i / W) | 0) : 0; if (v > 0.01) { let t = 0; for (let m = 0; m < M; m++) if (!isArm[m]) { t += row[m] * v; row[m] *= 1 - v; } row[e0 + 3] = t; } }
+      { const v = g.gap && part[i] !== g.k && !hair[i] ? flank(g, i % W, (i / W) | 0) : 0; if (v > 0.01) { let t = 0; for (let m = 0; m < M; m++) if (!isArm[m]) { t += row[m] * v; row[m] *= 1 - v; } row[e0 + 3] = t; } }
       let a = 0; for (let m = 0; m < M; m++) if (mine(m)) a += row[m]; if (a < 0.02) continue;
       const up = Math.max(0, 2 * a - 1), dn = Math.max(0, 1 - 2 * a), t = (px * dx + py * dy) / L, low = (py * dx - px * dy) * sg / ((g.gap ? g.gap.w : g.r * 2) * UNDER), c = Math.max(0, Math.min(1, low)), u = c * c * (3 - 2 * c), h = Math.max(0, Math.min(1, (0.85 - t) / 0.65)), hem = h * h * (3 - 2 * h);
       if (a <= 0.98) { for (let m = 0; m < M; m++) row[m] *= mine(m) ? up / a : dn / (1 - a); row[e0 + 3] *= dn / (1 - a); const mid = 1 - up - dn; row[e0] = mid * (1 - u); row[e0 + 1] = mid * u; }
