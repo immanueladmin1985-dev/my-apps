@@ -14,8 +14,9 @@ const Video = {
 const Avatar = {
   PEOPLE: { mina: '단발머리', jun: '후드티' },
   who() { return Avatar.PEOPLE[S.avatar] ? S.avatar : 'mina'; },
-  /* 그림으로 만든 추리 게임 인물: 낱말 → avatar/cast/ 의 파일 이름 */
-  CAST: { 요리사: 'cook-1', 화가: 'painter-1', 기자: 'reporter-1', 간호사: 'nurse-1', 사진사: 'photo-1', 미용사: 'hair-1', 가수: 'singer-1', 농부: 'farmer-1' },
+  /* 그림으로 만든 추리 게임과 여행 이야기 인물: 낱말 → avatar/cast/ 의 파일 이름 */
+  CAST: { 요리사: 'cook-1', 화가: 'painter-1', 기자: 'reporter-1', 간호사: 'nurse-1', 사진사: 'photo-1', 미용사: 'hair-1', 가수: 'singer-1', 농부: 'farmer-1',
+    '버스 기사': 'driver-1', '호텔 직원': 'hotel-1', 약사: 'pharm-1', 경찰관: 'police-1' },
   cast(w) { return Avatar.CAST[w] ? 'cast:' + Avatar.CAST[w] : ''; },
   has(it) { return !!it && typeof AVATAR_WORDS !== 'undefined' && AVATAR_WORDS.has(it.w); },
   file(it) { return it.v.split('/').pop(); },
