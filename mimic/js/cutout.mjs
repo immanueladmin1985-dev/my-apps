@@ -84,6 +84,43 @@ function floor(d, w, h, mid, seen, { id, box }) {
   while (q.length) { const i = q.pop(), l = L(i); for (const j of around(i, w, h)) if (j >= 0 && !seen[j] && low(j) && shade(j) && Math.abs(L(j) - l) < (vivid ? 0.2 : 0.035)) { seen[j] = 1; q.push(j); } }
 }
 
+/* 가장자리 다듬기. 그림과 배경이 섞인 점에서 배경색을 빼내어, 원래 색과 비치는 정도로 나눕니다.
+   배경이 또렷한 색이고 캐릭터에 그 색이 없으면, 가장자리뿐 아니라 끈 사이나 귀덮개 안쪽에 남은 배경까지 색으로 가려 지웁니다. */
+function edge(d, w, h, mid, seen) {
+  const n = w * h, step = Math.max(2, Math.round(h / 300)), dep = new Uint8Array(n).fill(255); let q = [];
+  for (let i = 0; i < n; i++) if (!seen[i] && around(i, w, h).some(j => j < 0 || seen[j])) { dep[i] = 0; q.push(i); }
+  const deep = step * 4; for (let k = 0; k < q.length; k++) { const i = q[k]; if (dep[i] >= deep) continue; for (const j of around(i, w, h)) if (j >= 0 && !seen[j] && dep[j] === 255) { dep[j] = dep[i] + 1; q.push(j); } }
+  const m3 = (mid[0] + mid[1] + mid[2]) / 3, T = mid.map(v => v - m3), C = Math.hypot(...T), key = i => { const a = d[i * 4], b = d[i * 4 + 1], c = d[i * 4 + 2], m = (a + b + c) / 3; return ((a - m) * T[0] + (b - m) * T[1] + (c - m) * T[2]) / (C * C || 1); };
+  if (C > 60) {
+    let inside = 0, own = 0; for (let i = 0; i < n; i++) if (!seen[i] && dep[i] === 255) { inside++; if (key(i) > 0.45) own++; }
+    if (own < inside * 0.03) {
+      const K = new Float32Array(n), near = new Float32Array(n); for (let i = 0; i < n; i++) if (!seen[i]) K[i] = key(i);
+      /* 배경 기운이 뚜렷한 점과 그 둘레만 손봅니다. 고글 유리처럼 옅게 푸른 곳은 그대로 둡니다. */
+      q = []; for (let i = 0; i < n; i++) if (!seen[i] && (K[i] > 0.4 || (dep[i] <= step && K[i] > 0.08))) { near[i] = 1; q.push(i); }
+      for (let k = 0, end = q.length, t = 0; t < step; t++, end = q.length) for (; k < end; k++) for (const j of around(q[k], w, h)) if (j >= 0 && !seen[j] && !near[j] && K[j] > 0.08) { near[j] = 1; q.push(j); }
+      /* 옷이 배경과 비슷한 계열일 수 있어, 바로 안쪽의 옷 색이 원래 띠는 만큼은 배경으로 보지 않습니다. */
+      const own2 = new Float32Array(n).fill(-1), r = []; for (const i of q) for (const j of around(i, w, h)) if (j >= 0 && !seen[j] && !near[j]) { own2[i] = Math.max(0, K[j]); r.push(i); break; }
+      for (let k = 0; k < r.length; k++) for (const j of around(r[k], w, h)) if (j >= 0 && near[j] && own2[j] < 0) { own2[j] = own2[r[k]]; r.push(j); }
+      for (const i of q) {
+        const f = Math.min(0.4, Math.max(0.04, own2[i])); if (K[i] < f + 0.05) continue;
+        const a = Math.max(0, Math.min(1, 1 - (K[i] - f) / (0.94 - f))); if (a < 0.12) { d[i * 4 + 3] = 0; seen[i] = 1; continue; }
+        for (let c = 0; c < 3; c++) d[i * 4 + c] = Math.max(0, Math.min(255, (d[i * 4 + c] - (1 - a) * mid[c]) / a));
+        d[i * 4 + 3] = Math.round(255 * Math.min(1, a * 1.15));
+      }
+      return;
+    }
+  }
+  /* 연한 배경: 가장자리 점이 배경색과 안쪽 색 사이에 있을 때만 안쪽 색으로 바꿉니다. */
+  const src = d.slice(0), far = step * 2;
+  for (const i of q) {
+    if (dep[i] > step) continue; const x = i % w, y = (i / w) | 0; let gx = 0, gy = 0; for (let b = -far; b <= far; b += 2) for (let a = -far; a <= far; a += 2) { const X = x + a, Y = y + b; if (X >= 0 && Y >= 0 && X < w && Y < h && !seen[Y * w + X]) { gx += a; gy += b; } }
+    const g = Math.hypot(gx, gy); if (!g) continue; const j = Math.round(y + (gy / g) * (far + 1)) * w + Math.round(x + (gx / g) * (far + 1)); if (j < 0 || j >= n || seen[j]) continue;
+    let uv = 0, uu = 0, vv = 0; for (let c = 0; c < 3; c++) { const u = src[j * 4 + c] - mid[c], v = src[i * 4 + c] - mid[c]; uv += u * v; uu += u * u; vv += v * v; } if (uu < 900) continue;
+    const a = uv / uu; if (a > 0.95 || a < 0 || vv - a * a * uu > 400) continue;
+    for (let c = 0; c < 3; c++) d[i * 4 + c] = src[j * 4 + c]; d[i * 4 + 3] = Math.round(255 * Math.min(1, a * 1.2));
+  }
+}
+
 /* 오려 낸 그림과 그 안의 덩어리(인물)들. how: alpha 이미 투명, plain 한 가지 색 배경, person 사람, none 못 지움 */
 export async function cut(src, getReader) {
   const w = src.width, h = src.height, im = px(src), d = im.data, n = w * h;
@@ -104,6 +141,7 @@ export async function cut(src, getReader) {
         for (let t = 0; t < step; t++) { const nx = []; for (const i of on) for (const j of around(i, w, h)) if (j >= 0 && !seen[j] && off(j) < 26) { seen[j] = 1; nx.push(j); } on = nx; } }
       const all = lumps(w, h, seen); pockets(d, w, h, mid, off, seen, lim < 26 ? Math.max(1, Math.round(h / 500)) : 1e9, all); floor(d, w, h, mid, seen, all);
       for (let i = 0; i < n; i++) if (seen[i]) d[i * 4 + 3] = 0;
+      edge(d, w, h, mid, seen);
     } else {
       const rd = await getReader(), one = await rd.see(src);
       if (one.mask) {
