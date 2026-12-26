@@ -630,6 +630,17 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .mx-clue > .ic { flex: none; color: var(--tx3); margin-top: 2px; }
 .mx-miss { flex: none; font-size: 12px; color: var(--err); margin-top: 4px; }
 .mx-tip { display: block; margin-top: 4px; font-weight: 700; color: var(--tx); }
+.mx-clash { display: grid; gap: 8px; margin: 12px 0 4px; text-align: left; }
+.mx-clash > div { padding: 12px; border-radius: var(--r2); background: var(--bg); }
+.mx-clash p { margin: 2px 0 0; }
+.mx-clash b { color: var(--ac); }
+.dlg > div:has(.mx-clash) { max-height: calc(100dvh - 48px); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.mx-clash { overflow-y: auto; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .dlg:has(.mx-clash) { padding: 10px; }
+  .dlg > div:has(.mx-clash) { width: min(720px, 100%); max-height: calc(100dvh - 20px); padding: 14px 18px; gap: 8px; }
+  .mx-clash { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin: 0; }
+}
 .mx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .mx-grid.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .mx-grid.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }

@@ -93,7 +93,7 @@ const Mx = {
         <button class="btn pri wide lg" id="mxNew">${ic('play')}<span class="one">의뢰 받기</span></button></div>
       <button class="btn wide" id="mxHow">${ic('circle-help')}<span class="one">놀이 방법</span></button>
     </div>`);
-    const note = () => { $('#mxLvNote', b).textContent = { easy: '카드 4장씩, 쉬운 낱말로 만든 사건이에요.', normal: '카드 5장씩, 사람의 차림과 물건의 특징도 살펴봐요.', hard: '카드 6장씩, 찾는 사람은 거짓말을 해요. 두 단서를 이어서 생각해야 해요.' }[Mx.level]; };
+    const note = () => { $('#mxLvNote', b).textContent = { easy: '카드 4장씩, 쉬운 낱말로 만든 사건이에요.', normal: '카드 5장씩, 사람의 차림과 물건의 특징도 살펴봐요.', hard: '카드 6장씩, 찾는 사람의 말만 모두 거짓이에요. 두 단서를 이어서 생각해야 해요.' }[Mx.level]; };
     note();
     $('#mxLv', b).onclick = e => { const x = e.target.closest('button'); if (!x) return; Mx.level = x.dataset.k; $$('#mxLv button', b).forEach(y => y.classList.toggle('on', y === x)); note(); };
     $('#mxNew', b).onclick = () => {
@@ -117,7 +117,7 @@ const Mx = {
         <li><b>추리 제안</b>: 카드를 갈래마다 한 장씩 고르면 그중 틀린 것을 알려 주는 단서를 받아요. ${MX.MAX_ASK}번까지 할 수 있어요. 틀린 카드가 있으면 누군가 꼭 반박해요.</li>
         <li><b>고발하기</b>: 답을 알면 고발해요. 범인이 없는 깜짝 선물과 비밀 약속에서는 <b>정답 말하기</b>를 눌러요. ${MX.MAX_ACCUSE}번까지 할 수 있어요.</li>
       </ol>
-      <p class="dim">어려움에서는 찾는 사람(범인, 선물을 준비한 사람, 몰래 만난 사람)의 말이 모두 거짓이에요. 문장은 사전의 낱말 영상을 이어 붙인 것이라 실제 수어 문법과 표정은 담지 못해요.</p></div>`);
+      <p class="dim">어려움에서는 찾는 사람(범인, 선물을 준비한 사람, 몰래 만난 사람)의 말은 모두 거짓이고, 다른 사람의 말은 모두 참이에요. 문장은 사전의 낱말 영상을 이어 붙인 것이라 실제 수어 문법과 표정은 담지 못해요.</p></div>`);
   },
   start(level, seed, daily, kind) {
     const C = mxMake(level, seed, kind);
@@ -148,7 +148,7 @@ const Mx = {
     const b = Play.frame(G.daily ? '오늘의 사건' : `새 의뢰 · ${L.label}`, `<div class="pg-wrap">
       <p class="ls-kind one">${G.daily ? '' : '새 의뢰가 들어왔어요 · '}${esc(C.K.label)}</p><h2 class="ls-q">${esc(C.intro.ko)}</h2>
       <div class="pv"></div>
-      <div class="card pg-rule"><p>${esc(typeof C.K.rule === 'function' ? C.K.rule(C) : C.K.rule)}</p>${L.liar ? `<p><b>${esc(C.K.liarRule)}</b> 사람이 한 말 가운데 서로 맞지 않는 것이 있으면 누가 거짓말하는지 생각해 보세요.</p>` : ''}</div>
+      <div class="card pg-rule"><p>${esc(typeof C.K.rule === 'function' ? C.K.rule(C) : C.K.rule)}</p>${L.liar ? `<p><b>${esc(C.K.liarRule)}</b></p><p>증언한 사람을 의심한다면 그 말을 뒤집어 보세요.</p>` : ''}</div>
       ${Mx.gridHTML()}
       <h3 class="sec-h one">이번 사건 낱말</h3><p class="dim pg-note">눌러서 영상을 볼 수 있어요.</p>${playChips(Mx.caseWords())}
     </div>`, { btns: [{ label: '단서 보기', cls: 'pri', ic: 'play', on: () => Mx.readQueue([C.timeClue].filter(Boolean).concat(C.clues.filter(c => c.open))) }] });
@@ -231,7 +231,11 @@ const Mx = {
     if (G.asks >= MX.MAX_ASK) return;
     Mx.pickSheet('추리 제안', '이 셋으로 제안하기', async g => {
       const res = mxRefute(G, g);
-      if (res.already) { await ask(`<h2 class="one">이미 아닌 조합이에요</h2><p class="dim">${esc(Mx.names(g))}<br>지금까지 받은 단서로 지울 수 있어요. 제안 횟수는 그대로예요.</p>`, [{ label: '수첩 보기', val: 1, cls: 'pri' }]); return; }
+      if (res.already) {
+        const cl = mxClash(G.C, G.got, g).slice(0, 2);
+        await ask(`<h2 class="one">이미 아닌 조합이에요</h2><p class="dim">${esc(Mx.names(g))}<br>받은 단서와 맞지 않아요.<br>제안 횟수는 그대로예요.</p><div class="mx-clash">${cl.map(x => `<div><b class="one">단서 ${x.no}${mxSpeaker(G.C, x.c) ? ` · ${esc(mxSpeaker(G.C, x.c))}의 증언` : ''}</b><p>${esc(x.c.ko)}</p><p class="mx-tip">${esc(x.why)}</p></div>`).join('')}</div>`, [{ label: '수첩 보기', val: 1, cls: 'pri' }]);
+        return;
+      }
       G.asks++;
       if (res.none) { await ask(`<h2 class="one">아무도 반박하지 못했어요</h2><p class="dim">${esc(Mx.names(g))}<br>틀린 카드가 있으면 누군가 꼭 반박했을 거예요.</p>`, [{ label: '수첩 보기', val: 1, cls: 'pri' }]); Mx.board(); return; }
       const c = res.clue;

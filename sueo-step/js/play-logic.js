@@ -86,7 +86,7 @@ const MX_KINDS = {
     objects: MX.objects, easyObjects: MX.easy.objects, intros: MX.intros, words: ['범인', '선물'],
     oAttr: { key: 'size', W: MX_SIZE },
     rule: '범인 한 명이 혼자 몰래 가져갔어요. 누가, 어디서, 무엇을 가져갔는지 찾아요.',
-    liarRule: '범인은 거짓말을 해요.', finder: '범인', acc: ['고발', '고발하기', '고발할 수'], winTitle: '범인을 찾았어요', wrongTitle: '범인이 아니에요',
+    liarRule: '범인의 말은 모두 거짓이고, 다른 사람의 말은 모두 참이에요.', finder: '범인', acc: ['고발', '고발하기', '고발할 수'], winTitle: '범인을 찾았어요', wrongTitle: '범인이 아니에요',
     end: (P, L, O) => `${jo(P, '이')} ${L}에서 ${jo(O, '을')} 가져갔어요.`,
     v: () => ({
       notP: n => [`${jo(n, '은')} 범인이 아니에요.`, [n, '범인', '아니요']],
@@ -118,7 +118,7 @@ const MX_KINDS = {
     words: ['범인', '먹다', '마시다'],
     oAttr: { key: 'taste', W: MX_TASTE },
     rule: '범인 한 명이 혼자 몰래 먹었어요. 누가, 어디서, 무엇을 먹었는지 찾아요.',
-    liarRule: '범인은 거짓말을 해요.', finder: '범인', acc: ['고발', '고발하기', '고발할 수'], winTitle: '간식 도둑을 찾았어요', wrongTitle: '범인이 아니에요',
+    liarRule: '범인의 말은 모두 거짓이고, 다른 사람의 말은 모두 참이에요.', finder: '범인', acc: ['고발', '고발하기', '고발할 수'], winTitle: '간식 도둑을 찾았어요', wrongTitle: '범인이 아니에요',
     end: (P, L, O) => `${jo(P, '이')} ${L}에서 ${jo(O, '을')} 몰래 ${mxEat(O)[0]}.`,
     v: () => ({
       notP: n => [`${jo(n, '은')} 범인이 아니에요.`, [n, '범인', '아니요']],
@@ -148,7 +148,7 @@ const MX_KINDS = {
     words: ['선물', '준비'],
     oAttr: { key: 'size', W: MX_SIZE },
     rule: '한 사람이 혼자 몰래 선물을 준비했어요. 누가, 어디서, 무슨 선물을 준비했는지 찾아요.',
-    liarRule: '선물을 준비한 사람은 깜짝 선물을 숨기려고 거짓말을 해요.', finder: '준비한 사람', acc: ['정답', '정답 말하기', '말할 수'], winTitle: '선물을 준비한 사람을 찾았어요', wrongTitle: '준비한 사람이 아니에요',
+    liarRule: '선물을 준비한 사람의 말은 모두 거짓이고, 다른 사람의 말은 모두 참이에요.', finder: '준비한 사람', acc: ['정답', '정답 말하기', '말할 수'], winTitle: '선물을 준비한 사람을 찾았어요', wrongTitle: '준비한 사람이 아니에요',
     end: (P, L, O) => `${jo(P, '이')} ${L}에서 ${jo(O, '을')} 몰래 준비했어요.`,
     v: () => ({
       notP: n => [`${jo(n, '은')} 선물을 준비하지 않았어요.`, [n, '선물', '준비', '아니요']],
@@ -175,7 +175,7 @@ const MX_KINDS = {
     ],
     words: ['비밀', '약속', '만나다'],
     rule: C => `${jo(C.host, '은')} 이번 주에 딱 한 사람을 몰래 만났어요. 누구를, 어디서, 무슨 요일에 만났는지 찾아요.`,
-    liarRule: '몰래 만난 사람은 비밀을 지키려고 거짓말을 해요.', finder: '만난 사람', acc: ['정답', '정답 말하기', '말할 수'], winTitle: '비밀 약속을 찾았어요', wrongTitle: '그 약속이 아니에요',
+    liarRule: '몰래 만난 사람의 말은 모두 거짓이고, 다른 사람의 말은 모두 참이에요.', finder: '만난 사람', acc: ['정답', '정답 말하기', '말할 수'], winTitle: '비밀 약속을 찾았어요', wrongTitle: '그 약속이 아니에요',
     end: (P, L, O, C) => `${jo(C.host, '은')} ${O}에 ${L}에서 ${jo(P, '을')} 만났어요.`,
     v: C => {
       const H = C.host;
@@ -401,16 +401,54 @@ function mxWear(C) {
 /* 단서를 읽은 뒤 무엇을 지울 수 있는지 한 줄로 알려 줍니다. */
 function mxHelp(C, c) {
   if (c.type === 'time') return '이 시간에 누가 어디에 있었는지 살펴봐요.';
-  const cats = { p: C.P, l: C.L, o: C.O }, ws = mxWorlds(C.n).filter(w => c.pred(w)), gone = [];
-  ['p', 'l', 'o'].forEach(k => cats[k].forEach((x, i) => { if (!ws.some(w => w[k] === i)) gone.push(x.w); }));
-  const del = gone.length ? `${jo(gone.join(', '), '을')} 지워요.` : '', f = C.K.finder;
+  const f = C.K.finder;
+  if (c.by !== undefined) {
+    const S = mxSay(C, c), who = C.P[c.by].w;
+    if (!S.lie) return `${jo(who, '이')} ${f}이라면 ${S.why} 맞지 않아요. ${jo(S.gone.join(', '), '을')} 모두 지워요.`;
+    const both = S.both.length ? `${jo(S.both.join(', '), '은')} 어느 쪽이든 지워요. ` : '';
+    const pair = c.type === 'sayClosed' ? ` ${c.tip}` : '';
+    return `${both}이 말이 참이면 ${jo(S.gone.join(', '), '을')} 지워요.${pair} 거짓이면 ${jo(who, '이')} ${f}이${S.fix.length ? `고 ${jo(S.fix.join(', '), '이')} 맞아요.` : '에요.'}`;
+  }
+  const gone = mxGone(C, mxWorlds(C.n).filter(w => c.pred(w))), del = gone.length ? `${jo(gone.join(', '), '을')} 지워요.` : '';
   const why = {
     empty: `${jo(f, '도')} 거기에 가지 않았어요. `, shut: '아무도 들어갈 수 없었어요. ', alibi: `${jo(f, '은')} 혼자였어요. `
   }[c.type] || '';
-  const t = del ? why + del : (c.tip || '');
-  if (c.by === undefined) return t;
-  const who = C.P[c.by].w;
-  return `이 말이 참이면 ${t} 거짓이면 ${jo(who, '이')} ${f}이에요.`;
+  return del ? why + del : (c.tip || '');
+}
+/* 남은 세계(ws)에 한 번도 나오지 않는 카드 이름 */
+function mxGone(C, ws) {
+  const out = [];
+  [['p', C.P], ['l', C.L], ['o', C.O]].forEach(([k, xs]) => xs.forEach((x, i) => { if (!ws.some(w => w[k] === i)) out.push(x.w); }));
+  return out;
+}
+/* 증언 하나를 참일 때와 거짓일 때로 나눠 봅니다. 찾는 사람의 말은 모두 거짓이고 다른 사람의 말은 모두 참입니다.
+   lie: 말한 사람이 찾는 사람일 수 있는지, gone: 참이면 지워지는 카드, both: 어느 쪽이든 지워지는 카드, fix: 거짓이면 정해지는 다른 카드 */
+function mxSay(C, c) {
+  const W = mxWorlds(C.n), T = W.filter(w => w.p !== c.by && c.pred(w)), F = W.filter(w => w.p === c.by && !c.pred(w)), gone = mxGone(C, T);
+  if (!F.length) {
+    const other = gone.filter(x => x !== C.P[c.by].w);
+    return { lie: false, gone, both: gone, fix: [], why: c.type === 'sayNotP' ? `${jo(other[0], '도')} ${C.K.finder}이 되어` : '이 말이 참이 되어' };
+  }
+  const never = mxGone(C, F), both = gone.filter(x => never.includes(x));
+  const fix = []; [['l', C.L], ['o', C.O]].forEach(([k, xs]) => { if (new Set(F.map(w => w[k])).size === 1) fix.push(xs[F[0][k]].w); });
+  return { lie: true, gone: gone.filter(x => !both.includes(x)), both, fix, why: '' };
+}
+/* 추리 제안이 이미 받은 단서와 맞지 않을 때, 그 단서와 까닭. known 은 받은 차례대로 */
+function mxClash(C, known, g) {
+  const name = { p: C.P[g.p].w, l: C.L[g.l].w, o: C.O[g.o].w }, f = C.K.finder;
+  return known.map((c, i) => {
+    if (mxHolds(c, g)) return null;
+    let why;
+    if (c.by !== undefined && c.by === g.p) {
+      const S = mxSay(C, c);
+      why = S.lie ? `${jo(name.p, '이')} ${f}이라면 이 말은 거짓이라서 ${jo(S.fix.join(', '), '이')} 맞아야 해요.` : `${jo(name.p, '이')} ${f}이라면 ${S.why} 맞지 않아요.`;
+    } else {
+      const gone = mxGone(C, mxWorlds(C.n).filter(w => c.pred(w))), bad = ['p', 'l', 'o'].map(k => name[k]).filter(x => gone.includes(x));
+      why = (c.by === undefined ? '' : `${jo(C.P[c.by].w, '이')} ${f}이 아니라면 이 말은 참이에요. `) + (bad.length ? `그래서 ${jo(bad.join(', '), '은')} 맞지 않아요.` : c.tip);
+      if (c.by === undefined && bad.length) why = `${jo(bad.join(', '), '은')} 맞지 않아요.`;
+    }
+    return { no: i + 1, c, why };
+  }).filter(Boolean);
 }
 function mxTimeClue(C) {
   if (!C.V.time) return null;

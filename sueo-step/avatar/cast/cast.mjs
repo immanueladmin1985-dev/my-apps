@@ -24,7 +24,7 @@ async function unpack(buf) {
 }
 
 /* 몸 앞면의 깊이: 손이 얼굴과 가슴에 닿는 자리를 두 몸에서 맞추는 데 씁니다. */
-const CELL = 0.02, BIG = 1.3, LONG = 1.5;
+const CELL = 0.02, BIG = 1.9, LONG = 1.5, EDGE = 2.2;
 function relief(cells) { return (x, y) => { const X = Math.round(x / CELL), Y = Math.round(y / CELL); for (let r = 0; r < 6; r++) { let best = -9; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const v = cells.get((X + a) * 1000 + Y + b); if (v !== undefined && v > best) best = v; } if (best > -8) return best; } return 0; }; }
 
 /* 머리가 큰 인물은 팔이 짧아 눈과 이마에 손이 닿지 않습니다. 어깨에서 손목까지를 k 배로 늘이고 손은 그대로 옮깁니다. */
@@ -58,7 +58,15 @@ export async function castPerson(id) {
   if (info) { d.hands = true; d.info = info; longer(d, info, clamp((d.marks.eye - at0('leftUpperArm').a[1]) * LONG / arm, 1, 1.5)); }
   const doll = makeDoll('cast-' + id, d); root.add(doll.root);
   /* 수어가 잘 보이게 손을 그림보다 조금 크게 */
-  for (const o of doll.hands) { o.h.scale *= BIG; o.h.root.scale.setScalar(o.h.scale); }
+  for (const o of doll.hands) {
+    o.h.scale *= BIG; o.h.root.scale.setScalar(o.h.scale); const [flesh, line] = o.h.root.children.filter(x => x.isSkinnedMesh), p = flesh.geometry.attributes.position, f = o.s === 'left' ? 1 : -1;
+    /* 커진 손의 손목이 소매 밖으로 비어져 나오지 않게, 손목만 소매 굵기로 되돌립니다. */
+    for (let i = 0; i < p.count; i++) { const e = clamp((0.05 - p.getX(i) * f) / 0.06, 0, 1), k = 1 - (1 - 1.3 / BIG) * e * e * (3 - 2 * e); p.setY(i, p.getY(i) * k); p.setZ(i, p.getZ(i) * k); }
+    /* 얼굴 앞에서도 손이 구별되게 테두리를 굵고 진하게 */
+    const was = line.material.onBeforeCompile;
+    line.material.onBeforeCompile = s => { was(s); s.uniforms.edge.value *= EDGE; s.fragmentShader = s.fragmentShader.replace('vec3(0.40, 0.30, 0.33)', 'vec3(0.30, 0.17, 0.17)'); };
+    line.material.customProgramCacheKey = () => 'cast-line';
+  }
 
   const bone = n => d.bones.find(b => b.name === n), len = b => Math.hypot(b.a[0] - b.b[0], b.a[1] - b.b[1], b.a[2] - b.b[2]), sides = { left: 'L', right: 'R' };
   /* 두 몸의 높이 맞추기: 골반, 어깨, 입, 코, 눈, 머리 끝. 얼굴이 큰 인물도 입과 눈 바로 곁에서는 손 크기만큼만 움직입니다. */
@@ -105,7 +113,7 @@ export async function castPerson(id) {
       });
     }
   }
-  /* 표정은 바뀔 때 살짝 섞어 넘깁니다. */
+  /* 표정은 바뀔 때 살짝 섞어 넘기고, 눈을 감고 뜰 때는 겹쳐 보이지 않게 바로 바꿉니다. */
   const swap = [0, 1].map(() => ({ was: 0, now: 0, t: -1e9 })), put = (u, s, now) => { const k = clamp((now - s.t) / 70, 0, 1); u.value.set(s.was, s.now, k); return k < 1; };
   const back = V(), spot = {};
   return {
@@ -113,7 +121,7 @@ export async function castPerson(id) {
     /* 뼈를 다 움직인 뒤에 부릅니다. 셈은 크기 1, 자리 0 에서 하고 되돌립니다. 표정이 넘어가는 중이면 참 */
     after(fx, blink) {
       back.copy(root.position); root.position.set(0, 0, 0); root.scale.setScalar(1); root.updateMatrixWorld(true); solve(); root.position.copy(back); root.scale.setScalar(R.scale); root.updateMatrixWorld(true);
-      if (!doll.face) return false; const now = performance.now(), next = mood(fx, blink); next.forEach((n, i) => { const s = swap[i]; if (n !== s.now) { s.was = s.now; s.now = n; s.t = now; } });
+      if (!doll.face) return false; const now = performance.now(), next = mood(fx, blink); next.forEach((n, i) => { const s = swap[i]; if (n !== s.now) { s.was = n === 1 || s.now === 1 ? n : s.now; s.now = n; s.t = now; } });
       const a = put(doll.face.eye, swap[0], now), b = put(doll.face.lip, swap[1], now); return a || b;
     },
     /* 단발머리의 높이가 이 인물에게서는 어디인지(화면 잡기) */
