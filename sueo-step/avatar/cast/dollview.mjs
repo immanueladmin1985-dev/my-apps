@@ -1,0 +1,177 @@
+/* 이 파일과 hand.mjs, handmesh.mjs 는 따라쟁이(mimic/js)에서 옮겨 온 것입니다. 고칠 때는 그쪽을 고친 뒤 다시 옮깁니다. */
+/* 사진으로 만든 인형을 화면에 올리고, 영상에서 읽은 관절 회전을 입힙니다. */
+import * as THREE from '../../vendor/three/three.module.min.js';
+import { BONES } from './bones.mjs';
+import { makeHand, palm } from './hand.mjs';
+
+const PARENT = { spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' };
+for (const s of ['left', 'right']) Object.assign(PARENT, { [s + 'Shoulder']: 'chest', [s + 'UpperArm']: s + 'Shoulder', [s + 'LowerArm']: s + 'UpperArm', [s + 'Hand']: s + 'LowerArm', [s + 'UpperLeg']: 'hips', [s + 'LowerLeg']: s + 'UpperLeg', [s + 'Foot']: s + 'LowerLeg' });
+const LIFT = 0.55, SIDE = [0.2, 0.36], CHAIN = Object.keys(PARENT), AT = Object.fromEntries(BONES.map((b, i) => [b, i]));
+
+function paint(tex, side, arm, hand, face) {
+  const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
+  m.onBeforeCompile = s => {
+    if (hand) {
+      /* 손 덩어리 속으로 눈길을 조금씩 따라 들어가, 그림에서 손인 곳을 만나면 그 색을 칠합니다. 손가락 사이는 비고, 옆에서 보아도 속이 찹니다. */
+      Object.assign(s.uniforms, { handMap: { value: hand.map }, handCut: { value: hand.cut }, handZ: { value: new THREE.Vector3(hand.at.mid, hand.at.half, hand.at.step) }, handUv: { value: new THREE.Vector2(...hand.at.uv) } });
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvHand; attribute float handOf; varying vec2 vHu; varying vec3 vHr; varying float vHz; varying float vHd;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvHu = uvHand; vHd = handOf; vHz = position.z;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvec3 hr = mvPosition.xyz * mat3(modelViewMatrix);\n#ifdef USE_SKINNING\nhr = hr * mat3(skinWeight.x * boneMatX + skinWeight.y * boneMatY + skinWeight.z * boneMatZ + skinWeight.w * boneMatW);\n#endif\nvHr = hr;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D handMap; uniform sampler2D handCut; uniform vec3 handZ; uniform vec2 handUv; varying vec2 vHu; varying vec3 vHr; varying float vHz; varying float vHd;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+if (vHd > 0.01) {
+  vec2 hu = vHu;
+  if (vHd > 0.5) {
+    vec3 st = normalize(vHr) * handZ.z * 1.5; float hz = vHz; bool hit = false;
+    for (int i = 0; i < 36; i++) { if (textureLod(handCut, hu, 0.0).r > 0.45) { hit = true; break; } hu += st.xy * handUv; hz += st.z; if (abs(hz - handZ.x) > handZ.y) break; }
+    if (!hit) discard;
+  }
+  diffuseColor.rgb = mix(diffuseColor.rgb, textureLod(handMap, hu, 0.0).rgb, smoothstep(0.3, 0.9, vHd));
+}`);
+    }
+    if (arm) {
+      s.uniforms.armMap = { value: arm };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float armOf; varying float vA;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvA = armOf;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D armMap; varying float vA;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, texture2D(armMap, vMapUv).rgb, clamp(vA, 0.0, 1.0));');
+    }
+    if (side) {
+      s.uniforms.sideMap = { value: side };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvSide; attribute float sideMix; varying vec2 vS; varying float vM;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvS = uvSide; vM = sideMix;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D sideMap; varying vec2 vS; varying float vM;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, texture2D(sideMap, vS).rgb, clamp(vM, 0.0, 1.0));');
+    }
+    if (face) {
+      /* 얼굴 자리에 표정 그림을 끼웁니다: 바탕 얼굴 위에 눈, 입을 앞 표정에서 지금 표정으로 섞습니다. */
+      Object.assign(s.uniforms, { faceMap: { value: face.map }, faceMask: { value: face.mask }, faceAt: { value: face.at }, faceEye: face.eye, faceLip: face.lip });
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
+uniform sampler2D faceMap; uniform sampler2D faceMask; uniform vec4 faceAt; uniform vec3 faceEye; uniform vec3 faceLip;
+vec3 faceCell(float i, vec2 f) { return texture2D(faceMap, vec2((mod(i, 3.0) + f.x) / 3.0, 1.0 - (floor(i / 3.0) + f.y) / 2.0)).rgb; }`).replace('#include <map_fragment>', `#include <map_fragment>
+vec2 ff = (vec2(vMapUv.x, 1.0 - vMapUv.y) - faceAt.xy) / faceAt.zw;
+if (ff.x > 0.01 && ff.y > 0.01 && ff.x < 0.99 && ff.y < 0.99) {
+  vec3 fm = texture2D(faceMask, vec2(ff.x, 1.0 - ff.y)).rgb;
+  diffuseColor.rgb = mix(diffuseColor.rgb, faceCell(0.0, ff), fm.b);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(faceCell(faceEye.x, ff), faceCell(faceEye.y, ff), faceEye.z), fm.r);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(faceCell(faceLip.x, ff), faceCell(faceLip.y, ff), faceLip.z), fm.g);
+}`);
+    }
+    /* 사진에 이미 빛이 들어 있으므로, 둥근 느낌만 살짝 더합니다. */
+    s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = diffuseColor.rgb * (0.80 + 0.20 * clamp(normal.z, 0.0, 1.0));\n#include <opaque_fragment>');
+  };
+  m.customProgramCacheKey = () => 'doll' + (side ? 1 : 0) + (arm ? 1 : 0) + (hand ? 1 : 0) + (face ? 1 : 0); return m;
+}
+/* 옆 그림과 앞뒤 그림이 바뀌는 선이 톱니처럼 되지 않게 이웃 점끼리 고릅니다. */
+function smooth(v, idx, n, times) {
+  for (let t = 0; t < times; t++) { const s = v.slice(), c = new Float32Array(n).fill(1); for (let i = 0; i < idx.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const p = idx[i + a], q = idx[i + b]; s[p] += v[q]; s[q] += v[p]; c[p]++; c[q]++; } for (let i = 0; i < n; i++) v[i] = s[i] / c[i]; }
+}
+const picture = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
+
+/* 움직이는 손을 붙일 캐릭터인지, 손 색은 무엇인지. 뭉툭한 손(동물 발, 장난감)은 그림의 손을 그대로 씁니다. */
+export function handsOf(d) {
+  if (!d.handZ) return null; const c = d.tex.frontArm || d.tex.front, get = o => o.getContext('2d').getImageData(0, 0, o.width, o.height).data, px = { D: get(c), M: get(d.mask), w: c.width, h: c.height }, l = palm(d, 'left', px), r = palm(d, 'right', px);
+  if (!l && !r) return null; const turn = o => ({ ...o, mid: [-o.mid[0], o.mid[1], o.mid[2]] }), at = { left: l || turn(r), right: r || turn(l) }; at.blunt = Math.max(...[l, r].filter(Boolean).map(o => o.wide / o.reach)); return at;
+}
+/* 소매와 팔의 가장자리: 그림 맨 바깥 줄이 옆으로 길게 늘어나 얼룩지지 않게, 조금 안쪽의 색을 씁니다. */
+function tuck(d) {
+  const out = {}, L = ['leftUpperArm', 'leftLowerArm', 'rightUpperArm', 'rightLowerArm'].map(k => d.bones.find(b => b.name === k)), P = d.front.pos, n = d.armOf.length, near = new Array(n), wide = L.map(() => new Float32Array(16));
+  const rate = (uv, c) => { let x = 0, y = 0, xx = 0, xy = 0; for (let i = 0; i < n; i++) { const u = P[i * 3 + c], t = uv[i * 2 + c]; x += u; y += t; xx += u * u; xy += u * t; } return (n * xy - x * y) / (n * xx - x * x); };
+  for (let i = 0; i < n; i++) {
+    if (d.armOf[i] < 0.5 || d.handOf[i] > 0.3) continue; let best = null; const x = P[i * 3], y = P[i * 3 + 1];
+    L.forEach((b, m) => { if ((b.name[0] === 'l') !== x > 0) return; const dx = b.b[0] - b.a[0], dy = b.b[1] - b.a[1], l = dx * dx + dy * dy, t = Math.max(0, Math.min(1, ((x - b.a[0]) * dx + (y - b.a[1]) * dy) / l)), ox = x - b.a[0] - dx * t, oy = y - b.a[1] - dy * t, o = Math.hypot(ox, oy); if (!best || o < best.o) best = { m, k: Math.min(15, Math.floor(t * 16)), o, ox, oy, end: t === 1 && m % 2 === 1 }; });
+    if (best && !best.end) { near[i] = best; wide[best.m][best.k] = Math.max(wide[best.m][best.k], best.o); }
+  }
+  for (const k of ['front', 'back']) { const uv = d[k].uv.slice(), ku = rate(uv, 0), kv = rate(uv, 1); near.forEach((b, i) => { const w = wide[b.m][b.k]; if (!w) return; const e = 0.34 * Math.max(0, (b.o / w - 0.5) / 0.5) ** 2 * (w / (b.o || 1)); uv[i * 2] -= b.ox * e * ku; uv[i * 2 + 1] -= b.oy * e * kv; }); out[k] = { ...d[k], uv }; }
+  return { ...d, ...out };
+}
+/* 머리에서 앞 그림과 옆 그림을 잇는 자리. 섞으면 앞 그림의 머리카락 위에 옆 그림의 볼과 귀가 비쳐 보이므로,
+   줄마다 두 그림의 색이 가장 비슷한 곳을 골라 거기서 한 번에 바꿉니다. 비슷하면 앞 그림이 길게 늘어나기 바로 전을 고릅니다. */
+function seam(d, N, m) {
+  const n = d.sideW.length, P = d.front.pos, of = d.bones.map(b => (/^(head|neck)$/.test(b.name) ? 1 : 0)), H = new Float32Array(n); for (let i = 0; i < n * 4; i++) H[i >> 2] += of[d.ji[i]] * d.jw[i];
+  const L = []; for (let i = 0; i < Math.min(d.idx.length, 3000); i += 3) { const a = d.idx[i] * 3, b = d.idx[i + 1] * 3; L.push(Math.abs(P[a + 1] - P[b + 1])); } const cell = L.filter(v => v > 1e-5).sort((a, b) => a - b)[L.length >> 2] || 0.01;
+  const read = (c, uv) => { const D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return i => { const x = Math.max(0, Math.min(c.width - 1, Math.round(uv[i * 2] * c.width))), y = Math.max(0, Math.min(c.height - 1, Math.round((1 - uv[i * 2 + 1]) * c.height))), o = (y * c.width + x) * 4; return [D[o], D[o + 1], D[o + 2]]; }; };
+  let x = 0, y = 0, xx = 0, xy = 0; for (let i = 0; i < n; i++) { const u = P[i * 3], t = d.front.uv[i * 2]; x += u; y += t; xx += u * u; xy += u * t; } const rate = (n * xy - x * y) / (n * xx - x * x);
+  const A = read(d.tex.front, d.front.uv), B = read(d.tex.side, d.front.uvs), K = 14;
+  /* 몸통: 앞에서 잘 보이는 곳에 옆 그림의 다른 색(스카프, 옷깃)이 비치면 앞 그림을 씁니다. */
+  const keep = new Float32Array(n).fill(1); for (let i = 0; i < n; i++) if (H[i] < 0.7 && m[i] > 0.01) { const a = A(i), b = B(i), e = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 255, face = Math.max(0, Math.min(1, (0.93 - Math.abs(N.getX(i))) / 0.12)); keep[i] = 1 - face * Math.max(0, Math.min(1, (e - 0.12) / 0.12)); }
+  for (let r = 0; r < 2; r++) { const q = keep.slice(); for (let k = 0; k < d.idx.length; k += 3) { const v = Math.min(q[d.idx[k]], q[d.idx[k + 1]], q[d.idx[k + 2]]); for (let e = 0; e < 3; e++) keep[d.idx[k + e]] = Math.min(keep[d.idx[k + e]], v + 0.25); } } for (let i = 0; i < n; i++) m[i] *= keep[i];
+  for (const s of [1, -1]) {
+    const rows = new Map(); for (let i = 0; i < n; i++) if (H[i] > 0.3 && P[i * 3] * s > 0) { const y = Math.round(P[i * 3 + 1] / cell); rows.has(y) ? rows.get(y).push(i) : rows.set(y, [i]); }
+    /* 머리 둘레의 맨 바깥 줄은 배경과 섞인 색이라, 조금 안쪽의 색을 씁니다. */
+    for (const l of rows.values()) { l.sort((a, b) => (P[b * 3] - P[a * 3]) * s); if (l.length > 8) [1.5, 0.9, 0.4].forEach((v, q) => { d.front.uv[l[q] * 2] -= s * v * cell * rate; }); }
+    const ys = [...rows.keys()].sort((a, b) => a - b), cost = [], from = [];
+    ys.forEach((y, r) => {
+      const l = rows.get(y).sort((a, b) => (P[b * 3] - P[a * 3]) * s), e = l.slice(0, K + 2).map(i => { const a = A(i), b = B(i); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 255; }), c = new Float32Array(K).fill(9), f = new Int8Array(K);
+      let k0 = 0; while (k0 < K - 1 && k0 < l.length - 1 && Math.abs(N.getX(l[k0])) > 0.78) k0++;
+      for (let k = 0; k < K && k < l.length; k++) { if (k && (Math.abs(N.getX(l[k])) < 0.42 || d.fore[l[k - 1]] < 0.25)) break; c[k] = (e[k] * 2 + (e[k - 1] ?? e[k]) + (e[k + 1] ?? e[k])) / 4 + Math.abs(k - k0) * 0.03; }
+      if (r) for (let k = 0; k < K; k++) { let b = 1e9; for (let j = 0; j < K; j++) { const v = cost[r - 1][j] + Math.abs(j - k) * 0.12; if (v < b) { b = v; f[k] = j; } } c[k] += b; }
+      cost.push(c); from.push(f);
+    });
+    if (!ys.length) continue; let k = cost.at(-1).indexOf(Math.min(...cost.at(-1))); const way = new Array(ys.length); for (let r = ys.length - 1; r >= 0; r--) { way[r] = k; k = from[r][k]; }
+    /* 이음줄이 톱니처럼 들쭉날쭉하지 않게 위아래로 고릅니다. */
+    ys.forEach((y, r) => { let a = 0, c = 0; for (let e = -4; e <= 4; e++) if (way[r + e] !== undefined && Math.abs(ys[r + e] - y) <= 5) { const g = 5 - Math.abs(e); a += way[r + e] * g; c += g; } const e = a / c; rows.get(y).forEach((i, q) => { const h = Math.min(1, (H[i] - 0.3) / 0.4), v = Math.max(0, Math.min(1, (e - q) / 1.6 + 0.2)); m[i] = m[i] * (1 - h) + v * h; }); });
+  }
+}
+const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8); return c; };
+
+/* 움직이는 손을 붙일 때 그림의 손을 지웁니다. 손목(소매가 있으면 소매 끝)을 지난 곳은 팔에서 떨어져 나온 손가락까지 모두 */
+function bareWrist(d, info) {
+  const n = d.handOf.length, P = d.front.pos, handOf = d.handOf.slice(), of = {}; for (const s of ['left', 'right']) of[s] = d.bones.map(b => (b.name === s + 'Hand' || b.name === s + 'LowerArm' ? 1 : 0));
+  for (const s of ['left', 'right']) { const { hem, u, end } = info[s]; if (!end || (end[0] > 0) !== (s === 'left')) continue; for (let i = 0; i < n; i++) { let v = 0; for (let k = i * 4; k < i * 4 + 4; k++) v += of[s][d.ji[k]] * d.jw[k]; if (v < 0.35) continue; const x = P[i * 3] - end[0], y = P[i * 3 + 1] - end[1], t = x * u[0] + y * u[1], o = y * u[0] - x * u[1], e = Math.max(0, Math.min(1, 0.5 + (t - (hem ? hem.at(o) : 0.004)) / 0.02)); handOf[i] = hem ? e : Math.max(handOf[i], e); } }
+  return { ...d, handOf };
+}
+
+export function makeDoll(id, d) {
+  const info = d.hands === false ? null : d.info || handsOf(d), moving = !!info && (d.hands === true || (info.blunt < (info.left.hem && info.right.hem ? 0.75 : 0.55) && info.left.reach < info.left.fore)); d = tuck(d); if (moving) d = bareWrist({ ...d, mask: blank() }, info);
+  const root = new THREE.Group(), body = new THREE.Group(), bones = d.bones.map(b => { const o = new THREE.Bone(); o.name = b.name; return o; }), node = Object.fromEntries(bones.map(b => [b.name, b]));
+  d.bones.forEach((b, i) => { const p = b.par < 0 ? [0, 0, 0] : d.bones[b.par].a; bones[i].position.set(b.a[0] - p[0], b.a[1] - p[1], b.a[2] - p[2]); (b.par < 0 ? body : bones[b.par]).add(bones[i]); });
+    root.add(body); body.updateMatrixWorld(true);
+  const sk = new THREE.Skeleton(bones), sideTex = d.tex.side ? picture(d.tex.side) : null, trash = [sk, sideTex];
+  const n = d.jw.length / 4, normals = [];
+  for (const k of ['front', 'back']) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d[k].pos, 3)); g.setIndex(k === 'front' ? d.idx : d.idx.map((v, i, a) => a[i - (i % 3) + [0, 2, 1][i % 3]])); g.computeVertexNormals(); normals.push(g); }
+  /* 앞뒤가 만나는 테두리에서 법선을 이어 이음새가 덜 보이게 합니다. */
+  const na = normals[0].attributes.normal, nb = normals[1].attributes.normal, pa = d.front.pos, pb = d.back.pos, v = new THREE.Vector3(), u = new THREE.Vector3();
+  for (let i = 0; i < n; i++) if (Math.abs(pa[i * 3 + 2] - pb[i * 3 + 2]) < 1e-5) { v.fromBufferAttribute(na, i).add(u.fromBufferAttribute(nb, i)).normalize(); na.setXYZ(i, v.x, v.y, v.z); nb.setXYZ(i, v.x, v.y, v.z); }
+  const hand = d.handZ ? { at: d.handZ, map: picture(d.tex.frontArm || d.tex.front), cut: picture(d.mask) } : null; if (hand) { hand.cut.colorSpace = THREE.NoColorSpace; trash.push(hand.map, hand.cut); }
+  let face = null; if (d.face) { const [x, y, s] = d.face.box, [w, h] = d.face.size, mask = picture(d.face.mask); mask.colorSpace = THREE.NoColorSpace; mask.generateMipmaps = false; mask.minFilter = THREE.LinearFilter; face = { map: picture(d.face.map), mask, at: new THREE.Vector4(x / w, y / h, s / w, s / h), eye: { value: new THREE.Vector3() }, lip: { value: new THREE.Vector3() } }; trash.push(face.map, mask); }
+  ['front', 'back'].forEach((k, w) => {
+    const g = normals[w], t = picture(d.tex[k]); g.setAttribute('uv', new THREE.BufferAttribute(d[k].uv, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(d.ji, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(d.jw, 4));
+    if (sideTex) { const m = new Float32Array(n), N = g.attributes.normal; for (let i = 0; i < n; i++) { const a = Math.abs(N.getX(i)), e = Math.max(0, Math.min(1, (a - 0.48) / 0.16)); m[i] = Math.abs(pa[i * 3 + 2] - pb[i * 3 + 2]) < 1e-5 && a > 0.4 ? 1 : e * e * (3 - 2 * e); } smooth(m, d.idx, n, 4); for (let i = 0; i < n; i++) { const e = Math.max(0, Math.min(1, (m[i] - 0.3) / 0.35)); m[i] = e * e * (3 - 2 * e); } for (let i = 0; i < n; i++) m[i] *= d.sideW[i] * (w ? 1 : d.fore[i]); if (!w) seam(d, N, m); g.setAttribute('uvSide', new THREE.BufferAttribute(d[k].uvs, 2)); g.setAttribute('sideMix', new THREE.BufferAttribute(m, 1)); }
+    if (hand) { g.setAttribute('uvHand', new THREE.BufferAttribute(d.front.uv, 2)); g.setAttribute('handOf', new THREE.BufferAttribute(d.handOf, 1)); }
+    const at = d.tex[k + 'Arm'] ? picture(d.tex[k + 'Arm']) : null; if (at) g.setAttribute('armOf', new THREE.BufferAttribute(d.armOf, 1)); const mat = paint(t, sideTex, at, hand, w ? null : face), mesh = new THREE.SkinnedMesh(g, mat); mesh.frustumCulled = false; body.add(mesh); mesh.bind(sk, new THREE.Matrix4()); trash.push(g, t, at, mat);
+  });
+  /* 사진 속 자세(팔을 벌린 각도)를 표준 자세와 이어 주는 값 */
+  const rest = {}; d.bones.forEach(b => { const w = new THREE.Vector3(b.b[0] - b.a[0], b.b[1] - b.a[1], 0).normalize(), q = new THREE.Quaternion(); if (/Arm|Hand/.test(b.name)) q.setFromUnitVectors(u.set(b.name[0] === 'l' ? 1 : -1, 0, 0), w); else if (/UpperLeg|LowerLeg/.test(b.name)) q.setFromUnitVectors(u.set(0, -1, 0), w); rest[b.name] = q.invert(); });
+  let top = 0, floor = 9; for (let i = 0; i < n; i++) { top = Math.max(top, pa[i * 3 + 1]); floor = Math.min(floor, pa[i * 3 + 1]); }
+  const low = [['leftFoot', 1], ['rightFoot', 1], ['leftLowerLeg', 0], ['rightLowerLeg', 0], ['hips', 0], ['leftHand', 0], ['rightHand', 0]].map(([k, foot]) => ({ o: node[k], b: d.bones.find(b => b.name === k), foot }));
+  const W = Object.fromEntries(['hips', ...CHAIN].map(k => [k, new THREE.Quaternion()])), G = {}, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), hipY = bones[0].position.y;
+  /* 팔을 얼마나 높이 들었는지: 0 내림, 1 머리 위 */
+  const high = (b, quat, shoulder) => { const up = v.set(b.b[0] - b.a[0], b.b[1] - b.a[1], 0).normalize().applyQuaternion(quat).y, e = Math.max(0, Math.min(1, shoulder ? (up + 0.25) / 1.1 : (up + 0.35) / 1.2)); return e * e * (3 - 2 * e); };
+  /* 팔을 들면 겨드랑이 쪽 옷이 팔에 붙어, 자루처럼 부풀지 않게 합니다. */
+  const one = new THREE.Vector3(1, 1, 1), C = new THREE.Matrix4(), slim = (b, quat) => {
+    const e = high(b, quat, 0), l = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]) || 1, sx = Math.sign(b.b[0] - b.a[0]) || 1, nx = (-(b.b[1] - b.a[1]) / l) * sx, ny = ((b.b[0] - b.a[0]) / l) * sx, c = -b.slim * e, E = C.identity().elements;
+    E[0] += c * nx * nx; E[1] = E[4] = c * nx * ny; E[5] += c * ny * ny; E[10] += c * 0.35; return C;
+  };
+  /* 움직이는 손 */
+  const hands = moving ? ['left', 'right'].map(s => { const h = makeHand(s, info[s]), b = d.bones.find(o => o.name === s + 'LowerArm'); node[s + 'Hand'].scale.setScalar(0.7); body.add(h.root); trash.push({ dispose: () => h.free() }); return { h, s, arm: node[s + 'LowerArm'], tip: new THREE.Vector3(info[s].mid[0] - b.a[0], info[s].mid[1] - b.a[1], info[s].mid[2] - b.a[2]) }; }) : [];
+  return {
+    id, root, top, node, moving, hands, face,
+    pose(clip, i, j, k) {
+      const B = BONES.length, local = name => q.fromArray(clip.q, (i * B + AT[name]) * 4).slerp(q2.fromArray(clip.q, (j * B + AT[name]) * 4), k);
+      W.hips.copy(local('hips')); for (const c of CHAIN) W[c].copy(W[PARENT[c]]).multiply(local(c));
+      d.bones.forEach((b, m) => {
+        const t = (G[b.name] = G[b.name] || new THREE.Quaternion()), par = b.par < 0 ? null : G[d.bones[b.par].name];
+        if (b.flank) { const p = d.bones[b.par].a, e = high(b, node[b.of].quaternion, 0) * b.lift, x = Math.sign(b.b[0] - b.a[0]); bones[m].position.set(b.a[0] - p[0] + x * e * SIDE[0], b.a[1] - p[1] + e * SIDE[1], b.a[2] - p[2]); return; }
+        if (b.sleeve) { bones[m].matrixAutoUpdate = false; bones[m].matrix.copy(slim(b, node[b.of].quaternion)); bones[m].matrixWorldNeedsUpdate = true; return; }
+        if (b.frac) t.copy(par).slerp(G[b.of], b.frac); else t.copy(W[b.name]).multiply(rest[b.name]);
+        /* 그림의 손은 손가락이 없으니 팔을 많이 따라가게, 발도 너무 꺾이지 않게 합니다. */
+        if (/Hand/.test(b.name)) t.copy(q.copy(par).slerp(t, moving ? 0.5 : 0.35)); else if (/Foot/.test(b.name)) t.copy(q.copy(par).slerp(t, 0.6));
+        bones[m].quaternion.copy(par ? q.copy(par).invert().multiply(t) : t);
+        /* 팔을 어깨보다 높이 들면 어깨도 조금 따라 올라갑니다. */
+        if (b.lift) { const p = d.bones[b.par].a, e = high(b, b.frac ? node[b.of].quaternion : bones[m].quaternion, 1) * b.lift * LIFT; bones[m].position.set(b.a[0] - p[0], b.a[1] - p[1] + e, b.a[2] - p[2]); }
+        if (b.frac && b.slim) { bones[m].matrixAutoUpdate = false; bones[m].matrix.compose(bones[m].position, bones[m].quaternion, one).multiply(slim(b, node[b.of].quaternion)); bones[m].matrixWorldNeedsUpdate = true; }
+      });
+      if (moving) { body.updateMatrixWorld(true); for (const o of hands) o.h.set(body.worldToLocal(o.arm.localToWorld(v.copy(o.tip))), W[o.s + 'Hand'], local); }
+      const mix = (a, s, c) => a[i * s + c] * (1 - k) + a[j * s + c] * k, hip = bones[0]; hip.position.set(d.bones[0].a[0] + mix(clip.x, 1, 0), hipY, d.bones[0].a[2]); body.updateMatrixWorld(true);
+      let min = 9; for (const l of low) { const r = l.foot ? Math.max(0.01, l.b.a[1] - floor) : 0.05; const y = l.o.getWorldPosition(v).y - r; if (y < min) min = y; if (l.foot) { const e = l.o.localToWorld(u.set(l.b.b[0] - l.b.a[0], l.b.b[1] - l.b.a[1], 0)).y; if (e < min) min = e; } }
+      hip.position.y += -min + mix(clip.up, 1, 0); body.updateMatrixWorld(true);
+    },
+    update() {}, free() { trash.forEach(t => t && t.dispose && t.dispose()); }
+  };
+}

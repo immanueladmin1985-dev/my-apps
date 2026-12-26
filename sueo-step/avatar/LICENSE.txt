@@ -9,3 +9,5 @@
    국립국어원 한국수어사전의 수형 설명을 읽고 새로 만든 동작. 사전 영상에서 뽑은 좌표는 없음.
    동작을 만드는 도구의 바탕: sign-dictionary, Copyright (c) 2026 seoyulwoo1206, MIT License. 낱말 동작은 가져오지 않음.
 4. 3D 화면: three.js, MIT License (../vendor/three/LICENSE)
+5. cast/ (추리 게임의 그림 인물)
+   이 앱을 만든 사람이 준비한 인물 그림으로 따라쟁이에서 만든 것. 손 모양은 jun.glb 의 손(CC0)에서 떼어 옴.

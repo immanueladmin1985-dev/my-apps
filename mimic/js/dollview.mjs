@@ -86,12 +86,15 @@ function seam(d, N, m) {
   const n = d.sideW.length, P = d.front.pos, of = d.bones.map(b => (/^(head|neck)$/.test(b.name) ? 1 : 0)), H = new Float32Array(n); for (let i = 0; i < n * 4; i++) H[i >> 2] += of[d.ji[i]] * d.jw[i];
   const L = []; for (let i = 0; i < Math.min(d.idx.length, 3000); i += 3) { const a = d.idx[i] * 3, b = d.idx[i + 1] * 3; L.push(Math.abs(P[a + 1] - P[b + 1])); } const cell = L.filter(v => v > 1e-5).sort((a, b) => a - b)[L.length >> 2] || 0.01;
   const read = (c, uv) => { const D = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; return i => { const x = Math.max(0, Math.min(c.width - 1, Math.round(uv[i * 2] * c.width))), y = Math.max(0, Math.min(c.height - 1, Math.round((1 - uv[i * 2 + 1]) * c.height))), o = (y * c.width + x) * 4; return [D[o], D[o + 1], D[o + 2]]; }; };
+  let x = 0, y = 0, xx = 0, xy = 0; for (let i = 0; i < n; i++) { const u = P[i * 3], t = d.front.uv[i * 2]; x += u; y += t; xx += u * u; xy += u * t; } const rate = (n * xy - x * y) / (n * xx - x * x);
   const A = read(d.tex.front, d.front.uv), B = read(d.tex.side, d.front.uvs), K = 14;
   /* 몸통: 앞에서 잘 보이는 곳에 옆 그림의 다른 색(스카프, 옷깃)이 비치면 앞 그림을 씁니다. */
   const keep = new Float32Array(n).fill(1); for (let i = 0; i < n; i++) if (H[i] < 0.7 && m[i] > 0.01) { const a = A(i), b = B(i), e = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 255, face = Math.max(0, Math.min(1, (0.93 - Math.abs(N.getX(i))) / 0.12)); keep[i] = 1 - face * Math.max(0, Math.min(1, (e - 0.12) / 0.12)); }
   for (let r = 0; r < 2; r++) { const q = keep.slice(); for (let k = 0; k < d.idx.length; k += 3) { const v = Math.min(q[d.idx[k]], q[d.idx[k + 1]], q[d.idx[k + 2]]); for (let e = 0; e < 3; e++) keep[d.idx[k + e]] = Math.min(keep[d.idx[k + e]], v + 0.25); } } for (let i = 0; i < n; i++) m[i] *= keep[i];
   for (const s of [1, -1]) {
     const rows = new Map(); for (let i = 0; i < n; i++) if (H[i] > 0.3 && P[i * 3] * s > 0) { const y = Math.round(P[i * 3 + 1] / cell); rows.has(y) ? rows.get(y).push(i) : rows.set(y, [i]); }
+    /* 머리 둘레의 맨 바깥 줄은 배경과 섞인 색이라, 조금 안쪽의 색을 씁니다. */
+    for (const l of rows.values()) { l.sort((a, b) => (P[b * 3] - P[a * 3]) * s); if (l.length > 8) [1.5, 0.9, 0.4].forEach((v, q) => { d.front.uv[l[q] * 2] -= s * v * cell * rate; }); }
     const ys = [...rows.keys()].sort((a, b) => a - b), cost = [], from = [];
     ys.forEach((y, r) => {
       const l = rows.get(y).sort((a, b) => (P[b * 3] - P[a * 3]) * s), e = l.slice(0, K + 2).map(i => { const a = A(i), b = B(i); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 255; }), c = new Float32Array(K).fill(9), f = new Int8Array(K);
@@ -100,8 +103,9 @@ function seam(d, N, m) {
       if (r) for (let k = 0; k < K; k++) { let b = 1e9; for (let j = 0; j < K; j++) { const v = cost[r - 1][j] + Math.abs(j - k) * 0.12; if (v < b) { b = v; f[k] = j; } } c[k] += b; }
       cost.push(c); from.push(f);
     });
-    if (!ys.length) continue; let k = cost.at(-1).indexOf(Math.min(...cost.at(-1)));
-    for (let r = ys.length - 1; r >= 0; r--) { rows.get(ys[r]).forEach((i, q) => { const h = Math.min(1, (H[i] - 0.3) / 0.4), v = q < k ? 1 : 0; m[i] = m[i] * (1 - h) + v * h; }); k = from[r][k]; }
+    if (!ys.length) continue; let k = cost.at(-1).indexOf(Math.min(...cost.at(-1))); const way = new Array(ys.length); for (let r = ys.length - 1; r >= 0; r--) { way[r] = k; k = from[r][k]; }
+    /* 이음줄이 톱니처럼 들쭉날쭉하지 않게 위아래로 고릅니다. */
+    ys.forEach((y, r) => { let a = 0, c = 0; for (let e = -4; e <= 4; e++) if (way[r + e] !== undefined && Math.abs(ys[r + e] - y) <= 5) { const g = 5 - Math.abs(e); a += way[r + e] * g; c += g; } const e = a / c; rows.get(y).forEach((i, q) => { const h = Math.min(1, (H[i] - 0.3) / 0.4), v = Math.max(0, Math.min(1, (e - q) / 1.6 + 0.2)); m[i] = m[i] * (1 - h) + v * h; }); });
   }
 }
 const blank = () => { const c = document.createElement('canvas'); c.width = c.height = 8; c.getContext('2d').fillRect(0, 0, 8, 8); return c; };
@@ -114,7 +118,7 @@ function bareWrist(d, info) {
 }
 
 export function makeDoll(id, d) {
-  const info = d.hands === false ? null : handsOf(d), moving = !!info && (d.hands === true || (info.blunt < (info.left.hem && info.right.hem ? 0.75 : 0.55) && info.left.reach < info.left.fore)); d = tuck(d); if (moving) d = bareWrist({ ...d, mask: blank() }, info);
+  const info = d.hands === false ? null : d.info || handsOf(d), moving = !!info && (d.hands === true || (info.blunt < (info.left.hem && info.right.hem ? 0.75 : 0.55) && info.left.reach < info.left.fore)); d = tuck(d); if (moving) d = bareWrist({ ...d, mask: blank() }, info);
   const root = new THREE.Group(), body = new THREE.Group(), bones = d.bones.map(b => { const o = new THREE.Bone(); o.name = b.name; return o; }), node = Object.fromEntries(bones.map(b => [b.name, b]));
   d.bones.forEach((b, i) => { const p = b.par < 0 ? [0, 0, 0] : d.bones[b.par].a; bones[i].position.set(b.a[0] - p[0], b.a[1] - p[1], b.a[2] - p[2]); (b.par < 0 ? body : bones[b.par]).add(bones[i]); });
     root.add(body); body.updateMatrixWorld(true);

@@ -160,7 +160,8 @@ const Mx = {
     if (!list.length) { Mx.board(); return; }
     Mx.read(list[0], () => Mx.readQueue(list.slice(1)));
   },
-  read(c, next) {
+  /* by: 추리 제안에 단서를 알려 준 사람 */
+  read(c, next, by) {
     const G = Mx.G, C = G.C, who = mxSpeaker(C, c);
     const opts = mxOptions(c, G.r);
     const label = c.type === 'time' ? '사건 시간' : `단서 ${G.read.filter(x => x.c.type !== 'time').length + 1}`;
@@ -168,7 +169,7 @@ const Mx = {
       <p class="ls-kind one">${label}${who ? ` · ${esc(who)}의 증언` : c.extra ? ' · 조사 결과' : ''}</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
       <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
     </div>`, { msg: '', btns: [] });
-    Play.play($('.pv', b), c.s, { avatar: true, quiz: true });
+    Play.play($('.pv', b), c.s, { avatar: true, quiz: true, person: Avatar.cast(who || by || '') });
     let done = false;
     $('.pg-opts', b).onclick = e => {
       const x = e.target.closest('.pg-opt'); if (!x || done) return;
@@ -199,7 +200,7 @@ const Mx = {
     $('.mx-clues', b).onclick = e => {
       const x = e.target.closest('.mx-clue'); if (!x) return;
       const c = clues[+x.dataset.i].c;
-      Sheet.open('단서 다시 보기', `<div class="pv"></div><p>${esc(c.ko)}</p><p class="dim">${esc(c.s.join(' · '))}</p>`, box => { const p = makePlayer($('.pv', box), { avatar: true }); p.play(c.s.map(w => BY_W[w]).filter(Boolean), { seq: true }); Sheet.cur.onClose = () => p.destroy(); });
+      Sheet.open('단서 다시 보기', `<div class="pv"></div><p>${esc(c.ko)}</p><p class="dim">${esc(c.s.join(' · '))}</p>`, box => { const by = mxSpeaker(C, c), p = makePlayer($('.pv', box), { avatar: true, person: by ? Avatar.cast(by) : '' }); p.play(c.s.map(w => BY_W[w]).filter(Boolean), { seq: true }); Sheet.cur.onClose = () => p.destroy(); });
     };
     b.addEventListener('click', e => {
       const x = e.target.closest('.mx-card'); if (!x) return;
@@ -236,7 +237,7 @@ const Mx = {
       const C = G.C, inG = [C.P[g.p].w];
       const who = mxSpeaker(C, c) || pickWitness(C, inG);
       await ask(`<h2 class="one">${esc(jo(who, '이'))} 단서를 알려 줘요</h2><p class="dim">제안: ${esc(Mx.names(g))}<br>단서를 수어로 보여 줄게요.</p>`, [{ label: '단서 보기', val: 1, cls: 'pri' }]);
-      Mx.read(c, Mx.board);
+      Mx.read(c, Mx.board, who);
     });
     function pickWitness(C, not) { const xs = C.P.map(x => x.w).filter(w => !not.includes(w)); return xs[Math.floor(G.r() * xs.length)] || '이웃'; }
   },

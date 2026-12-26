@@ -1,0 +1,123 @@
+/* 그림으로 만든 인물(추리 게임의 증인). 단발머리 아바타의 수어 동작을 그대로 받아, 몸집이 다른 그림 인물에게 옮깁니다.
+   <이름>.bin 은 앞, 옆, 뒤 그림으로 만든 입체와 표정 그림을 한데 묶은 파일이고, rig.json 은 단발머리의 뼈와 몸 앞면 깊이입니다. */
+import * as THREE from '../../vendor/three/three.module.min.js';
+import { makeDoll, handsOf } from './dollview.mjs';
+import { BONES } from './bones.mjs';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), DIR = new URL('./', import.meta.url).href;
+const get = async (u, how) => { const r = await fetch(DIR + u); if (!r.ok) throw new Error(u + ' ' + r.status); return r[how](); };
+const TYPES = { f4: Float32Array, u2: Uint16Array, u4: Uint32Array, u1: Uint8Array }, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- 파일 풀기 ---------- */
+async function unpack(buf) {
+  const D = new DataView(buf), n = D.getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), at = 4 + n;
+  const raw = await new Response(new Blob([new Uint8Array(buf, at + head.mesh[0], head.mesh[1])]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), A = {};
+  for (const [k, t, off, len, lo, hi] of head.arrays) { const a = new TYPES[t](raw.slice(off, off + len * TYPES[t].BYTES_PER_ELEMENT)); A[k] = lo === undefined ? a : Float32Array.from(a, v => lo + (v / 65535) * (hi - lo)); }
+  const pics = {}; await Promise.all(Object.entries(head.pics).map(async ([k, [off, len]]) => { const b = await createImageBitmap(new Blob([new Uint8Array(buf, at + off, len)], { type: 'image/webp' })), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d', { willReadFrequently: true }).drawImage(b, 0, 0); b.close(); pics[k] = c; }));
+  const unit = a => Float32Array.from(a, v => v / 255), flat = a => a && unit(a);
+  return {
+    front: { pos: A.fpos, uv: A.fuv, uvs: A.fuvs }, back: { pos: A.bpos, uv: A.buv, uvs: A.buvs }, idx: Array.from(A.idx), ji: head.wide ? A.ji : Uint16Array.from(A.ji), jw: unit(A.jw), sideW: flat(A.sideW), fore: flat(A.fore), armOf: flat(A.armOf), handOf: flat(A.handOf),
+    mask: pics.mask, handZ: head.handZ, bones: head.bones, hands: head.hands, marks: head.marks, stuck: 0,
+    tex: { front: pics.front, back: pics.back || pics.front, side: pics.side || null, ...(pics.frontArm ? { frontArm: pics.frontArm, backArm: pics.backArm || pics.frontArm } : {}) },
+    face: head.face ? { ...head.face, map: pics.faceMap, mask: pics.faceMask } : null
+  };
+}
+
+/* 몸 앞면의 깊이: 손이 얼굴과 가슴에 닿는 자리를 두 몸에서 맞추는 데 씁니다. */
+const CELL = 0.02, BIG = 1.3, LONG = 1.5;
+function relief(cells) { return (x, y) => { const X = Math.round(x / CELL), Y = Math.round(y / CELL); for (let r = 0; r < 6; r++) { let best = -9; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const v = cells.get((X + a) * 1000 + Y + b); if (v !== undefined && v > best) best = v; } if (best > -8) return best; } return 0; }; }
+
+/* 머리가 큰 인물은 팔이 짧아 눈과 이마에 손이 닿지 않습니다. 어깨에서 손목까지를 k 배로 늘이고 손은 그대로 옮깁니다. */
+function longer(d, info, k) {
+  const n = d.handOf.length;
+  for (const s of ['left', 'right']) {
+    const S = d.bones.find(b => b.name === s + 'UpperArm').a.slice(), W = d.bones.find(b => b.name === s + 'LowerArm').b, L = Math.hypot(W[0] - S[0], W[1] - S[1]), u = [(W[0] - S[0]) / L, (W[1] - S[1]) / L], add = p => Math.max(0, Math.min(L, (p[0] - S[0]) * u[0] + (p[1] - S[1]) * u[1])) * (k - 1), mine = d.bones.map(b => (b.name.startsWith(s) && /Arm|Hand|Shoulder|Flank/.test(b.name) ? 1 : 0));
+    for (const P of [d.front.pos, d.back.pos]) for (let i = 0; i < n; i++) { let w = 0; for (let c = i * 4; c < i * 4 + 4; c++) w += mine[d.ji[c]] * d.jw[c]; if (w < 0.01) continue; const m = add([P[i * 3], P[i * 3 + 1]]) * Math.min(1, w); P[i * 3] += u[0] * m; P[i * 3 + 1] += u[1] * m; }
+    const move = p => { const m = add(p); return [p[0] + u[0] * m, p[1] + u[1] * m, p[2]]; }; d.bones.forEach((b, i) => { if (mine[i]) { b.a = move(b.a); b.b = move(b.b); } }); if (info) { info[s].mid = move(info[s].mid); info[s].end = move(info[s].end); }
+  }
+}
+
+/* ---------- 표정 ---------- */
+/* 칸: 0 기본, 1 눈 감기, 2 웃음, 3 놀람, 4 슬픔, 5 화남 */
+function mood(v, blink) {
+  const n = k => v[k] || 0, shut = Math.max(blink, n('AK_09_EyeBlinkLeft'), n('AK_10_EyeBlinkRight')), mad = Math.max(n('SX_BrowAngry'), n('SX_EyeAngry'), n('AU_04_BrowLowerer')), up = n('AU_01_InnerBrowRaiser'), sad = Math.max(n('AU_15_LipCornerDepressor'), n('AU_17_ChinRaiser') * 0.7), wide = n('SX_EyeWide'), joy = Math.max(n('HB_07_MouthSmile'), (n('AU_12_LipCornerPuller') - 0.25) * 1.2), open = Math.max(n('AA_VI_10_aa'), n('AA_VI_13_O'));
+  const eyes = shut > 0.5 ? 1 : mad > 0.45 && mad > up ? 5 : wide > 0.35 && up < 0.8 ? 3 : up > 0.4 ? (open > 0.3 ? 3 : 4) : joy > 0.45 ? 2 : 0;
+  const lips = joy > 0.45 ? 2 : open > 0.28 ? 3 : Math.max(sad, n('SX_MouthAngry')) > 0.3 ? (mad > up ? 5 : 4) : 0;
+  return [eyes, lips];
+}
+
+/* ---------- 인물 ---------- */
+let rig = null;
+export async function castPerson(id) {
+  if (!rig) rig = get('rig.json', 'json').catch(e => { rig = null; throw e; });
+  const [R, d] = await Promise.all([rig, get(id + '.bin', 'arrayBuffer').then(unpack)]);
+  const root = new THREE.Group(), node = {}, rest = {}; root.scale.setScalar(R.scale);
+  for (const [n, par, x, y, z] of R.bones) { const o = new THREE.Object3D(); o.name = n; const p = par ? rest[par] : V(); rest[n] = V(x, y, z); o.position.copy(rest[n]).sub(p); (par ? node[par] : root).add(o); node[n] = o; }
+  for (const s of 'LR') node[s + '_UpperArmIn'] = new THREE.Object3D();
+  const at0 = n => d.bones.find(b => b.name === n), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), arm = dist(at0('leftUpperArm').a, at0('leftLowerArm').b), info = handsOf(d);
+  if (info) { d.hands = true; d.info = info; longer(d, info, clamp((d.marks.eye - at0('leftUpperArm').a[1]) * LONG / arm, 1, 1.5)); }
+  const doll = makeDoll('cast-' + id, d); root.add(doll.root);
+  /* 수어가 잘 보이게 손을 그림보다 조금 크게 */
+  for (const o of doll.hands) { o.h.scale *= BIG; o.h.root.scale.setScalar(o.h.scale); }
+
+  const bone = n => d.bones.find(b => b.name === n), len = b => Math.hypot(b.a[0] - b.b[0], b.a[1] - b.b[1], b.a[2] - b.b[2]), sides = { left: 'L', right: 'R' };
+  /* 두 몸의 높이 맞추기: 골반, 어깨, 입, 코, 눈, 머리 끝. 얼굴이 큰 인물도 입과 눈 바로 곁에서는 손 크기만큼만 움직입니다. */
+  const M = R.marks, N = d.marks, big = doll.hands.length ? (doll.hands[0].h.scale * 0.162) / M.hand : 1, by = (a, b, v) => [a + v, b + v * big];
+  const ys = [[0, 0], [rest.Pelvis.y, bone('hips').a[1]], [rest.L_UpperArm.y, (bone('leftUpperArm').a[1] + bone('rightUpperArm').a[1]) / 2], by(M.mouth, N.mouth, -0.012), by(M.mouth, N.mouth, 0.007), [M.mouth + (M.eye - M.mouth) * 0.4, (N.mouth + N.eye) / 2], by(M.eye, N.eye, -0.016), by(M.eye, N.eye, 0.03), [M.top, N.crown]].filter((p, i, l) => !i || (p[0] > l[i - 1][0] && p[1] > l[i - 1][1]));
+  const high = y => { let i = 1; while (i < ys.length - 1 && y > ys[i][0]) i++; const [a, b] = ys[i - 1], [c, e] = ys[i]; return b + ((e - b) * (y - a)) / (c - a); };
+  const armR = rest.L_UpperArm.distanceTo(rest.L_Forearm) + rest.L_Forearm.distanceTo(rest.L_Hand), sx = (Math.abs(bone('leftUpperArm').a[0]) + len(bone('leftUpperArm')) + len(bone('leftLowerArm'))) / (rest.L_UpperArm.x + armR);
+  const Fv = relief(new Map(R.front)), mine = new Map(), P = d.front.pos;
+  for (let i = 0; i < d.armOf.length; i++) { if (d.armOf[i] > 0.3) continue; const k = Math.round(P[i * 3] / CELL) * 1000 + Math.round(P[i * 3 + 1] / CELL), v = mine.get(k); if (v === undefined || v < P[i * 3 + 2]) mine.set(k, P[i * 3 + 2]); }
+  const Fd = relief(mine), fx = N.eyeX ? Math.max(sx, N.eyeX / M.eyeX) : sx, side = (x, y) => { const e = clamp((y - M.mouth + 0.05) / 0.05, 0, 1), a = Math.abs(x), v = Math.min(a, 0.08) * fx + Math.max(0, a - 0.08) * sx; return x * sx * (1 - e) + Math.sign(x) * v * e; }, map = p => { const y = high(p.y), x = side(p.x, p.y), near = clamp((0.3 - Math.abs(p.x)) / 0.12, 0, 1); return V(x, y, (Fd(x, y) + (p.z - Fv(p.x, p.y)) * sx) * near + p.z * sx * (1 - near)); };
+  const size = doll.hands.length ? big : sx;
+
+  /* 인형에게 줄 자세 한 장면 */
+  const C = { n: 1, fps: 30, q: new Float32Array(BONES.length * 4), x: new Float32Array(1), up: new Float32Array(1), face: new Float32Array(9) }; for (let i = 0; i < BONES.length; i++) C.q[i * 4 + 3] = 1;
+  const AT = Object.fromEntries(BONES.map((b, i) => [b, i * 4])), set = (n, q) => q.toArray(C.q, AT[n]), L = n => node[n].quaternion, W = n => node[n].getWorldQuaternion(Q()), at = n => node[n].getWorldPosition(V());
+  const FING = [['Thumb', ['Metacarpal', 'Proximal', 'Distal']], ...['Index', 'Middle', 'Ring', 'Little'].map(f => [f, ['Proximal', 'Intermediate', 'Distal']])];
+  /* 팔 하나를 손목 자리 T 에 닿게 굽힙니다. 팔꿈치는 원래 동작의 쪽으로 */
+  function reach(side, s, T) {
+    const S = doll.node[side + 'UpperArm'].getWorldPosition(V()), l1 = len(bone(side + 'UpperArm')), l2 = len(bone(side + 'LowerArm')), dir = T.clone().sub(S), D = clamp(dir.length(), Math.abs(l1 - l2) * 1.05, (l1 + l2) * 0.999); dir.normalize();
+    const a = at(s + '_UpperArm'), axis = at(s + '_Hand').sub(a).normalize(), pole = at(s + '_Forearm').sub(a); pole.addScaledVector(axis, -pole.dot(axis)); if (pole.length() < 0.01) pole.set(0, -1, -0.3); pole.applyQuaternion(Q().setFromUnitVectors(axis, dir)); pole.addScaledVector(dir, -pole.dot(dir)).normalize();
+    const ca = (l1 * l1 + D * D - l2 * l2) / (2 * l1 * D), sa = Math.sqrt(Math.max(0, 1 - ca * ca)), E = S.clone().addScaledVector(dir, l1 * ca).addScaledVector(pole, l1 * sa), H = S.clone().addScaledVector(dir, D), X = V(s === 'L' ? 1 : -1), turn = (q, to) => Q().setFromUnitVectors(X.clone().applyQuaternion(q), to).multiply(q);
+    return [turn(W(s + '_UpperArm'), E.clone().sub(S).normalize()), turn(W(s + '_Forearm'), H.sub(E).normalize())];
+  }
+  function solve() {
+    set('hips', L('Pelvis')); set('spine', L('Spine')); set('chest', Q().copy(L('Spine1')).multiply(L('Spine2'))); set('neck', L('Neck')); set('head', L('Head'));
+    const G = {};
+    for (const [side, s] of Object.entries(sides)) {
+      const w = at(s + '_Hand'), c = at(s + '_Finger2').lerp(at(s + '_Finger12'), 0.85).sub(w);
+      /* 얼굴 가까이에서는 검지 끝(과 엄지)이 닿는 자리를 맞춥니다. */
+      const tip = at(s + '_Finger12').addScaledVector(at(s + '_Finger12').sub(at(s + '_Finger11')), 0.9).lerp(at(s + '_Finger02'), 0.2).sub(w), up = clamp((tip.y + w.y - R.marks.mouth + 0.05) / 0.06, 0, 1); c.lerp(tip, up * 0.9); G[side] = { s, q: W(s + '_Hand'), c, up, mid: w.clone().add(c) };
+      set(side + 'Shoulder', L(s + '_Clavicle')); set(side + 'UpperArm', L(s + '_UpperArm')); set(side + 'LowerArm', L(s + '_Forearm')); set(side + 'Hand', L(s + '_Hand'));
+      FING.forEach(([f, ps], i) => ps.forEach((p, k) => set(side + f + p, L(`${s}_Finger${i}${k || ''}`))));
+    }
+    /* 두 손이 가까우면 가운데 자리만 옮기고, 손끼리의 간격은 손 크기대로 둡니다. 두 손이 다 얼굴에 있으면 눈과 볼을 따릅니다. */
+    const a = G.left, b = G.right, k = clamp((0.34 - a.mid.distanceTo(b.mid)) / 0.12, 0, 1) * (1 - 0.9 * Math.min(a.up, b.up)), m0 = a.mid.clone().add(b.mid).multiplyScalar(0.5), m1 = map(m0);
+    for (const g of [a, b]) g.want = map(g.mid).lerp(m1.clone().add(g.mid.clone().sub(m0).multiplyScalar(size)), k).sub(g.c.clone().multiplyScalar(size));
+    const hip = V(...bone('hips').a);
+    for (let r = 0; r < 4; r++) {
+      doll.pose(C, 0, 0, 0); if (r === 3) break; const move = doll.node.hips.getWorldPosition(V()).sub(hip), par0 = Q(); for (const n of ['hips', 'spine', 'chest']) par0.multiply(Q().fromArray(C.q, AT[n]));
+      doll.hands.forEach(o => {
+        const g = G[o.s], T = g.want.clone().add(move); if (r) g.fix.add(T.clone().sub(o.h.root.getWorldPosition(V()))); else g.fix = V();
+        const [qu, ql] = reach(o.s, g.s, T.add(g.fix)), par = par0.clone().multiply(Q().fromArray(C.q, AT[o.s + 'Shoulder']));
+        set(o.s + 'UpperArm', par.invert().multiply(qu)); set(o.s + 'LowerArm', qu.clone().invert().multiply(ql)); set(o.s + 'Hand', ql.clone().invert().multiply(g.q));
+      });
+    }
+  }
+  /* 표정은 바뀔 때 살짝 섞어 넘깁니다. */
+  const swap = [0, 1].map(() => ({ was: 0, now: 0, t: -1e9 })), put = (u, s, now) => { const k = clamp((now - s.t) / 70, 0, 1); u.value.set(s.was, s.now, k); return k < 1; };
+  const back = V(), spot = {};
+  return {
+    id, motion: 'mina', fps: R.fps, root, node, morph: [], bones: R.bones.map(b => node[b[0]]), top: (d.marks.top - R.marks.hair) * R.scale + R.top,
+    /* 뼈를 다 움직인 뒤에 부릅니다. 셈은 크기 1, 자리 0 에서 하고 되돌립니다. 표정이 넘어가는 중이면 참 */
+    after(fx, blink) {
+      back.copy(root.position); root.position.set(0, 0, 0); root.scale.setScalar(1); root.updateMatrixWorld(true); solve(); root.position.copy(back); root.scale.setScalar(R.scale); root.updateMatrixWorld(true);
+      if (!doll.face) return false; const now = performance.now(), next = mood(fx, blink); next.forEach((n, i) => { const s = swap[i]; if (n !== s.now) { s.was = s.now; s.now = n; s.t = now; } });
+      const a = put(doll.face.eye, swap[0], now), b = put(doll.face.lip, swap[1], now); return a || b;
+    },
+    /* 단발머리의 높이가 이 인물에게서는 어디인지(화면 잡기) */
+    level(y) { const o = root.position.y; return high((y - o) / R.scale) * R.scale + o; },
+    spot(s, out) { const o = doll.hands.find(h => h.s === (s === 'L' ? 'left' : 'right')); return o.h.root.localToWorld(out.set(s === 'L' ? 0.07 : -0.07, 0, 0)); }
+  };
+}

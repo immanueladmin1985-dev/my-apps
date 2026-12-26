@@ -1,4 +1,4 @@
-const CACHE = 'mimic-v13';
+const CACHE = 'mimic-v14';
 /* 큰 파일(움직임 읽기, 3D 도구, 캐릭터)은 따로 저장합니다. 그 파일을 바꾸면 이 번호와 js/app.mjs 의 BIG 번호를 함께 올립니다. */
 const BIG = 'mimic-big-1';
 const CORE = ['./', './index.html', './css/app.css', '../ui/base.css',

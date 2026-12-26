@@ -14,6 +14,9 @@ const Video = {
 const Avatar = {
   PEOPLE: { mina: '단발머리', jun: '후드티' },
   who() { return Avatar.PEOPLE[S.avatar] ? S.avatar : 'mina'; },
+  /* 그림으로 만든 추리 게임 인물: 낱말 → avatar/cast/ 의 파일 이름 */
+  CAST: { 요리사: 'cook-1' },
+  cast(w) { return Avatar.CAST[w] ? 'cast:' + Avatar.CAST[w] : ''; },
   has(it) { return !!it && typeof AVATAR_WORDS !== 'undefined' && AVATAR_WORDS.has(it.w); },
   file(it) { return it.v.split('/').pop(); },
   view: null,
@@ -28,6 +31,7 @@ const Avatar = {
 /* 영상 칸 하나. 한 낱말을 되풀이해서 보여 주거나, 여러 낱말을 차례로 이어서 보여 줍니다.
    opts.avatar 를 켠 칸에서는 아바타 동작이 있는 낱말에 영상·아바타를 바꿔 보는 단추가 나오고, 마지막에 고른 쪽을 다음 영상에도 씁니다.
    여러 낱말을 이어서 보여 줄 때는 낱말마다 모두 아바타 동작이 있을 때만 단추가 나옵니다(하나라도 없으면 영상으로만).
+   opts.person 을 주면 고른 아바타 대신 그 인물이 나오고, 영상을 고른 적이 없으면 처음부터 아바타로 보여 줍니다(추리 게임의 증인).
    opts.quiz 는 문제 화면이라 아바타 설명 글에 낱말을 넣지 않습니다. */
 function makePlayer(host, opts) {
   opts = opts || {};
@@ -42,7 +46,7 @@ function makePlayer(host, opts) {
   const vs = $$('video', host), msg = $('.pl-msg', host), steps = $('.pl-steps', host), credit = $('.pl-credit', host);
   const slowBtn = $('.pl-slow', host), spin = $('.pl-load', host);
   const kind = $('.pl-kind', host), near = $('.pl-near', host), tip = $('.pl-tip', host), box = $('.pl-box', host), me = {};
-  let av = false, view = null, avRun = 0;
+  let av = false, view = null, avRun = 0, person = opts.person || '';
   me.back = () => { if (av && !dead) showAvatar(); };
   let list = [], seq = false, idx = 0, cur = 0, slow = !opts.noSlow && !!S.slow, onEnd = null, dead = false, base = 1;
   const rate = () => (slow ? 0.6 : 1) * base;
@@ -92,7 +96,7 @@ function makePlayer(host, opts) {
     if (on === av) return;
     av = on; avRun++; msg.hidden = true;
     $$('button', kind).forEach(b => { const v = (b.dataset.m === 'avatar') === av; b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v)); });
-    box.classList.toggle('av', av); box.classList.remove('av-rdy');
+    box.classList.toggle('av', av); box.classList.toggle('cast', av && !!person); box.classList.remove('av-rdy');
     if (view) view.hide(me);
     near.hidden = true; tip.hidden = true;
     if (av) { vs.forEach(v => { try { v.pause(); } catch (e) {} }); credit.textContent = ''; showAvatar(); }
@@ -104,7 +108,10 @@ function makePlayer(host, opts) {
     try {
       const v = await Avatar.load(); if (n !== avRun || dead) return;
       view = v; view.setSpeed(rate()); view.setFlip(!!S.mirrorVid);
-      if (!await view.show(box, me, Avatar.who(), its.map(Avatar.file), opts.quiz ? '수어를 하는 아바타' : `${its.map(x => x.w).join(' ')} 수어를 하는 아바타`) || n !== avRun || dead) return;
+      const name = opts.quiz ? '수어를 하는 아바타' : `${its.map(x => x.w).join(' ')} 수어를 하는 아바타`, go = p => view.show(box, me, p, its.map(Avatar.file), name);
+      /* 그림 인물을 열지 못하는 기기에서는 고른 아바타가 대신 나옵니다. */
+      const ok = await (person ? go(person).catch(e => { console.warn(e); person = ''; box.classList.remove('cast'); return n !== avRun || dead ? false : go(Avatar.who()); }) : go(Avatar.who()));
+      if (!ok || n !== avRun || dead) return;
       if (seq) { paintDots(0); view.onStep = k => { if (n !== avRun || dead) return; paintDots(k); if (k >= its.length && onEnd) onEnd(); }; }
       box.classList.add('av-rdy'); near.hidden = false; near.classList.remove('on'); near.setAttribute('aria-pressed', 'false');
       tip.hidden = !!S.avTip; if (!S.avTip) setTimeout(() => { tip.hidden = true; }, 4000);
@@ -126,7 +133,7 @@ function makePlayer(host, opts) {
       vs.forEach(v => { v.dataset.w = ''; });
       kind.hidden = !(opts.avatar && list.length && list.every(Avatar.has));
       box.classList.toggle('low', !kind.hidden && !steps.hidden);
-      const want = !kind.hidden && !!S.avView;
+      const want = !kind.hidden && (person ? S.avView !== false : !!S.avView);
       if (want !== av) setKind(want);
       else if (av) showAvatar();
       else if (list.length) start();

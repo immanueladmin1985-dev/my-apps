@@ -223,6 +223,8 @@ export const JOINTS = [['neck', '목'], ['lSh', '어깨'], ['lEl', '팔꿈치'],
 export async function joints(front, rd, behind = false) {
   const w = front.width, h = front.height;
   const d = px(front).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[((y | 0) * w + (x | 0)) * 4 + 3] > 127;
+  /* 윤곽만 보고 잡은 자리와 크게 다르면 잘못 본 것으로 칩니다. */
+  const guess = outline(w, h, on), swap = at => Object.fromEntries(Object.entries(at).map(([n, p]) => [n[0] === 'l' ? 'r' + n.slice(1) : n[0] === 'r' ? 'l' + n.slice(1) : n, p])), ref = guess.found ? (behind ? swap(guess.at) : guess.at) : null;
   /* 그대로 못 알아보면 둘레를 넓혀 보고, 그래도 안 되면 굵은 테두리를 지운 그림으로 다시 봅니다. */
   let soft = null; for (const [pad, plain] of rd ? [[1, 0], [1.3, 0], [1.3, 1], [1, 1], [1.6, 1]] : []) {
     const S = Math.max(w, h) * pad, c = mk(pad > 1 ? S : Math.max(w, h), pad > 1 ? S : h), g = c.getContext('2d', { willReadFrequently: true }), dx = (c.width - w) / 2, dy = (c.height - h) / 2;
@@ -232,6 +234,8 @@ export async function joints(front, rd, behind = false) {
     const q = i => [p[i][0] * c.width - dx, p[i][1] * c.height - dy], sh = [q(11), q(12)], hp = [q(23), q(24)], body = (hp[0][1] + hp[1][1] - sh[0][1] - sh[1][1]) / 2;
     const all = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].map(q);
     /* 점이 거의 다 그림 안에 있고 위아래 순서가 맞을 때만 믿습니다. */
+    /* 어깨나 골반이 한 점에 몰렸거나 비스듬하면 잘못 본 것입니다. */
+    const fine = (a, b, m) => Math.abs(a[0] - b[0]) > h * m && Math.abs(a[1] - b[1]) < Math.abs(a[0] - b[0]) * 0.7, sg = Math.sign(sh[0][0] - sh[1][0]); if (!fine(sh[0], sh[1], 0.06) || !fine(hp[0], hp[1], 0.03) || (hp[0][0] - hp[1][0]) * sg < 0 || (q(27)[0] - q(28)[0]) * sg < 0) continue;
     if (all.filter(a => on(a[0], a[1])).length >= 10 && body > h * 0.12 && (behind ? sh[0][0] < sh[1][0] : sh[0][0] > sh[1][0]) && q(27)[1] > q(25)[1] && q(25)[1] > hp[0][1] && Math.min(q(27)[1], q(28)[1]) > h * 0.72) {
       const chin = (q(9)[1] + q(10)[1]) / 2, sy = (sh[0][1] + sh[1][1]) / 2;
       const o = { neck: [(sh[0][0] + sh[1][0]) / 2, sy - (sy - chin) * 0.45], lSh: sh[0], rSh: sh[1], lEl: q(13), rEl: q(14), lWr: q(15), rWr: q(16), lHip: hp[0], rHip: hp[1], lKn: q(25), rKn: q(26), lAn: q(27), rAn: q(28) };
@@ -242,10 +246,15 @@ export async function joints(front, rd, behind = false) {
         if (legs.some(r => r.length < 2)) continue; const first = o['l' + j][0] < o['r' + j][0] ? 0 : 1;
         ['l', 'r'].forEach((s, i) => { const [a, b] = legs[i][i ? 1 - first : first], x = o[s + j][0], q = (b - a) * 0.3; if (x < a + q || x > b - q) o[s + j] = [(a + b) / 2, o[s + j][1]]; });
       }
+      if (ref && ['lSh', 'rSh', 'lWr', 'rWr'].some(n => Math.hypot(o[n][0] - ref[n][0], o[n][1] - ref[n][1]) > h * 0.13)) continue;
       return { at: o, found: true };
     }
   }
-  if (behind) return null;
+  if (behind) return ref && { at: ref, found: true };
+  return guess;
+}
+/* 그림의 윤곽으로 관절을 잡습니다. on(x, y): 그림이 있는 곳 */
+function outline(w, h, on) {
   /* 못 찾으면(동물, 머리가 큰 캐릭터) 윤곽으로 어림합니다. */
   const T = h - PAD * 2, row = y => { let a = -1, b = -1, m = w / 2, best = 0, s = -1; for (let x = 0; x <= w; x++) { const v = x < w && on(x, y); if (v && s < 0) s = x; if (!v && s >= 0) { if (x - s > best && s <= m + w * 0.12 && x >= m - w * 0.12) { best = x - s; a = s; b = x; } s = -1; } } return [a, b]; };
   let ny = PAD + T * 0.2, low = 1e9;
@@ -270,5 +279,21 @@ export async function joints(front, rd, behind = false) {
     const up = cen(top + 6), md = cen(k), lo = cen(an - T * 0.05);
     if (up.length === 2) for (const [n, i] of [['r', 0], ['l', 1]]) { o[n + 'Hip'] = [up[i], H]; o[n + 'Kn'] = [(md.length === 2 ? md : up)[i], (H + an) / 2]; o[n + 'An'] = [(lo.length === 2 ? lo : up)[i], an]; }
   }
-  return { at: o, found: false };
+  /* 팔을 옆으로 벌린 그림이면, 손끝에서 몸통까지 팔의 한가운데를 따라가 어깨와 손목을 잡습니다. */
+  const reach = s => {
+    const y0 = Math.round(ny - T * 0.04), y1 = Math.round(Math.min(h - PAD, hy + rest * 0.12)), runs = x => { const l = []; let b = -1; for (let y = y0; y <= y1; y++) { const v = y < y1 && on(x, y); if (v && b < 0) b = y; if (!v && b >= 0) { if (y - b > 2) l.push([b, y]); b = -1; } } return l; };
+    let x = s > 0 ? w - 1 : 0, r = []; while (x > 0 && x < w - 1 ? (x - nx) * s > 0 : true) { r = runs(Math.round(x)); if (r.length) break; x -= s * 2; if ((x - nx) * s <= 0) return null; }
+    const tip = x, path = []; let cur = [r[0][0], r.at(-1)[1]];
+    for (; (x - nx) * s > half * 0.3; x -= s * 2) {
+      const l = runs(Math.round(x)).filter(q => q[1] > cur[0] - T * 0.02 && q[0] < cur[1] + T * 0.02); if (!l.length) break; const e = [l[0][0], l.at(-1)[1]], old = path.at(-8);
+      /* 아래쪽이 갑자기 내려가면 겨드랑이를 지나 몸통에 닿은 것입니다. */
+      if (path.length > 14 && old && e[1] - old[2] > T * 0.05 && e[1] - e[0] > (old[2] - old[1]) * 1.3) { path.length -= 6; break; } path.push([x, ...e]); cur = e;
+    }
+    const q = path.slice(-Math.max(6, path.length >> 1)), root = path.at(-1); if (path.length < 20 || Math.abs(tip - root[0]) < T * 0.12) return null;
+    const mid = p => (p[1] + p[2]) / 2, n = q.length, ax = q.reduce((t, p) => t + p[0], 0) / n, ay = q.reduce((t, p) => t + mid(p), 0) / n, k = q.reduce((t, p) => t + (p[0] - ax) * (mid(p) - ay), 0) / q.reduce((t, p) => t + (p[0] - ax) ** 2, 0), at = X => [X, ay + (X - ax) * k], wide = (root[2] - root[1]) / Math.hypot(1, k);
+    const S = at(root[0] - s * wide * 0.3), tipY = path.slice(0, 12).reduce((t, p) => t + mid(p), 0) / Math.min(12, path.length), W = [S[0] + (tip - S[0]) * 0.74, S[1] + (tipY - S[1]) * 0.74]; return on(...S) && on(...W) ? { S, W } : null;
+  };
+  const both = ['l', 'r'].map((k, i) => { const a = reach(i ? -1 : 1); if (a) Object.assign(o, { [k + 'Sh']: a.S, [k + 'El']: [(a.S[0] + a.W[0]) / 2, (a.S[1] + a.W[1]) / 2], [k + 'Wr']: a.W }); return a; });
+  if (both[0] && both[1]) { const y = (both[0].S[1] + both[1].S[1]) / 2; if (o.neck[1] > y - T * 0.03) o.neck = [o.neck[0], y - T * 0.05]; }
+  return { at: o, found: !!(both[0] && both[1] && fork < 1 && Math.abs(both[0].S[1] - both[1].S[1]) < T * 0.05) };
 }

@@ -28,7 +28,10 @@ const get = async (u, how) => { const r = await fetch(DIR + u); if (!r.ok) throw
 const unpack = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const keep = (map, k, make) => { if (!map.has(k)) map.set(k, make().catch(e => { map.delete(k); throw e; })); return map.get(k); };
 const people = new Map(), motions = new Map();
+/* 그림으로 만든 인물(추리 게임의 증인)은 따로 불러옵니다. 동작은 단발머리의 것을 옮겨 씁니다. */
+const CASTS = 'cast:';
 const loadPerson = id => keep(people, id, async () => {
+  if (id.startsWith(CASTS)) return (await import('./cast/cast.mjs')).castPerson(id.slice(CASTS.length));
   const [meta, buf] = await Promise.all([get(id + '.json', 'json'), get(id + '.glb', 'arrayBuffer')]);
   const gltf = await loader.parseAsync(buf, '');
   const root = new THREE.Group(); root.scale.setScalar(meta.scale); root.add(gltf.scene);
@@ -120,6 +123,7 @@ function stitch(p, ws) {
 
 /* ---------- 자세 ---------- */
 let who = null, word = null, t = 0, rest = 0, speed = 1, on = false, dirty = true, flip = false;
+let quick = false; // 자리만 잴 때는 그림 인물의 몸까지 셈하지 않음
 let blinkAt = 1.5, blinkT = -1, step = 0, once = false;
 const pa = new THREE.Vector3(), pb = new THREE.Vector3(), want = new THREE.Vector3();
 function pose(f, blink) {
@@ -144,17 +148,18 @@ function pose(f, blink) {
     m.morphTargetInfluences[ix] = /^AK_(09|10)/.test(name) ? Math.max(v, blink) : v;
   }
   who.root.updateMatrixWorld(true);
+  return who.after && !quick ? who.after(val, blink) : false;
 }
 
 /* 이 낱말에서 손이 가장 낮게 내려가는 높이. 그 손까지 화면에 들어오게 잡습니다(팔을 내리고 쉬는 때는 뺌). */
 function lowest() {
   if (word.low === undefined) {
-    let low = -0.3;
+    quick = true; pose(0, 0); let low = who.level ? who.level(-0.3) : -0.3;
     for (let f = 0; f < word.frames; f += 2) {
       pose(f, 0);
-      for (const n of ['R_Finger2', 'L_Finger2', 'R_Finger22', 'L_Finger22']) { const y = who.node[n].getWorldPosition(pa).y; if (y > -1.12 && y < low) low = y; }
+      for (const n of ['R_Finger2', 'L_Finger2', 'R_Finger22', 'L_Finger22']) { const y = who.node[n].getWorldPosition(pa).y; if (y > -1.12) low = Math.min(low, who.level ? who.level(y) : y); }
     }
-    word.low = low;
+    word.low = low; quick = false;
   }
   return word.low;
 }
@@ -164,10 +169,11 @@ let near = false, zoom = 1, snap = true, low = -0.7;
 const cam = { yaw: 0, pitch: 0.03, dist: 6, at: new THREE.Vector3() }, goal = { yaw: 0, pitch: 0.03 };
 const tan = Math.tan((27 * Math.PI) / 360);
 function aim(dt) {
-  let w = 2.3, h = Math.max(1.95, TOP[who.id] - low + 0.16);
-  want.set(0, TOP[who.id] - Math.max(h, w / camera.aspect) / 2, 0.12);
+  const top = who.top || TOP[who.id];
+  let w = 2.3, h = Math.max(who.level ? top - who.level(-0.75) : 1.95, top - low + (who.level ? 0.32 : 0.16));
+  want.set(0, top - Math.max(h, w / camera.aspect) / 2, 0.12);
   if (near) {
-    who.node.R_Finger2.getWorldPosition(pa); who.node.L_Finger2.getWorldPosition(pb);
+    if (who.spot) { who.spot('R', pa); who.spot('L', pb); } else { who.node.R_Finger2.getWorldPosition(pa); who.node.L_Finger2.getWorldPosition(pb); }
     if (pb.y > -1.45 && pa.distanceTo(pb) < 1.6) { want.addVectors(pa, pb).multiplyScalar(0.5); w = Math.max(1.05, Math.abs(pa.x - pb.x) + 0.8); h = Math.max(1, Math.abs(pa.y - pb.y) + 0.8); }
     else { want.copy(pa); w = h = 1.05; }
   }
@@ -209,15 +215,15 @@ let raf = 0, prev = 0;
 function frame(now) {
   if (!on || !canvas.isConnected) { on = false; raf = 0; return; }
   raf = requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
+  const dt = Math.min(0.1, Math.max(0, now - prev) / 1000); prev = now;
   if (rest > 0) { rest -= dt; if (rest <= 0) t = 0; }
   else { t += dt * who.fps * speed; if (t >= word.frames - 1) { t = word.frames - 1; rest = once ? 1e9 : REST; if (once && View.onStep) View.onStep(word.at.length); } dirty = true; }
   if (once && rest <= 0) { let k = 0; while (k + 1 < word.at.length && t >= word.at[k + 1]) k++; if (k !== step) { step = k; if (View.onStep) View.onStep(k); } }
   blinkAt -= dt; if (blinkAt <= 0) { blinkT = 0; blinkAt = 2.4 + Math.random() * 3; }
   if (blinkT >= 0) { blinkT += dt; dirty = true; if (blinkT > 0.2) blinkT = -1; }
   if (!dirty) return;
-  pose(t, blinkT < 0 ? 0 : Math.sin((blinkT / 0.2) * Math.PI));
-  dirty = aim(dt);
+  const busy = pose(t, blinkT < 0 ? 0 : Math.sin((blinkT / 0.2) * Math.PI));
+  dirty = aim(dt) || busy;
   renderer.render(scene, camera);
 }
 
@@ -230,7 +236,7 @@ export const View = {
     /* 다른 칸이 쓰고 있었으면 기억해 두었다가, 새 칸(시트 등)이 닫히면 돌려줍니다. */
     if (View.owner && View.owner !== owner) waiting.push(View.owner);
     View.owner = owner; View.onTurn = null; View.onStep = null;
-    const [p, ...ws] = await Promise.all([loadPerson(id), ...[].concat(files).map(f => loadMotion(id, f))]);
+    const from = id.startsWith(CASTS) ? 'mina' : id, [p, ...ws] = await Promise.all([loadPerson(id), ...[].concat(files).map(f => loadMotion(from, f))]);
     if (View.owner !== owner) return false;
     if (who) scene.remove(who.root);
     who = p; once = ws.length > 1; word = once ? stitch(p, ws) : ws[0]; scene.add(who.root);

@@ -1,4 +1,4 @@
-const CACHE = 'sueo-step-v301';
+const CACHE = 'sueo-step-v302';
 const MP = 'sueo-step-hands-1';
 const AV = 'sueo-step-avatar-2'; /* 아바타 인물(glb)이나 three 파일을 바꾸면 번호를 올립니다 */
 /* 손 인식 파일(vendor/mediapipe)은 크기가 커서 처음 카메라 연습을 열 때 내려받아 저장합니다. */
@@ -19,7 +19,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   /* 아바타 인물과 3D 도구도 크기가 커서, 처음 볼 때 받아 두고 다음부터 저장해 둔 것을 씀 */
-  if (url.pathname.includes('/vendor/three/') || /\/avatar\/\w+\.glb$/.test(url.pathname)) {
+  if (url.pathname.includes('/vendor/three/') || /\/avatar\/(\w+\.glb|cast\/[\w-]+\.bin)$/.test(url.pathname)) {
     e.respondWith(caches.open(AV).then(c => c.match(req).then(hit => hit || fetch(req).then(r => { if (r && r.ok) c.put(req, r.clone()); return r; }))));
     return;
   }
