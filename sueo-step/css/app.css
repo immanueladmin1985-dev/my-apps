@@ -293,6 +293,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 /* 아래 메뉴 그림: 받은 그림 모양에 앱 색을 칠함 */
 .nav-ic { width: 26px; height: 26px; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .nav-ic.t-learn { -webkit-mask-image: url(../img/t-learn.png); mask-image: url(../img/t-learn.png); }
+.nav-ic.t-play { -webkit-mask-image: url(../img/t-play.png); mask-image: url(../img/t-play.png); }
 .nav-ic.t-review { -webkit-mask-image: url(../img/t-review.png); mask-image: url(../img/t-review.png); }
 .nav-ic.t-camera { -webkit-mask-image: url(../img/t-camera.png); mask-image: url(../img/t-camera.png); }
 .nav-ic.t-words { -webkit-mask-image: url(../img/t-words.png); mask-image: url(../img/t-words.png); }

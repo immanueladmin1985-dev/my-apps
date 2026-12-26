@@ -21,12 +21,10 @@ window.addEventListener('popstate', () => {
 /* ---------- 첫 화면 ---------- */
 let tab = 'learn';
 const TABS = [['learn', '배우기'], ['review', '복습'], ['play', '놀이'], ['camera', '카메라'], ['words', '낱말장']];
-/* 사용자가 만든 그림(img/t-이름.png)이 아직 없는 탭은 앱에 있는 아이콘으로 보여 줍니다. 그림이 들어오면 여기에서 지우고 css 의 .nav-ic 에 적습니다. */
-const TAB_TEMP_IC = { play: 'sparkles' };
 function renderHome() {
   $('#hStreak').innerHTML = `${ic('flame')}<span class="num">${streak()}</span>`;
   $('#hStreak').classList.toggle('on', P.days.includes(dayStr()));
-  $('#nav').innerHTML = TABS.map(([id, label]) => `<button class="nav-b${tab === id ? ' on' : ''}" data-t="${id}">${TAB_TEMP_IC[id] ? ic(TAB_TEMP_IC[id]) : `<i class="nav-ic t-${id}" aria-hidden="true"></i>`}<span class="one">${label}</span>${id === 'review' && dueItems().length ? `<i class="nav-dot num">${Math.min(99, dueItems().length)}</i>` : ''}</button>`).join('');
+  $('#nav').innerHTML = TABS.map(([id, label]) => `<button class="nav-b${tab === id ? ' on' : ''}" data-t="${id}"><i class="nav-ic t-${id}" aria-hidden="true"></i><span class="one">${label}</span>${id === 'review' && dueItems().length ? `<i class="nav-dot num">${Math.min(99, dueItems().length)}</i>` : ''}</button>`).join('');
   const m = $('#main');
   m.innerHTML = ''; m.onclick = null;
   ({ learn: renderLearn, review: renderReview, play: renderPlay, camera: renderCamera, words: renderWords })[tab](m);
