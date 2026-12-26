@@ -62,24 +62,26 @@ function lumps(w, h, seen) {
   return { id, box };
 }
 /* 몸에 둘러싸인 배경. 흰 배경에 흰 옷처럼 색이 겹칠 수 있어서, 흰 배경에서는 두 다리 사이(아래쪽 가운데의 길쭉한 곳)만 지웁니다. */
-function pockets(d, w, h, mid, off, seen, { id, box }) {
-  const n = w * h, vis = new Uint8Array(n), white = Math.min(...mid) > 232;
+function pockets(d, w, h, mid, off, seen, step, { id, box }) {
+  const n = w * h, vis = new Uint8Array(n), white = Math.min(...mid) > 232, vivid = Math.max(...mid) - Math.min(...mid) > 60;
   for (let s = 0; s < n; s++) {
     if (seen[s] || vis[s] || off(s) >= 7) continue; const c = [s], b = box[id[s]], H = b.y1 - b.y0; vis[s] = 1; let x0 = w, x1 = 0, y0 = h, y1 = 0;
     for (let t = 0; t < c.length; t++) { const x = c[t] % w, y = (c[t] / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (const j of around(c[t], w, h)) if (j >= 0 && !seen[j] && !vis[j] && off(j) < 7) { vis[j] = 1; c.push(j); } }
-    if (c.length < H * H * 0.0008) continue;
+    const same = c.filter(i => off(i) < 4).length > c.length * 0.4; if (vivid ? c.length < 6 : c.length < H * H * (same && !white ? 0.0002 : 0.0008)) continue;
     const legs = y0 > b.y0 + H * 0.42 && y1 - y0 > (x1 - x0) * 1.4 && Math.abs((x0 + x1) / 2 - (b.x0 + b.x1) / 2) < H * 0.06;
-    if (white ? !legs : y1 < b.y0 + H * 0.18) continue;
-    for (const i of c) seen[i] = 1; while (c.length) for (const j of around(c.pop(), w, h)) if (j >= 0 && !seen[j] && off(j) < 26) { seen[j] = 1; c.push(j); }
+    if (white ? !legs : y1 < b.y0 + H * 0.18 && !same && !vivid) continue;
+    for (const i of c) seen[i] = 1; let on = c; for (let t = 0; t < step && on.length; t++) { const nx = []; for (const i of on) for (const j of around(i, w, h)) if (j >= 0 && !seen[j] && off(j) < 26) { seen[j] = 1; nx.push(j); } on = nx; }
   }
 }
 /* 발밑 그림자: 배경색이 서서히 어두워지는 곳을 그림 아래쪽에서만 따라가며 지웁니다. 신발처럼 색이 뚝 바뀌는 곳에서 멈춥니다. */
 function floor(d, w, h, mid, seen, { id, box }) {
   const n = w * h, lum = mid[0] * 0.3 + mid[1] * 0.59 + mid[2] * 0.11; if (lum < 60) return;
   const low = i => { const b = box[id[i]]; return b && ((i / w) | 0) > b.y1 - (b.y1 - b.y0) * 0.14; };
-  const L = i => (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / lum, shade = i => { const k = L(i); if (k < 0.3 || k > 1.04) return false; for (let c = 0; c < 3; c++) if (Math.abs(d[i * 4 + c] - mid[c] * k) > 9) return false; return true; };
+  const L = i => (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / lum, /* 배경이 또렷한 색이면 어두워져도 색의 방향이 그대로 남습니다. */
+    vivid = Math.max(...mid) - Math.min(...mid) > 60, tone = v => { const m = (v[0] + v[1] + v[2]) / 3, t = [v[0] - m, v[1] - m, v[2] - m], l = Math.hypot(...t) || 1; return [t[0] / l, t[1] / l, t[2] / l, l]; }, T = tone(mid),
+    shade = i => { const k = L(i); if (k < 0.3 || k > 1.04) return false; if (vivid) { const t = tone([d[i * 4], d[i * 4 + 1], d[i * 4 + 2]]); return t[3] > T[3] * 0.2 && t[0] * T[0] + t[1] * T[1] + t[2] * T[2] > 0.96; } for (let c = 0; c < 3; c++) if (Math.abs(d[i * 4 + c] - mid[c] * k) > 9) return false; return true; };
   const q = []; for (let i = 0; i < n; i++) if (seen[i] && around(i, w, h).some(j => j >= 0 && !seen[j] && low(j))) q.push(i);
-  while (q.length) { const i = q.pop(), l = L(i); for (const j of around(i, w, h)) if (j >= 0 && !seen[j] && low(j) && shade(j) && Math.abs(L(j) - l) < 0.035) { seen[j] = 1; q.push(j); } }
+  while (q.length) { const i = q.pop(), l = L(i); for (const j of around(i, w, h)) if (j >= 0 && !seen[j] && low(j) && shade(j) && Math.abs(L(j) - l) < (vivid ? 0.2 : 0.035)) { seen[j] = 1; q.push(j); } }
 }
 
 /* 오려 낸 그림과 그 안의 덩어리(인물)들. how: alpha 이미 투명, plain 한 가지 색 배경, person 사람, none 못 지움 */
@@ -95,8 +97,12 @@ export async function cut(src, getReader) {
     if (rim.filter(i => off(i) < 26).length > rim.length * 0.8) {
       how = 'plain';
       const seen = new Uint8Array(n), q = []; for (const i of rim) if (!seen[i] && off(i) < 26) { seen[i] = 1; q.push(i); }
-      while (q.length) { const i = q.pop(), x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !seen[j] && off(j) < 26) { seen[j] = 1; q.push(j); } }
-      const all = lumps(w, h, seen); pockets(d, w, h, mid, off, seen, all); floor(d, w, h, mid, seen, all);
+      /* 배경이 고르면 그만큼 엄격하게: 연한 배경 앞의 흰 소매까지 지우지 않게 합니다. 남는 흐린 테두리는 몇 점만 더 벗깁니다. */
+      const spread = rim.map(off).sort((a, b) => a - b)[Math.floor(rim.length * 0.97)], lim = Math.max(7, Math.min(26, spread * 1.5 + 5));
+      while (q.length) { const i = q.pop(); for (const j of around(i, w, h)) if (j >= 0 && !seen[j] && off(j) < lim) { seen[j] = 1; q.push(j); } }
+      if (lim < 26) { const step = Math.max(1, Math.round(h / 500)); let on = []; for (let i = 0; i < n; i++) if (seen[i] && around(i, w, h).some(j => j >= 0 && !seen[j])) on.push(i);
+        for (let t = 0; t < step; t++) { const nx = []; for (const i of on) for (const j of around(i, w, h)) if (j >= 0 && !seen[j] && off(j) < 26) { seen[j] = 1; nx.push(j); } on = nx; } }
+      const all = lumps(w, h, seen); pockets(d, w, h, mid, off, seen, lim < 26 ? Math.max(1, Math.round(h / 500)) : 1e9, all); floor(d, w, h, mid, seen, all);
       for (let i = 0; i < n; i++) if (seen[i]) d[i * 4 + 3] = 0;
     } else {
       const rd = await getReader(), one = await rd.see(src);
@@ -181,6 +187,13 @@ export async function joints(front, rd, behind = false) {
     if (all.filter(a => on(a[0], a[1])).length >= 10 && body > h * 0.12 && (behind ? sh[0][0] < sh[1][0] : sh[0][0] > sh[1][0]) && q(27)[1] > q(25)[1] && q(25)[1] > hp[0][1]) {
       const chin = (q(9)[1] + q(10)[1]) / 2, sy = (sh[0][1] + sh[1][1]) / 2;
       const o = { neck: [(sh[0][0] + sh[1][0]) / 2, sy - (sy - chin) * 0.45], lSh: sh[0], rSh: sh[1], lEl: q(13), rEl: q(14), lWr: q(15), rWr: q(16), lHip: hp[0], rHip: hp[1], lKn: q(25), rKn: q(26), lAn: q(27), rAn: q(28) };
+      /* 무릎과 발목이 두 다리 사이의 빈 곳이나 가장자리에 찍히면 그 다리의 한가운데로 옮깁니다. */
+      const T = h - PAD * 2, mx = (hp[0][0] + hp[1][0]) / 2;
+      for (const j of ['Kn', 'An']) {
+        const legs = ['l', 'r'].map(s => { const y = Math.round(o[s + j][1]), run = []; let b = -1; for (let x = 0; x <= w; x++) { const v = on(x, y); if (v && b < 0) b = x; if (!v && b >= 0) { if (x - b > T * 0.015) run.push([b, x]); b = -1; } } return run.sort((p, q) => Math.abs((p[0] + p[1]) / 2 - mx) - Math.abs((q[0] + q[1]) / 2 - mx)).slice(0, 2).sort((p, q) => p[0] - q[0]); });
+        if (legs.some(r => r.length < 2)) continue; const first = o['l' + j][0] < o['r' + j][0] ? 0 : 1;
+        ['l', 'r'].forEach((s, i) => { const [a, b] = legs[i][i ? 1 - first : first], x = o[s + j][0], q = (b - a) * 0.3; if (x < a + q || x > b - q) o[s + j] = [(a + b) / 2, o[s + j][1]]; });
+      }
       return { at: o, found: true };
     }
   }
