@@ -429,7 +429,8 @@ const Grader = {
             live(el, x);
             if (x.seen) sawFace = true;
             if (waitDown) {
-              waitDown = x.lms.length ? 1 : waitDown + 1;
+              /* 무릎이나 책상에 둔 손은 화면에 보여도 내린 것으로 봅니다. */
+              waitDown = (x.f ? x.f[0][1] < 1.4 : x.lms.length && !x.seen) ? 1 : waitDown + 1;
               if (waitDown >= 3) { waitDown = 0; t0 = t; if (title) title.textContent = '손을 들고 시작하세요'; }
             } else if (!start && x.f) { start = t; if (title) title.textContent = '따라 하는 중'; }
             if (start) {

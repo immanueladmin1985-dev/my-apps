@@ -2,11 +2,12 @@
 /* 손으로 조작하기: 폰에서 떨어져서도 손으로 답을 고르고, 넘기고, 다시 할 수 있게 합니다.
    보기 고르기는 지숫자 1~4, 6~9 를 잠깐 들고 있으면 됩니다.
    명령은 설정에서 두 방식 가운데 고릅니다.
-   - 실제 수어(기본): 알다 = 알겠어요, 시작 = 채점 받기 같은 시작, 다시 = 영상 다시 보기와 다시 하기, 다음 = 넘기기와 건너뛰기, 아까 = 이전 낱말(카메라 탭)
+   - 실제 수어(기본): 알다(또는 다음) = 알겠어요, 시작 = 채점 받기 같은 시작, 다시 = 영상 다시 보기와 다시 하기, 다음 = 넘기기와 건너뛰기, 아까 = 이전 낱말(카메라 탭)
    - 손 모양: 엄지 세우기 = 넘기기, 손바닥 펴기 = 시작, 주먹 쥐기 = 다시, 지숫자 2 = 이전 낱말(카메라 탭)
    잘못 잡히지 않게: 채점이 손을 기다리거나 찍는 동안에는 읽지 않고, 지금 화면에서 할 수 있는 명령만 읽으며,
    손 모양은 손을 거의 움직이지 않고 1초 넘게 들고 있어야 하고, 같은 명령을 다시 하려면 손을 한 번 내려야 합니다.
-   카메라 화면은 이 기기 안에서만 쓰고 어디로도 보내지 않습니다. */
+   실제 수어 방식은 손 명령마다 저장한 내 동작(CmdTpl)과 견주고, 저장하지 않은 명령만 사전 견본과 견줍니다.
+   카메라 화면과 저장한 동작은 이 기기 안에서만 쓰고 어디로도 보내지 않습니다. */
 const HAND_NUMS = ['1', '2', '3', '4', '6', '7', '8', '9'];
 function handNum(k) { return HAND_NUMS[k] || ''; }
 function hnBadge(k) { const n = handNum(k); return n ? `<i class="hn" aria-hidden="true">${n}</i>` : ''; }
@@ -64,6 +65,211 @@ function cmdCapture() {
   };
 }
 
+/* ---------- 내 동작으로 알아보기 ----------
+   손 명령 연습에서 명령마다 세 번 저장한 내 동작(이 기기에만 둠)과 견줍니다. 사전 견본은 낱말마다 영상 하나뿐이라 사람마다 다른 버릇을 못 따라갑니다.
+   카메라 장면이 올 때마다 견본의 처음부터 끝까지를 이어서 맞춰 보므로, 손을 화면 밖으로 내리지 않아도 동작이 끝나는 때를 알 수 있습니다. */
+/* 손 하나끼리의 거리. 한쪽이 없으면 정해 둔 값 */
+function cmHand(x, y) { return x && y ? sgFrameDist([x, 0], [y, 0]) : 1.2; }
+/* 견본이 한 손 수어면 다른 손(무릎이나 책상에 둔 손)은 보지 않습니다. */
+function cmFrame(x, t, two) {
+  const d = cmHand(x[0], t[0]);
+  return two && t[1] ? (d + 0.7 * cmHand(x[1], t[1])) / 1.35 : d;
+}
+function cmTwo(T) { return T.filter(q => q[1]).length >= T.length * 0.5; }
+/* 두 손 가운데 하나만 보이는 장면에서, 앞 장면의 자리로 어느 손인지 가립니다. 다른 손만 보이면 { x, lone: true } */
+function cmTidy() {
+  let r = null, l = null, rt = -1e9, lt = -1e9;
+  const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  return (x, t) => {
+    if (!x) return null;
+    const R = t - rt < 700 ? r : null, L = t - lt < 700 ? l : null;
+    if (x[1]) { r = x[0]; l = x[1]; rt = lt = t; return { x, lone: false }; }
+    if (L && D(x[0], L) < 0.6 && (!R || D(x[0], L) < D(x[0], R))) { l = x[0]; lt = t; return { x, lone: true }; }
+    r = x[0]; rt = t; return { x, lone: false };
+  };
+}
+/* 동작 둘을 처음부터 끝까지 견준 평균 거리 */
+function cmDist(q, T) {
+  const n = q.length, m = T.length, two = cmTwo(T), D = [], L = [];
+  for (let i = 0; i <= n; i++) { D.push(new Array(m + 1).fill(1e9)); L.push(new Array(m + 1).fill(0)); }
+  D[0][0] = 0;
+  for (let i = 1; i <= n; i++) {
+    for (let j = 1; j <= m; j++) {
+      let b = D[i - 1][j - 1], k = L[i - 1][j - 1];
+      if (D[i - 1][j] < b) { b = D[i - 1][j]; k = L[i - 1][j]; }
+      if (D[i][j - 1] < b) { b = D[i][j - 1]; k = L[i][j - 1]; }
+      D[i][j] = b + cmFrame(q[i - 1], T[j - 1], two); L[i][j] = k + 1;
+    }
+  }
+  return D[n][m] / L[n][m];
+}
+/* 견본 하나를 장면마다 이어서 맞춰 봅니다. 돌려줌: 지금 장면에서 끝나는 가장 비슷한 동작의 평균 거리와 길이(ms) */
+function cmTrack(T) {
+  const n = T.length, two = cmTwo(T);
+  let D, L, S0;
+  const reset = () => { D = new Array(n + 1).fill(1e9); L = new Array(n + 1).fill(0); S0 = new Array(n + 1).fill(0); D[0] = 0; };
+  reset();
+  return {
+    reset,
+    push(o, t) {
+      if (o.lone && !two) return { d: 1e9, dur: -1 };
+      const d2 = [0], l2 = [0], s2 = [t];
+      for (let j = 1; j <= n; j++) {
+        const c = cmFrame(o.x, T[j - 1], two);
+        let v = 1e9, bd = 1e9, bl = 0, bs = t;
+        const see = (d, l, s) => { if (d < 1e8 && (d + c) / (l + 1) < v) { v = (d + c) / (l + 1); bd = d + c; bl = l + 1; bs = s; } };
+        see(D[j - 1], L[j - 1], j === 1 ? t : S0[j - 1]); see(D[j], L[j], S0[j]); see(d2[j - 1], l2[j - 1], s2[j - 1]);
+        d2.push(bd); l2.push(bl); s2.push(bs);
+      }
+      D = d2; L = l2; S0 = s2;
+      return { d: L[n] ? D[n] / L[n] : 1e9, dur: t - S0[n] };
+    }
+  };
+}
+/* 손목과 손가락 끝이 움직인 폭. 가만히 있는 손이 명령으로 잡히지 않게 합니다. */
+function cmSpan(T) {
+  const P = T.map(q => q[0]).filter(Boolean);
+  if (!P.length) return 0;
+  const w = k => { const y = P.map(q => q[k]).sort((a, b) => a - b), e = y.length - 1; return y[Math.ceil(e * 0.9)] - y[Math.floor(e * 0.1)]; };
+  return Math.hypot(w(0), w(1)) + 0.5 * Math.hypot(w(6), w(7)) + 0.5 * Math.hypot(w(18), w(19));
+}
+
+/* 저장한 내 동작: { 명령: { f: 좌우 기준, s: [{ t: 장면들, r: 쉬는 자세 또는 0 }, ...] } } */
+const CMDTPL_KEY = 'sueo.cmdtpl1', CMDTPL_N = 3, CMDTPL_TRY = 6, CMDTPL_SAME = 1.3;
+const CmdTpl = {
+  d: (() => { try { const v = JSON.parse(localStorage.getItem(CMDTPL_KEY) || '{}'); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } })(),
+  made: null,
+  /* 주로 쓰는 손이나 카메라 좌우를 바꾼 뒤에는 그때 저장한 동작과 방향이 달라 쓰지 않습니다. */
+  has(c) { const e = CmdTpl.d[c]; return !!(e && Array.isArray(e.s) && e.s.length >= 2 && e.f === Hands.flip()); },
+  count() { return CMDS.filter(c => CmdTpl.has(c)).length; },
+  put(c, list) {
+    const rd = h => (h ? h.map(v => Math.round(v * 100) / 100) : 0), fr = f => (f ? [rd(f[0]), rd(f[1])] : 0);
+    CmdTpl.d[c] = { f: Hands.flip(), s: list.map(x => ({ t: x.t.map(fr), r: fr(x.r) })) };
+    return CmdTpl.save();
+  },
+  clear() { CmdTpl.d = {}; return CmdTpl.save(); },
+  save() { CmdTpl.made = null; try { localStorage.setItem(CMDTPL_KEY, JSON.stringify(CmdTpl.d)); return true; } catch (e) { return false; } },
+  /* 서로 비슷한 동작끼리 가장 크게 묶은 것 */
+  group(all) {
+    let best = [];
+    all.forEach(m => { const g = all.filter(y => y === m || Math.max(cmDist(y.t, m.t), cmDist(m.t, y.t)) < CMDTPL_SAME); if (g.length > best.length) best = g; });
+    return best;
+  },
+  /* 명령마다 기준: 내 동작끼리 다른 정도의 1.5배(0.55~1.0). 쉬는 자세와도 가까운 동작이면 그보다 좁게 잡습니다. */
+  ready() {
+    const cs = CMDS.filter(c => CmdTpl.has(c)), key = cs.join() + Hands.flip();
+    if (CmdTpl.made && CmdTpl.made.key === key) return CmdTpl.made;
+    const rests = cs.flatMap(c => CmdTpl.d[c].s.map(x => x.r).filter(Boolean)).slice(0, 8), m = {};
+    cs.forEach(c => {
+      const T = CmdTpl.d[c].s.map(x => x.t), dd = [];
+      T.forEach(a => T.forEach(b => { if (a !== b) dd.push(cmDist(a, b)); }));
+      dd.sort((a, b) => a - b);
+      let lim = Math.min(1, Math.max(0.55, 1.5 * dd[dd.length >> 1]));
+      rests.forEach(r => T.forEach(t => { lim = Math.min(lim, 0.8 * cmDist(new Array(6).fill(r), t)); }));
+      m[c] = { T, lim, span: Math.min(...T.map(cmSpan)) };
+    });
+    return (CmdTpl.made = { key, cs, m });
+  }
+};
+
+/* 카메라 장면을 이어 받다가 저장한 명령 동작이 끝나면 그 명령을 돌려줍니다.
+   지금 쓸 수 없는 명령도 함께 견주어서, 그쪽이 더 가까우면 아무것도 누르지 않습니다. */
+function cmdSpotter() {
+  let set = null, tr = {}, hist = [], miss = 0, cand = null, tidy = cmTidy(), mute = -1e9;
+  const reset = () => { Object.values(tr).forEach(a => a.forEach(z => z.reset())); hist = []; cand = null; tidy = cmTidy(); miss = 0; };
+  return {
+    rest(t) { reset(); mute = t + 700; },
+    push(f, t, live) {
+      const now = CmdTpl.ready();
+      if (now !== set) { set = now; tr = {}; set.cs.forEach(c => { tr[c] = set.m[c].T.map(cmTrack); }); reset(); }
+      if (!set.cs.length || t < mute) return '';
+      const done = () => { const c = cand.c; cand = null; return live.includes(c) ? c : ''; };
+      const o = tidy(f, t);
+      if (!o) { if (++miss === 6) { const c = cand; reset(); miss = 6; cand = c; } return cand && miss >= 2 ? done() : ''; }
+      miss = 0;
+      if (!o.lone) hist.push([t, o.x]);
+      while (hist.length && t - hist[0][0] > 4500) hist.shift();
+      let c = '', d = 1e9, second = 1e9;
+      set.cs.forEach(k => {
+        const m = set.m[k];
+        let b = 1e9;
+        tr[k].forEach(z => {
+          const q = z.push(o, t);
+          if (q.dur < 300 || q.dur > 4500 || q.d >= b) return;
+          if (q.d <= m.lim && cmSpan(hist.filter(h => h[0] >= t - q.dur - 1).map(h => h[1])) < 0.5 * m.span) return;
+          b = q.d;
+        });
+        b /= m.lim;
+        if (b < d) { second = d; d = b; c = k; } else if (b < second) second = b;
+      });
+      if (d < 1 && second > d * 1.12 && (!cand || cand.c !== c || d < cand.d - 1e-6)) cand = { c, d, t };
+      /* 가장 비슷했던 때부터 0.25초 동안 더 비슷해지지 않으면 동작이 끝난 것으로 봅니다. */
+      return cand && t - cand.t >= 250 ? done() : '';
+    }
+  };
+}
+
+/* 연습 화면에서 동작 하나를 담습니다: 손이 쉬는 것을 먼저 보고, 쉬는 자세에서 벗어났다가 돌아오면 끝.
+   push 가 돌려주는 값: null(계속) 또는 { t, r }(담은 동작) 또는 { bad: true }(너무 작거나 짧음). state: 'rest' 쉬기를 기다림, 'go' 하면 됨, 'act' 하는 중 */
+function cmdRecorder() {
+  let st = 'rest', tidy = cmTidy(), quiet = [], none = 0, buf = [], rest = null, off = 0, back = 0, t0 = 0;
+  const again = () => { st = 'rest'; quiet = []; none = 0; buf = []; off = back = 0; };
+  const still = (x, t) => { if (quiet.length && cmHand(quiet[quiet.length - 1].x[0], x[0]) >= 0.45 && cmHand(quiet[0].x[0], x[0]) >= 0.45) quiet = []; quiet.push({ t, x }); if (quiet.length > 40) quiet.splice(1, 1); };
+  const cutOut = () => {
+    const F = buf.filter(Boolean);
+    let i = 0, j = F.length - 1;
+    if (F.length < 4) return null;
+    if (rest) {
+      const far = F.map(q => cmHand(q[0], rest[0])), so = far.slice().sort((a, b) => a - b), m = so[Math.floor(so.length * 0.9)];
+      if (m < 0.7) return null;
+      const cut = Math.min(0.5 * m, 0.8);
+      while (i < j && !(far[i] >= cut && far[i + 1] >= cut)) i++;
+      while (j > i && !(far[j] >= cut && far[j - 1] >= cut)) j--;
+    } else {
+      const y = F.map(q => q[0][1]), top = y.slice().sort((a, b) => a - b)[y.length >> 2];
+      while (i < j && y[i] > top + 0.6) i++;
+      while (j > i && y[j] > top + 0.6) j--;
+    }
+    const act = sgTrim(F.slice(i, j + 1));
+    return act.length >= 3 ? { t: sgResample(act, 12), r: rest || 0 } : null;
+  };
+  return {
+    state: () => st,
+    again,
+    push(f, t) {
+      const o = tidy(f, t);
+      if (o && o.lone) return null;
+      const x = o && o.x;
+      if (st === 'rest') {
+        if (!x) { quiet = []; if (++none >= 4) { rest = null; st = 'go'; } return null; }
+        none = 0;
+        still(x, t);
+        /* 수어 끝에서 잠깐 멈춘 손을 쉬는 손으로 보지 않게 0.8초를 기다립니다. */
+        if (quiet.length >= 4 && t - quiet[0].t >= 800) { rest = quiet[quiet.length >> 1].x; st = 'go'; }
+        return null;
+      }
+      const away = !!x && (!rest || cmHand(x[0], rest[0]) >= 0.6);
+      if (st === 'go') {
+        buf.push(x); if (buf.length > 4) buf.shift();
+        off = away ? off + 1 : 0;
+        if (off >= 2) { st = 'act'; t0 = t; back = 0; quiet = []; }
+        /* 쉬던 손이 화면 밖으로 나가면 쉬는 자세를 새로 봅니다. */
+        else if (rest && !x) { if (++none >= 6) { rest = null; none = 0; buf = []; } } else none = 0;
+        return null;
+      }
+      buf.push(x);
+      /* 쉬는 자세보다 아래에 손을 두고 가만히 있으면 쉬는 자세를 잘못 본 것이라 버립니다. */
+      if (x) still(x, t);
+      if (x && rest && t - quiet[0].t >= 800 && x[0][1] > rest[0][1] + 0.3) { again(); return { bad: true }; }
+      if (t - t0 >= 5000) { again(); return { bad: true }; }
+      back = away ? 0 : back + 1;
+      if (back < 4) return null;
+      const r = cutOut(); again();
+      return r || { bad: true };
+    }
+  };
+}
+
 /* 손 모양 둘은 견본 대신 손가락 모양으로 가립니다(사전 견본에 없는 모양).
    손바닥 펴기: 네 손가락 끝이 손목에서 멀고 검지·중지·약지가 위를 향하며 엄지가 검지 뿌리에서 떨어져 있음.
    주먹 쥐기: 네 손가락 끝이 모두 손목 가까이 접혀 있고 엄지 끝이 검지·중지 마디에 붙어 있음.
@@ -80,7 +286,7 @@ function handShape(f) {
 }
 
 const HandIn = {
-  on: false, run: false, paused: false, gen: 0, hold: null, lock: '', last: 0, firedAt: -1e9, cap: cmdCapture(), noteAt: -1e9, face: null, faceAt: -1e9,
+  on: false, run: false, paused: false, gen: 0, hold: null, lock: '', last: 0, firedAt: -1e9, cap: cmdCapture(), spot: cmdSpotter(), noteAt: -1e9, face: null, faceAt: -1e9,
   /* 지금 화면: 레슨이거나 카메라 탭 거울 연습일 때만 씁니다. */
   scr() {
     if (curScreen === 'lesson') return 'lesson';
@@ -99,13 +305,13 @@ const HandIn = {
       if (cmdMode() === 'sign') await Face.load().catch(() => null);
     } catch (e) { if (g !== HandIn.gen) return; HandIn.on = false; S.handIn = false; saveS(); HandIn.paint(); toast(Cam.why(e), 'err'); return; }
     if (g !== HandIn.gen) return;
-    HandIn.run = true; HandIn.lock = ''; HandIn.hold = null; HandIn.cap = cmdCapture();
+    HandIn.run = true; HandIn.lock = ''; HandIn.hold = null; HandIn.cap = cmdCapture(); HandIn.spot.rest(-1e9);
     HandIn.paint();
     HandIn.loop(g);
-    if (!HandIn.practiced()) cmdPractice();
+    if (!HandIn.practiced()) { if (cmdMode() === 'sign') cmdRecord(); else cmdPractice(); }
   },
-  /* 실제 수어 방식으로 바뀐 뒤에는 한 번 더 따라 해 보게 합니다. */
-  practiced() { return cmdMode() === 'sign' ? !!S.cmdSignPracticed : !!S.cmdPracticed; },
+  /* 내 동작 저장이 생긴 뒤에는 한 번 더 열어 저장하게 합니다. */
+  practiced() { return cmdMode() === 'sign' ? !!S.cmdMineAsked : !!S.cmdPracticed; },
   stop() { HandIn.gen++; HandIn.on = false; HandIn.run = false; HandIn.cap = cmdCapture(); HandIn.clear(); HandIn.big(''); $$('[data-hc]').forEach(el => { delete el.dataset.hc; }); HandIn.paint(); },
   toggle() {
     S.handIn = !HandIn.on; saveS();
@@ -132,12 +338,12 @@ const HandIn = {
     const click = el => (ok(el) ? { el, go: () => el.click() } : null);
     if (scr === 'lesson') {
       const body = $('#lBody'), sign = cmdMode() === 'sign', me = HandIn.practiceId();
-      /* '알겠어요'는 알다, 그 밖에 넘기는 단추는 다음. 연습하는 낱말이 그 명령 수어면 서로 대신합니다. */
+      /* 연습하는 낱말이 명령 수어와 같으면 그 명령은 live() 에서 쉽니다. */
       if (k === 'know' || k === 'next') {
         if (Lesson.auto) return k === 'next' ? { el: null, go: () => Lesson.next() } : null;
         const st = Lesson.q[Lesson.i], fresh = !!(st && st.k === 'new');
-        const want = !sign ? 'next' : fresh ? (me === CMD_SIGN.know ? 'next' : 'know') : (me === CMD_SIGN.next ? 'know' : 'next');
-        return k === want ? click($('#lBtn')) || click($('#lSkip')) : null;
+        /* '다음'은 어디서나 넘기고, '알다'는 새 낱말 화면에서(다음을 연습할 때는 대신) 넘깁니다. */
+        return k === 'next' || (sign && (fresh || me === CMD_SIGN.next)) ? click($('#lBtn')) || click($('#lSkip')) : null;
       }
       if (k === 'start') return click($('.mir-go', body)) || click($('.sg-again', body)) || click($('.cam-off .btn', body));
       if (k === 'again') return Lesson.cur && Lesson.cur.finish ? click($('.fin-again', body)) : click($('.pl-again', body));
@@ -189,7 +395,7 @@ const HandIn = {
   /* 이 명령이 누르는 단추의 글씨(큰 글씨로 무엇을 했는지 보여 줄 때) */
   does(n, tg) { const x = tg && tg.el && (tg.el.querySelector('span') || tg.el).textContent.trim(); return x || (tg && tg.el && tg.el.getAttribute('aria-label')) || '다음'; },
   fire(n, tg) {
-    HandIn.lock = n; HandIn.hold = null; HandIn.cap.rest(); HandIn.clear(); HandIn.firedAt = performance.now();
+    HandIn.lock = n; HandIn.hold = null; HandIn.cap.rest(); HandIn.spot.rest(performance.now()); HandIn.clear(); HandIn.firedAt = performance.now();
     buzz(true); HandIn.paint(HandIn.label(n)); HandIn.big(n, 1, true, tg); tg.go();
   },
   /* 멀리서도 보이게 화면 위쪽에 큰 글씨로: 알아본 동작 · 할 일, 그리고 차오르는 줄 */
@@ -208,7 +414,7 @@ const HandIn = {
     const want = new Map();
     HandIn.live().forEach(c => {
       const tg = HandIn.target(c);
-      if (tg && tg.el) want.set(tg.el, cmdMode() === 'sign' ? signWord(c) : CMD_SHAPE[c].replace(' 세우기', '').replace(' 펴기', '').replace(' 쥐기', ''));
+      if (tg && tg.el && !want.has(tg.el)) want.set(tg.el, cmdMode() === 'sign' ? signWord(c) : CMD_SHAPE[c].replace(' 세우기', '').replace(' 펴기', '').replace(' 쥐기', ''));
     });
     $$('[data-hc]').forEach(el => { if (!want.has(el)) delete el.dataset.hc; });
     want.forEach((txt, el) => { if (el.dataset.hc !== txt) el.dataset.hc = txt; });
@@ -255,9 +461,12 @@ const HandIn = {
     const face = t - HandIn.faceAt < 600 ? HandIn.face : null;
     const PL = Face.body(v, t);
     const f = face && res ? sgFrame(res.raw, face, PL, v.videoWidth || 640, v.videoHeight || 480, Hands.flip()) : null;
+    const all = HandIn.live(), mine = HandIn.spot.push(f, t, all), mt = mine && HandIn.target(mine);
+    if (mt) { HandIn.fire(mine, mt); return; }
     const got = HandIn.cap.push(f, t);
     if (!got) return;
-    const live = HandIn.live();
+    /* 내 동작을 저장하지 않은 명령만 사전 견본과 견줍니다. */
+    const live = all.filter(c => !CmdTpl.has(c));
     if (!live.length) return;
     const m = cmdSignMatch(got.act, live, HandIn.practiceId());
     const tg = m.c && HandIn.target(m.c);
@@ -274,13 +483,20 @@ function cmdGuideSheet() {
     ? `<button class="chip hg-v" data-id="${esc(CMD_SIGN[c])}">${esc(signWord(c))} 수어 보기</button>`
     : `<span class="dim one">${CMD_SHAPE[c]}</span>`}</div>`).join('');
   let pl = null;
-  Sheet.open('손으로 조작하기', `<p class="dim">폰에서 떨어져서 손으로 답하고 넘길 수 있어요. ${sign ? '얼굴과 손이 카메라에 함께 보이게 해 주세요. 보기 번호는 1초쯤 들고 있으면 되고, 나머지는 단추에 적힌 수어를 하고 손을 내리면 돼요.' : '손이 카메라에 보이게 하고, 손 모양을 움직이지 말고 1초쯤 들고 있으면 돼요. 단추 아래쪽 줄이 다 차면 눌려요.'}</p>
+  Sheet.open('손으로 조작하기', `<p class="dim">폰에서 떨어져서 손으로 답하고 넘길 수 있어요. ${sign ? '얼굴과 손이 카메라에 함께 보이게 해 주세요. 보기 번호는 1초쯤 들고 있으면 되고, 나머지는 단추에 적힌 수어를 하면 돼요. 내 동작을 저장해 두면 훨씬 잘 알아봐요.' : '손이 카메라에 보이게 하고, 손 모양을 움직이지 말고 1초쯤 들고 있으면 돼요. 단추 아래쪽 줄이 다 차면 눌려요.'}</p>
     <div class="hg-row"><b class="one">보기 고르기</b><span class="dim one">보기 위 번호의 지숫자</span></div>
     ${rows}
-    <p class="dim">이전 낱말은 카메라 탭 거울 연습에서만 써요. 채점이 손을 기다리거나 찍는 동안에는 명령을 읽지 않아요. 같은 명령을 또 하려면 손을 한 번 내렸다가 들어 주세요.</p>
+    <p class="dim">이전 낱말은 카메라 탭 거울 연습에서만 써요. 채점이 손을 기다리거나 찍는 동안에는 명령을 읽지 않아요.${sign ? '' : ' 같은 명령을 또 하려면 손을 한 번 내렸다가 들어 주세요.'}</p>
     ${sign ? '<p class="dim">연습하는 낱말이 명령 수어와 같으면 그 명령은 쉬어요.</p><div class="pv hg-pv" hidden></div>' : ''}
-    <button class="btn pri wide" type="button" id="hgTry">${ic('hand')}<span>따라 해 보기</span></button>
+    <button class="btn pri wide" type="button" id="hgTry">${ic('hand')}<span class="one">${sign ? `내 동작 저장 · ${CmdTpl.count()}/${CMDS.length}` : '따라 해 보기'}</span></button>
+    ${sign ? `<button class="btn wide" type="button" id="hgDel"${CmdTpl.count() ? '' : ' disabled'}>${ic('trash-2')}<span class="one">저장한 동작 지우기</span></button>` : ''}
     <div class="field"><span>명령 방식</span><div class="seg" id="hgMode"><button class="${sign ? 'on' : ''}" data-m="sign">실제 수어</button><button class="${sign ? '' : 'on'}" data-m="shape">손 모양</button></div></div>`, box => {
+    const del = $('#hgDel', box);
+    if (del) del.onclick = async () => {
+      const v = await ask('<h2 class="one">저장한 동작을 지울까요?</h2><p class="dim">손 명령에 쓰는 내 동작이 지워지고, 사전 견본으로만 알아봐요.</p>', [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
+      if (v !== 1) return;
+      CmdTpl.clear(); Sheet.close(); cmdGuideSheet(); toast('저장한 동작을 지웠어요');
+    };
     $('#hgTry', box).onclick = () => { Sheet.close(); cmdPractice(); };
     $('#hgMode', box).onclick = e => {
       const b = e.target.closest('button'); if (!b || b.dataset.m === cmdMode()) return;
@@ -300,6 +516,98 @@ function setCmdMode(m) {
   if (HandIn.on) { HandIn.stop(); HandIn.start(); }
 }
 
+/* 내 동작 저장(실제 수어 방식): 명령마다 세 번 해서 이 기기에 둡니다. 서로 비슷한 세 번이 모이면 다음 명령으로 넘어갑니다.
+   목록에서 명령을 누르면 그것만 다시 저장합니다. 새로 다 모일 때까지는 예전에 저장한 것을 그대로 둡니다. */
+function cmdRecord() {
+  const list = CMDS;
+  S.cmdMineAsked = true; S.cmdSignPracticed = true; S.cmdGuideSeen = true; saveS();
+  const wasPaused = HandIn.paused; HandIn.paused = true;
+  const first = list.findIndex(c => !CmdTpl.has(c));
+  let k = Math.max(0, first), gen = 1, last = 0, rec = cmdRecorder(), all = [], noteAt = -1e9, face = null, faceAt = -1e9, pl = null;
+  Sheet.open('내 동작 저장', `<p class="dim hp-in">폰을 세워 두고 얼굴과 손이 보이게 서 주세요.<br>평소처럼 수어를 하고 손을 내리면 한 번이에요.</p>
+    <p class="hp-say one" role="status"></p>
+    <div class="hp-top hp-rec"><div class="hp-cam"><video playsinline muted></video></div>
+      <div class="hp-now"><span class="dim one hp-k"></span><b class="hp-t one"></b><span class="hp-n"></span><span class="dim hp-d"></span></div></div>
+    <div class="pv hp-pv"></div>
+    <div class="hp-list" role="group" aria-label="명령 고르기">${list.map(c => `<button type="button" class="hp-row" data-c="${c}"><b class="one">${signWord(c)}</b><span class="dim one">${CMD_NAME[c]}</span>${ic('circle-check')}</button>`).join('')}</div>
+    <div class="row2"><button class="btn" type="button" id="hpSkip">다음 명령</button><button class="btn pri" type="button" id="hpDone">다 했어요</button></div>`, box => {
+    const v = $('video', box), see = $('.hp-say', box), say = (t, x) => { see.textContent = x; noteAt = t; };
+    const count = () => { const n = Math.min(CMDTPL_N, CmdTpl.group(all).length); $('.hp-n', box).innerHTML = Array.from({ length: CMDTPL_N }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); return n; };
+    const paint = () => {
+      const c = list[k];
+      $$('.hp-row', box).forEach((b, i) => { b.classList.toggle('on', i === k); b.classList.toggle('ok', CmdTpl.has(list[i])); });
+      $('#hpSkip', box).disabled = !c; $('.hp-pv', box).hidden = !c;
+      if (!c) {
+        const left = list.filter(x => !CmdTpl.has(x)).length;
+        $('.hp-k', box).textContent = left ? `${left}개 남음` : '저장 끝';
+        $('.hp-t', box).textContent = left ? '남았어요' : '다 됐어요';
+        $('.hp-d', box).textContent = left ? '목록에서 눌러 저장할 수 있어요.' : '이제 내 동작으로 알아봐요.';
+        $('.hp-n', box).innerHTML = '';
+        if (pl) { pl.destroy(); pl = null; }
+        return;
+      }
+      $('.hp-k', box).textContent = `${k + 1}/${list.length} · 세 번 하기`;
+      $('.hp-t', box).textContent = signWord(c);
+      $('.hp-d', box).textContent = PRACTICE_SIGN[c];
+      count();
+      const it = BY_ID[CMD_SIGN[c]];
+      if (it) { if (!pl) pl = makePlayer($('.hp-pv', box), { avatar: true }); pl.play([it]); }
+    };
+    const go = i => { k = i; all = []; rec = cmdRecorder(); noteAt = -1e9; paint(); };
+    /* 아직 저장하지 않은 다음 명령. 없으면 끝 */
+    const nextTodo = () => { for (let i = 1; i < list.length; i++) { const j = (k + i) % list.length; if (!CmdTpl.has(list[j])) return j; } return list.length; };
+    $('#hpSkip', box).onclick = () => go(k + 1);
+    $('#hpDone', box).onclick = () => Sheet.close();
+    $('.hp-list', box).onclick = e => { const b = e.target.closest('.hp-row'); if (b) go(list.indexOf(b.dataset.c)); };
+    paint();
+    const got = (g, t) => {
+      if (g.bad) { say(t, '손을 내리고 다시 해 주세요'); return; }
+      const before = CmdTpl.group(all).length;
+      all.push(g);
+      const best = CmdTpl.group(all), n = count();
+      if (n >= CMDTPL_N || (all.length >= CMDTPL_TRY && n >= 2)) {
+        if (!CmdTpl.put(list[k], best.slice(-CMDTPL_N))) { say(t, '저장하지 못했어요'); return; }
+        buzz(true); const w = signWord(list[k]); go(nextTodo()); say(t, `${w} 저장했어요`);
+      } else if (all.length >= CMDTPL_TRY) { all = []; count(); buzz(false); say(t, '처음부터 다시 할게요'); }
+      else if (n > before) { buzz(true); say(t, `좋아요, ${CMDTPL_N - n}번 더`); }
+      else { buzz(false); say(t, '앞 동작과 달라요'); }
+    };
+    const g = gen, alive = () => g === gen && v.isConnected;
+    const tick = () => {
+      if (!alive()) return;
+      const t = performance.now();
+      if (t - last >= 80 && v.readyState >= 2) {
+        last = t;
+        try {
+          const res = Hands.detect(v, t), d = Face.find(v, t);
+          if (d) { face = d; faceAt = t; }
+          const fc = t - faceAt < 600 ? face : null, PL = Face.body(v, t);
+          if (!list[k]) { /* 다 저장했으면 마지막 말을 그대로 둡니다. */ }
+          else {
+            /* 얼굴을 잠깐 놓친 장면은 손을 내린 것으로 보지 않게 건너뜁니다. */
+            const f = fc && res ? sgFrame(res.raw, fc, PL, v.videoWidth || 640, v.videoHeight || 480, Hands.flip()) : null;
+            const r = fc ? rec.push(f, t) : null;
+            if (r) got(r, t);
+            else if (t - noteAt > 1800) see.textContent = !fc ? '얼굴이 안 보여요' : { rest: '손을 내려 주세요', go: '지금 해 보세요', act: '보고 있어요' }[rec.state()];
+          }
+        } catch (e) { /* 한 장면을 못 읽어도 계속 */ }
+      }
+      requestAnimationFrame(tick);
+    };
+    see.textContent = '카메라 켜는 중';
+    Cam.start(v).then(() => Hands.load()).then(() => Face.load()).then(() => { if (alive()) { see.textContent = ''; tick(); } })
+      .catch(e => { see.textContent = '카메라를 못 켰어요'; toast(e && e.name ? Cam.why(e) : '손 인식을 불러오지 못했어요', 'err'); });
+  }, {
+    onClose: () => {
+      gen++;
+      HandIn.paused = wasPaused;
+      if (pl) pl.destroy();
+      const using = HandIn.on || document.querySelector('#lBody .cam-v') || curScreen === 'cam';
+      if (!using) Cam.stop();
+    }
+  });
+}
+
 /* 손 명령 연습: 명령을 하나씩 따라 해 보고, 잡히면 다음으로 넘어갑니다.
    손으로 조작하기를 처음 켤 때(예전부터 켜 둔 사람은 다음에 레슨을 열 때) 한 번 나오고, 설정에서 언제든 다시 할 수 있습니다. */
 const PRACTICE_TEST = {
@@ -315,23 +623,22 @@ const PRACTICE_HOW = {
   prev: '검지와 중지만 펴요. 카메라 탭 거울 연습에서 이전 낱말로 가요.'
 };
 const PRACTICE_SIGN = {
-  know: '새 낱말을 다 보고 알겠다고 할 때 해요.',
-  start: '채점 받기처럼 무언가 시작할 때 해요.',
-  again: '영상을 다시 보거나 레슨을 다시 할 때 해요.',
-  next: '다음으로 넘어가거나 건너뛸 때 해요.',
-  prev: '카메라 탭 거울 연습에서 이전 낱말로 갈 때 해요.'
+  know: '새 낱말을 넘길 때 해요.',
+  start: '채점을 시작할 때 해요.',
+  again: '영상을 다시 볼 때 해요.',
+  next: '넘기거나 건너뛸 때 해요.',
+  prev: '이전 낱말로 갈 때 해요.'
 };
 function cmdPractice() {
-  const sign = cmdMode() === 'sign', list = cmdList();
-  S[sign ? 'cmdSignPracticed' : 'cmdPracticed'] = true; S.cmdGuideSeen = true; saveS();
-  const how = c => (sign ? signWord(c) : CMD_SHAPE[c]);
+  if (cmdMode() === 'sign') { cmdRecord(); return; }
+  const list = cmdList();
+  S.cmdPracticed = true; S.cmdGuideSeen = true; saveS();
   const wasPaused = HandIn.paused; HandIn.paused = true;
-  let k = 0, gen = 1, hold = 0, last = 0, cap = cmdCapture(), noteAt = -1e9, face = null, faceAt = -1e9, pl = null;
-  Sheet.open('손 명령 연습', `<p class="dim">폰을 세워 두고 ${sign ? '얼굴과 손이' : '손이'} 카메라에 보이게 서 주세요. 아래 동작을 하나씩 해 보면, 잡힐 때 다음으로 넘어가요.</p>
+  let k = 0, gen = 1, hold = 0, last = 0;
+  Sheet.open('손 명령 연습', `<p class="dim">폰을 세워 두고 손이 카메라에 보이게 서 주세요. 아래 동작을 하나씩 해 보면, 잡힐 때 다음으로 넘어가요.</p>
     <div class="hp-top"><div class="hp-cam"><video playsinline muted></video><span class="hp-see"></span></div>
       <div class="hp-now"><span class="dim one hp-k"></span><b class="hp-t"></b><span class="dim hp-d"></span><span class="hc-bar"><i class="hp-bar"></i></span></div></div>
-    ${sign ? '<div class="pv hp-pv"></div>' : ''}
-    <ol class="hp-list">${list.map(c => `<li data-c="${c}"><b class="one">${CMD_NAME[c]}</b><span class="dim one">${how(c)}</span>${ic('circle-check')}</li>`).join('')}</ol>
+    <ol class="hp-list">${list.map(c => `<li data-c="${c}"><b class="one">${CMD_NAME[c]}</b><span class="dim one">${CMD_SHAPE[c]}</span>${ic('circle-check')}</li>`).join('')}</ol>
     <div class="row2"><button class="btn" type="button" id="hpSkip">이 동작 넘기기</button><button class="btn pri" type="button" id="hpDone">다 했어요</button></div>`, box => {
     const v = $('video', box), see = $('.hp-see', box);
     const paint = () => {
@@ -346,13 +653,12 @@ function cmdPractice() {
         return;
       }
       $('.hp-k', box).textContent = `${k + 1}/${list.length} · ${CMD_NAME[c]}`;
-      $('.hp-t', box).textContent = sign ? signWord(c) : `${CMD_SHAPE[c]}를 해 보세요`;
-      $('.hp-d', box).textContent = sign ? PRACTICE_SIGN[c] : PRACTICE_HOW[c];
+      $('.hp-t', box).textContent = `${CMD_SHAPE[c]}를 해 보세요`;
+      $('.hp-d', box).textContent = PRACTICE_HOW[c];
       $('.hp-bar', box).style.width = '0%';
-      if (sign) { const it = BY_ID[CMD_SIGN[c]]; if (it) { if (!pl) pl = makePlayer($('.hp-pv', box)); pl.play([it]); } }
     };
-    const pass = () => { buzz(true); k++; hold = 0; cap.rest(); paint(); };
-    $('#hpSkip', box).onclick = () => { if (list[k]) { k++; hold = 0; cap.rest(); paint(); } };
+    const pass = () => { buzz(true); k++; hold = 0; paint(); };
+    $('#hpSkip', box).onclick = () => { if (list[k]) { k++; hold = 0; paint(); } };
     $('#hpDone', box).onclick = () => Sheet.close();
     paint();
     const g = gen;
@@ -365,37 +671,22 @@ function cmdPractice() {
         last = t;
         try {
           const res = Hands.detect(v, t), c = list[k];
-          if (!sign) {
-            const seen = !res ? '' : PRACTICE_TEST.next(res.f) ? '엄지' : handShape(res.f) === 'palm' ? '손바닥' : PRACTICE_TEST.again(res.f) ? '주먹' : PRACTICE_TEST.prev(res.f) ? '지숫자 2' : '손 보임';
-            see.textContent = res ? '보이는 모양: ' + seen : '손이 안 보여요';
-            hold = res && PRACTICE_TEST[c](res.f) ? hold + dt : 0;
-            $('.hp-bar', box).style.width = Math.min(100, Math.round(hold / 7)) + '%';
-            if (hold >= 700) pass();
-          } else if (Face.fd) {
-            const d = Face.find(v, t);
-            if (d) { face = d; faceAt = t; }
-            const fc = t - faceAt < 600 ? face : null, PL = Face.body(v, t);
-            const f = fc && res ? sgFrame(res.raw, fc, PL, v.videoWidth || 640, v.videoHeight || 480, Hands.flip()) : null;
-            if (t - noteAt > 2000) see.textContent = !fc ? '얼굴이 안 보여요' : cap.busy() ? '보고 있어요' : res ? '손 보임' : '손을 들고 수어를 하세요';
-            const got = cap.push(f, t);
-            if (got) {
-              const m = cmdSignMatch(got.act, list, '');
-              if (m.c === c) pass();
-              else if (got.end) { noteAt = t; see.textContent = m.near && !m.c ? '비슷해요. 한 번 더 해 보세요' : m.c || m.top ? `'${m.c ? signWord(m.c) : BY_ID[m.top] ? BY_ID[m.top].w : ''}'에 더 가까워요` : '영상처럼 한 번 더 해 보세요'; }
-            }
-          }
+          const seen = !res ? '' : PRACTICE_TEST.next(res.f) ? '엄지' : handShape(res.f) === 'palm' ? '손바닥' : PRACTICE_TEST.again(res.f) ? '주먹' : PRACTICE_TEST.prev(res.f) ? '지숫자 2' : '손 보임';
+          see.textContent = res ? '보이는 모양: ' + seen : '손이 안 보여요';
+          hold = res && PRACTICE_TEST[c](res.f) ? hold + dt : 0;
+          $('.hp-bar', box).style.width = Math.min(100, Math.round(hold / 7)) + '%';
+          if (hold >= 700) pass();
         } catch (e) { /* 한 장면을 못 읽어도 계속 */ }
       }
       requestAnimationFrame(tick);
     };
     see.textContent = '카메라를 켜는 중이에요';
-    Cam.start(v).then(() => Hands.load()).then(() => (sign ? Face.load().catch(() => null) : null)).then(() => { if (alive()) { see.textContent = ''; tick(); } })
+    Cam.start(v).then(() => Hands.load()).then(() => { if (alive()) { see.textContent = ''; tick(); } })
       .catch(e => { see.textContent = e && e.name ? Cam.why(e) : '손 인식을 불러오지 못했어요'; });
   }, {
     onClose: () => {
       gen++;
       HandIn.paused = wasPaused;
-      if (pl) pl.destroy();
       /* 연습 화면만 카메라를 쓰고 있었으면 끕니다. */
       const using = HandIn.on || document.querySelector('#lBody .cam-v') || curScreen === 'cam';
       if (!using) Cam.stop();
