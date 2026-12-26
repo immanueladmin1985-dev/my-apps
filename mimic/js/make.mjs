@@ -9,7 +9,7 @@ import { Box3 } from '../vendor/three/three.module.min.js';
 
 const KIND = [['front', '앞모습', '필수'], ['side', '옆모습', '선택'], ['back', '뒷모습', '선택']];
 const LABEL = Object.fromEntries(KIND.map(k => [k[0], k[1]])), NAME = Object.fromEntries(JOINTS);
-const fresh = () => ({ id: null, name: '', front: null, side: null, back: null, left: true, at: null, auto: null, model: null });
+const fresh = () => ({ id: null, name: '', front: null, side: null, back: null, left: true, at: null, auto: null, backAt: null, model: null });
 let d = fresh(), step = 0, depth = 0, hooks = {}, busy = null, rd = null, built = null;
 const reader = async () => rd || (rd = await stillReader());
 const show = id => hooks.go(id);
@@ -37,7 +37,7 @@ export const Make = {
   },
   async edit(c) {
     if (c.file) return Make.file(c.file, c);
-    const e = fresh(); Object.assign(e, { id: c.id, name: c.name, left: c.left, at: c.at });
+    const e = fresh(); Object.assign(e, { id: c.id, name: c.name, left: c.left, at: c.at, backAt: c.backAt || null });
     try { for (const [k] of KIND) if (c[k]) { const s = await load(c[k], 4096); e[k] = { cut: s, src: null, pic: s }; } } catch (x) { console.warn(x); toast('캐릭터를 열지 못했습니다.', 'err'); return; }
     d = e; built = null; depth = 0; push('mk1');
   },
@@ -74,16 +74,23 @@ async function put(k, file) {
   }
   busy = null;
   if (!r.figures.length) { slots(); toast('사진에서 캐릭터를 찾지 못했습니다. 다른 사진을 골라 주세요.', 'err'); return; }
-  if (r.figures.length === 1) await set(k, r.figures[0]); else await share(k, r.figures);
+  if (r.figures.length === 1) await set(k, r.figures[0]); else if (r.figures.length === 3 && !KIND.some(([o]) => o !== k && d[o])) await spread(k, r.figures); else await share(k, r.figures);
   slots();
   if (r.how === 'none') toast('배경을 지우지 못했습니다', 'err', { label: '다듬기', fn: () => { if (step === 'mk1' && d[k]) { work = k; push('mkb'); } } });
 }
 async function set(k, f) {
   const pic = fit(f.cut); if (!pic) return; d[k] = { cut: f.cut, src: f.src, pic }; built = null; if (k === 'front') d.at = d.auto = null;
+  if (k === 'back') { d.backAt = null; busy = 'back'; slots(); await nextFrame(); try { const b = await joints(pic, await reader(), true); d.backAt = b && b.at; } catch (e) { console.warn(e); } busy = null; return; }
   if (k !== 'side') return;
   busy = 'side'; slots(); await nextFrame(); let v = null; try { v = await facing(pic, await reader()); } catch (e) { console.warn(e); } busy = null;
   if (v == null) v = await ask('<h2>어느 쪽을 보고 있나요?</h2>', [{ label: '왼쪽', val: true }, { label: '오른쪽', val: false }]);
   d.left = v !== false;
+}
+/* 셋이 나란한 그림: 폭이 가장 좁은 것이 옆모습, 남은 둘은 왼쪽부터 앞, 뒤로 넣습니다. */
+async function spread(first, figs) {
+  const thin = f => { const p = fit(f.cut); return p ? p.width : 1e9; }, w = figs.map(thin), side = w.indexOf(Math.min(...w)), rest = figs.filter((f, i) => i !== side);
+  for (const [k, f] of [['front', rest[0]], ['side', figs[side]], ['back', rest[1]]]) { await set(k, f); if (step !== 'mk1') return; slots(); }
+  toast('앞, 옆, 뒤로 나눠 넣었습니다', '', { label: '직접 고르기', fn: async () => { if (step !== 'mk1' || busy) return; for (const [k] of KIND) d[k] = null; d.at = d.auto = d.backAt = null; built = null; slots(); await share('front', figs); slots(); } });
 }
 /* 한 그림에 여럿이 있을 때: 앞, 옆, 뒤를 차례로 고릅니다. */
 async function share(first, figs) {
@@ -116,6 +123,15 @@ function slot(k) {
   });
 }
 $('#mNext').onclick = () => push('mk2');
+/* 그림 AI에 붙여 넣을 문구 복사. 복사가 막힌 브라우저에서는 문구를 보여 주고 직접 고르게 합니다. */
+const promptSheet = () => Sheet.open('그림 프롬프트', `<textarea class="input say" id="mSay" readonly aria-label="프롬프트 문구"></textarea><button class="btn pri lg wide" id="mSayGo">${ic('copy')}<span class="one">복사하기</span></button>`, box => { $('#mSay', box).value = SHEET_PROMPT; $('#mSayGo', box).onclick = async () => { if (await copyText($('#mSay', box))) { Sheet.close(); toast('프롬프트를 복사했습니다'); } else { $('#mSay', box).focus(); $('#mSay', box).select(); toast('복사하지 못했습니다. 문구를 길게 눌러 복사해 주세요.', 'err'); } }; });
+async function copyText(area) {
+  try { await navigator.clipboard.writeText(SHEET_PROMPT); return true; } catch (e) { console.warn(e); }
+  let t = area; if (!t) { t = document.createElement('textarea'); t.value = SHEET_PROMPT; t.readOnly = true; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(t); }
+  t.select(); t.setSelectionRange(0, SHEET_PROMPT.length); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { console.warn(e); } if (!area) t.remove(); return ok;
+}
+$('#mCopy').innerHTML = `${ic('copy')}<span class="one">그림 프롬프트 복사</span>`;
+$('#mCopy').onclick = async () => { if (await copyText()) toast('프롬프트를 복사했습니다', '', { label: '문구 보기', fn: promptSheet }); else promptSheet(); };
 
 /* ---------- 그림을 화면에 맞춰 놓고, 두 손가락으로 키우기 ---------- */
 function board(cv, W, H, on) {
@@ -213,7 +229,7 @@ let clip = null;
 async function look() {
   const box = $('#lStage'), wait = document.createElement('p'); $$('.wait', box).forEach(e => e.remove()); wait.className = 'wait dim'; wait.textContent = '캐릭터를 만드는 중'; box.append(wait); $('#lOk').disabled = true; seg($('#lYaw'), 0); await nextFrame();
   $('#lFix').hidden = !!(d.model && d.model.ready); $('#lYaw').parentElement.classList.toggle('solo', $('#lFix').hidden);
-  try { if (!built) { built = d.model ? { buf: d.model.buf, at: d.model.ready ? null : d.at, yaw: d.model.yaw, width: d.front && d.front.pic.width } : build({ front: d.front.pic, side: d.side && d.side.pic, back: d.back && d.back.pic, joints: d.at, sideLeft: d.left }); Stage.drop('draft'); } await Stage.use('draft'); }
+  try { if (!built) { built = d.model ? { buf: d.model.buf, at: d.model.ready ? null : d.at, yaw: d.model.yaw, width: d.front && d.front.pic.width } : build({ front: d.front.pic, side: d.side && d.side.pic, back: d.back && d.back.pic, joints: d.at, backJoints: d.backAt, sideLeft: d.left }); Stage.drop('draft'); } await Stage.use('draft'); }
   catch (e) { console.error(e); built = null; wait.textContent = d.model && d.model.ready ? '이 파일은 움직이지 못했습니다.' : '캐릭터를 만들지 못했습니다. 관절 자리를 다시 맞춰 주세요.'; return; }
   if (step !== 'mk3') return; wait.remove();
   let t = 0; Stage.clock = dt => { t = (t + dt) % ((clip.n - 1) / clip.fps); return t; }; Stage.onTurn = () => seg($('#lYaw'), ''); Stage.show(box, clip = clip || demo()); Stage.canvas.setAttribute('aria-label', '만든 캐릭터'); $('#lOk').disabled = false;
@@ -223,7 +239,7 @@ $('#lFix').onclick = () => history.back();
 $('#lOk').onclick = async () => {
   const name = await askText('캐릭터 이름', d.name || '내 캐릭터', { max: 12, ok: '저장' }); if (!name) return;
   try {
-    const c = { id: d.id || 'c' + uid(), name, made: Date.now(), left: d.left, at: d.at, thumb: d.model ? Stage.face(160) : head() };
+    const c = { id: d.id || 'c' + uid(), name, made: Date.now(), left: d.left, at: d.at, backAt: d.backAt, thumb: d.model ? Stage.face(160) : head() };
     if (d.model) Object.assign(c, { file: d.model.blob, yaw: d.model.yaw, width: d.front && d.front.pic.width }); else for (const [k] of KIND) c[k] = d[k] ? await blobOf(d[k].pic) : null;
     await Store.putChar(c); Stage.drop(c.id); S.who = c.id; saveS();
   } catch (e) { console.error(e); toast('저장 공간이 모자라 저장하지 못했습니다.', 'err'); return; }
@@ -235,7 +251,7 @@ Stage.source = async id => {
   if (id === 'draft') return built;
   const c = await Store.char(id); if (!c) throw new Error('no character ' + id);
   if (c.file) return { buf: await c.file.arrayBuffer(), at: c.at, yaw: c.yaw, width: c.width };
-  const g = async b => (b ? load(b, 4096) : null); return build({ front: await g(c.front), side: await g(c.side), back: await g(c.back), joints: c.at, sideLeft: c.left });
+  const g = async b => (b ? load(b, 4096) : null); return build({ front: await g(c.front), side: await g(c.side), back: await g(c.back), joints: c.at, backJoints: c.backAt || null, sideLeft: c.left });
 };
 $$('[data-back]').forEach(b => { b.innerHTML = ic('chevron-left'); b.onclick = () => history.back(); });
 $('#wUndo').innerHTML = ic('undo-2'); $('#jAuto').innerHTML = ic('rotate-ccw'); $('#jTurn').innerHTML = ic('rotate-3d');

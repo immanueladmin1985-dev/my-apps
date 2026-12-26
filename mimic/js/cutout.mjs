@@ -29,6 +29,59 @@ function snapEdge(d, w, h, m, r, eps) {
   return g;
 }
 
+const toLine = (x, y, a, b) => { const u = b[0] - a[0], v = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * u + (y - a[1]) * v) / (u * u + v * v || 1))); return Math.hypot(x - a[0] - u * t, y - a[1] - v * t); };
+function tidy(d, w, h, m, P) {
+  const k = Math.min(1, 300 / Math.max(w, h)), W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k)), n = W * H, col = new Float32Array(n * 3), M = new Float32Array(n);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const X0 = Math.floor(x / k), X1 = Math.min(w, Math.max(X0 + 1, Math.floor((x + 1) / k))), Y0 = Math.floor(y / k), Y1 = Math.min(h, Math.max(Y0 + 1, Math.floor((y + 1) / k))); let c = 0; const o = y * W + x; for (let v = Y0; v < Y1; v++) for (let u = X0; u < X1; u++) { const i = v * w + u; for (let q = 0; q < 3; q++) col[o * 3 + q] += d[i * 4 + q]; M[o] += m[i]; c++; } for (let q = 0; q < 3; q++) col[o * 3 + q] /= c; M[o] /= c; }
+  /* 뼈대에서 얼마나 먼가 (1 = 몸 굵기만큼) */
+  const p = i => [P[i][0] * k, P[i][1] * k], mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], sh = mid(p(11), p(12)), hp = mid(p(23), p(24)), tor = Math.hypot(sh[0] - hp[0], sh[1] - hp[1]); if (tor < 6) return;
+  const head = mid(p(7), p(8)), crown = [head[0] + (head[0] - sh[0]) * 0.35, head[1] + (head[1] - sh[1]) * 0.35], B = [[sh, hp, 0.5], [p(11), p(12), 0.3], [p(23), p(24), 0.36], [sh, head, 0.3], [head, crown, 0.42]];
+  for (const s of [0, 1]) { const a = p(15 + s), e = p(13 + s); B.push([p(11 + s), e, 0.25], [e, a, 0.21], [a, [a[0] + (a[0] - e[0]) * 0.55, a[1] + (a[1] - e[1]) * 0.55], 0.2], [p(23 + s), p(25 + s), 0.32], [p(25 + s), p(27 + s), 0.24], [p(27 + s), p(31 + s), 0.2], [p(27 + s), p(29 + s), 0.2]); }
+  const far = new Float32Array(n); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let b = 9; for (const [a, c, r] of B) b = Math.min(b, toLine(x, y, a, c) / (r * tor)); far[y * W + x] = b; }
+  /* 몸과 배경의 색을 세어, 색만으로 어느 쪽에 가까운지 봅니다. */
+  const N = 12, bin = i => { const f = q => Math.min(N - 1, (col[i * 3 + q] / 256) * N | 0); return (f(0) * N + f(1)) * N + f(2); }, hist = pick => { let a = new Float32Array(N ** 3), t = 0; for (let i = 0; i < n; i++) { const v = pick(i); if (v) { a[bin(i)] += v; t += v; } } for (let s = 0; s < 1; s++) { const b = a.slice(); for (let i = 0; i < a.length; i++) { const z = i % N, y = ((i / N) | 0) % N, x = (i / (N * N)) | 0; let v = a[i] * 2, c = 2; if (z) { v += a[i - 1]; c++; } if (z < N - 1) { v += a[i + 1]; c++; } if (y) { v += a[i - N]; c++; } if (y < N - 1) { v += a[i + N]; c++; } if (x) { v += a[i - N * N]; c++; } if (x < N - 1) { v += a[i + N * N]; c++; } b[i] = v / c; } a = b; } return i => a[bin(i)] / (t || 1) + 2e-4; };
+  let F = M.slice();
+  for (let round = 0; round < 2; round++) {
+    const fg = hist(i => (F[i] > 0.6 && far[i] < 0.75 ? 1 : 0)), bg = hist(i => (F[i] < 0.2 || far[i] > 1.9 ? 1 : 0)), U = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const a = Math.max(0.04, Math.min(0.96, M[i])); U[i] = Math.log(a / (1 - a)) * 0.8 + Math.max(-3, Math.min(M[i] < 0.3 ? 0.4 + M[i] * 6 : 3, Math.log(fg(i) / bg(i)))) * 0.9 + (far[i] < 0.6 ? 1.2 * (1 - far[i] / 0.6) : far[i] > 1.1 ? -2.4 * Math.min(2, far[i] - 1.1) : 0); F[i] = 1 / (1 + Math.exp(-U[i])); }
+    /* 색이 비슷한 이웃끼리는 같은 쪽으로 */
+    const dif = (i, j) => Math.exp(-((col[i * 3] - col[j * 3]) ** 2 + (col[i * 3 + 1] - col[j * 3 + 1]) ** 2 + (col[i * 3 + 2] - col[j * 3 + 2]) ** 2) / 500);
+    for (let t = 0; t < 30; t++) for (let i = 0; i < n; i++) { let v = U[i]; for (const j of around(i, W, H)) if (j >= 0) v += 1.5 * dif(i, j) * (F[j] * 2 - 1); F[i] = 1 / (1 + Math.exp(-v)); }
+  }
+  /* 처음부터 아주 분명했던 곳은 그대로 둡니다. */
+  for (let i = 0; i < n; i++) { if (M[i] > 0.9 && far[i] < 1) F[i] = Math.max(F[i], M[i]); if (M[i] < 0.12 && far[i] > 0.45) F[i] = Math.min(F[i], M[i]); }
+  /* 너무 많이 바뀌면(색이 배경과 거의 같은 사진) 처음 것을 그대로 씁니다. */
+  let a = 0, b = 0; for (let i = 0; i < n; i++) { if (far[i] < 0.6 && M[i] > 0.5) { a++; if (F[i] > 0.5) b++; } } if (b < a * 0.8) return;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const fx = Math.max(0, Math.min(W - 1.001, (x + 0.5) * k - 0.5)), fy = Math.max(0, Math.min(H - 1.001, (y + 0.5) * k - 0.5)), i = fx | 0, j = fy | 0, u = fx - i, v = fy - j, o = j * W + i; m[y * w + x] = (F[o] * (1 - u) + F[o + 1] * u) * (1 - v) + (F[o + W] * (1 - u) + F[o + W + 1] * u) * v; }
+}
+const around = (i, w, h) => { const x = i % w; return [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w < w * h ? i + w : -1]; };
+/* 남은 덩어리마다 번호와 네모 자리 */
+function lumps(w, h, seen) {
+  const id = new Int32Array(w * h), box = [null];
+  for (let s = 0; s < id.length; s++) { if (seen[s] || id[s]) continue; const k = box.length, b = { x0: w, x1: 0, y0: h, y1: 0 }, q = [s]; id[s] = k; box.push(b); while (q.length) { const i = q.pop(), x = i % w, y = (i / w) | 0; if (x < b.x0) b.x0 = x; if (x > b.x1) b.x1 = x; if (y < b.y0) b.y0 = y; if (y > b.y1) b.y1 = y; for (const j of around(i, w, h)) if (j >= 0 && !seen[j] && !id[j]) { id[j] = k; q.push(j); } } }
+  return { id, box };
+}
+/* 몸에 둘러싸인 배경. 흰 배경에 흰 옷처럼 색이 겹칠 수 있어서, 흰 배경에서는 두 다리 사이(아래쪽 가운데의 길쭉한 곳)만 지웁니다. */
+function pockets(d, w, h, mid, off, seen, { id, box }) {
+  const n = w * h, vis = new Uint8Array(n), white = Math.min(...mid) > 232;
+  for (let s = 0; s < n; s++) {
+    if (seen[s] || vis[s] || off(s) >= 7) continue; const c = [s], b = box[id[s]], H = b.y1 - b.y0; vis[s] = 1; let x0 = w, x1 = 0, y0 = h, y1 = 0;
+    for (let t = 0; t < c.length; t++) { const x = c[t] % w, y = (c[t] / w) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; for (const j of around(c[t], w, h)) if (j >= 0 && !seen[j] && !vis[j] && off(j) < 7) { vis[j] = 1; c.push(j); } }
+    if (c.length < H * H * 0.0008) continue;
+    const legs = y0 > b.y0 + H * 0.42 && y1 - y0 > (x1 - x0) * 1.4 && Math.abs((x0 + x1) / 2 - (b.x0 + b.x1) / 2) < H * 0.06;
+    if (white ? !legs : y1 < b.y0 + H * 0.18) continue;
+    for (const i of c) seen[i] = 1; while (c.length) for (const j of around(c.pop(), w, h)) if (j >= 0 && !seen[j] && off(j) < 26) { seen[j] = 1; c.push(j); }
+  }
+}
+/* 발밑 그림자: 배경색이 서서히 어두워지는 곳을 그림 아래쪽에서만 따라가며 지웁니다. 신발처럼 색이 뚝 바뀌는 곳에서 멈춥니다. */
+function floor(d, w, h, mid, seen, { id, box }) {
+  const n = w * h, lum = mid[0] * 0.3 + mid[1] * 0.59 + mid[2] * 0.11; if (lum < 60) return;
+  const low = i => { const b = box[id[i]]; return b && ((i / w) | 0) > b.y1 - (b.y1 - b.y0) * 0.14; };
+  const L = i => (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / lum, shade = i => { const k = L(i); if (k < 0.3 || k > 1.04) return false; for (let c = 0; c < 3; c++) if (Math.abs(d[i * 4 + c] - mid[c] * k) > 9) return false; return true; };
+  const q = []; for (let i = 0; i < n; i++) if (seen[i] && around(i, w, h).some(j => j >= 0 && !seen[j] && low(j))) q.push(i);
+  while (q.length) { const i = q.pop(), l = L(i); for (const j of around(i, w, h)) if (j >= 0 && !seen[j] && low(j) && shade(j) && Math.abs(L(j) - l) < 0.035) { seen[j] = 1; q.push(j); } }
+}
+
 /* 오려 낸 그림과 그 안의 덩어리(인물)들. how: alpha 이미 투명, plain 한 가지 색 배경, person 사람, none 못 지움 */
 export async function cut(src, getReader) {
   const w = src.width, h = src.height, im = px(src), d = im.data, n = w * h;
@@ -43,6 +96,7 @@ export async function cut(src, getReader) {
       how = 'plain';
       const seen = new Uint8Array(n), q = []; for (const i of rim) if (!seen[i] && off(i) < 26) { seen[i] = 1; q.push(i); }
       while (q.length) { const i = q.pop(), x = i % w; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !seen[j] && off(j) < 26) { seen[j] = 1; q.push(j); } }
+      const all = lumps(w, h, seen); pockets(d, w, h, mid, off, seen, all); floor(d, w, h, mid, seen, all);
       for (let i = 0; i < n; i++) if (seen[i]) d[i * 4 + 3] = 0;
     } else {
       const rd = await getReader(), one = await rd.see(src);
@@ -60,6 +114,9 @@ export async function cut(src, getReader) {
           const fx = Math.max(0, Math.min(A.w - 1.001, u * A.w - 0.5)), fy = Math.max(0, Math.min(A.h - 1.001, v * A.h - 0.5)), a = fx | 0, b = fy | 0, p = fx - a, r = fy - b, o = b * A.w + a;
           m[y * w + x] = (A.a[o] * (1 - p) + A.a[o + 1] * p) * (1 - r) + (A.a[o + A.w] * (1 - p) + A.a[o + A.w + 1] * p) * r;
         }
+        /* 관절 자리(원래 그림의 점)와 색으로 한 번 더 가려냅니다. 뒷모습은 얼굴이 없어 배경까지 사람으로 볼 때가 많습니다. */
+        const P = T && two.p ? two.p.map(a => [cx - side / 2 + a[0] * side, cy - side / 2 + a[1] * side]) : one.p ? one.p.map(a => [a[0] * w, a[1] * h]) : null;
+        if (P) tidy(d, w, h, m, P);
         const f = snapEdge(d, w, h, m, Math.max(3, Math.round(side / 110)), 0.0006);
         for (let i = 0; i < n; i++) d[i * 4 + 3] = Math.round(255 * Math.max(0, Math.min(1, (f[i] - 0.38) / 0.24)));
       }
@@ -108,21 +165,24 @@ export async function facing(c, rd) {
 /* ---------- 관절 자리 ---------- */
 export const JOINTS = [['neck', '목'], ['lSh', '어깨'], ['lEl', '팔꿈치'], ['lWr', '손목'], ['rSh', '어깨'], ['rEl', '팔꿈치'], ['rWr', '손목'], ['lHip', '다리 시작'], ['lKn', '무릎'], ['lAn', '발목'], ['rHip', '다리 시작'], ['rKn', '무릎'], ['rAn', '발목']];
 /* l 은 캐릭터의 왼쪽(그림에서는 오른쪽) */
-export async function joints(front, rd) {
+/* behind: 뒷모습. 이때 l 은 그림에서도 왼쪽입니다. */
+export async function joints(front, rd, behind = false) {
   const w = front.width, h = front.height, c = mk(Math.max(w, h), h), g = c.getContext('2d', { willReadFrequently: true }), dx = (c.width - w) / 2;
   g.fillStyle = '#cfcfca'; g.fillRect(0, 0, c.width, c.height); g.drawImage(front, dx, 0);
   let p = null; try { p = rd && (await rd.see(c)).p; } catch (e) { console.warn(e); }
   const d = px(front).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < h && d[((y | 0) * w + (x | 0)) * 4 + 3] > 127;
   if (p) {
+    if (behind && p[11][0] > p[12][0]) p = [0, 4, 5, 6, 1, 2, 3, 8, 7, 10, 9, 12, 11, 14, 13, 16, 15, 18, 17, 20, 19, 22, 21, 24, 23, 26, 25, 28, 27, 30, 29, 32, 31].map(i => p[i]);
     const q = i => [p[i][0] * c.width - dx, p[i][1] * c.height], sh = [q(11), q(12)], hp = [q(23), q(24)], body = (hp[0][1] + hp[1][1] - sh[0][1] - sh[1][1]) / 2;
     const all = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].map(q);
     /* 점이 거의 다 그림 안에 있고 위아래 순서가 맞을 때만 믿습니다. */
-    if (all.filter(a => on(a[0], a[1])).length >= 10 && body > h * 0.12 && sh[0][0] > sh[1][0] && q(27)[1] > q(25)[1] && q(25)[1] > hp[0][1]) {
+    if (all.filter(a => on(a[0], a[1])).length >= 10 && body > h * 0.12 && (behind ? sh[0][0] < sh[1][0] : sh[0][0] > sh[1][0]) && q(27)[1] > q(25)[1] && q(25)[1] > hp[0][1]) {
       const chin = (q(9)[1] + q(10)[1]) / 2, sy = (sh[0][1] + sh[1][1]) / 2;
       const o = { neck: [(sh[0][0] + sh[1][0]) / 2, sy - (sy - chin) * 0.45], lSh: sh[0], rSh: sh[1], lEl: q(13), rEl: q(14), lWr: q(15), rWr: q(16), lHip: hp[0], rHip: hp[1], lKn: q(25), rKn: q(26), lAn: q(27), rAn: q(28) };
       return { at: o, found: true };
     }
   }
+  if (behind) return null;
   /* 못 찾으면(동물, 머리가 큰 캐릭터) 윤곽으로 어림합니다. */
   const T = h - PAD * 2, row = y => { let a = -1, b = -1, m = w / 2, best = 0, s = -1; for (let x = 0; x <= w; x++) { const v = x < w && on(x, y); if (v && s < 0) s = x; if (!v && s >= 0) { if (x - s > best && s <= m + w * 0.12 && x >= m - w * 0.12) { best = x - s; a = s; b = x; } s = -1; } } return [a, b]; };
   let ny = PAD + T * 0.2, low = 1e9;

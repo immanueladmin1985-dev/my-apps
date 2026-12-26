@@ -6,9 +6,14 @@ const PARENT = { spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' };
 for (const s of ['left', 'right']) Object.assign(PARENT, { [s + 'Shoulder']: 'chest', [s + 'UpperArm']: s + 'Shoulder', [s + 'LowerArm']: s + 'UpperArm', [s + 'Hand']: s + 'LowerArm', [s + 'UpperLeg']: 'hips', [s + 'LowerLeg']: s + 'UpperLeg', [s + 'Foot']: s + 'LowerLeg' });
 const CHAIN = Object.keys(PARENT), AT = Object.fromEntries(BONES.map((b, i) => [b, i]));
 
-function paint(tex, side) {
+function paint(tex, side, arm) {
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
   m.onBeforeCompile = s => {
+    if (arm) {
+      s.uniforms.armMap = { value: arm };
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float armOf; varying float vA;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvA = armOf;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D armMap; varying float vA;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, texture2D(armMap, vMapUv).rgb, clamp(vA, 0.0, 1.0));');
+    }
     if (side) {
       s.uniforms.sideMap = { value: side };
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 uvSide; attribute float sideMix; varying vec2 vS; varying float vM;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvS = uvSide; vM = sideMix;');
@@ -17,7 +22,7 @@ function paint(tex, side) {
     /* 사진에 이미 빛이 들어 있으므로, 둥근 느낌만 살짝 더합니다. */
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight = diffuseColor.rgb * (0.80 + 0.20 * clamp(normal.z, 0.0, 1.0));\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'doll' + (side ? 1 : 0); return m;
+  m.customProgramCacheKey = () => 'doll' + (side ? 1 : 0) + (arm ? 1 : 0); return m;
 }
 const picture = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
 
@@ -34,7 +39,7 @@ export function makeDoll(id, d) {
   ['front', 'back'].forEach((k, w) => {
     const g = normals[w], t = picture(d.tex[k]); g.setAttribute('uv', new THREE.BufferAttribute(d[k].uv, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(d.ji, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(d.jw, 4));
     if (sideTex) { const m = new Float32Array(n), N = g.attributes.normal; for (let i = 0; i < n; i++) { const a = Math.abs(N.getX(i)), e = Math.max(0, Math.min(1, (a - 0.72) / 0.2)); m[i] = e * e * (3 - 2 * e) * d.sideW[i] * (w ? 1 : d.fore[i]); } g.setAttribute('uvSide', new THREE.BufferAttribute(d[k].uvs, 2)); g.setAttribute('sideMix', new THREE.BufferAttribute(m, 1)); }
-    const mat = paint(t, sideTex), mesh = new THREE.SkinnedMesh(g, mat); mesh.frustumCulled = false; body.add(mesh); mesh.bind(sk, new THREE.Matrix4()); trash.push(g, t, mat);
+    const at = d.tex[k + 'Arm'] ? picture(d.tex[k + 'Arm']) : null; if (at) g.setAttribute('armOf', new THREE.BufferAttribute(d.armOf, 1)); const mat = paint(t, sideTex, at), mesh = new THREE.SkinnedMesh(g, mat); mesh.frustumCulled = false; body.add(mesh); mesh.bind(sk, new THREE.Matrix4()); trash.push(g, t, at, mat);
   });
   /* 사진 속 자세(팔을 벌린 각도)를 표준 자세와 이어 주는 값 */
   const rest = {}; d.bones.forEach(b => { const w = new THREE.Vector3(b.b[0] - b.a[0], b.b[1] - b.a[1], 0).normalize(), q = new THREE.Quaternion(); if (/Arm|Hand/.test(b.name)) q.setFromUnitVectors(u.set(b.name[0] === 'l' ? 1 : -1, 0, 0), w); else if (/UpperLeg|LowerLeg/.test(b.name)) q.setFromUnitVectors(u.set(0, -1, 0), w); rest[b.name] = q.invert(); });

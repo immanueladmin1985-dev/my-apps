@@ -1,5 +1,6 @@
 /* 읽은 점을 캐릭터의 관절 회전으로 바꿉니다. 결과는 인물과 상관없이 쓸 수 있습니다(VRM 표준 뼈대). */
 import * as THREE from '../vendor/three/three.module.min.js';
+import { flips, mirror, facing, hide } from './back.mjs';
 
 const FING = ['Index', 'Middle', 'Ring', 'Little'], PART = ['Proximal', 'Intermediate', 'Distal'];
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head'];
@@ -74,16 +75,18 @@ function stand(body, fps) {
 
 /* raw = read() 의 결과 → { fps, n, q(관절 회전), x(좌우 자리), up(뛴 높이), face, legs, hands } */
 export function solve(raw) {
-  const { fps, aspect, frames } = raw, n = frames.length, dt = 1 / fps;
-  const seen = frames.filter(f => f.w).length;
+  const { fps, aspect } = raw, n = raw.frames.length, dt = 1 / fps;
+  const seen = raw.frames.filter(f => f.w).length;
   if (seen < Math.max(2, n * 0.3)) return null;
+  const frames = mirror(raw.frames, flips(raw.frames, fps));
   const take = (k, lim, base, gain) => calm(fill(frames.map(f => f[k] || null), lim), dt, base, gain);
-  const body = take('w', n, 1.6, 2.2), pic = take('p', n, 2, 4), L = take('l', fps * 0.6, 2, 6), R = take('r', fps * 0.6, 2, 6);
+  let body = take('w', n, 1.6, 2.2); const pic = take('p', n, 2, 4), L = take('l', fps * 0.6, 2, 6), R = take('r', fps * 0.6, 2, 6);
   /* 무릎과 발목이 거의 화면 밖이면 다리는 짐작이라서, 서 있는 자세로 둡니다. */
   const out = i => pic.filter(p => p[i][1] > 1.02 || p[i][3] < 0.3).length / n;
   const legs = Math.min(out(27), out(28)) < 0.6 && Math.min(out(25), out(26)) < 0.5;
 
   if (legs) stand(body, fps);
+  const way = facing(body, pic, aspect, fps); body = hide(body, way.back, fps);
 
   const q = new Float32Array(n * BONES.length * 4), x = new Float32Array(n), up = new Float32Array(n), face = new Float32Array(n * 5), mem = {};
   /* 몸 길이(어깨에서 엉덩이)로 화면 거리를 실제 비율로 바꿉니다. */
@@ -100,7 +103,7 @@ export function solve(raw) {
   for (let i = 0; i < n; i++) {
     const f = frames[i].f; if (f) lastFace = lastFace.map((v, k) => v + (f[k] - v) * (k < 2 ? 0.8 : 0.6));
     face.set(lastFace, i * 5);
-    const got = one(body[i], L[i], R[i], legs, mem);
+    const got = one(body[i], L[i], R[i], legs, mem, way.back[i], way.turn[i]);
     BONES.forEach((b, k) => { const r = got[b]; q.set(r ? [r.x, r.y, r.z, r.w] : [0, 0, 0, 1], (i * BONES.length + k) * 4); });
   }
   /* 손이 갑자기 보이거나 사라질 때 튀지 않게, 손목과 손가락은 앞뒤 장면과 조금 섞습니다. */
@@ -114,16 +117,23 @@ export function solve(raw) {
   return { fps, n, q, x, up, face, legs, hands: (have('l') + have('r')) / 2, body: seen / n };
 }
 
-function one(w, lh, rh, legs, mem) {
+function one(w, lh, rh, legs, mem, back, turned) {
   const p = w.map(vec), W = {}, out = {};
   const set = (n, r, par) => { W[n] = r; out[n] = (par ? W[par].clone().invert() : new THREE.Quaternion()).multiply(r); };
   const trunk = (l, r, u) => { const a = sub(l, r).normalize(), b = flat(u, a).normalize(); return quat(a, b, a.clone().cross(b)); };
   const up = sub(mid(p[11], p[12]), mid(p[23], p[24])).normalize();
-  let hips = trunk(p[23], p[24], up); const chest = trunk(p[11], p[12], up);
+  let hips = trunk(p[23], p[24], up), chest = trunk(p[11], p[12], up);
   if (!legs) { const f = Z.clone().applyQuaternion(chest); hips = spin(Y, Math.atan2(f.x, f.z) * 0.6); }
+  /* 뒤돈 장면: 골반은 어깨보다 훨씬 덜 돌아간 것으로 읽히므로, 바로잡은 어깨 방향에 맞춥니다. */
+  if (back) {
+    const yaw = r => { const f = Z.clone().applyQuaternion(r); return Math.atan2(f.x, f.z); }, by = (r, a) => spin(Y, a).multiply(r), near = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+    chest = by(chest, near(turned - yaw(chest)) * back); hips = by(hips, near(turned - yaw(hips)) * back);
+  }
   set('hips', hips); set('spine', hips.clone().slerp(chest, 0.5), 'hips'); set('chest', chest, 'spine');
   const hx = sub(p[7], p[8]).normalize(), fw = flat(sub(p[0], mid(p[7], p[8])), hx).normalize();
   const head = spin(hx, -0.22).multiply(quat(hx, fw.clone().cross(hx), fw));
+  /* 뒤에서는 얼굴이 안 보여 머리 방향이 짐작이므로, 몸을 따라가게 합니다. */
+  if (back) head.slerp(chest, back * 0.8);
   const turn = chest.angleTo(head); if (turn > 1.3) head.copy(chest.clone().slerp(head, 1.3 / turn));
   set('neck', chest.clone().slerp(head, 0.4), 'chest'); set('head', head, 'neck');
 

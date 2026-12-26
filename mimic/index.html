@@ -104,8 +104,10 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
   <main class="main mk">
     <p>온몸이 나온 앞모습 한 장이면 됩니다. 옆과 뒤도 넣으면 더 입체로 보입니다.</p>
     <div class="slots" id="mSlots"></div>
-    <p class="dim">팔을 몸에서 조금 벌리고 선 모습이 잘 움직입니다. 앞, 옆, 뒤가 한 그림에 함께 있어도 됩니다.</p>
-    <p class="dim">사진은 이 기기 밖으로 나가지 않습니다. 다른 사람의 사진은 허락을 받고 써 주세요.</p>
+    <button class="btn wide" id="mCopy"></button>
+    <p class="dim">그림 한 장만 있으면, 이 프롬프트를 그림 AI에 내 그림과 함께 붙여 넣어 보세요. 받은 그림을 앞모습에 넣으면 앞, 옆, 뒤로 저절로 나뉩니다.</p>
+    <p class="dim">팔을 몸에서 조금 벌리고 선 모습이 잘 움직입니다.</p>
+    <p class="dim">이 앱에 넣은 사진은 기기 밖으로 나가지 않습니다. 다른 사람의 사진은 허락을 받고 써 주세요.</p>
   </main>
   <div class="foot"><button class="btn pri lg wide" id="mNext" disabled>관절 맞추기</button></div>
 </section>
@@ -146,6 +148,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <script src="js/icons.js"></script>
 <script src="js/util.js"></script>
 <script src="js/store.js"></script>
+<script src="js/prompt.js"></script>
 <script type="module" src="js/app.mjs"></script>
 </body>
 </html>
