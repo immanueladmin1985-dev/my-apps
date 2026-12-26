@@ -4,7 +4,7 @@ import { BONES } from './solve.mjs';
 
 const PARENT = { spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck' };
 for (const s of ['left', 'right']) Object.assign(PARENT, { [s + 'Shoulder']: 'chest', [s + 'UpperArm']: s + 'Shoulder', [s + 'LowerArm']: s + 'UpperArm', [s + 'Hand']: s + 'LowerArm', [s + 'UpperLeg']: 'hips', [s + 'LowerLeg']: s + 'UpperLeg', [s + 'Foot']: s + 'LowerLeg' });
-const LIFT = 0.55, CHAIN = Object.keys(PARENT), AT = Object.fromEntries(BONES.map((b, i) => [b, i]));
+const LIFT = 0.55, SIDE = [0.2, 0.36], CHAIN = Object.keys(PARENT), AT = Object.fromEntries(BONES.map((b, i) => [b, i]));
 
 function paint(tex, side, arm, hand) {
   const m = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide });
@@ -50,7 +50,7 @@ const picture = c => { const t = new THREE.CanvasTexture(c); t.colorSpace = THRE
 export function makeDoll(id, d) {
   const root = new THREE.Group(), body = new THREE.Group(), bones = d.bones.map(b => { const o = new THREE.Bone(); o.name = b.name; return o; }), node = Object.fromEntries(bones.map(b => [b.name, b]));
   d.bones.forEach((b, i) => { const p = b.par < 0 ? [0, 0, 0] : d.bones[b.par].a; bones[i].position.set(b.a[0] - p[0], b.a[1] - p[1], b.a[2] - p[2]); (b.par < 0 ? body : bones[b.par]).add(bones[i]); });
-  root.add(body); body.updateMatrixWorld(true);
+    root.add(body); body.updateMatrixWorld(true);
   const sk = new THREE.Skeleton(bones), sideTex = d.tex.side ? picture(d.tex.side) : null, trash = [sk, sideTex];
   const n = d.jw.length / 4, normals = [];
   for (const k of ['front', 'back']) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d[k].pos, 3)); g.setIndex(k === 'front' ? d.idx : d.idx.map((v, i, a) => a[i - (i % 3) + [0, 2, 1][i % 3]])); g.computeVertexNormals(); normals.push(g); }
@@ -69,6 +69,13 @@ export function makeDoll(id, d) {
   let top = 0, floor = 9; for (let i = 0; i < n; i++) { top = Math.max(top, pa[i * 3 + 1]); floor = Math.min(floor, pa[i * 3 + 1]); }
   const low = [['leftFoot', 1], ['rightFoot', 1], ['leftLowerLeg', 0], ['rightLowerLeg', 0], ['hips', 0], ['leftHand', 0], ['rightHand', 0]].map(([k, foot]) => ({ o: node[k], b: d.bones.find(b => b.name === k), foot }));
   const W = Object.fromEntries(['hips', ...CHAIN].map(k => [k, new THREE.Quaternion()])), G = {}, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), hipY = bones[0].position.y;
+  /* 팔을 얼마나 높이 들었는지: 0 내림, 1 머리 위 */
+  const high = (b, quat, shoulder) => { const up = v.set(b.b[0] - b.a[0], b.b[1] - b.a[1], 0).normalize().applyQuaternion(quat).y, e = Math.max(0, Math.min(1, shoulder ? (up + 0.25) / 1.1 : (up + 0.35) / 1.2)); return e * e * (3 - 2 * e); };
+  /* 팔을 들면 겨드랑이 쪽 옷이 팔에 붙어, 자루처럼 부풀지 않게 합니다. */
+  const one = new THREE.Vector3(1, 1, 1), C = new THREE.Matrix4(), slim = (b, quat) => {
+    const e = high(b, quat, 0), l = Math.hypot(b.b[0] - b.a[0], b.b[1] - b.a[1]) || 1, sx = Math.sign(b.b[0] - b.a[0]) || 1, nx = (-(b.b[1] - b.a[1]) / l) * sx, ny = ((b.b[0] - b.a[0]) / l) * sx, c = -b.slim * e, E = C.identity().elements;
+    E[0] += c * nx * nx; E[1] = E[4] = c * nx * ny; E[5] += c * ny * ny; E[10] += c * 0.35; return C;
+  };
   return {
     id, root, top, node,
     pose(clip, i, j, k) {
@@ -76,12 +83,15 @@ export function makeDoll(id, d) {
       W.hips.copy(local('hips')); for (const c of CHAIN) W[c].copy(W[PARENT[c]]).multiply(local(c));
       d.bones.forEach((b, m) => {
         const t = (G[b.name] = G[b.name] || new THREE.Quaternion()), par = b.par < 0 ? null : G[d.bones[b.par].name];
-        if (/Shoulder/.test(b.name)) t.copy(G[b.name.replace('Shoulder', 'UpperArm')]).slerp(par, 0.5); else t.copy(W[b.name]).multiply(rest[b.name]);
+        if (b.flank) { const p = d.bones[b.par].a, e = high(b, node[b.of].quaternion, 0) * b.lift, x = Math.sign(b.b[0] - b.a[0]); bones[m].position.set(b.a[0] - p[0] + x * e * SIDE[0], b.a[1] - p[1] + e * SIDE[1], b.a[2] - p[2]); return; }
+        if (b.sleeve) { bones[m].matrixAutoUpdate = false; bones[m].matrix.copy(slim(b, node[b.of].quaternion)); bones[m].matrixWorldNeedsUpdate = true; return; }
+        if (b.frac) t.copy(par).slerp(G[b.of], b.frac); else t.copy(W[b.name]).multiply(rest[b.name]);
         /* 손가락이 없으니 손은 팔을 많이 따라가게, 발도 너무 꺾이지 않게 합니다. */
         if (/Hand/.test(b.name)) t.copy(q.copy(par).slerp(t, 0.35)); else if (/Foot/.test(b.name)) t.copy(q.copy(par).slerp(t, 0.6));
         bones[m].quaternion.copy(par ? q.copy(par).invert().multiply(t) : t);
         /* 팔을 어깨보다 높이 들면 어깨도 조금 따라 올라갑니다. */
-        if (b.lift) { const p = d.bones[b.par].a, up = v.set(b.b[0] - b.a[0], b.b[1] - b.a[1], 0).normalize().applyQuaternion(b.name.includes('Shoulder') ? node[b.name.replace('Shoulder', 'UpperArm')].quaternion : bones[m].quaternion).y, e = Math.max(0, Math.min(1, (up + 0.25) / 1.1)), k2 = e * e * (3 - 2 * e) * b.lift * LIFT; bones[m].position.set(b.a[0] - p[0], b.a[1] - p[1] + k2, b.a[2] - p[2]); }
+        if (b.lift) { const p = d.bones[b.par].a, e = high(b, b.frac ? node[b.of].quaternion : bones[m].quaternion, 1) * b.lift * LIFT; bones[m].position.set(b.a[0] - p[0], b.a[1] - p[1] + e, b.a[2] - p[2]); }
+        if (b.frac && b.slim) { bones[m].matrixAutoUpdate = false; bones[m].matrix.compose(bones[m].position, bones[m].quaternion, one).multiply(slim(b, node[b.of].quaternion)); bones[m].matrixWorldNeedsUpdate = true; }
       });
       const mix = (a, s, c) => a[i * s + c] * (1 - k) + a[j * s + c] * k, hip = bones[0]; hip.position.set(d.bones[0].a[0] + mix(clip.x, 1, 0), hipY, d.bones[0].a[2]); body.updateMatrixWorld(true);
       let min = 9; for (const l of low) { const r = l.foot ? Math.max(0.01, l.b.a[1] - floor) : 0.05; const y = l.o.getWorldPosition(v).y - r; if (y < min) min = y; if (l.foot) { const e = l.o.localToWorld(u.set(l.b.b[0] - l.b.a[0], l.b.b[1] - l.b.a[1], 0)).y; if (e < min) min = e; } }
