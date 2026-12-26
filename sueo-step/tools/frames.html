@@ -17,7 +17,7 @@
 <body>
 <!-- 개발용: 국립국어원 수어사전 영상의 여러 장면을 한 화면에 멈춰 보여 줍니다. 화면 캡처로 기본 견본을 만들 때 씁니다. 앱에서는 쓰지 않습니다.
      영상 하나를 한 번만 받아 장면을 차례로 옮겨 그립니다(캔버스에 그리기만 하고 읽지 않음).
-     ?g=letter|number|word  &i=시작 번호  &n=한 화면 개수  &f=장면 수  &a,b=영상 앞뒤 비율  &auto=다음으로 넘어가기까지 ms -->
+     ?g=letter|number|word  &i=시작 번호  &n=한 화면 개수  &f=장면 수  &a,b=영상 앞뒤 비율  &c=한 줄 칸 수  &p=한꺼번에 받는 영상 수(많아도 3)  &auto=다음으로 넘어가기까지 ms -->
 <div id="st">불러오는 중</div>
 <div id="box"></div>
 <!-- 캡처 그림에서 번호를 읽도록 번호를 검은 칸(1)과 흰 칸(0) 9개로 보여 줍니다. 위가 큰 자리. -->
@@ -37,7 +37,7 @@ const cnt = +(q.get('n') || 1);
 const Z = +(q.get('z') || 0.75);
 const SRC = WORD ? [126, 0, 448, 466] : [175 / 1.5, 140 / 1.5, 700 / 1.5, 466 / 1.5];
 const CW = WORD ? Math.round(448 * Z) : 700, CH = WORD ? Math.round(466 * Z) : 466;
-const COLS = WORD ? 4 : 2;
+const COLS = +(q.get('c') || (WORD ? 4 : 2));
 document.body.style.setProperty('--cols', COLS);
 document.body.style.setProperty('--cw', CW + 'px');
 document.body.style.setProperty('--ch', CH + 'px');
@@ -78,12 +78,12 @@ async function load(from) {
   const pick = list.slice(from, from + cnt);
   if (!pick.length) { st.textContent = '끝'; return; }
   const ok = [];
-  for (const it of pick) {
-    const row = document.createElement('div'); row.className = 'let';
-    document.getElementById('box').appendChild(row);
-    ok.push(await grab(it, row, my));
-    if (my !== gen) return;
-  }
+  const rows = pick.map(() => { const row = document.createElement('div'); row.className = 'let'; document.getElementById('box').appendChild(row); return row; });
+  let at = 0;
+  await Promise.all(Array.from({ length: Math.min(3, +(q.get('p') || 1)) }, async () => {
+    while (at < pick.length && my === gen) { const k = at++; ok[k] = await grab(pick[k], rows[k], my); }
+  }));
+  if (my !== gen) return;
   document.getElementById('bits').innerHTML = Array.from({ length: 9 }, (_, b) => `<i class="${(from >> (8 - b)) & 1 ? 'on' : ''}"></i>`).join('');
   st.textContent = '준비됨 [' + from + '] ' + pick.map((x, i) => x.w + (ok[i] ? '' : '(실패)')).join(' ');
   if (AUTO) setTimeout(() => { if (my === gen) { from0 += cnt; load(from0); } }, AUTO);
