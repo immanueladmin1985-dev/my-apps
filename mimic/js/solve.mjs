@@ -1,6 +1,7 @@
 /* 읽은 점을 캐릭터의 관절 회전으로 바꿉니다. 결과는 인물과 상관없이 쓸 수 있습니다(VRM 표준 뼈대). */
 import * as THREE from '../vendor/three/three.module.min.js';
 import { flips, mirror, facing, hide } from './back.mjs';
+import { follow } from './lift.mjs';
 
 const FING = ['Index', 'Middle', 'Ring', 'Little'], PART = ['Proximal', 'Intermediate', 'Distal'];
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head'];
@@ -129,6 +130,12 @@ function steady(frames, aspect, fps, cuts) {
   return out;
 }
 
+/* 몸의 점 한 벌을 캐릭터에 입힐 멈춘 자세로 */
+export function still(w) {
+  const got = one(w, null, null, true, {}, 0, 0), q = new Float32Array(BONES.length * 4); BONES.forEach((b, k) => { const r = got[b]; q.set(r ? [r.x, r.y, r.z, r.w] : [0, 0, 0, 1], k * 4); });
+  return { fps: 10, n: 1, q, x: new Float32Array(1), up: new Float32Array(1), face: new Float32Array(9), legs: true };
+}
+
 /* raw = read() 의 결과 → { fps, n, q(관절 회전), x(좌우 자리), up(뛴 높이), face, legs, hands } */
 export function solve(raw) {
   const { fps, aspect } = raw, n = raw.frames.length, dt = 1 / fps;
@@ -141,9 +148,11 @@ export function solve(raw) {
   const out = i => pic.filter(p => p[i][1] > 1.02 || p[i][3] < 0.3).length / n;
   const legs = Math.min(out(27), out(28)) < 0.6 && Math.min(out(25), out(26)) < 0.5;
 
-  body = pin(body, pic, aspect, fps);
+  const calmed = body.slice(); body = pin(body, pic, aspect, fps);
   if (legs) stand(body, fps);
   const way = facing(body, pic, aspect, fps); body = hide(body, way.back, fps);
+  /* 관절을 짚어 준 장면부터는, 짚은 자세에서 이어 갑니다. */
+  if (raw.marks && raw.marks.length) { const f = follow(calmed, pic, aspect, fps, raw.marks, raw.cuts); f.own.forEach((v, i) => { if (v) { body[i] = f.body[i]; way.back[i] = 0; } }); body = calm(body, dt, 1.6, 2.2); }
 
   const q = new Float32Array(n * BONES.length * 4), x = new Float32Array(n), up = new Float32Array(n), F = 9, face = new Float32Array(n * F), mem = {};
   /* 몸 길이(어깨에서 엉덩이)로 화면 거리를 실제 비율로 바꿉니다. */
@@ -151,11 +160,13 @@ export function solve(raw) {
   const cx = pic.map(p => ((p[23][0] + p[24][0]) / 2) * aspect), c0 = pick(cx, 0.5);
   /* 발이 바닥 줄보다 올라간 만큼만 뛴 것으로 봅니다. */
   /* 눕거나 엎드린 동작에서는 발이 아니라 등이나 손이 바닥에 닿으므로, 몸에서 가장 낮은 곳을 봅니다. */
-  const foot = pic.map(p => Math.max(...p.map(q => q[1]))), win = Math.round(fps * 0.8);
+  const foot = pic.map(p => Math.max(...p.map(q => q[1]))), win = Math.round(fps * 0.8), seat = pic.map(p => (p[23][1] + p[24][1]) / 2);
   for (let i = 0; i < n; i++) {
     x[i] = Math.max(-1.2, Math.min(1.2, ((cx[i] - c0) / torso) * 0.5));
     const floor = pick(foot.slice(Math.max(0, i - win), i + win + 1), 0.85);
-    up[i] = legs ? Math.min(0.6, Math.max(0, ((floor - foot[i]) / torso) * 0.5 - 0.06)) : 0;
+    /* 뛰면 엉덩이도 함께 올라갑니다. 앉거나 발만 끌 때는 바닥에 둡니다. */
+    const rise = ((pick(seat.slice(Math.max(0, i - win), i + win + 1), 0.5) - seat[i]) / torso) * 0.5;
+    up[i] = legs && floor < 0.97 ? Math.min(0.6, Math.max(0, Math.min(rise + 0.08, ((floor - foot[i]) / torso) * 0.5 - 0.08))) : 0;
   }
   let lastFace = new Array(F).fill(0);
   for (let i = 0; i < n; i++) {
@@ -177,7 +188,7 @@ export function solve(raw) {
 }
 
 /* 마지막으로, 어떤 까닭으로든 한 장면 만에 확 꺾인 관절은 앞뒤 몇 장면에 나누어 이어지게 합니다. 화면이 바뀐 곳도 짧게 잇습니다. */
-const FAST = b => (/hips|spine|chest|neck|head|Shoulder/.test(b) ? 420 : 600);
+const FAST = b => (/hips|spine|chest|neck|head|Shoulder|UpperLeg/.test(b) ? 420 : 600);
 function flow(q, n, fps) {
   const a = new THREE.Quaternion(), b = new THREE.Quaternion(), B = BONES.length;
   BONES.forEach((name, k) => {

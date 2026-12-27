@@ -17,6 +17,9 @@ const LOW = ['leftToes', 'rightToes', 'leftFoot', 'rightFoot', 'leftLowerLeg', '
 /* 뼈에서 살갗까지의 두께(m). 눕거나 엎드릴 때 바닥에 묻히거나 뜨지 않게 합니다. */
 const THICK = { hips: 0.1, leftLowerLeg: 0.03, rightLowerLeg: 0.03, leftLowerArm: 0.03, rightLowerArm: 0.03, upperChest: 0.1, chest: 0.1, head: 0.06 };
 
+/* 읽는 점의 번호와 뼈 */
+const JOINT = [[0, 'head'], [11, 'leftUpperArm'], [12, 'rightUpperArm'], [13, 'leftLowerArm'], [14, 'rightLowerArm'], [15, 'leftHand'], [16, 'rightHand'], [23, 'leftUpperLeg'], [24, 'rightUpperLeg'], [25, 'leftLowerLeg'], [26, 'rightLowerLeg'], [27, 'leftFoot'], [28, 'rightFoot']];
+
 let renderer = null, scene, camera, key, shade = [], canvas;
 function start() {
   if (renderer) return;
@@ -57,7 +60,7 @@ function vrmPerson(id, vrm, tint) {
   const rest = Math.min(...low.map(x => x[1].getWorldPosition(box).y)), top = h.getRawBoneNode('head').getWorldPosition(box).y + 0.24;
   const node = BONES.map(b => h.getNormalizedBoneNode(b)), hip = node[0], hipY = hip.position.y, tall = top / 1.6, e = vrm.expressionManager;
   return {
-    id, root: vrm.scene, top, node: { hips: hip, leftFoot: h.getRawBoneNode('leftFoot'), rightFoot: h.getRawBoneNode('rightFoot'), leftUpperLeg: h.getRawBoneNode('leftUpperLeg'), rightUpperLeg: h.getRawBoneNode('rightUpperLeg') },
+    id, root: vrm.scene, top, node: { hips: hip, ...Object.fromEntries(JOINT.map(([, b]) => [b, h.getRawBoneNode(b)])) },
     pose(clip, i, j, k) {
       const B = BONES.length, mix = (a, s, c) => a[i * s + c] * (1 - k) + a[j * s + c] * k;
       node.forEach((b, m) => { if (!b) return; qa.fromArray(clip.q, (i * B + m) * 4).slerp(qb.fromArray(clip.q, (j * B + m) * 4), k); b.quaternion.set(old * qa.x, qa.y, old * qa.z, qa.w); });
@@ -126,7 +129,7 @@ function frame(now) {
   const dt = Math.min(0.1, Math.max(0, (now - prev) / 1000)); prev = now;
   const t = Stage.clock(dt);
   if (t === last && !dirty) return;
-  pose(t, Math.abs(t - last) > 0.5 ? 0 : dt); const jump = Math.abs(t - last) > 0.5; last = t; dirty = look(dt); if (who.seen && who.seen(camera, jump ? 0 : dt)) dirty = true; renderer.render(scene, camera);
+  const jump = Math.abs(t - last) > 0.5; pose(t, jump ? 0 : dt); if (jump && who.wake) who.wake(); last = t; dirty = look(dt); if (who.seen && who.seen(camera, jump ? 0 : dt)) dirty = true; renderer.render(scene, camera);
 }
 export const Stage = {
   /* 직접 만든 캐릭터의 자료를 돌려주는 함수(app.mjs 가 정합니다) */
@@ -155,16 +158,17 @@ export const Stage = {
     on = false; renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, -w * (push || 0), 0, w, h); snap = true; shade.forEach(x => { x.visible = shadow; });
     return { draw(t, dt) { pose(t, dt); look(dt); if (who.seen) who.seen(camera, dt); renderer.render(scene, camera); return canvas; }, end() { shade.forEach(x => { x.visible = true; }); } };
   },
-  /* 영상 위에 겹쳐 놓을 선 모습: 배경 없는 그림과 그 속의 엉덩이, 발목, 몸의 자리 */
-  async stand(yaw) {
-    await Stage.use('mina'); const W = 720, H = 900, B = BONES.length, q = new Float32Array(B * 8), was = clip; for (let i = 3; i < q.length; i += 4) q[i] = 1;
-    for (const i of [0, 1]) for (const [b, a] of [['leftUpperArm', -1.2], ['rightUpperArm', 1.2]]) { const o = (i * B + BONES.indexOf(b)) * 4; q[o + 2] = Math.sin(a / 2); q[o + 3] = Math.cos(a / 2); }
-    clip = { fps: 10, n: 2, q, x: new Float32Array(2), up: new Float32Array(2), face: new Float32Array(18), legs: true }; Stage.view(yaw); follow = 0;
-    const f = Stage.film(W, H, false, 0); f.draw(0, 0); if (who.wake) who.wake(); /* 앞 동작의 머리카락 흔들림을 가라앉힙니다. */ let cv; for (let i = 0; i < 6; i++) cv = f.draw(0, 0.05); const img = document.createElement('canvas'); img.width = W; img.height = H; const g = img.getContext('2d', { willReadFrequently: true }); g.drawImage(cv, 0, 0); f.end(); clip = was; last = -1;
-    const spot = ns => { const s = [0, 0]; for (const n of ns) { who.node[n].getWorldPosition(v).project(camera); s[0] += ((v.x + 1) / 2) * W / ns.length; s[1] += ((1 - v.y) / 2) * H / ns.length; } return s; };
-    const d = g.getImageData(0, 0, W, H).data, box = [W, H, 0, 0]; for (let y = 0; y < H; y += 2) for (let x = 0; x < W; x += 2) if (d[(y * W + x) * 4 + 3] > 40) { box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x); box[3] = Math.max(box[3], y); }
-    const at = spot(['leftUpperLeg', 'rightUpperLeg']); return { img, box, at, leg: spot(['leftFoot', 'rightFoot'])[1] - at[1], yaw };
+  /* 영상 위에 겹쳐 놓을 멈춘 모습(먼저 use 로 인물을 부릅니다): 배경 없는 그림과 그 속의 엉덩이, 관절, 몸의 자리. rest 면 머리카락의 흔들림을 가라앉힙니다. */
+  figure(c, rest) {
+    const S = 720, R = 1.2, k = S / (R * 2), was = clip, o = document.createElement('canvas'); on = false; clip = c; who.pose(c, 0, 0, 0); if (rest && who.wake) who.wake(); for (let i = 0; i < (rest ? 6 : 1); i++) who.update(0.05);
+    const a = who.node.leftUpperLeg.getWorldPosition(new THREE.Vector3()).add(who.node.rightUpperLeg.getWorldPosition(v)).multiplyScalar(0.5), cam2 = new THREE.OrthographicCamera(-R, R, R, -R, 0.1, 20); cam2.position.set(a.x, a.y, a.z + 10);
+    key.position.set(a.x - 1.5, a.y + 3, a.z + 8); key.target.position.copy(a); shade.forEach(x => { x.visible = false; });
+    renderer.setPixelRatio(1); renderer.setSize(S, S, false); renderer.render(scene, cam2); o.width = o.height = S; o.getContext('2d').drawImage(canvas, 0, 0); shade.forEach(x => { x.visible = true; }); clip = was; last = -1; snap = dirty = true;
+    const joints = Object.fromEntries(JOINT.map(([j, b]) => { who.node[b].getWorldPosition(v); return [j, [S / 2 + (v.x - a.x) * k, S / 2 - (v.y - a.y) * k]]; })), X = Object.values(joints).map(q => q[0]), Y = Object.values(joints).map(q => q[1]), m = 0.22 * k;
+    return { img: o, joints, at: [S / 2, S / 2], box: [Math.min(...X) - m, Math.min(...Y) - m, Math.max(...X) + m, Math.max(...Y) + m] };
   },
+  /* 지금 화면에서 관절이 있는 곳(픽셀) */
+  joints(W, H) { return Object.fromEntries(JOINT.map(([k, b]) => { who.node[b].getWorldPosition(v).project(camera); return [k, [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H]]; })); },
   resume() { on = true; last = -1; dirty = snap = true; prev = performance.now(); size(); if (!raf) raf = requestAnimationFrame(frame); },
   hide() { on = false; ro.disconnect(); if (canvas) canvas.remove(); },
   /* 몸매: 크기 0~1, 흔들림 0~2 */

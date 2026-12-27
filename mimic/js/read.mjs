@@ -33,7 +33,7 @@ export async function stillReader() {
       const lm = await makeReader(true);
       try {
         const r = lm.detect(canvas), m = r.poseSegmentationMasks && r.poseSegmentationMasks[0];
-        return { p: pts(r.poseLandmarks && r.poseLandmarks[0], 4), mask: m ? { w: m.width, h: m.height, a: Float32Array.from(m.getAsFloat32Array()) } : null };
+        return { p: pts(r.poseLandmarks && r.poseLandmarks[0], 4), w: pts(r.poseWorldLandmarks && r.poseWorldLandmarks[0], 4), mask: m ? { w: m.width, h: m.height, a: Float32Array.from(m.getAsFloat32Array()) } : null };
       } finally { try { lm.close(); } catch (e) {} }
     }
   };
@@ -98,7 +98,7 @@ export function watcher() {
 }
 
 /* 화면 밖에 있는 몸을 캐릭터로 대신 그려, 온몸이 나온 그림으로 만들어 줍니다.
-   s = { img(배경 없는 그림), box(그림 속 몸의 자리), at(그림 속 엉덩이), k(그림 1px 이 화면 높이의 얼마인지), hip(화면 속 엉덩이 0~1), rot(기울기), yaw(보는 쪽) } */
+   s = { img(배경 없는 그림), box(그림 속 몸의 자리), at(그림 속 엉덩이), k(그림 1px 이 화면 높이의 얼마인지), hip(화면 속 엉덩이 0~1), rot(그림을 돌릴 각도), tilt(몸이 기운 각도), yaw(보는 쪽) } */
 function widen(s, W, h) {
   const c = Math.cos(s.rot), n = Math.sin(s.rot), k = s.k * h, xs = [], ys = [];
   for (const x of [s.box[0], s.box[2]]) for (const y of [s.box[1], s.box[3]]) { const a = (x - s.at[0]) * k, b = (y - s.at[1]) * k; xs.push(s.hip[0] + (a * c - b * n) / W); ys.push(s.hip[1] + (a * n + b * c) / h); }
@@ -119,10 +119,10 @@ function widen(s, W, h) {
 }
 
 /* step(지금 몇 번째, 모두 몇 개, 장면 그림, 몸의 점) 을 장면마다 부릅니다. stop.now 가 참이 되면 그만둡니다.
-   spot(장면 그림) 을 주면 첫 장면과 화면이 바뀐 장면마다 불러, 사람이 잡아 준 자리(widen 의 s)를 받습니다. 없으면 그대로 읽습니다. */
+   spot(장면 그림) 을 주면 첫 장면과 화면이 바뀐 장면마다 불러, 사람이 잡아 준 자리(widen 의 s)와 짚은 관절(s.mark)을 받습니다. 없으면 그대로 읽습니다. */
 export async function read(blob, from, to, fps, step, stop, spot) {
   const n = Math.max(2, Math.round((to - from) * fps)), times = Array.from({ length: n }, (_, i) => from + i / fps);
-  const frames = [], cuts = [], cut = watcher(); let lm = null, aspect = 1, thumb = null, wide = null, yaw = null, t = 0;
+  const frames = [], cuts = [], marks = [], cut = watcher(); let lm = null, aspect = 1, thumb = null, wide = null, yaw = null, t = 0;
   const end = () => { try { if (lm) lm.close(); } catch (e) {} lm = null; };
   try {
     let i = 0;
@@ -133,7 +133,7 @@ export async function read(blob, from, to, fps, step, stop, spot) {
       const fresh = cut(pic); if (fresh) cuts.push(i);
       if (spot && (!lm || fresh)) {
         const s = await spot(pic); if (stop.now) return null;
-        end(); t = 0; wide = s ? widen(s, pic.width, pic.height) : null; yaw = s && (Math.abs(Math.cos(s.rot)) > 0.7 || Math.abs(Math.sin(s.yaw)) > 0.7) ? -s.yaw : null; lm = await makeReader(false, s ? HOLD : null); if (stop.now) return null;
+        end(); t = 0; wide = s ? widen(s, pic.width, pic.height) : null; if (s && s.mark) marks.push({ i, ...s.mark }); const lie = s ? (s.tilt ?? s.rot) : 0; yaw = s && (Math.abs(Math.cos(lie)) > 0.7 || Math.abs(Math.sin(s.yaw)) > 0.7) ? -s.yaw : null; lm = await makeReader(false, s ? HOLD : null); if (stop.now) return null;
         if (wide) for (let k = 0; k < 3; k++) lm.detectForVideo(wide.whole(), ++t);
         /* 첫 장면을 몇 번 거듭 보며 실제 자세로 옮겨 갑니다. */
         if (wide) for (let k = 0; k < 5; k++) { const z = lm.detectForVideo(wide.draw(pic), (t += 40)); wide.follow(wide.back(pts(z.poseLandmarks && z.poseLandmarks[0], 4))); }
@@ -150,7 +150,7 @@ export async function read(blob, from, to, fps, step, stop, spot) {
       await new Promise(ok => setTimeout(ok, 0));
     }
   } finally { end(); }
-  return { fps, from, aspect, frames, thumb, cuts };
+  return { fps, from, aspect, frames, thumb, cuts, marks };
 }
 function shrink(c) {
   const s = 240 / Math.max(c.width, c.height), t = document.createElement('canvas');

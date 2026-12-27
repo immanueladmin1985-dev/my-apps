@@ -113,14 +113,14 @@ function cut(file, old) {
 }
 function span() {
   $('#cLen').textContent = sec(src.b - src.a); $('#cSpan').textContent = `${tc(src.a)} ~ ${tc(src.b)}`;
-  $('#cHint').textContent = src.dur > MAX ? '한 번에 60초까지 읽을 수 있습니다.' : src.part ? '몸이 잘 보이는 장면에서 시작하면 더 잘 따라갑니다.' : '짧을수록 빨리 끝납니다.';
+  $('#cHint').textContent = src.dur > MAX ? '한 번에 60초까지 읽을 수 있습니다.' : src.part ? '머리가 안 나오거나 뒤돌아 앉은 영상에 좋습니다.' : '짧을수록 빨리 끝납니다.';
 }
 $('#cA').oninput = e => { src.a = Math.min(+e.target.value, src.dur - 0.5); src.b = clamp(src.b, src.a + 0.5, Math.min(src.dur, src.a + MAX)); $('#cA').value = src.a; $('#cB').value = src.b; $('#cV').currentTime = src.a; span(); };
 $('#cB').oninput = e => { src.b = Math.max(+e.target.value, 0.5); src.a = clamp(src.a, Math.max(0, src.b - MAX), src.b - 0.5); $('#cA').value = src.a; $('#cB').value = src.b; $('#cV').currentTime = Math.max(src.a, src.b - 1); span(); };
 $('#cHow').onclick = e => { const b = e.target.closest('button'); if (b) { src.fps = +b.dataset.v; seg($('#cHow'), src.fps); } };
 $('#cBody').onclick = e => { const b = e.target.closest('button'); if (b) { src.part = b.dataset.v === 'part'; bodyOf(); } };
-/* 머리가 안 나온 영상은 사람의 자리를 먼저 잡습니다. */
-function bodyOf() { seg($('#cBody'), src.part ? 'part' : 'full'); $('#cGo').textContent = src.part ? '위치 잡기' : '움직임 읽기'; if (src.dur) span(); }
+/* 읽기 어려운 영상은 첫 장면과 바뀐 장면에서 관절을 직접 짚어 줍니다. */
+function bodyOf() { seg($('#cBody'), src.part ? 'part' : 'full'); $('#cGo').textContent = src.part ? '자세 잡기' : '움직임 읽기'; if (src.dur) span(); }
 $('#cBack').onclick = leave;
 
 /* ---------- 읽기 ---------- */
@@ -152,8 +152,8 @@ $('#cGo').onclick = async () => {
     if (!raw || stop.now) return;
     const clip = solve(raw);
     if (!clip) {
-      leave(); if (s.part) setTimeout(() => ask('<h2>사람을 찾지 못했습니다</h2><p>캐릭터의 크기와 기울기를 사람에 더 가깝게 맞춰 다시 해 주세요.</p>', [{ label: '확인', cls: 'pri' }]), 60);
-      else setTimeout(async () => { if (await ask('<h2>사람을 찾지 못했습니다</h2><p>머리가 화면 밖이면 첫 화면에서 위치를 잡아 주세요. 그러면 따라갈 수 있습니다.</p>', [{ label: '닫기' }, { label: '위치 잡기', cls: 'pri', val: 1 }])) again(s); }, 60);
+      leave(); if (s.part) setTimeout(() => ask('<h2>사람을 찾지 못했습니다</h2><p>관절을 사람에 더 가깝게 맞춰 다시 해 주세요.</p>', [{ label: '확인', cls: 'pri' }]), 60);
+      else setTimeout(async () => { if (await ask('<h2>사람을 찾지 못했습니다</h2><p>첫 화면에서 관절을 직접 짚어 주세요. 그러면 따라갈 수 있습니다.</p>', [{ label: '닫기' }, { label: '직접 짚기', cls: 'pri', val: 1 }])) again(s); }, 60);
       return;
     }
     const d = new Date(), name = `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -161,8 +161,8 @@ $('#cGo').onclick = async () => {
     let saved = true; try { await Store.put(item); if (s.file.size < 3e8) await Store.putVideo(item.id, s.file); } catch (e) { console.warn(e); saved = false; }
     await open(item, s.file);
     if (!saved) toast('저장 공간이 모자라 이번에만 볼 수 있습니다.', 'err');
-    else if (s.part) toast('화면 밖의 몸은 짐작한 자세입니다');
-    else if (clip.body < 0.85) toast('놓친 장면이 많습니다', '', { label: '위치 잡기', fn: () => { if (now && now.c === item) { spare = () => again(s); leave(); } } });
+    else if (s.part && !raw.marks.length) toast('화면 밖의 몸은 짐작한 자세입니다');
+    else if (clip.body < 0.85) toast('놓친 장면이 많습니다', '', { label: '직접 짚기', fn: () => { if (now && now.c === item) { spare = () => again(s); leave(); } } });
     else if (!clip.legs) toast('다리가 화면 밖이라 서 있는 자세로 두었습니다');
     else if (clip.hands < 0.35) toast('손이 잘 안 보여서 손 모양은 짐작한 부분이 많습니다');
   } catch (e) {
