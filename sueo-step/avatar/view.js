@@ -246,7 +246,9 @@ export const View = {
     return true;
   },
   again() { t = 0; rest = 0; step = 0; dirty = true; if (once && View.onStep) View.onStep(0); },
-  front() { goal.yaw = 0; goal.pitch = 0.03; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); zoom = 1; dirty = true; },
+  front() { View.side(0); },
+  /* 옆에서 보기(도). 음수는 인물의 오른쪽, 양수는 인물의 왼쪽에서 봅니다. 거울처럼 볼 때도 화면에서 같은 쪽을 보게 합니다. */
+  side(deg) { goal.yaw = (flip ? -1 : 1) * deg * Math.PI / 180; goal.pitch = 0.03; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); zoom = 1; dirty = true; },
   setNear(v) { near = v; zoom = 1; dirty = true; },
   setSpeed(v) { speed = v; },
   setFlip(v) { flip = v; },

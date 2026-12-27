@@ -116,16 +116,24 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .pl-box.low .pl-steps:not([hidden]) { left: 50%; right: auto; top: auto; bottom: 10px; transform: translateX(-50%); padding: 6px 10px; border-radius: var(--rr); background: rgba(0,0,0,.6); }
 .pl-box.low .pl-tip { bottom: 40px; }
 .pl-kind { position: absolute; left: 8px; top: 8px; display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.6); }
-.pl-kind[hidden], .pl-near[hidden], .pl-tip[hidden] { display: none; }
+.pl-kind[hidden], .pl-near[hidden], .pl-ang[hidden], .pl-tip[hidden] { display: none; }
 .pl-kind button, .pl-near { min-height: 36px; padding: 0 9px; border: 0; border-radius: 9px; background: none; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .pl-kind button.on, .pl-near.on { background: #fff; color: #10201b; }
 .pl-near { position: absolute; right: 8px; top: 8px; min-height: 42px; padding: 0 12px; border-radius: 12px; background: rgba(0,0,0,.6); }
+/* 보는 각도 단추: 손을 가리지 않게 오른쪽 가장자리에 세로로 둡니다. */
+.pl-ang { position: absolute; right: 8px; top: 58px; display: grid; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.6); }
+.pl-ang button { min-height: 36px; padding: 0 8px; border: 0; border-radius: 9px; background: none; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.pl-ang i { font-style: normal; }
+.pl-ang button.on { background: #fff; color: #10201b; }
 /* 영상 칸이 작을 때는 위쪽 단추와 출처 글씨가 겹치지 않게 줄입니다. */
 .pl-box { container-type: inline-size; }
-@container (max-width: 230px) {
+@container (max-width: 300px) {
   .pl-kind { left: 4px; top: 4px; padding: 2px; border-radius: 10px; }
   .pl-kind button { min-height: 32px; padding: 0 6px; font-size: 11px; }
   .pl-near { right: 4px; top: auto; bottom: 4px; min-height: 32px; padding: 0 8px; font-size: 12px; }
+  .pl-ang { right: 4px; top: 4px; padding: 2px; border-radius: 10px; }
+  .pl-ang button { min-height: 27px; padding: 0 5px; font-size: 11px; }
+  .pl-ang i { display: none; }
   .pl-credit { right: 4px; bottom: 4px; padding: 1px 6px; font-size: 10px; white-space: nowrap; }
   .pl-tip { display: none; }
 }
