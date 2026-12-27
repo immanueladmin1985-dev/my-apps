@@ -68,9 +68,24 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
       <label class="field"><span>시작</span><input type="range" class="range" id="cA" min="0" step="0.1"></label>
       <label class="field"><span>끝</span><input type="range" class="range" id="cB" min="0" step="0.1"></label>
       <div class="field"><span>읽는 방법</span><div class="seg" id="cHow"><button data-v="15" class="on">보통</button><button data-v="25">꼼꼼하게</button></div></div>
+      <div class="field"><span>머리가 화면에</span><div class="seg" id="cBody" role="group" aria-label="머리가 화면에"><button data-v="full" class="on">나옴</button><button data-v="part">안 나옴</button></div></div>
       <p class="dim" id="cHint"></p>
       <button class="btn pri lg wide" id="cGo">움직임 읽기</button>
     </div>
+  </div>
+</section>
+
+<!-- 위치 잡기: 몸이 다 안 나온 영상에서 사람이 어디에 있는지 알려 줍니다 -->
+<section id="spot" class="scr fixh" hidden>
+  <header class="top"><button class="ibtn" data-back aria-label="뒤로"></button><h1 class="brand one" id="pT">위치 잡기</h1><button class="ibtn" id="pReset" aria-label="처음 자리로"></button></header>
+  <div class="mk-v"><canvas id="pC" tabindex="0" role="img" aria-label="영상의 첫 화면에 겹쳐 놓은 캐릭터"></canvas></div>
+  <div class="ctl">
+    <p id="pMsg"></p>
+    <label class="ctl-l"><span>크기</span><input type="range" class="range" id="pSize" min="-1.6" max="1.4" step="0.01"></label>
+    <label class="ctl-l"><span>기울기</span><input type="range" class="range" id="pTilt" min="-180" max="180" step="1"></label>
+    <div class="ctl-l"><span id="pSideT">보는 쪽</span><div class="seg" id="pSide" role="group" aria-labelledby="pSideT"><button data-v="0">앞</button><button data-v="1.5708">왼쪽</button><button data-v="-1.5708">오른쪽</button><button data-v="3.1416">뒤</button></div></div>
+    <button class="btn pri lg wide" id="pOk">이 위치로 읽기</button>
+    <button class="btn wide" id="pSkip" hidden>이 장면은 맞추지 않기</button>
   </div>
 </section>
 

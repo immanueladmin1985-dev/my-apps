@@ -4,9 +4,10 @@ import { solve } from './solve.mjs';
 import { Stage, CHARS } from './stage.mjs';
 import { Make } from './make.mjs';
 import { film } from './film.mjs';
+import { Spot } from './spot.mjs';
 
 const MAX = 60, START = 30;
-const go = id => { for (const s of ['home', 'cut', 'busy', 'view', 'mk1', 'mkb', 'mk2', 'mk3']) $('#' + s).hidden = s !== id; window.scrollTo(0, 0); };
+const go = id => { for (const s of ['home', 'cut', 'spot', 'busy', 'view', 'mk1', 'mkb', 'mk2', 'mk3']) $('#' + s).hidden = s !== id; window.scrollTo(0, 0); };
 const seg = (el, v) => $$('button', el).forEach(b => { const on = b.dataset.v === String(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
 const sec = s => `${(Math.round(s * 10) / 10).toString()}초`;
 let lock = null;
@@ -16,7 +17,7 @@ const awake = on => { try { if (on && navigator.wakeLock) navigator.wakeLock.req
 let back = null;
 const enter = (id, fn) => { if (!back) history.pushState({ in: 1 }, ''); back = fn; go(id); };
 const leave = () => { if (back) history.back(); };
-window.addEventListener('popstate', e => { if (Sheet.cur) Sheet.close(); if (filming) { const f = filming; filming = null; f.stop.now = true; if (now) { go('view'); if (!f.end) Stage.resume(); else f.end(); return; } } if (Make.back(e.state)) return; const f = back; back = null; if (f) f(); go('home'); home(); });
+window.addEventListener('popstate', e => { if (Sheet.cur) Sheet.close(); if (filming) { const f = filming; filming = null; f.stop.now = true; if (now) { go('view'); if (!f.end) Stage.resume(); else f.end(); return; } } if (Make.back(e.state)) return; if (Spot.on) { const f = back, s = src; back = null; f(); Spot.close(); cut(s.file, s); return; } const f = back; back = null; if (f) f(); if (spare) { const g = spare; spare = null; g(); return; } go('home'); home(); });
 
 /* ---------- 오프라인 파일 ---------- */
 const NEED = [...FILES, 'vendor/mediabunny/mediabunny.min.mjs', 'vendor/mediabunny/mediabunny-aac-encoder.min.mjs', 'vendor/three/three.module.min.js', 'vendor/three/GLTFLoader.js', 'vendor/three/BufferGeometryUtils.js', 'vendor/three-vrm/three-vrm.module.min.js', ...CHARS.map(c => c.file)];
@@ -79,7 +80,7 @@ function who(c) {
   });
 }
 $('#hMake').innerHTML = ic('image-plus') + '사진으로 캐릭터 만들기'; $('#hMake').onclick = () => Make.start(); $('#hModel .i').innerHTML = ic('box');
-$('#hModelF').onchange = async e => { const f = e.target.files[0], t = $('#hModelT'); e.target.value = ''; if (!f) return; t.textContent = '여는 중'; e.target.disabled = true; await nap(50); await Make.file(f); t.textContent = '3D 파일 불러오기'; e.target.disabled = false; }; Make.init({ go });
+$('#hModelF').onchange = async e => { const f = e.target.files[0], t = $('#hModelT'); e.target.value = ''; if (!f) return; t.textContent = '여는 중'; e.target.disabled = true; await nap(50); await Make.file(f); t.textContent = '3D 파일 불러오기'; e.target.disabled = false; }; Make.init({ go }); Spot.init({ leave });
 function more(c) {
   Sheet.open(c.name, `<button class="btn wide" data-a="name">이름 바꾸기</button><button class="btn wide danger" data-a="del">지우기</button>`, box => {
     $('[data-a=name]', box).onclick = async () => { Sheet.close(); const n = await askText('이름 바꾸기', c.name, { max: 30, ok: '저장' }); if (n) { c.name = n; await Store.put(c).catch(() => {}); home(); } };
@@ -93,30 +94,33 @@ $('#hFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; 
 
 /* ---------- 구간 고르기 ---------- */
 let src = null;
-function cut(file) {
+function cut(file, old) {
   const v = $('#cV'), url = URL.createObjectURL(file);
-  src = { file, url, a: 0, b: 0, fps: 15, dur: 0 };
+  src = { file, url, a: 0, b: 0, fps: old ? old.fps : 15, part: !!old && old.part, dur: 0 };
   const bye = () => { v.pause(); v.removeAttribute('src'); v.load(); URL.revokeObjectURL(url); };
-  $('#cGo').disabled = true; $('#cLen').textContent = ''; $('#cSpan').textContent = ''; seg($('#cHow'), 15);
+  $('#cGo').disabled = true; $('#cLen').textContent = ''; $('#cSpan').textContent = ''; seg($('#cHow'), src.fps); bodyOf();
   v.onerror = () => { if (!v.getAttribute('src')) return; toast('이 영상은 읽지 못했습니다. 다른 영상을 골라 주세요.', 'err'); leave(); };
   v.onloadedmetadata = async () => {
     /* 길이를 모르는 영상(바로 녹화한 것)은 끝으로 보내 길이를 알아냅니다. */
     if (!isFinite(v.duration)) { await new Promise(ok => { v.ondurationchange = () => { if (isFinite(v.duration)) ok(); }; setTimeout(ok, 4000); v.currentTime = 1e7; }); v.ondurationchange = null; v.currentTime = 0; }
     if (!isFinite(v.duration) || v.duration < 0.5) { toast('너무 짧거나 길이를 알 수 없는 영상입니다.', 'err'); leave(); return; }
-    src.dur = v.duration; src.b = Math.min(START, v.duration);
-    for (const [k, val] of [['#cA', 0], ['#cB', src.b]]) { $(k).max = v.duration; $(k).value = val; }
-    $('#cGo').disabled = false; span(); v.play().catch(() => {});
+    src.dur = v.duration; src.a = old ? old.a : 0; src.b = old ? old.b : Math.min(START, v.duration);
+    for (const [k, val] of [['#cA', src.a], ['#cB', src.b]]) { $(k).max = v.duration; $(k).value = val; }
+    $('#cGo').disabled = false; v.currentTime = src.a; span(); v.play().catch(() => {});
   };
   v.ontimeupdate = () => { if (v.currentTime > src.b || v.currentTime < src.a - 0.3) v.currentTime = src.a; };
   v.src = url; enter('cut', bye); src.bye = bye;
 }
 function span() {
   $('#cLen').textContent = sec(src.b - src.a); $('#cSpan').textContent = `${tc(src.a)} ~ ${tc(src.b)}`;
-  $('#cHint').textContent = src.dur > MAX ? '한 번에 60초까지 읽을 수 있습니다.' : '짧을수록 빨리 끝납니다.';
+  $('#cHint').textContent = src.dur > MAX ? '한 번에 60초까지 읽을 수 있습니다.' : src.part ? '몸이 잘 보이는 장면에서 시작하면 더 잘 따라갑니다.' : '짧을수록 빨리 끝납니다.';
 }
 $('#cA').oninput = e => { src.a = Math.min(+e.target.value, src.dur - 0.5); src.b = clamp(src.b, src.a + 0.5, Math.min(src.dur, src.a + MAX)); $('#cA').value = src.a; $('#cB').value = src.b; $('#cV').currentTime = src.a; span(); };
 $('#cB').oninput = e => { src.b = Math.max(+e.target.value, 0.5); src.a = clamp(src.a, Math.max(0, src.b - MAX), src.b - 0.5); $('#cA').value = src.a; $('#cB').value = src.b; $('#cV').currentTime = Math.max(src.a, src.b - 1); span(); };
 $('#cHow').onclick = e => { const b = e.target.closest('button'); if (b) { src.fps = +b.dataset.v; seg($('#cHow'), src.fps); } };
+$('#cBody').onclick = e => { const b = e.target.closest('button'); if (b) { src.part = b.dataset.v === 'part'; bodyOf(); } };
+/* 머리가 안 나온 영상은 사람의 자리를 먼저 잡습니다. */
+function bodyOf() { seg($('#cBody'), src.part ? 'part' : 'full'); $('#cGo').textContent = src.part ? '위치 잡기' : '움직임 읽기'; if (src.dur) span(); }
 $('#cBack').onclick = leave;
 
 /* ---------- 읽기 ---------- */
@@ -134,7 +138,9 @@ $('#cGo').onclick = async () => {
   const g = $('#bC'); g.width = g.width;
   back = () => { stop.now = true; }; go('busy'); awake(true);
   $('#bStop').onclick = leave;
-  let t0 = 0;
+  let t0 = 0, spots = 0;
+  /* 첫 장면과 화면이 바뀐 장면에서 자리를 잡아 줄 때까지 기다렸다가 이어 읽습니다. */
+  const spot = async pic => { const w = performance.now(); go('spot'); const r = await Spot.ask(pic, spots++ > 0); if (stop.now) return null; go('busy'); if (t0) t0 += performance.now() - w; else $('#bMsg').textContent = (await ready()) ? '준비하는 중' : '처음 한 번만 필요한 파일을 받는 중'; return r; };
   try {
     const raw = await read(s.file, s.a, s.b, s.fps, (i, n, pic, p) => {
       if (stop.now) return;
@@ -142,15 +148,21 @@ $('#cGo').onclick = async () => {
       const left = i > 5 ? ((performance.now() - t0) / (i - 1)) * (n - i) / 1000 : 0;
       $('#bBar').style.width = `${(i / n) * 100}%`; sketch(pic, p);
       $('#bMsg').textContent = `${Math.round((i / n) * 100)}%` + (left > 1 ? ` · ${left > 90 ? Math.round(left / 60) + '분' : Math.ceil(left / 5) * 5 + '초'}쯤 남았습니다` : '');
-    }, stop);
+    }, stop, s.part ? spot : null);
     if (!raw || stop.now) return;
     const clip = solve(raw);
-    if (!clip) { leave(); setTimeout(() => ask('<h2>사람을 찾지 못했습니다</h2><p>한 사람의 온몸이 밝게 나온 영상으로 다시 해 주세요.</p>', [{ label: '확인', cls: 'pri' }]), 60); return; }
+    if (!clip) {
+      leave(); if (s.part) setTimeout(() => ask('<h2>사람을 찾지 못했습니다</h2><p>캐릭터의 크기와 기울기를 사람에 더 가깝게 맞춰 다시 해 주세요.</p>', [{ label: '확인', cls: 'pri' }]), 60);
+      else setTimeout(async () => { if (await ask('<h2>사람을 찾지 못했습니다</h2><p>머리가 화면 밖이면 첫 화면에서 위치를 잡아 주세요. 그러면 따라갈 수 있습니다.</p>', [{ label: '닫기' }, { label: '위치 잡기', cls: 'pri', val: 1 }])) again(s); }, 60);
+      return;
+    }
     const d = new Date(), name = `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
     const item = { id: uid(), name, made: Date.now(), from: s.a, clip, thumb: raw.thumb };
     let saved = true; try { await Store.put(item); if (s.file.size < 3e8) await Store.putVideo(item.id, s.file); } catch (e) { console.warn(e); saved = false; }
     await open(item, s.file);
     if (!saved) toast('저장 공간이 모자라 이번에만 볼 수 있습니다.', 'err');
+    else if (s.part) toast('화면 밖의 몸은 짐작한 자세입니다');
+    else if (clip.body < 0.85) toast('놓친 장면이 많습니다', '', { label: '위치 잡기', fn: () => { if (now && now.c === item) { spare = () => again(s); leave(); } } });
     else if (!clip.legs) toast('다리가 화면 밖이라 서 있는 자세로 두었습니다');
     else if (clip.hands < 0.35) toast('손이 잘 안 보여서 손 모양은 짐작한 부분이 많습니다');
   } catch (e) {
@@ -159,6 +171,10 @@ $('#cGo').onclick = async () => {
     setTimeout(() => ask(`<h2>움직임을 읽지 못했습니다</h2><p>${net ? '필요한 파일을 받지 못했습니다. 인터넷을 확인하고 다시 해 주세요.' : '다른 영상을 고르거나 구간을 줄여서 다시 해 주세요.'}</p>`, [{ label: '확인', cls: 'pri' }]), 60);
   } finally { awake(false); }
 };
+
+/* 같은 영상과 구간으로 구간 고르기를 다시 엽니다. */
+function again(s) { cut(s.file, { ...s, part: true }); }
+let spare = null;
 
 /* ---------- 보기 ---------- */
 const V = $('#vV'); let now = null;

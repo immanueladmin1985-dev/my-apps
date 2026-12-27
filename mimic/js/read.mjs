@@ -9,14 +9,16 @@ const SIDE = 960;
 const FACE = ['eyeBlinkLeft', 'eyeBlinkRight', 'jawOpen', 'mouthSmileLeft', 'mouthSmileRight', 'browInnerUp', ['browDownLeft', 'browDownRight'], ['mouthFrownLeft', 'mouthFrownRight'], ['eyeWideLeft', 'eyeWideRight']];
 
 let kit = null;
-async function makeReader(still) {
+/* 화면 밖을 대신 그려 줄 때 쓰는 값: 사람이 자리를 잡아 주었으므로, 잘 안 보여도 놓지 않고 따라갑니다. */
+const HOLD = { minPoseDetectionConfidence: 0.3, minPosePresenceConfidence: 0 };
+async function makeReader(still, more) {
   if (!kit) kit = import('../vendor/mediapipe/vision_bundle.mjs').catch(e => { kit = null; throw e; });
   const V = await kit;
   const fs = { wasmLoaderPath: at(FILES[1]), wasmBinaryPath: at(FILES[2]) };
   /* 모델 파일은 끊겨도 이어 받기 쉽게 셋으로 나눠 두었습니다. */
   const part = await Promise.all(FILES.slice(3).map(async u => { const r = await fetch(at(u)); if (!r.ok) throw new Error('fetch ' + r.status); return new Uint8Array(await r.arrayBuffer()); }));
   const model = new Uint8Array(part.reduce((n, a) => n + a.length, 0)); part.reduce((n, a) => { model.set(a, n); return n + a.length; }, 0);
-  return V.HolisticLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: model, delegate: 'CPU' }, runningMode: still ? 'IMAGE' : 'VIDEO', outputFaceBlendshapes: !still, outputPoseSegmentationMasks: !!still });
+  return V.HolisticLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: model, delegate: 'CPU' }, runningMode: still ? 'IMAGE' : 'VIDEO', outputFaceBlendshapes: !still, outputPoseSegmentationMasks: !!still, ...more });
 }
 /* 사진 한 장에서 몸의 점과 사람 자리(0~1)를 읽습니다. 다 쓰면 close() 를 부릅니다. */
 export async function stillReader() {
@@ -80,28 +82,75 @@ export function tints(c, p) {
 }
 const pts = (a, d) => (a && a.length ? a.map(p => [p.x, p.y, p.z, p.visibility == null ? 1 : p.visibility].slice(0, d)) : null);
 
-/* step(지금 몇 번째, 모두 몇 개, 장면 그림, 몸의 점) 을 장면마다 부릅니다. stop.now 가 참이 되면 그만둡니다. */
-export async function read(blob, from, to, fps, step, stop) {
+/* 화면이 다른 장면으로 바뀌었는지 봅니다. 사람이 빨리 움직여도 그림 전체와 색이 한꺼번에 바뀌지는 않습니다. */
+export function watcher() {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 18; const g = c.getContext('2d', { willReadFrequently: true }); let old = null, usual = [];
+  return pic => {
+    g.drawImage(pic, 0, 0, 32, 18); const d = g.getImageData(0, 0, 32, 18).data, now = { d: Uint8ClampedArray.from(d), h: new Float32Array(64) };
+    for (let i = 0; i < d.length; i += 4) now.h[(d[i] >> 6) * 16 + (d[i + 1] >> 6) * 4 + (d[i + 2] >> 6)] += 1 / 576;
+    const was = old; old = now; if (!was) return false;
+    let far = 0, moved = 0; for (let i = 0; i < d.length; i += 4) { const v = (Math.abs(d[i] - was.d[i]) + Math.abs(d[i + 1] - was.d[i + 1]) + Math.abs(d[i + 2] - was.d[i + 2])) / 3; far += v / 576; if (v > 20) moved += 1 / 576; }
+    let tone = 0; for (let k = 0; k < 64; k++) tone += Math.abs(now.h[k] - was.h[k]) / 2;
+    const l = usual.slice().sort((a, b) => a - b), calm = l.length ? l[l.length >> 1] : 0, cut = far > 18 && far > calm * 4 && moved > 0.35 && tone + moved > 0.6;
+    if (cut) usual = []; else { usual.push(far); if (usual.length > 12) usual.shift(); }
+    return cut;
+  };
+}
+
+/* 화면 밖에 있는 몸을 캐릭터로 대신 그려, 온몸이 나온 그림으로 만들어 줍니다.
+   s = { img(배경 없는 그림), box(그림 속 몸의 자리), at(그림 속 엉덩이), k(그림 1px 이 화면 높이의 얼마인지), hip(화면 속 엉덩이 0~1), rot(기울기), yaw(보는 쪽) } */
+function widen(s, W, h) {
+  const c = Math.cos(s.rot), n = Math.sin(s.rot), k = s.k * h, xs = [], ys = [];
+  for (const x of [s.box[0], s.box[2]]) for (const y of [s.box[1], s.box[3]]) { const a = (x - s.at[0]) * k, b = (y - s.at[1]) * k; xs.push(s.hip[0] + (a * c - b * n) / W); ys.push(s.hip[1] + (a * n + b * c) / h); }
+  const pad = v => (v > 0 ? Math.min(1.5, v + 0.1) : 0.04), P = [pad(-Math.min(...ys)), pad(Math.max(...xs) - 1), pad(Math.max(...ys) - 1), pad(-Math.min(...xs))];
+  const z = Math.min(1, 1280 / Math.max(W * (1 + P[1] + P[3]), h * (1 + P[0] + P[2]))), fit = v => Math.max(4, Math.round((v * z) / 4) * 4);
+  const box = document.createElement('canvas'), cw = box.width = fit(W * (1 + P[1] + P[3])), ch = box.height = fit(h * (1 + P[0] + P[2])), x0 = Math.round(W * P[3] * z), y0 = Math.round(h * P[0] * z), w1 = Math.round(W * z), h1 = Math.round(h * z);
+  const g = box.getContext('2d', { willReadFrequently: true }), hip = s.hip.slice();
+  const body = () => { g.save(); g.translate(x0 + hip[0] * w1, y0 + hip[1] * h1); g.rotate(s.rot); g.scale(k * z, k * z); g.drawImage(s.img, -s.at[0], -s.at[1]); g.restore(); };
+  const wipe = () => { g.fillStyle = '#8a8a8a'; g.fillRect(0, 0, cw, ch); };
+  return {
+    /* 처음에는 온몸을 그려 어디를 볼지 알려 줍니다. */
+    whole() { wipe(); body(); return box; },
+    draw(pic) { wipe(); g.drawImage(pic, x0, y0, w1, h1); g.save(); g.beginPath(); g.rect(0, 0, cw, ch); g.rect(x0, y0, w1, h1); g.clip('evenodd'); body(); g.restore(); return box; },
+    back: a => a && a.map(q => [(q[0] * cw - x0) / w1, (q[1] * ch - y0) / h1, (q[2] * cw) / w1, q[3]]),
+    /* 대신 그린 몸은 앞 장면에서 읽은 엉덩이를 따라다닙니다. */
+    follow(p) { if (!p || Math.min(p[23][3], p[24][3]) < 0.3) return; for (const e of [0, 1]) hip[e] += (Math.max(-0.6, Math.min(1.6, (p[23][e] + p[24][e]) / 2)) - hip[e]) * 0.7; }
+  };
+}
+
+/* step(지금 몇 번째, 모두 몇 개, 장면 그림, 몸의 점) 을 장면마다 부릅니다. stop.now 가 참이 되면 그만둡니다.
+   spot(장면 그림) 을 주면 첫 장면과 화면이 바뀐 장면마다 불러, 사람이 잡아 준 자리(widen 의 s)를 받습니다. 없으면 그대로 읽습니다. */
+export async function read(blob, from, to, fps, step, stop, spot) {
   const n = Math.max(2, Math.round((to - from) * fps)), times = Array.from({ length: n }, (_, i) => from + i / fps);
-  const lm = await makeReader(), frames = [];
-  let aspect = 1, thumb = null;
+  const frames = [], cuts = [], cut = watcher(); let lm = null, aspect = 1, thumb = null, wide = null, yaw = null, t = 0;
+  const end = () => { try { if (lm) lm.close(); } catch (e) {} lm = null; };
   try {
     let i = 0;
     for await (const pic of pictures(blob, times)) {
       if (stop.now) return null;
       if (!pic) { frames.push({}); i++; continue; }
       aspect = pic.width / pic.height;
-      const r = lm.detectForVideo(pic, Math.round((i * 1000) / fps) + 1), f = r.faceBlendshapes && r.faceBlendshapes[0];
-      const o = { w: pts(r.poseWorldLandmarks && r.poseWorldLandmarks[0], 4), p: pts(r.poseLandmarks && r.poseLandmarks[0], 4), l: pts(r.leftHandWorldLandmarks && r.leftHandWorldLandmarks[0], 3), r: pts(r.rightHandWorldLandmarks && r.rightHandWorldLandmarks[0], 3), f: null };
+      const fresh = cut(pic); if (fresh) cuts.push(i);
+      if (spot && (!lm || fresh)) {
+        const s = await spot(pic); if (stop.now) return null;
+        end(); t = 0; wide = s ? widen(s, pic.width, pic.height) : null; yaw = s && (Math.abs(Math.cos(s.rot)) > 0.7 || Math.abs(Math.sin(s.yaw)) > 0.7) ? -s.yaw : null; lm = await makeReader(false, s ? HOLD : null); if (stop.now) return null;
+        if (wide) for (let k = 0; k < 3; k++) lm.detectForVideo(wide.whole(), ++t);
+        /* 첫 장면을 몇 번 거듭 보며 실제 자세로 옮겨 갑니다. */
+        if (wide) for (let k = 0; k < 5; k++) { const z = lm.detectForVideo(wide.draw(pic), (t += 40)); wide.follow(wide.back(pts(z.poseLandmarks && z.poseLandmarks[0], 4))); }
+      } else if (!lm) lm = await makeReader();
+      t += Math.round(1000 / fps);
+      const r = lm.detectForVideo(wide ? wide.draw(pic) : pic, t), f = r.faceBlendshapes && r.faceBlendshapes[0], p = pts(r.poseLandmarks && r.poseLandmarks[0], 4);
+      const o = { w: pts(r.poseWorldLandmarks && r.poseWorldLandmarks[0], 4), p: wide ? wide.back(p) : p, l: pts(r.leftHandWorldLandmarks && r.leftHandWorldLandmarks[0], 3), r: pts(r.rightHandWorldLandmarks && r.rightHandWorldLandmarks[0], 3), f: null };
       if (f && f.categories && f.categories.length) { const m = {}; f.categories.forEach(c => { m[c.categoryName] = c.score; }); o.f = FACE.map(k => (Array.isArray(k) ? k.reduce((a, x) => a + (m[x] || 0), 0) / k.length : m[k] || 0)); }
       if (o.p) try { o.t = tints(pic, o.p); } catch (e) {}
+      if (wide) { wide.follow(o.p); o.yaw = yaw; }
       frames.push(o);
       if (!thumb && o.p && i >= n * 0.3) thumb = shrink(pic);
       step(++i, n, pic, o.p);
       await new Promise(ok => setTimeout(ok, 0));
     }
-  } finally { try { lm.close(); } catch (e) {} }
-  return { fps, from, aspect, frames, thumb };
+  } finally { end(); }
+  return { fps, from, aspect, frames, thumb, cuts };
 }
 function shrink(c) {
   const s = 240 / Math.max(c.width, c.height), t = document.createElement('canvas');

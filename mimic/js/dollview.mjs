@@ -198,7 +198,7 @@ export function makeDoll(id, d) {
   /* 사진 속 자세(팔을 벌린 각도)를 표준 자세와 이어 주는 값 */
   const rest = {}; d.bones.forEach(b => { const w = new THREE.Vector3(b.b[0] - b.a[0], b.b[1] - b.a[1], 0).normalize(), q = new THREE.Quaternion(); if (/Arm|Hand/.test(b.name)) q.setFromUnitVectors(u.set(b.name[0] === 'l' ? 1 : -1, 0, 0), w); else if (/UpperLeg|LowerLeg/.test(b.name)) q.setFromUnitVectors(u.set(0, -1, 0), w); rest[b.name] = q.invert(); });
   let top = 0, floor = 9; for (let i = 0; i < n; i++) { top = Math.max(top, pa[i * 3 + 1]); floor = Math.min(floor, pa[i * 3 + 1]); }
-  const low = [['leftFoot', 1], ['rightFoot', 1], ['leftLowerLeg', 0], ['rightLowerLeg', 0], ['hips', 0], ['leftHand', 0], ['rightHand', 0]].map(([k, foot]) => ({ o: node[k], b: d.bones.find(b => b.name === k), foot }));
+  const low = [['leftFoot', 1], ['rightFoot', 1], ['leftLowerLeg', 0], ['rightLowerLeg', 0], ['hips', 0], ['leftHand', 0], ['rightHand', 0], ['leftLowerArm', 0], ['rightLowerArm', 0], ['chest', 0], ['head', 0]].filter(([k]) => node[k]).map(([k, foot]) => ({ o: node[k], b: d.bones.find(b => b.name === k), foot }));
   const W = Object.fromEntries(['hips', ...CHAIN].map(k => [k, new THREE.Quaternion()])), G = {}, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), hipY = bones[0].position.y;
   /* 팔을 얼마나 높이 들었는지: 0 내림, 1 머리 위 */
   const high = (b, quat, shoulder) => { const up = v.set(b.b[0] - b.a[0], b.b[1] - b.a[1], 0).normalize().applyQuaternion(quat).y, e = Math.max(0, Math.min(1, shoulder ? (up + 0.25) / 1.1 : (up + 0.35) / 1.2)); return e * e * (3 - 2 * e); };

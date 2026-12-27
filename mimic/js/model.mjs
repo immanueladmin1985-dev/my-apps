@@ -87,7 +87,7 @@ export function person(id, scene, map, soft, yaw) {
   }
   for (const n of BONES) if (map[n]) { const r = q(map[n]); rest[n] = fix[n] ? fix[n].clone().multiply(r) : r; }
   const seq = ORDER.filter(n => map[n]), W = Object.fromEntries(BONES.map(b => [b, new THREE.Quaternion()])), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), v = V(0, 0, 0), hip = map.hips, hip0 = hip.getWorldPosition(V(0, 0, 0)), inv = new THREE.Matrix4();
-  const lows = ['leftToes', 'rightToes', 'leftFoot', 'rightFoot', 'leftLowerLeg', 'rightLowerLeg', 'hips', 'leftHand', 'rightHand'].filter(n => map[n]), floor = Math.min(...lows.map(n => pos(n).y)), box = bounds(root);
+  const lows = ['leftToes', 'rightToes', 'leftFoot', 'rightFoot', 'leftLowerLeg', 'rightLowerLeg', 'hips', 'leftHand', 'rightHand', 'leftLowerArm', 'rightLowerArm', 'upperChest', 'chest', 'head'].filter(n => map[n]), floor = Math.min(...lows.map(n => pos(n).y)), box = bounds(root);
   const place = w => { hip.parent.updateWorldMatrix(true, false); hip.position.copy(w.applyMatrix4(inv.copy(hip.parent.matrixWorld).invert())); };
   return {
     id, root, top: Math.max(1.2, box.max.y), node: { hips: hip, leftFoot: map.leftFoot || map.leftLowerLeg, rightFoot: map.rightFoot || map.rightLowerLeg },
@@ -97,7 +97,7 @@ export function person(id, scene, map, soft, yaw) {
       if (soft) for (const s of ['left', 'right']) { W[s + 'Hand'].copy(qa.copy(W[s + 'LowerArm']).slerp(W[s + 'Hand'], 0.35)); W[s + 'Foot'].copy(qa.copy(W[s + 'LowerLeg']).slerp(W[s + 'Foot'], 0.6)); }
       for (const n of seq) { const o = map[n]; o.parent.updateWorldMatrix(true, false); o.parent.getWorldQuaternion(qa).invert(); o.quaternion.copy(qa.multiply(qb.copy(W[n]).multiply(rest[n]))); o.updateWorldMatrix(false, false); }
       place(v.set(hip0.x + mix(clip.x, 1), hip0.y, hip0.z)); hip.updateMatrixWorld(true);
-      let min = 9; for (const n of lows) { const y = map[n].getWorldPosition(v).y - (n === 'hips' ? 0.1 : /LowerLeg/.test(n) ? 0.03 : 0); if (y < min) min = y; }
+      let min = 9; for (const n of lows) { const y = map[n].getWorldPosition(v).y - (/hips|hest/.test(n) ? 0.1 : n === 'head' ? 0.06 : /Lower/.test(n) ? 0.03 : 0); if (y < min) min = y; }
       place(v.set(hip0.x + mix(clip.x, 1), hip0.y + floor - min + mix(clip.up, 1), hip0.z)); hip.updateMatrixWorld(true);
     },
     update() {},

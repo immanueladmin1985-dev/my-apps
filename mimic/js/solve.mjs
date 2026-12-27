@@ -94,12 +94,47 @@ function pin(body, pic, aspect, fps) {
 }
 const DEEP = 0.5;
 
+/* 사람 몸은 장면 사이에 갑자기 튀지 않습니다. 다리나 팔의 왼쪽과 오른쪽이 뒤바뀐 장면을 되돌리고, 한두 장면만 튄 점은 지워서 앞뒤 장면으로 잇습니다. */
+const PAIRS = [[[25, 26], [27, 28], [29, 30], [31, 32]], [[13, 14], [15, 16], [17, 18], [19, 20], [21, 22]]];
+function steady(frames, aspect, fps, cuts) {
+  /* 화면이 바뀐 곳에서는 앞뒤를 잇지 않습니다. */
+  if (cuts && cuts.length) { const at = [0, ...cuts, frames.length]; return at.slice(1).flatMap((e, k) => steady(frames.slice(at[k], e), aspect, fps)); }
+  const n = frames.length, out = frames.map(f => ({ ...f, w: f.w && f.w.map(q => q.slice()), p: f.p && f.p.map(q => q.slice()) })), idx = out.map((f, i) => (f.w && f.p ? i : -1)).filter(i => i >= 0); if (idx.length < 5) return out;
+  const tor = pick(idx.map(i => { const p = out[i].p; return Math.hypot(((p[11][0] + p[12][0] - p[23][0] - p[24][0]) / 2) * aspect, (p[11][1] + p[12][1] - p[23][1] - p[24][1]) / 2); }), 0.7) || 0.3;
+  for (const set of PAIRS) {
+    const at = (i, s) => set.slice(0, 2).flatMap(([a, b]) => { const f = out[i], [l, r] = s ? [b, a] : [a, b], c = [(f.p[23][0] + f.p[24][0]) / 2, (f.p[23][1] + f.p[24][1]) / 2]; return [l, r].map(k => [((f.p[k][0] - c[0]) * aspect) / tor, (f.p[k][1] - c[1]) / tor, f.w[k][2] * 1.2]); });
+    const far = (a, b) => a.reduce((x, q, k) => x + Math.min(1.2, Math.hypot(q[0] - b[k][0], q[1] - b[k][1], (q[2] - b[k][2]) * 0.6)), 0), own = 0.12;
+    let c = [0, own * 2]; const from = [], A = idx.map(i => [at(i, 0), at(i, 1)]);
+    for (let k = 1; k < idx.length; k++) { const nx = [], fr = []; for (const t of [0, 1]) { const v = [0, 1].map(s => c[s] + far(A[k - 1][s], A[k][t])); fr.push(v[0] <= v[1] ? 0 : 1); nx.push(Math.min(...v) + t * own); } from.push(fr); c = nx; }
+    let s = c[0] <= c[1] ? 0 : 1; for (let k = idx.length - 1; k >= 0; k--) { if (s) { const f = out[idx[k]]; for (const [a, b] of set) for (const L of [f.w, f.p]) [L[a], L[b]] = [L[b], L[a]]; if (set === PAIRS[1]) [f.l, f.r] = [f.r, f.l]; } if (k) s = from[k - 1][s]; }
+  }
+  /* 팔다리가 한 장면 만에 멀리 갔다가 1초 안에 제자리로 되돌아오면, 그 사이는 다른 것을 잘못 본 것으로 보고 앞뒤로 잇습니다. */
+  for (const [root, ch] of [[23, [25, 27, 29, 31]], [24, [26, 28, 30, 32]], [11, [13, 15, 17, 19, 21]], [12, [14, 16, 18, 20, 22]]]) {
+    const e = ch[1], P = idx.map(i => { const p = out[i].p; return [ch[0], e].flatMap(j => [((p[j][0] - p[root][0]) * aspect) / tor, (p[j][1] - p[root][1]) / tor]); }), D = (a, b) => Math.hypot(...P[a].map((v, k) => v - P[b][k])), st = idx.map((_, k) => (k ? D(k - 1, k) : 0));
+    const calmAt = k => pick(st.slice(Math.max(1, k - fps), k + fps).filter((_, x, l) => l.length), 0.5) || 0, far = Math.round(fps * 1);
+    for (let a = 1; a < idx.length; a++) {
+      if (st[a] < 0.5 || st[a] < 4 * calmAt(a)) continue; let b = 0;
+      for (let k = a + 1; k < Math.min(idx.length, a + far); k++) if (st[k] > 0.3 && D(a - 1, k) < 0.55 * D(a - 1, k - 1)) { b = k; break; }
+      if (!b) continue; const A = out[idx[a - 1]], B = out[idx[b]];
+      for (let k = a; k < b; k++) { const u = (k - a + 1) / (b - a + 1); for (const j of ch) for (const key of ['p', 'w']) for (let d = 0; d < 3; d++) { const base = x => x[key][j][d] - x[key][root][d]; out[idx[k]][key][j][d] = out[idx[k]][key][root][d] + base(A) * (1 - u) + base(B) * u; } }
+      a = b;
+    }
+  }
+  /* 튄 점: 앞뒤 장면의 가운데 값에서 크게 벗어난 점을 앞뒤로 잇습니다. */
+  const win = Math.max(2, Math.round(fps * 0.25)), mid3 = (get, k) => { const l = []; for (let e = -win; e <= win; e++) { const v = idx[k + e]; if (v !== undefined && Math.abs(v - idx[k]) <= win) l.push(get(out[v])); } return l[0].map((_, d) => pick(l.map(q => q[d]), 0.5)); };
+  for (let j = 11; j < 33; j++) for (const [key, lim, sc] of [['p', 0.32 * tor, aspect], ['w', 0.17, 1]]) {
+    const m = idx.map((_, k) => mid3(f => f[key][j].slice(0, 3), k)), bad = idx.map((i, k) => { const q = out[i][key][j]; return Math.hypot((q[0] - m[k][0]) * sc, q[1] - m[k][1], key === 'w' ? q[2] - m[k][2] : 0) > lim * (j < 23 ? 2 : 1); });
+    idx.forEach((i, k) => { if (bad[k]) for (let d = 0; d < 3; d++) out[i][key][j][d] = m[k][d]; });
+  }
+  return out;
+}
+
 /* raw = read() 의 결과 → { fps, n, q(관절 회전), x(좌우 자리), up(뛴 높이), face, legs, hands } */
 export function solve(raw) {
   const { fps, aspect } = raw, n = raw.frames.length, dt = 1 / fps;
   const seen = raw.frames.filter(f => f.w).length;
   if (seen < Math.max(2, n * 0.3)) return null;
-  const frames = mirror(raw.frames, flips(raw.frames, fps));
+  const frames = steady(mirror(raw.frames, flips(raw.frames, fps)), aspect, fps, raw.cuts);
   const take = (k, lim, base, gain) => calm(fill(frames.map(f => f[k] || null), lim), dt, base, gain);
   let body = take('w', n, 1.6, 2.2); const pic = take('p', n, 2, 4), L = take('l', fps * 0.6, 2, 6), R = take('r', fps * 0.6, 2, 6);
   /* 무릎과 발목이 거의 화면 밖이면 다리는 짐작이라서, 서 있는 자세로 둡니다. */
@@ -115,7 +150,8 @@ export function solve(raw) {
   const torso = pick(pic.map(p => Math.hypot(((p[11][0] + p[12][0] - p[23][0] - p[24][0]) / 2) * aspect, (p[11][1] + p[12][1] - p[23][1] - p[24][1]) / 2)), 0.7) || 0.3;
   const cx = pic.map(p => ((p[23][0] + p[24][0]) / 2) * aspect), c0 = pick(cx, 0.5);
   /* 발이 바닥 줄보다 올라간 만큼만 뛴 것으로 봅니다. */
-  const foot = pic.map(p => Math.max(p[27][1], p[28][1], p[29][1], p[30][1], p[31][1], p[32][1])), win = Math.round(fps * 0.8);
+  /* 눕거나 엎드린 동작에서는 발이 아니라 등이나 손이 바닥에 닿으므로, 몸에서 가장 낮은 곳을 봅니다. */
+  const foot = pic.map(p => Math.max(...p.map(q => q[1]))), win = Math.round(fps * 0.8);
   for (let i = 0; i < n; i++) {
     x[i] = Math.max(-1.2, Math.min(1.2, ((cx[i] - c0) / torso) * 0.5));
     const floor = pick(foot.slice(Math.max(0, i - win), i + win + 1), 0.85);
