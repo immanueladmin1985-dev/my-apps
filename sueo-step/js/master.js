@@ -1,8 +1,29 @@
 'use strict';
 /* 마스터 모드: 아바타의 수어를 이 기기에서 고쳐 저장합니다.
    고치는 화면은 studio/edit.js 가 맡고, 여기에는 저장, 목록, 파일로 주고받기만 있습니다.
-   저장한 수어는 이 기기에서 그 낱말의 아바타가 나오는 모든 곳에 쓰입니다. */
+   저장한 수어는 이 기기에서 그 낱말의 아바타가 나오는 모든 곳에 쓰입니다.
+   전용 링크(주소 끝의 #master=열쇠)를 연 기기에서만 나옵니다. 여기에는 열쇠 자체가 아니라 확인하는 값(SHA-256)만 둡니다.
+   이 저장소는 누구나 볼 수 있으니 열쇠를 코드나 커밋에 적지 마세요. 링크를 바꾸려면 LOCK 만 새 열쇠의 값으로 바꿉니다. */
 const Master = {
+  LOCK: '5c54e02d17b6c92c701b996c251ab62b0bfc5bdd390f9b018243dc61f9548ca6',
+  KEY: 'sueo.masterKey',
+  ok: false,
+  async fits(k) { if (!k || !window.crypto || !crypto.subtle) return false; const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)); return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('') === Master.LOCK; },
+  /* 앱을 열 때 이 기기에 열쇠가 있는지 확인합니다. 링크로 열었으면 열쇠를 저장하고 주소에서 지웁니다. */
+  async unlock() {
+    const m = /^#master=([\w-]+)$/.exec(location.hash); let k = ''; try { k = localStorage.getItem(Master.KEY) || ''; } catch (e) {}
+    if (m) {
+      try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+      if (await Master.fits(m[1]).catch(() => false)) {
+        try { localStorage.setItem(Master.KEY, m[1]); } catch (e) {}
+        Master.ok = true; S.master = true; saveS(); for (const w of Master.words) Master.fresh(w);
+        toast('이 기기에서 마스터 모드를 쓸 수 있어요. 낱말장에서 낱말을 열어 보세요.'); return;
+      }
+      toast('마스터 모드 링크가 맞지 않아요. 가장 새로 받은 링크인지 확인해 주세요.', 'err');
+    }
+    Master.ok = await Master.fits(k).catch(() => false);
+  },
+  get on() { return Master.ok && !!S.master; },
   DB: 'sueo.master',
   /* 고친 낱말 이름(빨리 찾으려고 따로 적어 둠) */
   words: new Set((() => { try { return JSON.parse(localStorage.getItem('sueo.master') || '[]'); } catch (e) { return []; } })()),
@@ -27,12 +48,14 @@ const Master = {
   FILE: null,
   async motion(id, file) {
     if (!Master.words.size) return null;
+    await Master.ready; if (!Master.ok) return null;
     if (!Master.FILE) Master.FILE = new Map(ITEMS.map(it => [Avatar.file(it), it.w]));
     const w = Master.FILE.get(file); if (!Master.words.has(w)) return null;
     const r = await Master.get(w); return (r && r[id]) || null;
   },
   /* 고치는 화면 열기 */
   async edit(it) {
+    if (!Master.ok) return;
     Sheet.close(); show('studio'); $('#sTitle').textContent = it.w;
     $('#sBody').innerHTML = '<div class="st-wait"><span class="st-spin"></span><p>고치는 도구를 불러오고 있어요</p></div>'; $('#sFoot').hidden = true;
     try {
@@ -65,6 +88,7 @@ const Master = {
   },
   /* 고친 수어 목록 */
   sheet() {
+    if (!Master.ok) return;
     const ws = [...Master.words].sort((a, b) => a.localeCompare(b, 'ko'));
     Sheet.open('고친 수어', `${ws.length ? `<div class="st-list">${ws.map(w => `<div class="st-li"><button class="btn quiet st-go" data-w="${esc(w)}">${esc(w)}</button><button class="ibtn" data-del="${esc(w)}" aria-label="${esc(w)} 처음 모습으로 되돌리기">${ic('trash-2')}</button></div>`).join('')}</div>` : '<p class="dim">아직 고친 수어가 없어요. 낱말장에서 낱말을 열고 <b class="one">아바타 고치기</b>를 눌러 보세요.</p>'}
       <div class="row2"><button class="btn" id="mExp"${ws.length ? '' : ' disabled'}>${ic('download')}<span class="one">내보내기</span></button><button class="btn" id="mImp">${ic('upload')}<span class="one">불러오기</span></button></div>
@@ -88,3 +112,5 @@ const Master = {
     });
   }
 };
+Master.ready = Master.unlock();
+window.addEventListener('hashchange', () => { if (/^#master=/.test(location.hash)) Master.ready = Master.unlock(); });

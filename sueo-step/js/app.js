@@ -254,7 +254,7 @@ function wordSheet(it) {
     <p class="dim">${it.g === 'letter' ? '지문자' : it.g === 'number' ? '지숫자' : '낱말'}${it.t.some(x => x !== it.w) ? ' · 같은 수어로 쓰는 말: ' + esc(it.t.filter(x => x !== it.w).join(', ')) : ''}</p>
     ${shapeDescHTML(it)}
     <div class="row2"><button class="btn ws-star${isStar(it) ? ' on' : ''}" id="wsStar" aria-pressed="${isStar(it)}">${ic('star')}<span class="one">${isStar(it) ? '별표 빼기' : '별표 하기'}</span></button><button class="btn" id="wsMir">${ic('eye')}<span class="one">거울 연습하기</span></button></div>
-    ${S.master && Avatar.has(it) ? `<button class="btn wide" id="wsFix">${ic('hand')}<span class="one">아바타 고치기</span></button>` : ''}`, box => {
+    ${Master.on && Avatar.has(it) ? `<button class="btn wide" id="wsFix">${ic('hand')}<span class="one">아바타 고치기</span></button>` : ''}`, box => {
     if ($('#wsFix', box)) $('#wsFix', box).onclick = () => Master.edit(it);
     pl = makePlayer($('.pv', box), { avatar: true }); pl.play([it]);
     $('#wsStar', box).onclick = e => {
@@ -532,8 +532,8 @@ function settingsSheet() {
     <div class="row2"><button class="btn" id="sCmdHelp">${ic('circle-help')}<span class="one">손 명령 보기</span></button><button class="btn" id="sCmdTry">${ic('hand')}<span class="one">${cmdMode() === 'sign' ? '내 동작 저장' : '따라 해 보기'}</span></button></div>
     ${sw('camFlip', '카메라 좌우 바꾸기', '지문자가 계속 반대로 인식되면 켜 보세요')}
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
-    ${sw('master', '마스터 모드', '아바타의 수어를 직접 고치거나 영상으로 만들어요')}
-    <button class="btn wide" id="sMaster"${S.master ? '' : ' hidden'}>${ic('hand')}<span class="one">고친 수어 · <span class="num">${Master.words.size}</span>개</span></button>
+    ${Master.ok ? `${sw('master', '마스터 모드', '아바타의 수어를 직접 고치거나 영상으로 만들어요')}
+    <button class="btn wide" id="sMaster"${S.master ? '' : ' hidden'}>${ic('hand')}<span class="one">고친 수어 · <span class="num">${Master.words.size}</span>개</span></button>` : ''}
     <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
     <button class="btn wide" id="sCred">${ic('info')}<span>영상 출처와 저작권</span></button>
     ${Crowd.ready() ? `${sw('crowd', '내 손 견본 보태기', '맞은 동작과 못 알아본 동작의 손 위치 숫자만 보내 수어 인식을 도와요')}
@@ -555,7 +555,7 @@ function settingsSheet() {
     $('#sCmdHelp', box).onclick = () => { Sheet.close(); cmdGuideSheet(); };
     $('#sCmdTry', box).onclick = () => { Sheet.close(); cmdPractice(); };
     $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
-    $('#sMaster', box).onclick = () => Master.sheet();
+    if ($('#sMaster', box)) $('#sMaster', box).onclick = () => Master.sheet();
     $('#sInst', box).onclick = () => { Sheet.close(); installSheet(); };
     $('#sCred', box).onclick = creditsSheet;
     const cd = $('#sCrowdDel', box);
