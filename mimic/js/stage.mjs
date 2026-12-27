@@ -124,7 +124,7 @@ function frame(now) {
   const dt = Math.min(0.1, Math.max(0, (now - prev) / 1000)); prev = now;
   const t = Stage.clock(dt);
   if (t === last && !dirty) return;
-  pose(t, Math.abs(t - last) > 0.5 ? 0 : dt); last = t; dirty = look(dt); renderer.render(scene, camera);
+  pose(t, Math.abs(t - last) > 0.5 ? 0 : dt); const jump = Math.abs(t - last) > 0.5; last = t; dirty = look(dt); if (who.seen && who.seen(camera, jump ? 0 : dt)) dirty = true; renderer.render(scene, camera);
 }
 export const Stage = {
   /* 직접 만든 캐릭터의 자료를 돌려주는 함수(app.mjs 가 정합니다) */
@@ -151,9 +151,11 @@ export const Stage = {
   /* 영상으로 만들기: 지금 보는 각도 그대로, 한 장면씩 그려 줍니다. */
   film(w, h, shadow, push) {
     on = false; renderer.setPixelRatio(1); renderer.setSize(w, h, false); camera.aspect = w / h; camera.setViewOffset(w, h, -w * (push || 0), 0, w, h); snap = true; shade.forEach(x => { x.visible = shadow; });
-    return { draw(t, dt) { pose(t, dt); look(dt); renderer.render(scene, camera); return canvas; }, end() { shade.forEach(x => { x.visible = true; }); } };
+    return { draw(t, dt) { pose(t, dt); look(dt); if (who.seen) who.seen(camera, dt); renderer.render(scene, camera); return canvas; }, end() { shade.forEach(x => { x.visible = true; }); } };
   },
   resume() { on = true; last = -1; dirty = snap = true; prev = performance.now(); size(); if (!raf) raf = requestAnimationFrame(frame); },
   hide() { on = false; ro.disconnect(); if (canvas) canvas.remove(); },
+  /* 몸매: 크기 0~1, 흔들림 0~2 */
+  shape(o) { if (who && who.shape) who.shape(o); dirty = true; }, get bust() { return !!(who && who.bust); },
   get canvas() { return canvas; }, get moving() { return !!(who && who.moving); }
 };

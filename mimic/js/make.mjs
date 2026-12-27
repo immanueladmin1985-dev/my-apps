@@ -11,7 +11,7 @@ import { Box3 } from '../vendor/three/three.module.min.js';
 
 const KIND = [['front', '앞모습', '필수'], ['side', '옆모습', '선택'], ['back', '뒷모습', '선택']];
 const LABEL = Object.fromEntries(KIND.map(k => [k[0], k[1]])), NAME = Object.fromEntries(JOINTS);
-const fresh = () => ({ id: null, name: '', front: null, side: null, back: null, left: true, at: null, auto: null, backAt: null, model: null, face: null, hands: null });
+const fresh = () => ({ id: null, name: '', front: null, side: null, back: null, left: true, at: null, auto: null, backAt: null, model: null, face: null, hands: null, figure: { size: 1, sway: 0 } });
 let d = fresh(), step = 0, depth = 0, hooks = {}, busy = null, rd = null, built = null;
 const reader = async () => rd || (rd = await stillReader());
 const show = id => hooks.go(id);
@@ -39,7 +39,7 @@ export const Make = {
   },
   async edit(c) {
     if (c.file) return Make.file(c.file, c);
-    const e = fresh(); Object.assign(e, { id: c.id, name: c.name, left: c.left, at: c.at, backAt: c.backAt || null, hands: c.hands === undefined ? null : c.hands });
+    const e = fresh(); Object.assign(e, { id: c.id, name: c.name, left: c.left, at: c.at, backAt: c.backAt || null, hands: c.hands === undefined ? null : c.hands, figure: { size: 1, sway: 0, ...c.figure } });
     try { for (const [k] of KIND) if (c[k]) { const s = await load(c[k], 4096); e[k] = { cut: s, src: null, pic: s }; } if (c.face) e.face = { list: null, sheet: c.face.sheet, pic: await load(c.face.sheet, 3000), fit: await openFace(c.face) }; } catch (x) { console.warn(x); toast('캐릭터를 열지 못했습니다.', 'err'); return; }
     d = e; built = null; depth = 0; push('mk1');
   },
@@ -274,9 +274,9 @@ let clip = null;
 async function look() {
   const box = $('#lStage'), wait = document.createElement('p'); $$('.wait', box).forEach(e => e.remove()); wait.className = 'wait dim'; wait.textContent = '캐릭터를 만드는 중'; box.append(wait); $('#lOk').disabled = true; seg($('#lYaw'), 0); await nextFrame();
   $('#lFix').hidden = !!(d.model && d.model.ready); $('#lYaw').parentElement.classList.toggle('solo', $('#lFix').hidden);
-  let miss = false; try { if (!built) { if (!d.model) miss = !(await match()); built = d.model ? { buf: d.model.buf, at: d.model.ready ? null : d.at, yaw: d.model.yaw, width: d.front && d.front.pic.width } : build({ front: d.front.pic, side: d.side && d.side.pic, back: d.back && d.back.pic, joints: d.at, backJoints: d.backAt, sideLeft: d.left }); if (!d.model) { built.hands = d.hands; built.face = d.face && d.face.fit; } Stage.drop('draft'); } await Stage.use('draft'); }
+  let miss = false; try { if (!built) { if (!d.model) miss = !(await match()); built = d.model ? { buf: d.model.buf, at: d.model.ready ? null : d.at, yaw: d.model.yaw, width: d.front && d.front.pic.width } : build({ front: d.front.pic, side: d.side && d.side.pic, back: d.back && d.back.pic, joints: d.at, backJoints: d.backAt, sideLeft: d.left }); if (!d.model) { built.hands = d.hands; built.figure = d.figure; built.face = d.face && d.face.fit; } Stage.drop('draft'); } await Stage.use('draft'); }
   catch (e) { console.error(e); built = null; wait.textContent = d.model && d.model.ready ? '이 파일은 움직이지 못했습니다.' : '캐릭터를 만들지 못했습니다. 관절 자리를 다시 맞춰 주세요.'; return; }
-  if (step !== 'mk3') return; wait.remove(); hand();
+  if (step !== 'mk3') return; wait.remove(); hand(); figure();
   if (miss) ask('<h2>표정을 맞추지 못했습니다</h2><p>앞모습과 같은 캐릭터의 얼굴인지 확인해 주세요. 지금은 표정 없이 움직입니다.</p>', [{ label: '확인', cls: 'pri' }]);
   let t = 0; Stage.clock = dt => { t = (t + dt) % ((clip.n - 1) / clip.fps); return t; }; Stage.onTurn = () => seg($('#lYaw'), ''); Stage.show(box, clip = clip || demo()); Stage.canvas.setAttribute('aria-label', '만든 캐릭터'); $('#lOk').disabled = false;
 }
@@ -284,11 +284,14 @@ $('#lYaw').onclick = e => { const b = e.target.closest('button'); if (b) { Stage
 /* 움직이는 손과 그림의 손 가운데 고르기 */
 function hand() { const s = $('#lHand'), can = !d.model && built && handsOf(built); s.hidden = !can; if (can) Stage.use('draft').then(() => seg(s, Stage.moving)); }
 $('#lHand').onclick = async e => { const b = e.target.closest('button'); if (!b || !built) return; d.hands = built.hands = b.dataset.v === 'true'; seg($('#lHand'), d.hands); Stage.drop('draft'); await Stage.use('draft'); };
+/* 옆 그림에서 가슴을 찾았을 때만: 크기(그림에 그려진 만큼까지)와 흔들림 고르기 */
+function figure() { const on = Stage.bust; $('#lBust').hidden = !on; if (on) { seg($('#lSize'), d.figure.size); seg($('#lSway'), d.figure.sway); } }
+for (const [q, k] of [['#lSize', 'size'], ['#lSway', 'sway']]) $(q).onclick = e => { const b = e.target.closest('button'); if (!b) return; d.figure[k] = +b.dataset.v; seg($(q), d.figure[k]); Stage.shape({ [k]: d.figure[k] }); };
 $('#lFix').onclick = () => history.back();
 $('#lOk').onclick = async () => {
   const name = await askText('캐릭터 이름', d.name || '내 캐릭터', { max: 12, ok: '저장' }); if (!name) return;
   try {
-    const c = { id: d.id || 'c' + uid(), name, made: Date.now(), left: d.left, at: d.at, backAt: d.backAt, hands: d.hands, thumb: d.model ? Stage.face(160) : head() };
+    const c = { id: d.id || 'c' + uid(), name, made: Date.now(), left: d.left, at: d.at, backAt: d.backAt, hands: d.hands, figure: d.figure, thumb: d.model ? Stage.face(160) : head() };
     if (d.model) Object.assign(c, { file: d.model.blob, yaw: d.model.yaw, width: d.front && d.front.pic.width }); else for (const [k] of KIND) c[k] = d[k] ? await blobOf(d[k].pic) : null;
     if (!d.model && d.face && d.face.fit) c.face = { sheet: d.face.sheet || await blobOf(d.face.pic), map: await blobOf(d.face.fit.map), mask: await blobOf(d.face.fit.mask), box: d.face.fit.box, size: d.face.fit.size };
     await Store.putChar(c); Stage.drop(c.id); S.who = c.id; saveS();
@@ -301,7 +304,7 @@ Stage.source = async id => {
   if (id === 'draft') return built;
   const c = await Store.char(id); if (!c) throw new Error('no character ' + id);
   if (c.file) return { buf: await c.file.arrayBuffer(), at: c.at, yaw: c.yaw, width: c.width };
-  const g = async b => (b ? load(b, 4096) : null); return Object.assign(build({ front: await g(c.front), side: await g(c.side), back: await g(c.back), joints: c.at, backJoints: c.backAt || null, sideLeft: c.left }), { hands: c.hands === undefined ? null : c.hands, face: await openFace(c.face) });
+  const g = async b => (b ? load(b, 4096) : null); return Object.assign(build({ front: await g(c.front), side: await g(c.side), back: await g(c.back), joints: c.at, backJoints: c.backAt || null, sideLeft: c.left }), { hands: c.hands === undefined ? null : c.hands, figure: { size: 1, sway: 0, ...c.figure }, face: await openFace(c.face) });
 };
 $$('[data-back]').forEach(b => { b.innerHTML = ic('chevron-left'); b.onclick = () => history.back(); });
 $('#wUndo').innerHTML = ic('undo-2'); $('#jAuto').innerHTML = ic('rotate-ccw'); $('#jTurn').innerHTML = ic('rotate-3d');

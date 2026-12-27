@@ -347,6 +347,34 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
     return { pos, uv, uvs };
   };
   const fr = make(1), bk = make(-1);
+  /* 옆얼굴: 줄마다 옆 그림의 앞 끝과 뒤 끝에 꼭 맞춥니다. 이마, 뺨처럼 완만한 차이는 얼굴 전체에, 코와 입술처럼 좁은 것은 가운데에만 줍니다. */
+  if (side) {
+    const y0 = top, y1 = Math.min(H - 2, Math.round(G.neck[1] + 1)), R = Math.max(3, Math.round((y1 - y0) * 0.11)), rows = []; for (let y = 0; y < H; y++) rows.push([]); list.forEach((i, k) => { const y = (i / W) | 0; if (y >= y0 && y <= y1 && !part[i]) rows[y].push(k); });
+    const dir = sideLeft ? -1 : 1, edge = (y, f) => { let s = 0, c = 0; for (const [e, g] of [[-1, 1], [0, 2], [1, 1]]) { const z = Math.max(0, Math.min(H - 1, y + e)); if (lo[z] < 0) continue; s += g * (f ? Math.max(dir * (lo[z] - axis), dir * (hi[z] - axis)) : Math.min(dir * (lo[z] - axis), dir * (hi[z] - axis))) / STEP; c += g; } return c ? s / c : null; };
+    for (const [m, f] of [[fr, 1], [bk, 0]]) {
+      const dif = new Float32Array(H), peak = new Float32Array(H); for (let y = y0; y <= y1; y++) { let e = 0, t = 0; for (const k of rows[y]) { const z = m.pos[k * 3 + 2] / S; if (!t || (f ? z > e : z < e)) { e = z; t = 1; } } const q = edge(y, f); dif[y] = t && q !== null ? Math.max(-9, Math.min(9, q - e)) : 0; for (const k of rows[y]) peak[y] = Math.max(peak[y], thick[list[k]]); }
+      const slow = dif.map((_, y) => { let s = 0, c = 0; for (let e = -R; e <= R; e++) { const z = Math.max(y0, Math.min(y1, y + e)), g = R + 1 - Math.abs(e); s += dif[z] * g; c += g; } return s / c; });
+      const fx = (() => { let a = W, b = 0; const y = Math.round(y0 + (y1 - y0) * 0.55); for (const k of rows[y]) { a = Math.min(a, list[k] % W); b = Math.max(b, list[k] % W); } return [(a + b) / 2, Math.max(3, (b - a) / 2)]; })();
+      for (let y = y0; y <= y1; y++) for (const k of rows[y]) { const i = list[k], u = ((i % W) - fx[0]) / (fx[1] * 0.2), t = Math.min(1, thick[i] / Math.max(1, peak[y])), end = Math.min(1, (y1 - y) / 4), z = (slow[y] * t + (dif[y] - slow[y]) * (f ? Math.exp(-u * u / 2) * Math.min(1, t * 1.5) : t)) * end; m.pos[k * 3 + 2] += z * S; m.uvs[k * 2] += (dir * z * STEP) / side.width; }
+    }
+  }
+  /* 가슴: 옆 그림의 앞 선이 어깨 아래에서 나왔다가 허리에서 들어가면, 그 나온 만큼을 한 덩어리가 아니라 양쪽으로 나누어 둥글게 둡니다. 옆에서 본 윤곽은 그대로입니다. */
+  const bust = side ? figure() : null;
+  function figure() {
+    const sh = (G.lSh[1] + G.rSh[1]) / 2, T = hipC[1] - sh, dir = sideLeft ? -1 : 1, F0 = new Float32Array(H), y0 = Math.round(sh), y1 = Math.round(sh + T * 0.9); if (T < 12) return null;
+    for (let y = y0 - 4; y <= y1 + 4; y++) { let s = 0, c = 0; for (let e = -2; e <= 2; e++) { const z = Math.max(0, Math.min(H - 1, Math.round(y + e + slide[y]))); if (lo[z] < 0) continue; s += Math.max(dir * (lo[z] - axis), dir * (hi[z] - axis)) / STEP; c++; } F0[y] = c ? s / c : 0; }
+    let p = -1; for (let y = Math.round(sh + T * 0.12); y <= sh + T * 0.62; y++) if (p < 0 || F0[y] > F0[p]) p = y; let q = p; for (let y = p + 1; y <= y1; y++) if (F0[y] < F0[q]) q = y;
+    let u = y0; { let far = 0; for (let y = y0; y < p; y++) { const t = (y - y0) / (p - y0 || 1), v = F0[y0] + (F0[p] - F0[y0]) * t - F0[y]; if (v > far) { far = v; u = y; } } }
+    const depth = Math.max(1, (hi[p] - lo[p]) / STEP), out = F0[p] - (F0[u] + (F0[q] - F0[u]) * ((p - u) / (q - u || 1))); if (q - p < T * 0.12 || q === y1 || out < depth * 0.09 || F0[p] - F0[q] < depth * 0.1) return null;
+    const own = new Float32Array(n), lobe = new Float32Array(n * 2), b = new Float32Array(H); for (let y = u; y <= q; y++) { const base = F0[u] + (F0[q] - F0[u]) * ((y - u) / (q - u)), e = Math.min(1, (y - u) / 3, (q - y) / 3); b[y] = Math.max(0, F0[y] - base) * e; }
+    const wide = new Float32Array(H), cen = new Float32Array(H); for (let y = u; y <= q; y++) { let a = W, c = 0; for (let x = 0; x < W; x++) { const i = y * W + x; if (inn[i] && !part[i] && !hair[i]) { a = Math.min(a, x); c = Math.max(c, x); } } wide[y] = (c - a) / 2; cen[y] = (a + c) / 2; } const hw = wide[p], mx = cen[p], c = hw * 0.46;
+    const peak = new Float32Array(H); list.forEach(i => { const y = (i / W) | 0; if (!part[i] && !hair[i]) peak[y] = Math.max(peak[y], thick[i]); });
+    list.forEach((i, k) => {
+      const y = (i / W) | 0; if (!b[y] || hair[i]) return; const x = (i % W) - mx, a = Math.min(1, arm[i] * 1.6), r = Math.abs(x), t = Math.min(1, thick[i] / Math.max(1, peak[y])), z = r < c ? 0.7 + 0.3 * (0.5 - 0.5 * Math.cos((Math.PI * r) / c)) : 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (r - c) / (hw * 0.62))), m = Math.min(z, t * 2.2) * (1 - a);
+      const dz = b[y] * (m - t * (1 - a)); fr.pos[k * 3 + 2] += dz * S; fr.uvs[k * 2] += (dir * dz * STEP) / side.width; own[k] = b[y] * m * S; const f = (b[y] / out) * m, s = Math.max(0, Math.min(1, 0.5 + x / (c * 0.9))); lobe[k * 2] = f * s; lobe[k * 2 + 1] = f * (1 - s);
+    });
+    return { own, lobe, y: (bot - p) * S, z: F0[p] * S, out: out * S };
+  }
   const bpos = new Float32Array(n * 2);
   if (back) {
     /* 뒷모습은 좌우가 뒤집혀 있습니다. 머리 가운데를 앞모습과 맞추고, 뒤 그림의 관절을 알면 팔다리를 뼈마다 그 자리로 옮깁니다. */
@@ -405,5 +433,5 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
     let a = 1e9, b = -1e9; handOf.forEach((v, i) => { if (v === 1) { a = Math.min(a, bk.pos[i * 3 + 2]); b = Math.max(b, fr.pos[i * 3 + 2]); } }); const fitTo = c => { let x = 0, y = 0, xx = 0, xy = 0; for (let i = 0; i < n; i++) { const u = fr.pos[i * 3 + c], t = fr.uv[i * 2 + c]; x += u; y += t; xx += u * u; xy += u * t; } return (n * xy - x * y) / (n * xx - x * x); };
     return a > b ? null : { mid: (a + b) / 2, half: (b - a) / 2, uv: [fitTo(0), fitTo(1)], step: S };
   }
-  return { front: fr, back: bk, idx, ji, jw, sideW, fore, armOf, handOf, mask: mask(front), handZ: handZ(), bones, tex, stuck };
+  return { front: fr, back: bk, idx, ji, jw, sideW, fore, armOf, handOf, mask: mask(front), handZ: handZ(), bones, tex, stuck, bust };
 }
