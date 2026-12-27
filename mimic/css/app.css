@@ -101,6 +101,17 @@ html, body { height: 100%; }
 .ctl-l > span { white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--tx2); }
 .ctl-l .seg > button { flex: 1 1 auto; padding: 0 4px; }
 .ctl-l[hidden] { display: none; }
+.body-c { display: grid; gap: 4px; }
+.body-c[hidden] { display: none; }
+.body-c .grow { min-width: 0; }
+.body-c .seg > button { flex: 1 1 0; }
+.bar-l { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 12px; align-items: center; min-height: 40px; }
+.bar-l > span { font-size: 14px; font-weight: 600; color: var(--tx2); white-space: nowrap; }
+.bar-l > b { text-align: right; font-size: 14px; white-space: nowrap; }
+.body-c > p { font-size: 13px; }
+.range.fill::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--s3) var(--from, 0%), var(--ac) var(--from, 0%), var(--ac) var(--to, 0%), var(--s3) var(--to, 0%)); }
+.range.fill::-moz-range-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, var(--s3) var(--from, 0%), var(--ac) var(--from, 0%), var(--ac) var(--to, 0%), var(--s3) var(--to, 0%)); }
+.range.fill::-webkit-slider-thumb { margin-top: -9px; }
 .ctl-2 { display: flex; gap: 8px; }
 .ctl-2 > .btn { flex: 1 1 auto; white-space: nowrap; padding-inline: 12px; }
 .ctl-2 > .pri { flex-grow: 3; }
@@ -137,7 +148,10 @@ html, body { height: 100%; }
   .fixh > .top { grid-area: t; } .fixh > .mk-v, .fixh > .stage { grid-area: s; } .fixh > .ctl { grid-area: c; width: auto; margin: 0; align-content: safe center; overflow: auto; }
   .ctl-g.two { grid-template-columns: 1fr; }
   #mk3 .ctl-g.two:not(.solo) { grid-template-columns: 1fr 1fr; }
-  #mk3 .ctl { gap: 6px; }
+  #mk3 .ctl { gap: 4px; padding-top: 4px; padding-bottom: calc(6px + var(--sab)); }
+  #mk3 .body-c { gap: 0; }
+  #mk3 .bar-l { min-height: 30px; }
+  #mk3 .body-c > p { font-size: 12px; margin-bottom: 2px; }
   .slots { max-width: 420px; }
 }
 @media (min-width: 900px) and (min-height: 561px) { .pip video { max-width: 26vw; max-height: 44vh; } }

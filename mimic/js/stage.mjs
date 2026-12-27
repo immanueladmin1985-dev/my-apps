@@ -141,6 +141,8 @@ export const Stage = {
   aside(px) { Stage.push = px; if (on) size(); },
   async use(id) { start(); const p = await person(id); if (who !== p) { if (who) scene.remove(who.root); who = p; scene.add(p.root); if (p.wake) p.wake(); } last = -1; snap = dirty = true; },
   show(box, c) { clip = c; box.prepend(canvas); ro.disconnect(); ro.observe(box); size(); Stage.view(0); cam.yaw = 0; zoom = 1; last = -1; on = true; prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame); },
+  /* 보는 각도는 그대로 두고 동작만 바꿉니다. */
+  motion(c) { clip = c; last = -1; dirty = true; },
   view(y) { const d = Math.atan2(Math.sin(y - goal.yaw), Math.cos(y - goal.yaw)); goal.yaw += d; goal.pitch = 0.04; zoom = 1; dirty = true; },
   /* 3D 모양을 앞에서 똑바로 본 그림. 관절 점을 찍는 데 씁니다. */
   photo(obj) {
@@ -171,7 +173,7 @@ export const Stage = {
   joints(W, H) { return Object.fromEntries(JOINT.map(([k, b]) => { who.node[b].getWorldPosition(v).project(camera); return [k, [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H]]; })); },
   resume() { on = true; last = -1; dirty = snap = true; prev = performance.now(); size(); if (!raf) raf = requestAnimationFrame(frame); },
   hide() { on = false; ro.disconnect(); if (canvas) canvas.remove(); },
-  /* 몸매: 크기 0~1, 흔들림 0~2 */
-  shape(o) { if (who && who.shape) who.shape(o); dirty = true; }, get bust() { return !!(who && who.bust); },
+  /* 체형: shape.mjs 의 값. bust 는 가슴을 찾은 그림인지, form 은 체형을 바꿀 수 있는 캐릭터인지 */
+  shape(o) { if (who && who.shape) who.shape(o); dirty = true; }, get bust() { return !!(who && who.bust); }, get form() { return !!(who && who.form); },
   get canvas() { return canvas; }, get moving() { return !!(who && who.moving); }
 };

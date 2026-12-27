@@ -161,9 +161,11 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
   <div class="ctl">
     <div class="ctl-g two"><div class="seg" id="lYaw" aria-label="보는 쪽"><button data-v="0">앞</button><button data-v="1.5708">옆</button><button data-v="3.1416">뒤</button></div><button class="btn" id="lFix">관절 고치기</button></div>
     <div class="seg" id="lHand" aria-label="손"><button data-v="true">움직이는 손</button><button data-v="false">그림의 손</button></div>
-    <div class="ctl-n" id="lBust" hidden>
-      <span id="lSizeT">가슴</span><div class="seg" id="lSize" role="group" aria-labelledby="lSizeT"><button data-v="0">평평하게</button><button data-v="0.5">조금</button><button data-v="1">그림대로</button></div>
-      <span id="lSwayT">흔들림</span><div class="seg" id="lSway" role="group" aria-labelledby="lSwayT"><button data-v="0">없음</button><button data-v="1">조금</button><button data-v="2">보통</button></div>
+    <div class="body-c" id="lBody" hidden>
+      <div class="ctl-r"><div class="seg grow" id="lPart" role="group" aria-label="체형"></div><button class="ibtn" id="lPlain" aria-label="그림대로"></button></div>
+      <label class="bar-l"><span>크기</span><input type="range" class="range fill" id="lSize" step="0.01"><b class="num" id="lSizeN"></b></label>
+      <label class="bar-l"><span>흔들림</span><input type="range" class="range fill" id="lSway" min="0" max="1" step="0.01"><b class="num" id="lSwayN"></b></label>
+      <p class="dim" id="lNote">어린이와 사람 사진에는 쓰지 마세요.</p>
     </div>
     <button class="btn pri lg wide" id="lOk">저장하기</button>
   </div>

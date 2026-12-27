@@ -389,7 +389,9 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
     for (let y = y0 - 4; y <= y1 + 4; y++) { let s = 0, c = 0; for (let e = -2; e <= 2; e++) { const z = Math.max(0, Math.min(H - 1, Math.round(y + e + slide[y]))); if (lo[z] < 0) continue; s += Math.max(dir * (lo[z] - axis), dir * (hi[z] - axis)) / STEP; c++; } F0[y] = c ? s / c : 0; }
     let p = -1; for (let y = Math.round(sh + T * 0.12); y <= sh + T * 0.62; y++) if (p < 0 || F0[y] > F0[p]) p = y; let q = p; for (let y = p + 1; y <= y1; y++) if (F0[y] < F0[q]) q = y;
     let u = y0; { let far = 0; for (let y = y0; y < p; y++) { const t = (y - y0) / (p - y0 || 1), v = F0[y0] + (F0[p] - F0[y0]) * t - F0[y]; if (v > far) { far = v; u = y; } } }
-    const depth = Math.max(1, (hi[p] - lo[p]) / STEP), out = F0[p] - (F0[u] + (F0[q] - F0[u]) * ((p - u) / (q - u || 1))); if (q - p < T * 0.12 || q === y1 || out < depth * 0.09 || F0[p] - F0[q] < depth * 0.1) return null;
+    /* 가슴 아래로 배까지 계속 비스듬히 들어가는 옆모습이면, 선이 꺾이는 곳을 가슴 아래로 봅니다. */
+    const slope = q === y1; if (slope) { let far = 0; for (let y = p + 1; y < y1; y++) { const v = F0[p] + (F0[y1] - F0[p]) * ((y - p) / (y1 - p)) - F0[y]; if (v > far) { far = v; q = y; } } }
+    const depth = Math.max(1, (hi[p] - lo[p]) / STEP), out = F0[p] - (F0[u] + (F0[q] - F0[u]) * ((p - u) / (q - u || 1))); if (q - p < T * 0.12 || q === y1 || out < depth * (slope ? 0.25 : 0.09) || F0[p] - F0[q] < depth * 0.1) return null;
     const own = new Float32Array(n), lobe = new Float32Array(n * 2), b = new Float32Array(H); for (let y = u; y <= q; y++) { const base = F0[u] + (F0[q] - F0[u]) * ((y - u) / (q - u)), e = Math.min(1, (y - u) / 3, (q - y) / 3); b[y] = Math.max(0, F0[y] - base) * e; }
     const wide = new Float32Array(H), cen = new Float32Array(H); for (let y = u; y <= q; y++) { let a = W, c = 0; for (let x = 0; x < W; x++) { const i = y * W + x; if (inn[i] && !part[i] && !hair[i]) { a = Math.min(a, x); c = Math.max(c, x); } } wide[y] = (c - a) / 2; cen[y] = (a + c) / 2; } const hw = wide[p], mx = cen[p], c = hw * 0.46;
     const peak = new Float32Array(H); list.forEach(i => { const y = (i / W) | 0; if (!part[i] && !hair[i]) peak[y] = Math.max(peak[y], thick[i]); });
@@ -397,7 +399,7 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
       const y = (i / W) | 0; if (!b[y] || hair[i]) return; const x = (i % W) - mx, a = Math.min(1, arm[i] * 1.6), r = Math.abs(x), t = Math.min(1, thick[i] / Math.max(1, peak[y])), z = r < c ? 0.7 + 0.3 * (0.5 - 0.5 * Math.cos((Math.PI * r) / c)) : 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (r - c) / (hw * 0.62))), m = Math.min(z, t * 2.2) * (1 - a);
       const dz = b[y] * (m - t * (1 - a)); fr.pos[k * 3 + 2] += dz * S; fr.uvs[k * 2] += (dir * dz * STEP) / side.width; own[k] = b[y] * m * S; const f = (b[y] / out) * m, s = Math.max(0, Math.min(1, 0.5 + x / (c * 0.9))); lobe[k * 2] = f * s; lobe[k * 2 + 1] = f * (1 - s);
     });
-    return { own, lobe, y: (bot - p) * S, z: F0[p] * S, out: out * S };
+    return { own, lobe, span: [(bot - u) * S, (bot - q) * S], y: (bot - p) * S, z: F0[p] * S, out: out * S };
   }
   const bpos = new Float32Array(n * 2);
   if (back) {

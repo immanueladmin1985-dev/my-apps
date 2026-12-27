@@ -70,8 +70,8 @@ async function home() {
 }
 let mine = [];
 function who(c) {
-  Sheet.open(c.name, `${c.file && !c.at ? '' : `<button class="btn wide" data-a="fix">${c.file ? '관절 고치기' : '사진과 관절 고치기'}</button>`}<button class="btn wide" data-a="name">이름 바꾸기</button><button class="btn wide danger" data-a="del">지우기</button>`, box => {
-    const fx = $('[data-a=fix]', box); if (fx) fx.onclick = () => { Sheet.close(); Make.edit(c); };
+  Sheet.open(c.name, `${c.file && !c.at ? '' : `<button class="btn wide" data-a="fix">${c.file ? '관절 고치기' : '사진과 관절 고치기'}</button>`}${c.file ? '' : '<button class="btn wide" data-a="body">체형 바꾸기</button>'}<button class="btn wide" data-a="name">이름 바꾸기</button><button class="btn wide danger" data-a="del">지우기</button>`, box => {
+    const fx = $('[data-a=fix]', box); if (fx) fx.onclick = () => { Sheet.close(); Make.edit(c); }; const bd = $('[data-a=body]', box); if (bd) bd.onclick = () => { Sheet.close(); Make.edit(c, 'mk3'); };
     $('[data-a=name]', box).onclick = async () => { Sheet.close(); const n = await askText('이름 바꾸기', c.name, { max: 12, ok: '저장' }); if (n) { c.name = n; await Store.putChar(c).catch(() => {}); home(); } };
     $('[data-a=del]', box).onclick = async () => {
       Sheet.close(); await Store.delChar(c.id); Stage.drop(c.id); const was = S.who === c.id; if (was) { S.who = CHARS[0].id; saveS(); } home();

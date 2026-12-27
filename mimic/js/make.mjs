@@ -7,11 +7,12 @@ import { stillReader } from './read.mjs';
 import { BONES } from './solve.mjs';
 import { Stage } from './stage.mjs';
 import { open, names, still } from './model.mjs';
+import { PARTS, RANGE, PLAIN, figureOf } from './shape.mjs';
 import { Box3 } from '../vendor/three/three.module.min.js';
 
 const KIND = [['front', '앞모습', '필수'], ['side', '옆모습', '선택'], ['back', '뒷모습', '선택']];
 const LABEL = Object.fromEntries(KIND.map(k => [k[0], k[1]])), NAME = Object.fromEntries(JOINTS);
-const fresh = () => ({ id: null, name: '', front: null, side: null, back: null, left: true, at: null, auto: null, backAt: null, model: null, face: null, hands: null, figure: { size: 1, sway: 0 } });
+const fresh = () => ({ id: null, name: '', front: null, side: null, back: null, left: true, at: null, auto: null, backAt: null, model: null, face: null, hands: null, figure: { ...PLAIN } });
 let d = fresh(), step = 0, depth = 0, hooks = {}, busy = null, rd = null, built = null;
 const reader = async () => rd || (rd = await stillReader());
 const show = id => hooks.go(id);
@@ -37,11 +38,12 @@ export const Make = {
       front(); push('mk2');
     } catch (x) { console.error(x); ask(`<h2>3D 파일을 열지 못했습니다</h2><p>${esc(x.say || '파일이 깨졌거나 이 앱이 모르는 모양입니다. GLB나 VRM으로 다시 내보내 주세요.')}</p>`, [{ label: '확인', cls: 'pri' }]); }
   },
-  async edit(c) {
+  /* to 에 mk3 을 주면 사진과 관절은 그대로 두고 체형만 바꾸러 바로 갑니다. */
+  async edit(c, to = 'mk1') {
     if (c.file) return Make.file(c.file, c);
-    const e = fresh(); Object.assign(e, { id: c.id, name: c.name, left: c.left, at: c.at, backAt: c.backAt || null, hands: c.hands === undefined ? null : c.hands, figure: { size: 1, sway: 0, ...c.figure } });
+    const e = fresh(); Object.assign(e, { id: c.id, name: c.name, left: c.left, at: c.at, backAt: c.backAt || null, hands: c.hands === undefined ? null : c.hands, figure: figureOf(c.figure) });
     try { for (const [k] of KIND) if (c[k]) { const s = await load(c[k], 4096); e[k] = { cut: s, src: null, pic: s }; } if (c.face) e.face = { list: null, sheet: c.face.sheet, pic: await load(c.face.sheet, 3000), fit: await openFace(c.face) }; } catch (x) { console.warn(x); toast('캐릭터를 열지 못했습니다.', 'err'); return; }
-    d = e; built = null; depth = 0; push('mk1');
+    d = e; built = null; depth = 0; push(to);
   },
   /* 뒤로 가기로 돌아온 자리. 이 화면의 일이면 참을 돌려줍니다. */
   back(state) {
@@ -278,16 +280,41 @@ async function look() {
   catch (e) { console.error(e); built = null; wait.textContent = d.model && d.model.ready ? '이 파일은 움직이지 못했습니다.' : '캐릭터를 만들지 못했습니다. 관절 자리를 다시 맞춰 주세요.'; return; }
   if (step !== 'mk3') return; wait.remove(); hand(); figure();
   if (miss) ask('<h2>표정을 맞추지 못했습니다</h2><p>앞모습과 같은 캐릭터의 얼굴인지 확인해 주세요. 지금은 표정 없이 움직입니다.</p>', [{ label: '확인', cls: 'pri' }]);
-  let t = 0; Stage.clock = dt => { t = (t + dt) % ((clip.n - 1) / clip.fps); return t; }; Stage.onTurn = () => seg($('#lYaw'), ''); Stage.show(box, clip = clip || demo()); Stage.canvas.setAttribute('aria-label', '만든 캐릭터'); $('#lOk').disabled = false;
+  let t = 0; Stage.clock = dt => { t = (t + dt) % ((clip.n - 1) / clip.fps); return t; }; Stage.onTurn = () => seg($('#lYaw'), ''); Stage.show(box, clip = demo.one || (demo.one = demo())); Stage.canvas.setAttribute('aria-label', '만든 캐릭터'); $('#lOk').disabled = false;
 }
 $('#lYaw').onclick = e => { const b = e.target.closest('button'); if (b) { Stage.view(+b.dataset.v); seg($('#lYaw'), b.dataset.v); } };
 /* 움직이는 손과 그림의 손 가운데 고르기 */
 function hand() { const s = $('#lHand'), can = !d.model && built && handsOf(built); s.hidden = !can; if (can) Stage.use('draft').then(() => seg(s, Stage.moving)); }
 $('#lHand').onclick = async e => { const b = e.target.closest('button'); if (!b || !built) return; d.hands = built.hands = b.dataset.v === 'true'; seg($('#lHand'), d.hands); Stage.drop('draft'); await Stage.use('draft'); };
-/* 옆 그림에서 가슴을 찾았을 때만: 크기(그림에 그려진 만큼까지)와 흔들림 고르기 */
-function figure() { const on = Stage.bust; $('#lBust').hidden = !on; if (on) { seg($('#lSize'), d.figure.size); seg($('#lSway'), d.figure.sway); } }
-for (const [q, k] of [['#lSize', 'size'], ['#lSway', 'sway']]) $(q).onclick = e => { const b = e.target.closest('button'); if (!b) return; d.figure[k] = +b.dataset.v; seg($(q), d.figure[k]); Stage.shape({ [k]: d.figure[k] }); };
-$('#lFix').onclick = () => history.back();
+/* 체형: 고른 곳의 크기와 흔들림을 막대로 바꿉니다. 가슴은 옆 그림에서 찾았을 때만 나옵니다. */
+let part = '';
+function figure() {
+  const on = !d.model && Stage.form; $('#lBody').hidden = !on; if (!on) return; const l = PARTS.filter(([k]) => k !== 'chest' || Stage.bust); if (!l.some(([k]) => k === part)) part = l[0][0];
+  $('#lPart').innerHTML = l.map(([k, n]) => `<button data-v="${k}">${n}</button>`).join(''); bars();
+}
+function bars() {
+  seg($('#lPart'), part); const f = d.figure, [a, b] = RANGE[part], size = $('#lSize'), sway = $('#lSway'), at = v => ((v - a) / (b - a)) * 100, name = PARTS.find(([k]) => k === part)[1]; size.min = a; size.max = b; size.value = f[part]; sway.value = f[part + 'Sway'];
+  /* 그림대로(100%)에서 얼마나 늘고 줄었는지 색으로 보여 줍니다. */
+  size.style.setProperty('--from', Math.min(at(1), at(f[part])) + '%'); size.style.setProperty('--to', Math.max(at(1), at(f[part])) + '%'); sway.style.setProperty('--to', f[part + 'Sway'] * 100 + '%');
+  const p = v => Math.round(v * 100) + '%'; $('#lSizeN').textContent = p(f[part]); $('#lSwayN').textContent = p(f[part + 'Sway']); size.setAttribute('aria-label', name + ' 크기'); sway.setAttribute('aria-label', name + ' 흔들림'); size.setAttribute('aria-valuetext', p(f[part])); sway.setAttribute('aria-valuetext', p(f[part + 'Sway']));
+  $('#lPlain').disabled = Object.keys(PLAIN).every(k => f[k] === PLAIN[k]);
+}
+$('#lPart').onclick = e => { const b = e.target.closest('button'); if (b) { part = b.dataset.v; bars(); } };
+const bar = (q, key, snap) => { $(q).oninput = e => { let v = +e.target.value; if (snap && Math.abs(v - 1) < 0.03) v = 1; d.figure[key()] = v; Stage.shape({ [key()]: v }); if (!snap) bounce(v > 0); bars(); }; };
+bar('#lSize', () => part, true); bar('#lSway', () => part + 'Sway', false);
+/* 흔들림을 고르는 동안에는 제자리에서 뛰는 동작을 보여 줍니다. */
+function bounce(on) { const to = on ? hop() : demo.one || (demo.one = demo()); if (clip !== to) Stage.motion((clip = to)); }
+function hop() {
+  if (hop.one) return hop.one; const fps = 30, n = 90, B = BONES.length, q = new Float32Array(n * B * 4), up = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    for (let b = 0; b < B; b++) q[(i * B + b) * 4 + 3] = 1; const ph = (i / (n - 1)) * Math.PI * 2 * 4, turn = (b, a, ax) => { const o = (i * B + BONES.indexOf(b)) * 4; q[o + ax] = Math.sin(a / 2); q[o + 3] = Math.cos(a / 2); }; up[i] = Math.abs(Math.sin(ph)) * 0.09;
+    for (const [s, k] of [['left', 1], ['right', -1]]) { const l = Math.max(0, Math.sin(ph) * k); turn(s + 'UpperLeg', -l * 0.7, 0); turn(s + 'LowerLeg', l * 1.1, 0); turn(s + 'UpperArm', -k * 1.05, 2); turn(s + 'LowerArm', -k * (0.9 + 0.3 * Math.sin(ph)), 1); }
+    turn('spine', 0.06, 0);
+  }
+  return (hop.one = { fps, n, q, x: new Float32Array(n), up, face: new Float32Array(n * 9), legs: true, hands: 0, body: 1 });
+}
+$('#lPlain').onclick = () => { Object.assign(d.figure, PLAIN); Stage.shape({ ...PLAIN }); bars(); };
+$('#lFix').onclick = () => { if (depth > 1) history.back(); else push('mk2'); };
 $('#lOk').onclick = async () => {
   const name = await askText('캐릭터 이름', d.name || '내 캐릭터', { max: 12, ok: '저장' }); if (!name) return;
   try {
@@ -304,7 +331,7 @@ Stage.source = async id => {
   if (id === 'draft') return built;
   const c = await Store.char(id); if (!c) throw new Error('no character ' + id);
   if (c.file) return { buf: await c.file.arrayBuffer(), at: c.at, yaw: c.yaw, width: c.width };
-  const g = async b => (b ? load(b, 4096) : null); return Object.assign(build({ front: await g(c.front), side: await g(c.side), back: await g(c.back), joints: c.at, backJoints: c.backAt || null, sideLeft: c.left }), { hands: c.hands === undefined ? null : c.hands, figure: { size: 1, sway: 0, ...c.figure }, face: await openFace(c.face) });
+  const g = async b => (b ? load(b, 4096) : null); return Object.assign(build({ front: await g(c.front), side: await g(c.side), back: await g(c.back), joints: c.at, backJoints: c.backAt || null, sideLeft: c.left }), { hands: c.hands === undefined ? null : c.hands, figure: figureOf(c.figure), face: await openFace(c.face) });
 };
 $$('[data-back]').forEach(b => { b.innerHTML = ic('chevron-left'); b.onclick = () => history.back(); });
-$('#wUndo').innerHTML = ic('undo-2'); $('#jAuto').innerHTML = ic('rotate-ccw'); $('#jTurn').innerHTML = ic('rotate-3d');
+$('#wUndo').innerHTML = ic('undo-2'); $('#jAuto').innerHTML = $('#lPlain').innerHTML = ic('rotate-ccw'); $('#jTurn').innerHTML = ic('rotate-3d');
