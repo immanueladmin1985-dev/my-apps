@@ -224,7 +224,7 @@ function frame(now) {
   if (blinkT >= 0) { blinkT += dt; dirty = true; if (blinkT > 0.2) blinkT = -1; }
   if (!dirty) return;
   const busy = pose(t, blinkT < 0 ? 0 : Math.sin((blinkT / 0.2) * Math.PI));
-  dirty = aim(dt) || busy;
+  const jump = snap; dirty = aim(dt) || busy; if (who.look && who.look(camera, jump ? 0 : dt)) dirty = true;
   renderer.render(scene, camera);
   if (View.onDraw) View.onDraw(t);
 }

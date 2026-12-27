@@ -26,7 +26,8 @@ async function unpack(buf) {
 
 /* 몸 앞면의 깊이: 손이 얼굴과 가슴에 닿는 자리를 두 몸에서 맞추는 데 씁니다. */
 /* HAND: 손 길이(키 1.6 기준). 얼굴이 작은 인물은 얼굴 크기에 맞춰 줄입니다. */
-const CELL = 0.02, HAND = 0.258, LONG = 1.5, EDGE = 2.2, THICK = 0.05, JAW = ['hair-1'];
+/* EAR: 비스듬히 볼 때도 앞 그림의 귀를 그대로 쓰는 인물. 나머지는 옆 그림의 귀로 바꿉니다. */
+const CELL = 0.02, HAND = 0.258, LONG = 1.5, EDGE = 2.2, THICK = 0.05, JAW = ['hair-2'], EAR = ['cook-2', 'nurse-2', 'singer-2', 'farmer-2'];
 function relief(cells) { return (x, y) => { const X = Math.round(x / CELL), Y = Math.round(y / CELL); for (let r = 0; r < 6; r++) { let best = -9; for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const v = cells.get((X + a) * 1000 + Y + b); if (v !== undefined && v > best) best = v; } if (best > -8) return best; } return 0; }; }
 
 /* 머리가 큰 인물은 팔이 짧아 눈과 이마에 손이 닿지 않습니다. 어깨에서 손목까지를 k 배로 늘이고 손은 그대로 옮깁니다. */
@@ -57,7 +58,7 @@ export async function castPerson(id) {
   for (const [n, par, x, y, z] of R.bones) { const o = new THREE.Object3D(); o.name = n; const p = par ? rest[par] : V(); rest[n] = V(x, y, z); o.position.copy(rest[n]).sub(p); (par ? node[par] : root).add(o); node[n] = o; }
   for (const s of 'LR') node[s + '_UpperArmIn'] = new THREE.Object3D();
   const at0 = n => d.bones.find(b => b.name === n), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), arm = dist(at0('leftUpperArm').a, at0('leftLowerArm').b), info = handsOf(d);
-  if (info) { d.hands = true; d.flat = true; d.info = info; info.was = { pos: d.front.pos.slice(), left: { ...info.left }, right: { ...info.right } }; longer(d, info, clamp((d.marks.eye - at0('leftUpperArm').a[1]) * LONG / arm, 1, 1.5)); }
+  if (info) { d.hands = true; d.flat = true; d.pull = !EAR.includes(id); d.info = info; info.was = { pos: d.front.pos.slice(), left: { ...info.left }, right: { ...info.right } }; longer(d, info, clamp((d.marks.eye - at0('leftUpperArm').a[1]) * LONG / arm, 1, 1.5)); }
   /* 수어가 잘 보이게 손을 그림보다 조금 크게 */
   if (info) for (const s of ['left', 'right']) Object.assign(info[s], { big: Math.max(1.2, Math.min(HAND, (d.marks.eye - at0('head').a[1]) * 1.5) / (handScale(info[s]) * 0.162)), edge: EDGE });
   const doll = makeDoll('cast-' + id, d); root.add(doll.root); if (doll.face && JAW.includes(id)) doll.face.jaw.value = 1;
@@ -125,6 +126,8 @@ export async function castPerson(id) {
       if (!doll.face) return false; const now = performance.now(), next = mood(fx, blink); next.forEach((n, i) => { const s = swap[i]; if (n !== s.now) { s.was = n === 1 || s.now === 1 ? n : s.now; s.now = n; s.t = now; } });
       const a = put(doll.face.eye, swap[0], now), b = put(doll.face.lip, swap[1], now); return a || b;
     },
+    /* 옆에서 볼 때 얼굴을 옆 그림으로 바꿉니다. 카메라를 옮긴 뒤에 부르고, 바뀌는 중이면 참 */
+    look: (camera, dt) => doll.seen(camera, dt),
     /* 단발머리의 높이가 이 인물에게서는 어디인지(화면 잡기) */
     level(y) { const o = root.position.y; return high((y - o) / R.scale) * R.scale + o; },
     spot(s, out) { const o = doll.hands.find(h => h.s === (s === 'L' ? 'left' : 'right')); return o.h.root.localToWorld(out.set(s === 'L' ? 0.07 : -0.07, 0, 0)); }
