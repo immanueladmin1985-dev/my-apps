@@ -1,0 +1,23 @@
+'use strict';
+/* 장면 나누기 시험: node moacut/tools/model-test.js */
+const assert = require('assert');
+const { P, Model } = require('../js/model.js');
+const clip = (id, off, dur, o) => Object.assign({ id, off, dur, rate: 1, ok: true, hasV: true, hasA: true }, o);
+P.clips = [clip('a', 0, 60), clip('b', 10, 30), clip('m', 5, 100, { hasV: false }), clip('x', 0, 500, { ok: false })];
+P.audio = 'm';
+const show = (f, a, b) => Model.segs(f, a, b).map(s => `${s.a}-${s.b}${s.c ? s.c.id : '_'}`).join(' ');
+assert.equal(Model.total(), 105);
+Model.setMain(20, 'b');
+assert.equal(show(Model.mainAt, 0, 105), '0-20a 20-40b 40-60a 60-105_');
+Model.setMain(30, 'a'); Model.setMain(20.02, 'a');
+assert.equal(P.cuts.length, 1);
+assert.equal(show(Model.audioAt, 0, 60), '0-5a 5-60m');
+Model.setMain(15, 'b'); Model.setMain(25, 'a');
+assert.equal(show(Model.mainAt, 12, 30), '12-15a 15-25b 25-30a');
+assert(Model.joinPrev(18));
+assert.equal(show(Model.mainAt, 0, 50), '0-50a');
+assert(!Model.joinPrev(18));
+P.clips = [clip('a', 3, 60), clip('c', 0, 15), clip('b', 8, 60)]; P.cuts = [];
+Model.setMain(14, 'b');
+assert.equal(show(Model.mainAt, 0, 30), '0-3c 3-14a 14-30b');
+console.log('통과 장면 나누기');

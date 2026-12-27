@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<script>/* 카카오톡 안에서 열리면 기본 브라우저로 바로 넘깁니다(사용자 요청 2026-12-14, CLAUDE.md 참고). */
+(function(){try{var ua=navigator.userAgent||'';if(!/KAKAOTALK/i.test(ua)||!/^https?:$/.test(location.protocol)||window.top!==window)return;
+var go=function(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
+var n=0;try{n=+(sessionStorage.getItem('kt-out')||0);sessionStorage.setItem('kt-out',String(n+1))}catch(e){}
+if(n<3)go();
+var bs='min-height:48px;padding:0 20px;border-radius:12px;font:700 16px system-ui,sans-serif;white-space:nowrap;cursor:pointer;';
+var show=function(){if(document.getElementById('ktOut'))return;var d=document.createElement('div');d.id='ktOut';
+d.innerHTML='<style>#ktOut{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#fff;color:#16131a;font:16px/1.6 system-ui,-apple-system,sans-serif;text-align:center}#ktOut .kb{border:1.5px solid #ccc;background:#fff;color:#16131a}#ktOut .kp{border:0;background:#fee500;color:#191600}@media (prefers-color-scheme:dark){#ktOut{background:#141116;color:#f3eff2}#ktOut .kb{background:#1f1b21;color:#f3eff2;border-color:#3a343c}}</style>'
++'<div style="max-width:340px;display:grid;gap:14px"><b style="font-size:20px;white-space:nowrap">기본 브라우저에서 열었어요</b>'
++'<span style="word-break:keep-all">열린 브라우저에서 이어서 쓰세요. 카카오톡 창은 닫아도 됩니다.</span>'
++'<button type="button" class="kp" id="ktAgain" style="'+bs+'">브라우저로 다시 열기</button><button type="button" class="kb" id="ktStay" style="'+bs+'">여기서 계속 쓰기</button></div>';
+document.body.appendChild(d);document.getElementById('ktAgain').onclick=go;document.getElementById('ktStay').onclick=function(){d.parentNode&&d.parentNode.removeChild(d)}};
+if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d242a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="모아컷">
+<title>모아컷</title>
+<link rel="stylesheet" href="../ui/base.css">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">{ "imports": { "mediabunny": "../barocut/vendor/mediabunny/mediabunny.min.mjs" } }</script>
+</head>
+<body>
+<input type="file" id="file" accept="video/*,audio/*" multiple hidden>
+
+<section id="home" class="home">
+  <header class="home-top">
+    <h1 class="grow one">모아컷</h1>
+    <button class="ibtn" id="hFS" hidden aria-label="전체화면"></button>
+    <button class="ibtn" id="hSet" aria-label="설정"></button>
+  </header>
+  <div id="banner" class="banner" hidden>
+    <div class="grow"><b class="one">홈 화면에 설치</b><span class="dim">앱처럼 바로 열립니다</span></div>
+    <button class="btn sm pri" id="bInst">설치하기</button>
+    <button class="btn sm" id="bFs">전체화면</button>
+    <button class="btn sm quiet" id="bLater">다음에</button>
+  </div>
+  <div class="home-new">
+    <h2>여러 명이 찍은 영상을 하나로</h2>
+    <button class="btn pri lg wide" id="hAdd"></button>
+    <p class="dim">같은 예배나 특송을 찍은 영상을 한꺼번에 고르세요. 소리를 듣고 시간을 맞춥니다. 따로 녹음한 소리 파일도 같이 넣을 수 있습니다.</p>
+  </div>
+  <button class="btn quiet sm" id="hInst2">홈 화면에 설치하기</button>
+</section>
+
+<section id="ed" class="ed" hidden>
+  <header class="ed-top">
+    <button class="btn sm" id="eAdd"></button>
+    <span class="grow"></span>
+    <button class="ibtn" id="eUndo" aria-label="되돌리기"></button>
+    <button class="ibtn" id="eRedo" aria-label="다시 하기"></button>
+    <button class="btn pri sm" id="eExport">내보내기</button>
+  </header>
+  <div class="ed-main">
+    <div class="stage" id="stage"><canvas id="cv"></canvas><span class="stage-no one" id="stageNo"></span><span class="stage-tip" id="stageTip" hidden>틀어 놓고 다른 영상을 누르면 그때부터 그 화면이 나옵니다</span></div>
+    <div class="cams" id="cams"></div>
+  </div>
+  <div class="transport">
+    <button class="ibtn" id="tPrev" aria-label="앞 장면으로"></button>
+    <button class="ibtn play" id="tPlay" aria-label="재생"></button>
+    <button class="ibtn" id="tNext" aria-label="다음 장면으로"></button>
+    <span class="num" id="tcNow">0:00.0</span><span class="num dim" id="tcDur"></span>
+    <span class="grow"></span>
+    <button class="ibtn" id="tZout" aria-label="시간 줄 좁게"></button>
+    <button class="ibtn" id="tZin" aria-label="시간 줄 넓게"></button>
+  </div>
+  <div class="tl" id="tl"><div class="tl-in" id="tlIn"><canvas id="tlc"></canvas></div></div>
+  <nav class="tools">
+    <button class="btn sm" id="eIn">시작점</button>
+    <button class="btn sm" id="eOut">끝점</button>
+    <button class="btn sm" id="eJoin">장면 지우기</button>
+  </nav>
+</section>
+
+<div class="busy" id="busy" hidden><div><b id="busyT"></b><div class="bar"><i id="busyB"></i></div><span class="dim num" id="busyS"></span><button class="btn" id="busyX">그만두기</button></div></div>
+<div class="toast-wrap" id="toasts"></div>
+<div id="layer"></div>
+
+<script src="js/icons.js"></script>
+<script src="js/util.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/model.js"></script>
+<script src="js/player.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

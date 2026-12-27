@@ -20,6 +20,7 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - 말씨정원: https://immanueladmin1985-dev.github.io/my-apps/malssi-garden/
 - 수능 문항 정리: https://immanueladmin1985-dev.github.io/my-apps/suneung-notes/
 - 바로컷: https://immanueladmin1985-dev.github.io/my-apps/barocut/
+- 모아컷: https://immanueladmin1985-dev.github.io/my-apps/moacut/
 - 수어 한 걸음: https://immanueladmin1985-dev.github.io/my-apps/sueo-step/
 - 따라쟁이: https://immanueladmin1985-dev.github.io/my-apps/mimic/
 
@@ -35,6 +36,14 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - 멀리서 쓰기: 얼굴이 작게 보이면 사람 둘레만 잘라 키워서 손을 찾습니다(`js/hands.js`의 `Zoom`). 손으로 조작하기를 켜면 번호와 글씨가 커집니다.
 - 저장: 공부 기록 localStorage `sueo.progress`, 설정 `sueo.settings`, 견본 `sueo.samples`. 카메라 화면은 기기 밖으로 보내지 않습니다.
 - 아이콘: Lucide (ISC), `js/icons.js`. 앱 아이콘은 임시 글자 아이콘입니다.
+
+## 모아컷 (`moacut/`)
+예배나 특송을 여러 사람이 각자 찍은 영상을 소리로 시간을 맞춰 한 영상으로 만드는 편집기입니다. 서버 없이 브라우저 안에서만 돌아갑니다.
+- 쓰는 법: 영상을 한꺼번에 고르면 저절로 시간이 맞고, 틀어 놓은 채 영상을 누르면 그때부터 그 화면이 메인이 됩니다. 소리는 하나를 골라 끝까지 쓰고(⋮ → 이 소리로 쓰기), 그 영상이 안 찍힌 때는 메인 영상 소리로 넘어갑니다. 따로 녹음한 소리 파일을 같이 넣으면 그 소리를 먼저 씁니다.
+- PC 단축키: 스페이스(재생), 1~9(메인 고르기), ←→(1초), Shift+←→(한 장), Ctrl+Z, Ctrl+휠(시간 줄 크기).
+- 시간 맞추기: `js/sync.js`. 음역별 크기 변화로 대략의 자리를 찾고 원래 소리로 다듬습니다. 시험은 `node moacut/tools/sync-test.js`, 장면 나누기 시험은 `node moacut/tools/model-test.js`.
+- 영상 읽기는 바로컷의 `barocut/js/media.mjs`와 `barocut/vendor/mediabunny`를 같이 씁니다. 바로컷의 이 파일들을 고치면 모아컷도 확인하고 `moacut/sw.js` 판을 올립니다.
+- 저장: 원본 영상은 저장하지 않고 편집 내용만 localStorage `moacut.work`에 남깁니다. 같은 영상들을 다시 고르면 이어집니다. 설정은 `moacut.settings`.
 
 ## 바로컷 (`barocut/`)
 휴대폰과 PC 브라우저에서 쓰는 무료 쇼츠 편집기입니다. 서버 없이 모두 브라우저 안에서 돌아갑니다.

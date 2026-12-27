@@ -1,0 +1,67 @@
+/* 알림은 아래 단추를 가리지 않게 위쪽에 */
+.toast-wrap { top: calc(60px + var(--sat)); bottom: auto; }
+/* 색은 우리 녹음실과 같은 푸른 회색 */
+:root[data-theme="dark"] { --bg: #1d242a; --s1: #2b343c; --s2: #37424b; --s3: #52606b; --line: #435059; --tx: #eceee9; --tx2: #b9c5ce; --tx3: #8a99a5; --ac: #14a894; --on-ac: #06201c; }
+html, body { height: 100%; overflow: hidden; }
+.grow { flex: 1; min-width: 0; }
+.home { height: 100%; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: calc(8px + var(--sat)) 16px calc(16px + var(--sab)); }
+.home > * { width: 100%; max-width: 560px; flex: none; }
+.home-top { display: flex; align-items: center; min-height: 52px; }
+.home-new { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border-radius: var(--r2); background: var(--s1); }
+.banner .grow { flex-basis: 140px; display: grid; }
+.how ol { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+
+.ed { height: 100%; display: flex; flex-direction: column; padding: var(--sat) var(--sar) var(--sab) var(--sal); }
+.ed-top { flex: none; display: flex; align-items: center; gap: 4px; padding: 4px 8px; }
+.ed-main { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+.stage { flex: 1 1 0; min-height: 0; position: relative; display: grid; place-items: center; background: #10151a; overflow: hidden; }
+.stage canvas { max-width: 100%; max-height: 100%; min-width: 0; min-height: 0; display: block; }
+.stage-no { position: absolute; left: 8px; top: 8px; max-width: calc(100% - 16px); padding: 2px 8px; border-radius: var(--r1); background: rgba(0,0,0,.6); font-size: 14px; font-weight: 600; }
+.stage-tip { position: absolute; left: 8px; right: 8px; bottom: 8px; padding: 6px 8px; border-radius: var(--r1); background: rgba(0,0,0,.6); font-size: 14px; text-align: center; pointer-events: none; }
+.cams { flex: none; display: flex; gap: 8px; padding: 8px; overflow-x: auto; }
+.cam { position: relative; flex: none; width: 128px; border-radius: var(--r1); background: var(--s1); outline: 2px solid transparent; outline-offset: -2px; overflow: hidden; }
+.cam-pick { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; touch-action: manipulation; }
+.cam-pic { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; background: #10151a; color: var(--tx3); font-size: 14px; overflow: hidden; }
+.cam-pic video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.cam-pic > * { grid-area: 1 / 1; }
+.cam-off { z-index: 1; padding: 0 8px; text-align: center; color: var(--tx2); }
+.cam.away video { opacity: 0; }
+.cam.on { outline-color: var(--ac); }
+.cam.on .cam-no { background: var(--ac); color: var(--on-ac); }
+.cam-no { position: absolute; left: 6px; top: 6px; min-width: 24px; padding: 0 6px; border-radius: 6px; background: rgba(0,0,0,.65); font-size: 14px; font-weight: 700; text-align: center; pointer-events: none; }
+.cam-row { display: flex; align-items: center; height: 44px; padding-left: 8px; }
+.cam-row .one { flex: 1; font-size: 14px; }
+.cam-row .ibtn { width: 40px; }
+.cam-row .ic { width: 20px; height: 20px; }
+.cam-snd { color: var(--ac); flex: none; }
+
+.transport { flex: none; display: flex; align-items: center; padding: 0 4px; background: var(--s1); }
+.transport .play { width: 52px; }
+.transport .play .ic { width: 26px; height: 26px; }
+#tcNow { min-width: 60px; margin-left: 8px; font-weight: 600; } #tcDur { white-space: nowrap; }
+.tl { flex: none; position: relative; height: min(190px, 26vh); overflow: auto; background: #171d22; overscroll-behavior: contain; }
+.tl-in { position: relative; min-width: 100%; }
+#tlc { position: sticky; left: 0; display: block; }
+.tools { flex: none; display: flex; gap: 8px; padding: 6px 8px; }
+.tools .btn { flex: 1 1 0; min-width: 0; min-height: 44px; }
+
+.nudge { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.nudge .btn { padding: 0 4px; min-height: 44px; }
+.busy { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 24px; background: rgba(16,21,26,.92); }
+.busy > div { width: min(360px, 100%); display: grid; gap: 16px; }
+.bar { height: 8px; border-radius: 4px; background: var(--s2); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ac); }
+
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .ed-main { flex-direction: row; }
+  .cams { width: 34%; max-width: 420px; flex-wrap: wrap; align-content: flex-start; overflow: hidden auto; }
+  .cam { width: calc(50% - 4px); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .tl { height: 72px; }
+  .tools { position: absolute; right: 100px; bottom: calc(72px + var(--sab)); padding: 0; }
+  .tools .btn { flex: none; padding: 0 10px; }
+  .transport { min-height: 48px; }
+  .ed-top { padding: 0 8px; }
+}
