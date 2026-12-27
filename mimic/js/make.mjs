@@ -12,7 +12,7 @@ import { Box3 } from '../vendor/three/three.module.min.js';
 
 const KIND = [['front', '앞모습', '필수'], ['side', '옆모습', '선택'], ['back', '뒷모습', '선택']];
 const LABEL = Object.fromEntries(KIND.map(k => [k[0], k[1]])), NAME = Object.fromEntries(JOINTS);
-const fresh = () => ({ id: null, name: '', front: null, side: null, back: null, left: true, at: null, auto: null, backAt: null, model: null, face: null, hands: null, sex: '', figure: { ...PLAIN } });
+const fresh = () => ({ id: null, name: '', front: null, side: null, back: null, left: true, at: null, auto: null, backAt: null, model: null, face: null, hands: null, sex: '', more: {}, figure: { ...PLAIN } });
 let d = fresh(), step = 0, depth = 0, hooks = {}, busy = null, rd = null, built = null;
 const reader = async () => rd || (rd = await stillReader());
 const show = id => hooks.go(id);
@@ -41,7 +41,7 @@ export const Make = {
   /* to 에 mk3 을 주면 사진과 관절은 그대로 두고 체형만 바꾸러 바로 갑니다. */
   async edit(c, to = 'mk1') {
     if (c.file) return Make.file(c.file, c);
-    const e = fresh(); Object.assign(e, { id: c.id, name: c.name, left: c.left, at: c.at, backAt: c.backAt || null, hands: c.hands === undefined ? null : c.hands, sex: c.sex || '', figure: figureOf(c.figure) });
+    const e = fresh(); Object.assign(e, { id: c.id, name: c.name, left: c.left, at: c.at, backAt: c.backAt || null, hands: c.hands === undefined ? null : c.hands, sex: c.sex || '', more: c.more || {}, figure: figureOf(c.figure) });
     try { for (const [k] of KIND) if (c[k]) { const s = await load(c[k], 4096); e[k] = { cut: s, src: null, pic: s }; } if (c.face) e.face = { list: null, sheet: c.face.sheet, pic: await load(c.face.sheet, 3000), fit: await openFace(c.face) }; } catch (x) { console.warn(x); toast('캐릭터를 열지 못했습니다.', 'err'); return; }
     d = e; built = null; depth = 0; push(to);
   },
@@ -116,7 +116,7 @@ async function put(k, file) {
   if (r.how === 'none') toast('배경을 지우지 못했습니다', 'err', { label: '다듬기', fn: () => { if (step === 'mk1' && d[k]) { work = k; push('mkb'); } } });
 }
 async function set(k, f) {
-  const pic = fit(f.cut); if (!pic) return; d[k] = { cut: f.cut, src: f.src, pic }; built = null; if (k === 'front') { d.at = d.auto = null; if (d.face) d.face.fit = null; }
+  const pic = fit(f.cut); if (!pic) return; d[k] = { cut: f.cut, src: f.src, pic }; built = null; if (k === 'front') { d.at = d.auto = null; d.more = {}; if (d.face) d.face.fit = null; }
   if (k === 'back') { d.backAt = null; busy = 'back'; slots(); await nextFrame(); try { const b = await joints(pic, await reader(), true); d.backAt = b && b.at; } catch (e) { console.warn(e); } busy = null; return; }
   if (k !== 'side') return;
   busy = 'side'; slots(); await nextFrame(); let v = null; try { v = await facing(pic, await reader()); } catch (e) { console.warn(e); } busy = null;
@@ -127,7 +127,7 @@ async function set(k, f) {
 async function spread(first, figs) {
   const thin = f => { const p = fit(f.cut); return p ? p.width : 1e9; }, w = figs.map(thin), side = w.indexOf(Math.min(...w)), rest = figs.filter((f, i) => i !== side);
   for (const [k, f] of [['front', rest[0]], ['side', figs[side]], ['back', rest[1]]]) { await set(k, f); if (step !== 'mk1') return; slots(); }
-  toast('앞, 옆, 뒤로 나눠 넣었습니다', '', { label: '직접 고르기', fn: async () => { if (step !== 'mk1' || busy) return; for (const [k] of KIND) d[k] = null; d.at = d.auto = d.backAt = null; built = null; slots(); await share('front', figs); slots(); } });
+  toast('앞, 옆, 뒤로 나눠 넣었습니다', '', { label: '직접 고르기', fn: async () => { if (step !== 'mk1' || busy) return; for (const [k] of KIND) d[k] = null; d.at = d.auto = d.backAt = null; d.more = {}; built = null; slots(); await share('front', figs); slots(); } });
 }
 /* 한 그림에 여럿이 있을 때: 앞, 옆, 뒤를 차례로 고릅니다. */
 async function share(first, figs) {
@@ -152,8 +152,8 @@ function slot(k) {
     <label class="btn wide">다른 사진으로 바꾸기<input type="file" accept="image/*" class="hide-in"></label><button class="btn wide danger" data-a="out">빼기</button>`, box => {
     $('[data-a=fix]', box).onclick = () => { Sheet.close(); work = k; push('mkb'); };
     $('[data-a=out]', box).onclick = () => {
-      Sheet.close(); const old = d[k], at = d.at, auto = d.auto; d[k] = null; built = null; if (k === 'front') d.at = d.auto = null; slots();
-      toast(`${LABEL[k]}을 뺐습니다`, '', { label: '되돌리기', fn: () => { if (d[k]) return; d[k] = old; if (k === 'front') { d.at = at; d.auto = auto; } built = null; if (step === 'mk1') slots(); } });
+      Sheet.close(); const old = d[k], at = d.at, auto = d.auto, more = d.more; d[k] = null; built = null; if (k === 'front') { d.at = d.auto = null; d.more = {}; } slots();
+      toast(`${LABEL[k]}을 뺐습니다`, '', { label: '되돌리기', fn: () => { if (d[k]) return; d[k] = old; if (k === 'front') { d.at = at; d.auto = auto; d.more = more; } built = null; if (step === 'mk1') slots(); } });
     };
     $('input', box).onchange = e => { const f = e.target.files[0]; if (f) { Sheet.close(); put(k, f); } };
     const s = $('#mFace', box); if (s) { seg(s, d.left); s.onclick = e => { const b = e.target.closest('button'); if (b) { d.left = b.dataset.v === 'true'; built = null; seg(s, d.left); } }; }
@@ -175,7 +175,7 @@ for (const [id, name, text] of [['#mCopy', '그림 프롬프트 복사', SHEET_P
 /* ---------- 그림을 화면에 맞춰 놓고, 두 손가락으로 키우기 ---------- */
 function board(cv, W, H, on) {
   const view = { s: 1, x: 0, y: 0 }, box = cv.parentElement, dpr = Math.min(devicePixelRatio || 1, 2), P = new Map(); let base = 1, two = null, one = null;
-  const size = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); base = Math.min((w - 24) / W, (h - 24) / H); view.s = base; view.x = (w - W * base) / 2; view.y = (h - H * base) / 2; on.draw(); };
+  const size = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); base = Math.min((w - 24) / W, (h - 24) / H); view.s = base; view.x = (w - W * base) / 2; view.y = (h - H * base) / 2; if (on.home) on.home(view, base, w, h); on.draw(); };
   const xy = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, pic = p => [(p[0] - view.x) / view.s, (p[1] - view.y) / view.s];
   const grip = () => { const [a, b] = [...P.values()]; return { m: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], l: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1 }; };
   cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, xy(e)); if (P.size === 1) { one = e.pointerId; on.down(pic(xy(e)), xy(e)); } else if (P.size === 2) { if (one != null) { on.cancel(); one = null; } const g = grip(); two = { g, s: view.s, at: pic(g.m) }; } };
@@ -183,7 +183,7 @@ function board(cv, W, H, on) {
   cv.onpointerup = cv.onpointercancel = e => { if (!P.delete(e.pointerId)) return; if (P.size < 2) two = null; if (e.pointerId === one) { one = null; on.up(); } };
   cv.onwheel = e => { e.preventDefault(); const p = xy(e), a = pic(p); view.s = clamp(view.s * Math.exp(-e.deltaY * 0.002), base, base * 8); view.x = p[0] - a[0] * view.s; view.y = p[1] - a[1] * view.s; if (view.s <= base * 1.01) { view.x = (box.clientWidth - W * base) / 2; view.y = (box.clientHeight - H * base) / 2; } on.draw(); };
   if (cv.ro) cv.ro.disconnect(); cv.ro = new ResizeObserver(size); cv.ro.observe(box);
-  return { view, dpr, start(g) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = 'high'; g.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.x, dpr * view.y); } };
+  return { view, size, dpr, start(g) { g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.imageSmoothingQuality = 'high'; g.setTransform(dpr * view.s, 0, 0, dpr * view.s, dpr * view.x, dpr * view.y); } };
 }
 
 /* ---------- 배경 다듬기 ---------- */
@@ -200,7 +200,7 @@ function brush() {
     cancel() { if (keep) back(keep); keep = last = tip = null; draw(); }
   });
   const back = k => { g.globalCompositeOperation = 'copy'; g.drawImage(k, 0, 0); g.globalCompositeOperation = 'source-over'; };
-  wNow = { undo() { const k = undo.pop(); if (k) back(k); $('#wUndo').disabled = !undo.length; draw(); }, draw, done() { const pic = fit(c); if (!pic) { toast('남은 그림이 없습니다. 되돌린 뒤 다시 해 주세요.', 'err'); return; } const f = biggest(c); d[work] = { cut: f, src: s.src, pic: fit(f) }; built = null; if (work === 'front' && undo.length) { d.at = d.auto = null; if (d.face) d.face.fit = null; } history.back(); } };
+  wNow = { undo() { const k = undo.pop(); if (k) back(k); $('#wUndo').disabled = !undo.length; draw(); }, draw, done() { const pic = fit(c); if (!pic) { toast('남은 그림이 없습니다. 되돌린 뒤 다시 해 주세요.', 'err'); return; } const f = biggest(c); d[work] = { cut: f, src: s.src, pic: fit(f) }; built = null; if (work === 'front' && undo.length) { d.at = d.auto = null; d.more = {}; if (d.face) d.face.fit = null; } history.back(); } };
   $('#wUndo').disabled = true; seg($('#wMode'), wMode); seg($('#wSize'), wSize);
 }
 /* 지우고 남은 작은 조각은 버립니다. */
@@ -215,37 +215,76 @@ $('#wSize').onclick = e => { const b = e.target.closest('button'); if (b) { wSiz
 
 /* ---------- 관절 맞추기 ---------- */
 const LINK = [['neck', 'lSh'], ['neck', 'rSh'], ['lSh', 'lEl'], ['lEl', 'lWr'], ['rSh', 'rEl'], ['rEl', 'rWr'], ['lSh', 'lHip'], ['rSh', 'rHip'], ['lHip', 'rHip'], ['lHip', 'lKn'], ['lKn', 'lAn'], ['rHip', 'rKn'], ['rKn', 'rAn']];
-let loupe = null, jNow = null;
+/* 골반을 더 자세히: 짚지 않으면 관절에서 어림잡은 자리에 흐리게 보여 주고, 끌어서 옮긴 것만 씁니다(d.more). */
+const MORE = [['waist', '허리'], ['lOut', '엉덩이 바깥'], ['rOut', '엉덩이 바깥']], MLINK = [['waist', 'lHip'], ['waist', 'rHip'], ['lHip', 'lOut'], ['rHip', 'rOut']];
+const mid2 = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+function guessMore() {
+  const p = d.front.pic, a = d.at, hip = mid2(a.lHip, a.rHip), o = { waist: mid2(hip, a.neck, 0.45) }, half = Math.abs(a.lHip[0] - a.rHip[0]) / 2, y = Math.round(clamp(hip[1], 0, p.height - 1)), row = p.getContext('2d', { willReadFrequently: true }).getImageData(0, y, p.width, 1).data;
+  for (const s of ['l', 'r']) { const g = Math.sign(a[s + 'Hip'][0] - hip[0]) || 1, most = half * 3; let k = half; while (k < most && row[clamp(Math.round(hip[0] + g * k), 0, p.width - 1) * 4 + 3] > 127) k++; o[s + 'Out'] = [hip[0] + g * Math.max(half * 1.2, k - 8), hip[1]]; }
+  return o;
+}
+/* 가슴 범위: 왼쪽과 오른쪽 동그라미 [x, y, 너비 반, 높이 반] */
+function guessChest() { const a = d.at, w = Math.abs(a.lSh[0] - a.rSh[0]), y = (a.lSh[1] + a.rSh[1]) / 2, h = (a.lHip[1] + a.rHip[1]) / 2 - y, g = Math.sign(a.lSh[0] - a.rSh[0]) || 1; return { l: [a.neck[0] + g * w * 0.28, y + h * 0.26, w * 0.28, w * 0.28], r: [a.neck[0] - g * w * 0.28, y + h * 0.26, w * 0.28, w * 0.28] }; }
+let loupe = null, jNow = null, jMode = 'at';
 async function dots() {
-  const pic = d.front.pic, cv = $('#jC'), g = cv.getContext('2d'), msg = $('#jMsg'), ok = $('#jOk'), ac = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(); let pick = null, off = null; loupe = null; $('#jTurn').hidden = !d.model;
+  const pic = d.front.pic, cv = $('#jC'), g = cv.getContext('2d'), msg = $('#jMsg'), ok = $('#jOk'), ac = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim(); let pick = null, off = null, hold = null; loupe = null; $('#jTurn').hidden = !d.model; const can = !d.model && !!d.side && d.sex !== 'm'; $('#jMode').hidden = !can; if (!can) jMode = 'at';
+  const extra = d.model ? [] : MORE, at = k => d.at[k] || d.more[k] || (guess = guess || guessMore())[k], rings = () => d.more.chest || guessChest(); let guess = null;
+  const grip1 = (e, g) => [e[0] + g * e[2] * 0.707, e[1] + e[3] * 0.707], outer = c => Math.sign(c.l[0] - c.r[0]) || 1;
+  const chest = s => {
+    const c = rings(), mine = !!d.more.chest, o = outer(c); g.lineCap = 'round';
+    for (const [k, w] of [['l', o], ['r', -o]]) { const e = c[k], h = grip1(e, w); for (const [lw, col] of [[4.5, 'rgba(255,255,255,.9)'], [2, ac]]) { g.lineWidth = lw / s; g.strokeStyle = col; g.setLineDash(mine ? [] : [7 / s, 7 / s]); g.beginPath(); g.ellipse(e[0], e[1], e[2], e[3], 0, 0, 7); g.stroke(); } g.setLineDash([]); g.beginPath(); g.arc(h[0], h[1], 9 / s, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3 / s; g.strokeStyle = ac; g.stroke(); }
+  };
   const skel = (s, big) => {
-    if (!d.at) return; g.lineWidth = 3 / s; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineCap = 'round';
-    for (const p of [0, 1]) { if (p) { g.lineWidth = 1.5 / s; g.strokeStyle = ac; } for (const [a, b] of LINK) { g.beginPath(); g.moveTo(...d.at[a]); g.lineTo(...d.at[b]); g.stroke(); } }
-    for (const [k] of JOINTS) { g.beginPath(); g.arc(...d.at[k], (k === pick ? 11 : 8) / s, 0, 7); g.fillStyle = big && k === pick ? 'rgba(255,255,255,.4)' : k === pick ? '#fff' : ac; g.fill(); g.lineWidth = 2.5 / s; g.strokeStyle = k === pick ? ac : '#fff'; g.stroke(); }
+    if (!d.at) return; if (jMode === 'chest') { chest(s); return; } g.lineWidth = 3 / s; g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineCap = 'round';
+    for (const p of [0, 1]) { if (p) { g.lineWidth = 1.5 / s; g.strokeStyle = ac; } for (const [a, b] of extra.length ? [...LINK, ...MLINK] : LINK) { g.beginPath(); g.moveTo(...at(a)); g.lineTo(...at(b)); g.stroke(); } }
+    for (const [k] of extra) if (k !== pick && !d.more[k]) { g.beginPath(); g.arc(...at(k), 7 / s, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.5 / s; g.strokeStyle = ac; g.stroke(); }
+    for (const [k] of [...JOINTS, ...extra.filter(([k]) => k === pick || d.more[k])]) { g.beginPath(); g.arc(...at(k), (k === pick ? 11 : 8) / s, 0, 7); g.fillStyle = big && k === pick ? 'rgba(255,255,255,.4)' : k === pick ? '#fff' : ac; g.fill(); g.lineWidth = 2.5 / s; g.strokeStyle = k === pick ? ac : '#fff'; g.stroke(); }
   };
   const draw = () => {
     b.start(g); g.drawImage(pic, 0, 0); skel(b.view.s);
     if (!pick) return;
     /* 손가락에 가린 자리를 돋보기로 보여 줍니다. */
-    const p = d.at[pick], R = 64, W = cv.width / b.dpr, sx = p[0] * b.view.s + b.view.x, sy = p[1] * b.view.s + b.view.y, z = b.view.s * 2.4, cx = sx < W / 2 && sy < 200 ? W - R - 12 : R + 12, cy = R + 12;
+    const p = at(pick), R = 64, W = cv.width / b.dpr, sx = p[0] * b.view.s + b.view.x, sy = p[1] * b.view.s + b.view.y, z = b.view.s * 2.4, cx = sx < W / 2 && sy < 200 ? W - R - 12 : R + 12, cy = R + 12;
     g.save(); g.setTransform(b.dpr, 0, 0, b.dpr, 0, 0); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fillStyle = '#e9e9e4'; g.fill(); g.clip(); g.translate(cx - p[0] * z, cy - p[1] * z); g.scale(z, z); g.drawImage(pic, 0, 0); skel(z, true); g.restore();
     g.setTransform(b.dpr, 0, 0, b.dpr, 0, 0); g.beginPath(); g.arc(cx, cy, R, 0, 7); g.lineWidth = 2; g.strokeStyle = '#fff'; g.stroke();
   };
-  const tell = () => { msg.textContent = pick ? NAME[pick] : d.at ? (d.found === false ? '점을 끌어서 관절 자리에 맞춰 주세요.' : '점이 어긋난 곳만 끌어서 맞춰 주세요.') : '관절을 찾는 중'; };
+  const tell = () => { seg($('#jMode'), jMode); $('#jNote').hidden = jMode !== 'chest'; msg.textContent = d.at && jMode === 'chest' ? '동그라미를 가슴에 맞춰 주세요.' : pick ? NAME[pick] || MORE.find(([k]) => k === pick)[1] : d.at ? (d.found === false ? '점을 끌어서 관절 자리에 맞춰 주세요.' : '점이 어긋난 곳만 끌어서 맞춰 주세요.') : '관절을 찾는 중'; };
   const b = board(cv, pic.width, pic.height, {
     draw,
-    down(p) { if (!d.at) return; let m = 34 / b.view.s; for (const [k] of JOINTS) { const l = Math.hypot(d.at[k][0] - p[0], d.at[k][1] - p[1]); if (l < m) { m = l; pick = k; } } if (pick) off = [d.at[pick][0] - p[0], d.at[pick][1] - p[1]]; tell(); draw(); },
-    move(p) { if (!pick) return; d.at[pick] = [clamp(p[0] + off[0], 0, pic.width), clamp(p[1] + off[1], 0, pic.height)]; built = null; draw(); },
-    up() { pick = null; tell(); draw(); }, cancel() { pick = null; tell(); draw(); }
+    /* 가슴 범위를 맞출 때는 윗몸을 크게 봅니다. */
+    home(v, base, w, h) { if (jMode !== 'chest' || !d.at) return; const c = rings(), x = (c.l[0] + c.r[0]) / 2, y = (c.l[1] + c.r[1]) / 2, half = Math.abs(c.l[0] - c.r[0]) / 2 + c.l[2]; v.s = clamp(Math.min(w / (half * 4), h / (c.l[3] * 6)), base, base * 4); v.x = w / 2 - x * v.s; v.y = h / 2 - y * v.s; },
+    down(p) {
+      if (!d.at) return; let m = 34 / b.view.s;
+      if (jMode === 'chest') {
+        /* 흰 점은 크기, 동그라미 안은 자리입니다. 두 동그라미는 거울처럼 함께 움직이고, 둘이 겹친 가운데를 끌면 같이 옮겨집니다. */
+        const c = JSON.parse(JSON.stringify(rings())), o = outer(c), inn = k => Math.hypot((p[0] - c[k][0]) / c[k][2], (p[1] - c[k][1]) / c[k][3]); hold = null;
+        for (const [k, w] of [['l', o], ['r', -o]]) { const h = grip1(c[k], w), l = Math.hypot(h[0] - p[0], h[1] - p[1]); if (l < m) { m = l; hold = { k, w, how: 'size', c, p }; } }
+        if (!hold) { const a = inn('l'), z = inn('r'); if (Math.min(a, z) < 1.12) hold = { k: a < z ? 'l' : 'r', how: a < 1 && z < 1 ? 'both' : 'move', c, p }; } return;
+      }
+      for (const [k] of [...JOINTS, ...extra]) { const q = at(k), l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < m) { m = l; pick = k; } } if (pick) off = [at(pick)[0] - p[0], at(pick)[1] - p[1]]; tell(); draw();
+    },
+    move(p) {
+      if (hold) {
+        const { k, how, c, w } = hold, z = k === 'l' ? 'r' : 'l', dx = p[0] - hold.p[0], dy = p[1] - hold.p[1], n = { l: [...c.l], r: [...c.r] }, H = pic.height;
+        if (how === 'size') { const rx = clamp(c[k][2] + (dx * w) / 0.707, H * 0.02, H * 0.2), ry = clamp(c[k][3] + dy / 0.707, H * 0.02, H * 0.2); for (const s of ['l', 'r']) { n[s][2] = rx; n[s][3] = ry; } }
+        else { n[k][0] += dx; n[z][0] += how === 'both' ? dx : -dx; for (const s of ['l', 'r']) n[s][1] = clamp(c[s][1] + dy, 0, H); if ((n.l[0] - n.r[0]) * (c.l[0] - c.r[0]) <= 0) return; }
+        d.more = { ...d.more, chest: n }; built = null; draw(); return;
+      }
+      if (!pick) return; const q = [clamp(p[0] + off[0], 0, pic.width), clamp(p[1] + off[1], 0, pic.height)]; built = null; guess = null;
+      /* 엉덩이 바깥은 두 점을 함께 쓰므로, 하나를 옮기면 다른 쪽도 지금 자리로 정해 둡니다. */
+      if (d.at[pick]) d.at[pick] = q; else { const z = { lOut: 'rOut', rOut: 'lOut' }[pick]; d.more = { ...d.more, ...(z ? { [z]: at(z) } : {}), [pick]: q }; } draw();
+    },
+    up() { pick = hold = null; tell(); draw(); }, cancel() { pick = hold = null; tell(); draw(); }
   });
   const find = async () => {
     if (!d.auto) { d.at = null; ok.disabled = true; tell(); draw(); await nextFrame(); let r = null; try { r = await reader(); } catch (e) { console.warn(e); } const f = await joints(pic, r); if (step !== 'mk2') return; d.auto = f.at; d.found = f.found; }
-    d.at = JSON.parse(JSON.stringify(d.auto)); built = null; ok.disabled = false; tell(); draw();
+    d.at = JSON.parse(JSON.stringify(d.auto)); guess = null; d.more = d.more.chest ? { chest: d.more.chest } : {}; built = null; ok.disabled = false; tell(); draw();
   };
-  jNow = { find }; ok.disabled = !d.at; tell(); if (!d.at) await find();
+  const mode = v => { jMode = v; pick = hold = null; tell(); b.size(); }, plain = () => { if (jMode === 'chest') { const { chest: _, ...o } = d.more; d.more = o; built = null; draw(); } else find(); };
+  jNow = { find: plain, mode }; ok.disabled = !d.at; tell(); if (!d.at) await find();
 }
 $('#jTurn').onclick = async () => { d.model.yaw = (d.model.yaw + Math.PI / 2) % (Math.PI * 2); d.at = d.auto = null; built = null; front(); await dots(); };
-$('#jAuto').onclick = () => jNow && jNow.find(); $('#jOk').onclick = () => push('mk3');
+$('#jAuto').onclick = () => jNow && jNow.find(); $('#jOk').onclick = () => push('mk3'); $('#jMode').onclick = e => { const b = e.target.closest('button'); if (b && jNow && d.at) jNow.mode(b.dataset.v); };
 
 /* ---------- 미리 보기 ---------- */
 /* 팔 들기, 흔들기, 앉았다 일어나기, 걷기로 이어지는 시험 동작 */
@@ -276,7 +315,7 @@ let clip = null;
 async function look() {
   const box = $('#lStage'), wait = document.createElement('p'); $$('.wait', box).forEach(e => e.remove()); wait.className = 'wait dim'; wait.textContent = '캐릭터를 만드는 중'; box.append(wait); $('#lOk').disabled = true; seg($('#lYaw'), 0); await nextFrame();
   $('#lFix').hidden = !!(d.model && d.model.ready); $('#lYaw').parentElement.classList.toggle('solo', $('#lFix').hidden);
-  let miss = false; try { if (!built) { if (!d.model) miss = !(await match()); built = d.model ? { buf: d.model.buf, at: d.model.ready ? null : d.at, yaw: d.model.yaw, width: d.front && d.front.pic.width } : build({ front: d.front.pic, side: d.side && d.side.pic, back: d.back && d.back.pic, joints: d.at, backJoints: d.backAt, sideLeft: d.left, sex: d.sex }); if (!d.model) { built.hands = d.hands; built.figure = d.figure; built.face = d.face && d.face.fit; } Stage.drop('draft'); } await Stage.use('draft'); }
+  let miss = false; try { if (!built) { if (!d.model) miss = !(await match()); built = d.model ? { buf: d.model.buf, at: d.model.ready ? null : d.at, yaw: d.model.yaw, width: d.front && d.front.pic.width } : build({ front: d.front.pic, side: d.side && d.side.pic, back: d.back && d.back.pic, joints: d.at, backJoints: d.backAt, sideLeft: d.left, sex: d.sex, more: d.more }); if (!d.model) { built.hands = d.hands; built.figure = d.figure; built.face = d.face && d.face.fit; } Stage.drop('draft'); } await Stage.use('draft'); }
   catch (e) { console.error(e); built = null; wait.textContent = d.model && d.model.ready ? '이 파일은 움직이지 못했습니다.' : '캐릭터를 만들지 못했습니다. 관절 자리를 다시 맞춰 주세요.'; return; }
   if (step !== 'mk3') return; wait.remove(); hand(); figure();
   if (miss) ask('<h2>표정을 맞추지 못했습니다</h2><p>앞모습과 같은 캐릭터의 얼굴인지 확인해 주세요. 지금은 표정 없이 움직입니다.</p>', [{ label: '확인', cls: 'pri' }]);
@@ -319,7 +358,7 @@ $('#lFix').onclick = () => { if (depth > 1) history.back(); else push('mk2'); };
 $('#lOk').onclick = async () => {
   const name = await askText('캐릭터 이름', d.name || '내 캐릭터', { max: 12, ok: '저장' }); if (!name) return;
   try {
-    const c = { id: d.id || 'c' + uid(), name, made: Date.now(), left: d.left, at: d.at, backAt: d.backAt, hands: d.hands, sex: d.sex, figure: d.figure, thumb: d.model ? Stage.face(160) : head() };
+    const c = { id: d.id || 'c' + uid(), name, made: Date.now(), left: d.left, at: d.at, backAt: d.backAt, hands: d.hands, sex: d.sex, more: d.more, figure: d.figure, thumb: d.model ? Stage.face(160) : head() };
     if (d.model) Object.assign(c, { file: d.model.blob, yaw: d.model.yaw, width: d.front && d.front.pic.width }); else for (const [k] of KIND) c[k] = d[k] ? await blobOf(d[k].pic) : null;
     if (!d.model && d.face && d.face.fit) c.face = { sheet: d.face.sheet || await blobOf(d.face.pic), map: await blobOf(d.face.fit.map), mask: await blobOf(d.face.fit.mask), box: d.face.fit.box, size: d.face.fit.size };
     await Store.putChar(c); Stage.drop(c.id); S.who = c.id; saveS();
@@ -332,7 +371,7 @@ Stage.source = async id => {
   if (id === 'draft') return built;
   const c = await Store.char(id); if (!c) throw new Error('no character ' + id);
   if (c.file) return { buf: await c.file.arrayBuffer(), at: c.at, yaw: c.yaw, width: c.width };
-  const g = async b => (b ? load(b, 4096) : null); return Object.assign(build({ front: await g(c.front), side: await g(c.side), back: await g(c.back), joints: c.at, backJoints: c.backAt || null, sideLeft: c.left, sex: c.sex || '' }), { hands: c.hands === undefined ? null : c.hands, figure: figureOf(c.figure), face: await openFace(c.face) });
+  const g = async b => (b ? load(b, 4096) : null); return Object.assign(build({ front: await g(c.front), side: await g(c.side), back: await g(c.back), joints: c.at, backJoints: c.backAt || null, sideLeft: c.left, sex: c.sex || '', more: c.more || {} }), { hands: c.hands === undefined ? null : c.hands, figure: figureOf(c.figure), face: await openFace(c.face) });
 };
 $$('[data-back]').forEach(b => { b.innerHTML = ic('chevron-left'); b.onclick = () => history.back(); });
 $('#wUndo').innerHTML = ic('undo-2'); $('#jAuto').innerHTML = $('#lPlain').innerHTML = ic('rotate-ccw'); $('#jTurn').innerHTML = ic('rotate-3d');

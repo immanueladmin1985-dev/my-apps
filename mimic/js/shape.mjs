@@ -37,7 +37,9 @@ export function shapeOf(d) {
     /* 그림의 모양을 그대로 키웁니다. 위쪽은 빗장뼈까지 천천히 잇고, 아래는 밑선에서 딱 끊어 배는 그대로 두므로 커져도 밑선이 살아 있습니다. */
     const low1 = Math.max(0.01, y - d.bust.fold), top = Math.max(span[0] - y, 0.04), cy = y + top * 0.3, R = [r.w * 0.7, top + 0.02 * S, far * 1.3], rim = r.w * 0.56;
     const under = i => { const x = P.front[i * 3] - r.x, dy = y - P.front[i * 3 + 1]; if (dy <= 0) return 1; const dx = Math.max(0, Math.abs(x) - r.w * 0.46) / rim, line = low1 * Math.sqrt(Math.max(0, 1 - dx * dx)); return 1 - ease(dy, line - 0.02 * S, line + 0.012 * S); };
-    swell('chest', [[[r.x + r.w * 0.3, cy, back], R], [[r.x - r.w * 0.3, cy, back], R]], 1.05, 1.9, (i, m) => skin(i) * under(i) * (1 - ease(P.front[i * 3 + 1], span[0] - 0.01 * S, span[0] + 0.05 * S)) * ease(P[m][i * 3 + 2], back - 0.1 * S, back - 0.01 * S));
+    /* 범위를 정해 준 캐릭터는 그 동그라미 둘을 그대로 덩어리로 씁니다. */
+    const z0 = d.bust.zone; if (z0) R.splice(0, 2, z0.rx, z0.ry); const [bx, bc, by] = z0 ? [z0.x, z0.c, z0.y] : [r.x, r.w * 0.3, cy];
+    swell('chest', [[[bx + bc, by, back], R], [[bx - bc, by, back], R]], z0 ? 0.8 : 1.05, z0 ? 1.45 : 1.9, (i, m) => skin(i) * under(i) * (1 - ease(P.front[i * 3 + 1], span[0] - 0.01 * S, span[0] + 0.05 * S)) * ease(P[m][i * 3 + 2], back - 0.1 * S, back - 0.01 * S));
     /* 옷은 두 가슴 사이를 건너질러 당겨지므로, 가운데 골이 그림보다 깊어지지 않게 조금 더 내밉니다. */
     for (const m of ['front', 'back']) for (let i = 0; i < n; i++) out[m].chest[i * 3 + 2] *= 1 + 0.3 * Math.exp(-(((P.front[i * 3] - r.x) / (r.w * 0.22)) ** 2));
     /* 그림에 가슴이 안 보이는 캐릭터는 자리만 어림잡은 것이라, 막대 끝에서 알맞게 나오도록 크기를 따로 맞춥니다. */

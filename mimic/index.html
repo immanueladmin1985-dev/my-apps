@@ -155,7 +155,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <section id="mk2" class="scr fixh" hidden>
   <header class="top"><button class="ibtn" data-back aria-label="뒤로"></button><h1 class="brand one">관절 맞추기</h1><button class="ibtn" id="jTurn" aria-label="옆으로 돌리기" hidden></button><button class="ibtn" id="jAuto" aria-label="처음 자리로"></button></header>
   <div class="mk-v"><canvas id="jC" aria-label="관절 점이 찍힌 그림"></canvas></div>
-  <div class="ctl"><p id="jMsg"></p><button class="btn pri lg wide" id="jOk">움직여 보기</button></div>
+  <div class="ctl"><p id="jMsg"></p><div class="seg" id="jMode" role="group" aria-label="무엇을 맞출지" hidden><button data-v="at" class="on">관절</button><button data-v="chest">가슴 범위</button></div><p class="dim" id="jNote" hidden>어린이와 사람 사진에는 쓰지 마세요.</p><button class="btn pri lg wide" id="jOk">움직여 보기</button></div>
 </section>
 
 <!-- 캐릭터 만들기: 미리 보기 -->

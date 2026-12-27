@@ -11,7 +11,7 @@ function swing(a, b, v, u = 1) {
   const n = cross(a, b), s = size(n), c = dot(a, b); if (s < 1e-6) return c > 0 ? v : (() => { const o = unit(cross(a, Math.abs(a[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0])); return about(o, Math.PI * u, v); })();
   return about(unit(n), Math.atan2(s, c) * u, v);
 }
-function about(k, t, v) { const c = Math.cos(t), s = Math.sin(t), d = dot(k, v) * (1 - c), x = cross(k, v); return [0, 1, 2].map(i => v[i] * c + x[i] * s + k[i] * d); }
+export function about(k, t, v) { const c = Math.cos(t), s = Math.sin(t), d = dot(k, v) * (1 - c), x = cross(k, v); return [0, 1, 2].map(i => v[i] * c + x[i] * s + k[i] * d); }
 /* 몸의 축 셋: 왼쪽, 위, 앞 */
 const axes = (x, y) => { const u = unit(y), l = unit(add(x, u, -dot(x, u))); return [l, u, cross(l, u)]; };
 
