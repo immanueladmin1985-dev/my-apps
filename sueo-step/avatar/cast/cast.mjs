@@ -27,8 +27,7 @@ async function unpack(buf) {
 /* 몸 앞면의 깊이: 손이 얼굴과 가슴에 닿는 자리를 두 몸에서 맞추는 데 씁니다. */
 /* HAND: 손 길이(키 1.6 기준). 얼굴이 작은 인물은 얼굴 크기에 맞춰 줄입니다. */
 /* EAR: 비스듬히 볼 때도 앞 그림의 귀를 그대로 쓰는 인물. 나머지는 옆 그림의 귀로 바꿉니다. */
-/* WRIST: 손목이 지나치게 꺾이지 않게 팔꿈치를 돌리고 손을 눕히기(확인받기 전이라 꺼 둠) */
-const WRIST = false, CELL = 0.02, HAND = 0.258, LONG = 1.5, EDGE = 2.2, THICK = 0.05, JAW = ['hair-2'], EAR = ['cook-2', 'nurse-2', 'singer-2', 'farmer-2'];
+const CELL = 0.02, HAND = 0.258, LONG = 1.5, EDGE = 2.2, THICK = 0.05, JAW = ['hair-2'], EAR = ['cook-2', 'nurse-2', 'singer-2', 'farmer-2'];
 /* 칸마다 잰 깊이를 넓게 이어 매끈한 면으로 만듭니다. 칸을 넘을 때 값이 계단처럼 바뀌면 손이 앞뒤로 튀어 떨려 보입니다. */
 const WX = 70, HY = 110, LOW = 5, FAR = 14, SOFT = 5;
 function relief(cells) {
@@ -113,8 +112,8 @@ export async function castPerson(id) {
     return [turn(W(s + '_UpperArm'), E.clone().sub(S).normalize()), turn(W(s + '_Forearm'), fore), fore];
   }
   /* 사람 손목은 직각 넘게 꺾이지 않으므로, 넘는 만큼은 손을 팔 쪽으로 눕힙니다. */
-  const BEND = 78 * Math.PI / 180;
-  function ease(q, s, fore) { const d = V(s === 'L' ? 1 : -1).applyQuaternion(q), a = d.angleTo(fore); return !WRIST || a <= BEND ? q : Q().setFromAxisAngle(d.clone().cross(fore).normalize(), (a - BEND) * 0.85).multiply(q); }
+  const BEND = 92 * Math.PI / 180;
+  function ease(q, s, fore) { const d = V(s === 'L' ? 1 : -1).applyQuaternion(q), a = d.angleTo(fore); return a <= BEND ? q : Q().setFromAxisAngle(d.clone().cross(fore).normalize(), (a - BEND) * 0.85).multiply(q); }
 
   /* 두 손목이 갈 자리를, 원래 동작의 손목에서 얼마나 옮겨야 하는지로 셈합니다. */
   function aims(pose) {
@@ -137,12 +136,12 @@ export async function castPerson(id) {
   }
   /* 동작 하나의 모든 장면에서 미리 셈해 앞뒤 장면과 고르게 섞습니다. 손이 턱이나 가슴 앞을 빠르게 지날 때 덜컥거리지 않습니다.
      장면마다 여덟 칸: 두 손목을 옮길 거리(셋씩)와 두 팔꿈치를 돌릴 각도 */
-  const plans = new WeakMap(), GO = WRIST ? Array.from({ length: 25 }, (_, i) => (i - 12) * Math.PI / 18) : [0]; let plan = null;
+  const plans = new WeakMap(), GO = Array.from({ length: 25 }, (_, i) => (i - 12) * Math.PI / 18); let plan = null;
   const blur = (v, n, c, times) => { for (let t = 0; t < times; t++) { const o = v.slice(); for (let f = 0; f < n; f++) for (const k of c) { const g = d => o[clamp(f + d, 0, n - 1) * 8 + k]; v[f * 8 + k] = (g(-2) + 4 * g(-1) + 6 * g(0) + 4 * g(1) + g(2)) / 16; } } };
   function smoothPlan(n, at) {
     const v = new Float32Array(n * 8), seen = [];
     for (let f = 0; f < n; f++) { at(f); const G = aims(true); doll.pose(C, 0, 0, 0); const hip = doll.node.hips.getWorldPosition(V()).sub(V(...bone('hips').a)); seen.push(['left', 'right'].map((side, h) => { const g = G[side]; g.want.clone().sub(g.w).toArray(v, f * 8 + h * 3); return { w: g.w, S: doll.node[side + 'UpperArm'].getWorldPosition(V()).sub(hip), pole: poleOf(g.s), hand: V(h ? -1 : 1).applyQuaternion(g.q) }; })); }
-    blur(v, n, [0, 1, 2, 3, 4, 5], 2);
+    blur(v, n, [0, 1, 2, 3, 4, 5], 5);
     ['left', 'right'].forEach((side, h) => {
       const A = arms[side], K = GO.length, from = []; let cost = null;
       for (let f = 0; f < n; f++) {
@@ -186,6 +185,6 @@ export async function castPerson(id) {
     look: (camera, dt) => doll.seen(camera, dt),
     /* 단발머리의 높이가 이 인물에게서는 어디인지(화면 잡기) */
     level(y) { const o = root.position.y; return high((y - o) / R.scale) * R.scale + o; },
-    spot(s, out) { const o = doll.hands.find(h => h.s === (s === 'L' ? 'left' : 'right')); return (WRIST ? o.h.root.children[0] : o.h.root).localToWorld(out.set(s === 'L' ? 0.07 : -0.07, 0, 0)); }
+    spot(s, out) { const o = doll.hands.find(h => h.s === (s === 'L' ? 'left' : 'right')); return o.h.root.children[0].localToWorld(out.set(s === 'L' ? 0.07 : -0.07, 0, 0)); }
   };
 }
