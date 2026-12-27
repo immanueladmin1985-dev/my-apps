@@ -8,13 +8,22 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <tuple>
+#include <algorithm>
 #include <chrono>
 #include <vector>
 #include "fx.h"
 #include "wav.h"
 
 namespace rs {
-struct Clip { const WavMap *w; int64_t start, off, len; float gain; int64_t fi, fo; };
+// 앞 조각과 맞닿은 곳은 겹쳐 넘긴다: 자리 앞 ia 프레임부터 뒤 ib 프레임까지, ir 은 두 소리가 닮은 정도. 뒤쪽(oa, ob, orr)도 같다
+struct Clip {
+    const WavMap *w; int64_t start, off, len; float gain; int64_t fi, fo;
+    int64_t ia = 0, ib = 0, oa = 0, ob = 0; float ir = 0, orr = 0;
+    int64_t from() const { return start - ia; }
+    int64_t to() const { return start + len + ob; }
+};
+constexpr int64_t EDGE = 96, SEAM = 480;
 struct Auto { int64_t t; float v; };
 struct TrackRt {
     std::map<int, std::shared_ptr<Node>> nodes;
@@ -104,14 +113,64 @@ public:
                 c.len = std::min(c.len, w->frames - c.off);
                 if (c.len <= 0) continue;
                 c.w = w.get();
-                c.fi = std::max<int64_t>(96, std::min(c.fi, c.len)); c.fo = std::max<int64_t>(96, std::min(c.fo, c.len));
+                c.fi = std::max<int64_t>(EDGE, std::min(c.fi, c.len)); c.fo = std::max<int64_t>(EDGE, std::min(c.fo, c.len));
                 s->end = std::max(s->end, c.start + c.len);
                 s->tracks.back().clips.push_back(c);
             }
         }
-        for (auto &t : s->tracks) t.rt->nodes = used[t.id];
+        std::map<SeamKey, Seam> now;
+        for (auto &t : s->tracks) { t.rt->nodes = used[t.id]; join(t.clips, now); }
+        seams = std::move(now);
         monNodes = usedMon;
         return s;
+    }
+    /* 맞닿은 조각을 끊기지 않게 잇는다. 자르기만 한 곳은 원래 소리 그대로가 되고, 다른 소리를 붙인 곳은 앞뒤를 겹쳐 넘긴다.
+       두 소리의 물결이 어긋나면 겹친 곳이 작아지므로, 뒤 조각을 SEAM 안에서 옮겨 맞춘다. 서서히 커지거나 작아지게 해 둔 끝은 그대로 둔다 */
+    struct Seam { int64_t d = 0; float r = 0; };
+    typedef std::tuple<const WavMap *, int64_t, const WavMap *, int64_t, int64_t, int64_t, int64_t, int64_t> SeamKey;
+    std::map<SeamKey, Seam> seams;
+    void join(std::vector<Clip> &l, std::map<SeamKey, Seam> &now) {
+        if (l.size() < 2) return;
+        std::vector<Clip *> q; for (auto &c : l) q.push_back(&c);
+        std::sort(q.begin(), q.end(), [](const Clip *a, const Clip *b) { return a->start < b->start; });
+        // 셈하다 생긴 아주 작은 틈이나 겹침(1밀리초 안)은 앞 조각의 길이로 메운다
+        for (size_t i = 1; i < q.size(); i++) { Clip &a = *q[i - 1]; int64_t g = q[i]->start - a.start - a.len; if (g && std::llabs(g) <= 48 && a.len + g > 0 && a.off + a.len + g <= a.w->frames) a.len += g; }
+        std::vector<int64_t> off; for (auto *c : q) off.push_back(c->off);
+        // 처음부터 이어져 있던 소리인지
+        auto same = [&](size_t i) { return q[i]->w == q[i - 1]->w && q[i]->start == q[i - 1]->start + q[i - 1]->len && off[i] == off[i - 1] + q[i - 1]->len; };
+        for (size_t i = 1; i < q.size(); i++) {
+            Clip &a = *q[i - 1], &b = *q[i];
+            if (b.start != a.start + a.len) continue;
+            bool one = same(i); if (one) b.off = off[i] + (a.off - off[i - 1]);
+            if (a.fo > EDGE || b.fi > EDGE) continue;
+            // 겹칠 만큼 소리가 남아 있는 데까지만
+            int64_t h = std::min(SEAM, std::min(a.len, b.len) / 2), ia = std::min(h, b.off), ib = std::min(h, a.w->frames - a.off - a.len);
+            if (ia + ib < EDGE) continue;
+            Seam m{0, 1};
+            if (!one) {
+                // 옮겨도 파일을 벗어나지 않는 만큼만. 뒤로 이어진 조각은 함께 옮긴다
+                int64_t lo = std::min(SEAM, b.off - ia), hi = std::min(SEAM, b.w->frames - b.off - b.len);
+                for (size_t k = i + 1; k < q.size() && same(k); k++) hi = std::min(hi, q[k]->w->frames - q[k]->off - q[k]->len);
+                SeamKey key(a.w, a.off + a.len, b.w, b.off, ia, ib, lo, hi);
+                auto it = seams.find(key); m = it != seams.end() ? it->second : match(a, b, ia, ib, lo, hi);
+                now[key] = m; b.off += m.d;
+            }
+            a.oa = b.ia = ia; a.ob = b.ib = ib; a.orr = b.ir = m.r;
+        }
+    }
+    static Seam match(const Clip &a, const Clip &b, int64_t ia, int64_t ib, int64_t lo, int64_t hi) {
+        const int64_t n = ia + ib, m = n + lo + hi; std::vector<float> x((size_t)n), y((size_t)m);
+        for (int64_t i = 0; i < n; i++) { int64_t f = a.off + a.len - ia + i; x[(size_t)i] = a.w->at(f, 0) + a.w->at(f, 1); }
+        for (int64_t i = 0; i < m; i++) { int64_t f = b.off - ia - lo + i; y[(size_t)i] = b.w->at(f, 0) + b.w->at(f, 1); }
+        auto like = [&](int64_t d, int64_t step) { double s = 0, p = 0, q = 0; for (int64_t i = 0; i < n; i += step) { double u = x[(size_t)i], v = y[(size_t)(i + lo + d)]; s += u * v; p += u * u; q += v * v; } return p > 1e-7 && q > 1e-7 ? s / sqrt(p * q) : 0; };
+        // 조금 옮겨서 맞는 쪽을 고른다. 뚜렷이 나아지지 않으면 그대로 둬서 박자를 지킨다
+        auto score = [&](int64_t d, int64_t step) { return like(d, step) - .25 * (double)std::llabs(d) / (double)SEAM; };
+        int64_t best = 0; double top = -9;
+        for (int64_t d = -lo; d <= hi; d += 4) { double v = score(d, 3); if (v > top) { top = v; best = d; } }
+        int64_t c = best; top = -9;
+        for (int64_t d = std::max(-lo, c - 3); d <= std::min(hi, c + 3); d++) { double v = score(d, 1); if (v > top) { top = v; best = d; } }
+        if (top < like(0, 1) + .1) best = 0;
+        return {best, (float)std::max(0., std::min(1., like(best, 1)))};
     }
     static std::shared_ptr<Node> keep(std::shared_ptr<Node> &n, const std::string &type, const std::string &path, const float *p) {
         if (!n || n->type != type || n->path != path) { n = std::make_shared<Node>(type, path); n->prime(p); }
@@ -147,14 +206,16 @@ public:
             float bl[BLOCK] = {0}, br[BLOCK] = {0};
             bool any = false;
             if (!silent) for (auto &c : t.clips) {
-                int64_t a = std::max(pos, c.start), b = std::min(pos + n, c.start + c.len);
+                int64_t a = std::max(pos, c.from()), b = std::min(pos + n, c.to());
                 if (a >= b) continue;
                 any = true;
                 for (int64_t i = a; i < b; i++) {
                     int64_t k = i - c.start, left = c.len - 1 - k;
                     float g = c.gain;
-                    if (k < c.fi) g *= curve((float)k / (float)c.fi);
-                    if (left < c.fo) g *= curve((float)left / (float)c.fo);
+                    if (c.ia + c.ib) { if (k < c.ib) g *= over((float)(k + c.ia), (float)(c.ia + c.ib), c.ir); }
+                    else if (k < c.fi) g *= curve((float)k / (float)c.fi);
+                    if (c.oa + c.ob) { if (left < c.oa) g *= over((float)(left + c.ob), (float)(c.oa + c.ob), c.orr); }
+                    else if (left < c.fo) g *= curve((float)left / (float)c.fo);
                     bl[i - pos] += c.w->at(c.off + k, 0) * g;
                     br[i - pos] += c.w->at(c.off + k, 1) * g;
                 }
@@ -189,6 +250,11 @@ public:
         return a.v + (b.v - a.v) * (float)(pos - a.t) / (float)(b.t - a.t);
     }
     static inline float curve(float x) { return x * (1.5f - 0.5f * x * x); }
+    // 겹쳐 넘길 때의 크기. 두 소리가 닮은 만큼(r) 더해지는 크기를 헤아려, 넘어가는 동안 크기가 그대로이게 한다
+    static inline float over(float k, float n, float r) {
+        float u = (k + .5f) / n, a = curve(u), b = curve(1 - u);
+        return a / sqrtf(a * a + b * b + 2 * r * a * b);
+    }
 };
 
 class Ring {
@@ -489,7 +555,7 @@ private:
     void touch(int64_t from, int64_t n) {
         std::lock_guard<std::mutex> p(pm);
         for (auto &c : preload) {
-            int64_t a = std::max(from, c.start), b = std::min(from + n, c.start + c.len);
+            int64_t a = std::max(from, c.from()), b = std::min(from + n, c.to());
             if (a < b) c.w->prefetch(c.off + a - c.start, b - a);
         }
     }
