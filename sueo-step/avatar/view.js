@@ -18,7 +18,7 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0xc9c4bd, 1.6));
 const key = new THREE.DirectionalLight(0xfff6ec, 2.05); scene.add(key, key.target);
 const camera = new THREE.PerspectiveCamera(27, 1.5, 0.1, 40);
 
-const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), qc = new THREE.Quaternion();
 
 /* ---------- 불러오기 ---------- */
 const loader = new GLTFLoader();
@@ -90,12 +90,14 @@ function stitch(p, ws) {
       const go = Math.max(A[0].distanceTo(Z[0]), A[1].distanceTo(Z[1]));
       const N = Math.round(Math.min(28, Math.max(8, 4 + far * 0.13, 5 + go * 12))), one = new Array(B);
       for (let k = 1; k < N; k++) {
-        const u = ease(k / N), f = Math.max(0, Math.round(from - (N - k) * 0.35)), g = Math.min(v.frames - 1, e + Math.round(k * 0.2));
+        const u = ease(k / N), f = Math.max(0, from - (N - k) * 0.35), g = Math.min(v.frames - 1, e + k * 0.2);
+        /* 장면 사이의 자리도 섞어서 읽습니다. 가까운 장면으로 맞추면 손이 한 칸씩 튀어 떨려 보입니다. */
+        const f0 = Math.floor(f), f1 = Math.min(w.frames - 1, f0 + 1), g0 = Math.floor(g), g1 = Math.min(v.frames - 1, g0 + 1), mix = (m, a, b, r) => m(a) * (1 - r) + m(b) * r;
         for (let b = 0; b < B; b += 4) {
-          quat(qa, v, g * B + b).slerp(quat(qb, w, f * B + b), u);
+          quat(qa, v, g0 * B + b).slerp(quat(qb, v, g1 * B + b), g - g0); quat(qb, w, f0 * B + b).slerp(quat(qc, w, f1 * B + b), f - f0); qa.slerp(qb, u);
           one[b] = qa.x; one[b + 1] = qa.y; one[b + 2] = qa.z; one[b + 3] = qa.w;
         }
-        const at3 = [0, 1, 2].map(i => (v.p0[i] + v.p[g * 3 + i]) * (1 - u) + (w.p0[i] + w.p[f * 3 + i]) * u);
+        const at3 = [0, 1, 2].map(i => (v.p0[i] + mix(n => v.p[n * 3 + i], g0, g1, g - g0)) * (1 - u) + (w.p0[i] + mix(n => w.p[n * 3 + i], f0, f1, f - f0)) * u);
         /* 관절만 섞으면 손이 가슴이나 얼굴 안쪽으로 돌아갈 수 있어, 앞뒤 자세를 곧게 잇는 길보다 안쪽이면 앞으로 밉니다. 두 손이 겹치면 오른손을 더 앞으로 보냅니다. */
         put(p, one, 0, at3); const bump = Math.sin(Math.PI * u), fix = [0, 0];
         for (let r = 0; r < 3; r++) hands(p).forEach((h, i) => {
@@ -109,7 +111,7 @@ function stitch(p, ws) {
         'RL'.split('').forEach((s, i) => { if (fix[i]) { const b = p.bones.indexOf(p.node[s + '_UpperArm']) * 4, x = p.node[s + '_UpperArm'].quaternion; one[b] = x.x; one[b + 1] = x.y; one[b + 2] = x.z; one[b + 3] = x.w; } });
         for (let i = 0; i < B; i++) q.push(Math.round(one[i] * 32767));
         pos.push(...at3);
-        names.forEach(m => fx.push(Math.round(val(v, g, m) * (1 - u) + val(w, f, m) * u)));
+        names.forEach(m => fx.push(Math.round(mix(n => val(v, n, m), g0, g1, g - g0) * (1 - u) + mix(n => val(w, n, m), f0, f1, f - f0) * u)));
         if (k === N >> 1) at.push(q.length / B);
       }
     }
@@ -149,11 +151,12 @@ function pose(f, blink) {
     m.morphTargetInfluences[ix] = /^AK_(09|10)/.test(name) ? Math.max(v, blink) : v;
   }
   who.root.updateMatrixWorld(true);
-  return who.after && !quick ? who.after(val, blink) : false;
+  return who.after && !quick ? who.after(val, blink, f) : false;
 }
 
 /* 이 낱말에서 손이 가장 낮게 내려가는 높이. 그 손까지 화면에 들어오게 잡습니다(팔을 내리고 쉬는 때는 뺌). */
 function lowest() {
+  if (who.plan) { quick = true; who.plan(word, f => { pose(f, 0); }); quick = false; }
   if (word.low === undefined) {
     quick = true; pose(0, 0); let low = who.level ? who.level(-0.3) : -0.3;
     for (let f = 0; f < word.frames; f += 2) {
