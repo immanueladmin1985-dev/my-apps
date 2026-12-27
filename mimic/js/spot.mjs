@@ -1,7 +1,7 @@
 /* 자세 잡기: 영상의 한 장면 위에 캐릭터를 겹쳐 놓고 사람에 맞춘 다음, 관절을 하나씩 짚어 같은 자세로 만듭니다. */
 import { Stage } from './stage.mjs';
 import { still } from './solve.mjs';
-import { build, points, take, upright, LEN } from './lift.mjs';
+import { build, points, pelvis, take, upright, LEN } from './lift.mjs';
 import { stillReader } from './read.mjs';
 
 const RAD = Math.PI / 180, wrap = d => ((((d + 180) % 360) + 360) % 360) - 180, LEG = LEN.thigh + LEN.shin;
@@ -11,6 +11,9 @@ const nap = ms => new Promise(ok => setTimeout(ok, ms));
 const START = { x: 0.5, y: 0.35, len: 0.8, tilt: 0, yaw: 0 };
 /* 몸의 상태: at 은 엉덩이 자리와 크기, spots 는 엉덩이에서 잰 관절 자리(m, y 아래), near 는 가까이(1)·멀리(-1)를 고른 관절 */
 let pic = null, done = null, at = { ...START }, spots = null, near = {}, edited = false, pose = null, body = null, unit = 0;
+/* 골반 막대: 화면에서 본 쪽으로 잰 도. 좌우 + 는 오른쪽이 내려감, 앞뒤 + 는 엉덩이가 뒤로, 돌리기 + 는 화면 오른쪽으로 */
+const FLAT = { roll: 0, dip: 0, spin: 0 }; let hip = { ...FLAT }, sideOn = null;
+const hipOff = () => { const g = Math.cos(at.yaw) < -0.5 ? -1 : 1; return { r: -hip.roll * RAD * g, t: hip.spin * RAD * g, p: hip.dip * RAD }; };
 let view = null, want = null, raf = 0, turn = 0, mode = 'all', pick = 0, grab = null;
 const cv = $('#pC'), calm = matchMedia('(prefers-reduced-motion: reduce)');
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -26,7 +29,10 @@ function shape(rest) {
   if (!spots) { const f = Stage.figure(still(points(upright(at.yaw)))), c = hipOf(f.joints); spots = {}; for (const j of DOTS) spots[j] = [(f.joints[j][0] - c[0]) * unit, (f.joints[j][1] - c[1]) * unit]; }
   const p = dots(); pose = build({ p, yaw: at.yaw, tilt: at.tilt * RAD, near, k: scale() });
   let o = pose; if (!edited) { const a = at.tilt * RAD, r = v => [v[0] * Math.cos(a) + v[1] * Math.sin(a), v[1] * Math.cos(a) - v[0] * Math.sin(a), v[2]], u = upright(at.yaw); o = { pel: u.pel.map(r), chest: u.chest.map(r), bone: Object.fromEntries(Object.entries(u.bone).map(([k, v]) => [k, v.map(r)])) }; }
-  const f = Stage.figure(still(points(o)), rest); body = { ...f, k: (edited ? pose.s : scale()) * unit };
+  const h = hipOff(), stand = (o, more) => Stage.figure(still(pelvis(points(o), { r: h.r + (edited ? pose.roll : 0), t: h.t }), h.p), more);
+  /* 앞뒤 기울기는 앞에서 보면 잘 안 보여서, 골반을 맞출 때는 옆으로 돌린 모습도 함께 그립니다. */
+  sideOn = null; if (mode === 'hips') { const g = v => [-v[2], v[1], v[0]]; sideOn = stand({ pel: o.pel.map(g), chest: o.chest.map(g), bone: Object.fromEntries(Object.entries(o.bone).map(([k, v]) => [k, v.map(g)])) }, true); }
+  const f = stand(o, rest || !!sideOn); body = { ...f, k: (edited ? pose.s : scale()) * unit };
 }
 let due = 0; const reshape = () => { if (!due) due = requestAnimationFrame(() => { due = 0; if (pic && unit) { shape(false); draw(); } }); };
 /* 관절이 뿌리 쪽보다 가까이 있는지 */
@@ -38,7 +44,7 @@ function room() {
   const W = pic.width, H = pic.height, r = cv.getBoundingClientRect(), fit = (a, b, c, d, g) => Math.min((r.width - g) / (c - a), (r.height - g) / (d - b)); let a = 0, b = 0, c = W, d = H, z = 0;
   if (spots) {
     const p = Object.values(dots()), s = scale() * H, X = p.map(q => q[0] * H), Y = p.map(q => q[1] * H), up = 0.3 * s, e = 0.2 * s, B = [Math.min(...X) - e, Math.min(...Y) - up, Math.max(...X) + e, Math.max(...Y) + e];
-    if (mode === 'dots') { [a, b, c, d] = B; z = fit(a, b, c, d, 32); } else { a = Math.min(a, B[0]); b = Math.min(b, B[1]); c = Math.max(c, B[2]); d = Math.max(d, B[3]); }
+    if (mode !== 'all') { [a, b, c, d] = B; z = fit(a, b, c, d, 32); } else { a = Math.min(a, B[0]); b = Math.min(b, B[1]); c = Math.max(c, B[2]); d = Math.max(d, B[3]); }
   }
   z = z || Math.max(fit(a, b, c, d, 24), fit(0, 0, W, H, 24) * 0.3);
   return { z, x: r.width / 2 - ((a + c) / 2) * z, y: r.height / 2 - ((b + d) / 2) * z };
@@ -51,10 +57,16 @@ function draw() {
   const ac = css('--ac') || '#b8432f', two = '#2f6f9f';
   if (body && spots) {
     const p = dots(), c = hipOf(p), k = body.k * H, put = (a, inside) => { g.save(); g.beginPath(); if (!inside) g.rect(-9 * W, -9 * H, 19 * W, 19 * H); g.rect(0, 0, W, H); g.clip('evenodd'); g.globalAlpha = a; g.translate(c[0] * H, c[1] * H); g.scale(k, k); g.drawImage(body.img, -body.at[0], -body.at[1]); g.restore(); };
-    put(mode === 'dots' ? 0.4 : 0.55, true); put(mode === 'dots' ? 0.8 : 1, false);
+    put({ all: 0.55, dots: 0.4, hips: 0.75 }[mode], true); put(mode === 'dots' ? 0.8 : 1, false);
     g.strokeStyle = ac; g.lineWidth = 2 / view.z; g.strokeRect(0, 0, W, H);
     if (mode === 'dots') { marks(g, p, H, view.z, ac, two); if (grab && grab.j) lens(g, q, r, p, ac, two); }
+    if (sideOn && mode === 'hips') aside(g, q, r);
   } else { g.strokeStyle = ac; g.lineWidth = 2 / view.z; g.strokeRect(0, 0, W, H); }
+}
+/* 옆으로 돌린 모습을 구석에 */
+function aside(g, q, r) {
+  const [x0, y0, x1, y1] = sideOn.box, h = Math.min(190, r.height * 0.56), k = h / (y1 - y0), w = Math.max(72, (x1 - x0) * k), x = 8, y = 8; g.save(); g.setTransform(q, 0, 0, q, 0, 0); g.beginPath(); g.roundRect(x, y, w, h, 10); g.fillStyle = css('--s1') || '#fff'; g.fill(); g.strokeStyle = css('--line') || '#ddd'; g.lineWidth = 1; g.stroke(); g.clip();
+  g.drawImage(sideOn.img, x + w / 2 - ((x0 + x1) / 2) * k, y - y0 * k, sideOn.img.width * k, sideOn.img.height * k); g.restore();
 }
 function marks(g, p, H, z, ac, two) {
   const col = j => (j % 2 ? ac : two); g.lineCap = 'round';
@@ -75,13 +87,15 @@ function settle(now) {
 }
 
 /* ---------- 조절 ---------- */
-const SAY = { all: '캐릭터를 사람 위에 겹쳐 주세요.', dots: '점을 끌어서 관절에 맞춰 주세요.' };
+const SAY = { all: '캐릭터를 사람 위에 겹쳐 주세요.', dots: '점을 끌어서 관절에 맞춰 주세요.', hips: '막대를 밀어 골반을 맞춰 주세요.' };
 let word = ''; const say = t => { word = t || ''; $('#pMsg').textContent = word || SAY[mode]; };
+const HIP = [['#pRoll', 'roll', '왼쪽', '오른쪽'], ['#pDip', 'dip', '앞으로', '뒤로'], ['#pSpin', 'spin', '왼쪽', '오른쪽']];
 function knobs() {
   $('#pSize').value = Math.log(at.len / 0.8); $('#pTilt').value = at.tilt; $('#pTilt').setAttribute('aria-valuetext', Math.round(at.tilt) + '도');
   const seg = (box, v) => $$(box + ' button').forEach(b => { const on = b.dataset.v === String(v); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   seg('#pMode', mode); $$('#pSide button').forEach(b => { const on = +b.dataset.v === at.yaw; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  $$('#spot [data-m]').forEach(e => { e.hidden = e.dataset.m !== mode; });
+  $$('#spot [data-m]').forEach(e => { e.hidden = !e.dataset.m.split(' ').includes(mode); });
+  for (const [q, k, a, b] of HIP) { const e = $(q), v = hip[k], m = +e.max, at = x => ((x + m) / (2 * m)) * 100, t = v ? (v > 0 ? b : a) + ' ' + Math.abs(v) + '°' : '0°'; e.value = v; e.style.setProperty('--from', Math.min(50, at(v)) + '%'); e.style.setProperty('--to', Math.max(50, at(v)) + '%'); e.nextElementSibling.textContent = t; e.setAttribute('aria-valuetext', t); }
   $('#pDeepT').textContent = pick ? NAME[pick] : '고른 점'; $$('#pDeep button').forEach(b => { b.disabled = !pick; }); seg('#pDeep', pick && pose ? (depth(pick) > 0.02 ? 1 : depth(pick) < -0.02 ? -1 : 0) : 0);
 }
 function side(yaw) {
@@ -106,7 +120,7 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => {
   const p = ptr.get(e.pointerId); if (!p || !pic) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY; const W = pic.width * view.z, H = pic.height * view.z;
-  if (mode === 'dots') {
+  if (mode !== 'all') {
     if (grab && grab.j) { move(grab.j, dx / view.z, dy / view.z); return; }
     if (ptr.size === 1) { view.x += dx; view.y += dy; } else if (pinch) { const n = two(), r = cv.getBoundingClientRect(), k = Math.max(0.2, Math.min(12, view.z * (n.d / pinch.d))) / view.z; view = { z: view.z * k, x: n.x - r.left - (pinch.x - r.left - view.x) * k, y: n.y - r.top - (pinch.y - r.top - view.y) * k }; pinch = n; }
     draw(); return;
@@ -120,26 +134,27 @@ cv.addEventListener('pointermove', e => {
   }
   body.k = (edited && pose ? pose.s : scale()) * unit; draw();
 });
-for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (!ptr.delete(e.pointerId)) return; pinch = null; if (mode === 'dots') { grab = null; if (!ptr.size && pic) { across(); knobs(); reshape(); } } else if (!ptr.size) settle(); });
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, e => { if (!ptr.delete(e.pointerId)) return; pinch = null; if (mode === 'hips') return; if (mode === 'dots') { grab = null; if (!ptr.size && pic) { across(); knobs(); reshape(); } } else if (!ptr.size) settle(); });
 let rest = 0; const later = () => { clearTimeout(rest); rest = setTimeout(() => { if (mode === 'all') settle(); }, 260); };
 cv.addEventListener('wheel', e => {
   if (!pic || !spots) return; e.preventDefault();
-  if (mode === 'dots') { const r = cv.getBoundingClientRect(), k = Math.max(0.2, Math.min(12, view.z * Math.exp(-e.deltaY * 0.001))) / view.z, x = e.clientX - r.left, y = e.clientY - r.top; view = { z: view.z * k, x: x - (x - view.x) * k, y: y - (y - view.y) * k }; draw(); return; }
+  if (mode !== 'all') { const r = cv.getBoundingClientRect(), k = Math.max(0.2, Math.min(12, view.z * Math.exp(-e.deltaY * 0.001))) / view.z, x = e.clientX - r.left, y = e.clientY - r.top; view = { z: view.z * k, x: x - (x - view.x) * k, y: y - (y - view.y) * k }; draw(); return; }
   touched = true; if (e.shiftKey) at.tilt = wrap(at.tilt + (e.deltaY || e.deltaX) * 0.05); else at.len = size(at.len * Math.exp(-e.deltaY * 0.001)); knobs(); reshape(); later();
 }, { passive: false });
 cv.addEventListener('keydown', e => {
   const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!pic || !spots) return;
   /* 자판으로는 Enter 로 다음 점을 고릅니다. */
   if (mode === 'dots' && e.key === 'Enter') { e.preventDefault(); pick = DOTS[(DOTS.indexOf(pick) + 1) % DOTS.length]; say(NAME[pick]); knobs(); draw(); return; }
-  if (!k) return; e.preventDefault(); if (mode === 'dots') { if (pick) move(pick, k[0] * 4 / view.z, k[1] * 4 / view.z); return; }
+  if (!k) return; e.preventDefault(); if (mode === 'hips') return; if (mode === 'dots') { if (pick) move(pick, k[0] * 4 / view.z, k[1] * 4 / view.z); return; }
   touched = true; at.x = keep(at.x + k[0] * 0.02); at.y = keep(at.y + k[1] * 0.02); draw(); later();
 });
 $('#pSize').oninput = e => { at.len = size(0.8 * Math.exp(+e.target.value)); touched = true; reshape(); }; $('#pSize').onchange = () => settle();
 $('#pTilt').oninput = e => { const v = +e.target.value; at.tilt = [-90, 0, 90].find(a => Math.abs(a - v) < 3) ?? v; e.target.setAttribute('aria-valuetext', at.tilt + '도'); touched = true; reshape(); }; $('#pTilt').onchange = () => { knobs(); settle(); };
 $('#pSide').onclick = e => { const b = e.target.closest('button'); if (b && body) side(+b.dataset.v); };
-$('#pMode').onclick = e => { const b = e.target.closest('button'); if (!b || !body) return; mode = b.dataset.v; pick = 0; say(''); knobs(); settle(); };
+$('#pMode').onclick = e => { const b = e.target.closest('button'); if (!b || !body) return; const was = mode; mode = b.dataset.v; pick = 0; if (mode === 'hips' || was === 'hips') shape(true); say(''); knobs(); settle(); };
+for (const [q, k] of HIP) $(q).oninput = e => { const v = +e.target.value; hip[k] = Math.abs(v) < 2 ? 0 : v; edited = touched = true; knobs(); reshape(); };
 $('#pDeep').onclick = e => { const b = e.target.closest('button'); if (!b || !pick) return; const j = pick === 23 ? 11 : pick === 24 ? 12 : pick; if (j < 13) { delete near[11]; delete near[12]; } near[j] = +b.dataset.v; edited = touched = true; shape(true); knobs(); draw(); };
-$('#pReset').onclick = () => { if (!body) return; at = { ...START, yaw: at.yaw }; spots = null; near = {}; edited = false; pick = 0; touched = true; shape(true); say(''); knobs(); settle(); };
+$('#pReset').onclick = () => { if (!body) return; at = { ...START, yaw: at.yaw }; spots = null; near = {}; hip = { ...FLAT }; edited = false; pick = 0; touched = true; shape(true); say(''); knobs(); settle(); };
 new ResizeObserver(() => { if (pic) { view = room(); draw(); } }).observe(cv.parentElement);
 const fail = e => { console.error(e); toast('캐릭터를 불러오지 못했습니다. 인터넷을 확인해 주세요.', 'err'); };
 const end = v => { const f = done; done = pic = null; turn++; ptr.clear(); grab = null; if (f) f(v); };
@@ -160,7 +175,7 @@ async function guess(c, me) {
 
 $('#pOk').onclick = () => {
   if (!body || !spots) return; shape(true); const p = dots(), h = hipOf(p), H = pic.height / pic.width, tilt = edited ? Math.atan2(p[11][0] + p[12][0] - 2 * h[0], 2 * h[1] - p[11][1] - p[12][1]) : at.tilt * RAD;
-  end({ img: body.img, box: body.box, at: body.at, k: body.k, hip: [h[0] * H, h[1]], rot: 0, tilt, yaw: at.yaw, mark: edited ? { p, yaw: at.yaw, tilt: at.tilt * RAD, near: { ...near }, k: pose.s } : null });
+  end({ img: body.img, box: body.box, at: body.at, k: body.k, hip: [h[0] * H, h[1]], rot: 0, tilt, yaw: at.yaw, mark: edited ? { p, yaw: at.yaw, tilt: at.tilt * RAD, near: { ...near }, hip: hipOff(), k: pose.s } : null });
 };
 $('#pSkip').onclick = () => end(null);
 
@@ -172,7 +187,7 @@ export const Spot = {
     /* 읽는 동안 장면 그림이 바뀔 수 있어 옮겨 둡니다. */
     const c = document.createElement('canvas'); c.width = p.width; c.height = p.height; c.getContext('2d', { willReadFrequently: true }).drawImage(p, 0, 0); pic = c; view = null;
     if (!more) at = { ...START }; else at = { ...at, tilt: 0 }; $('#pT').textContent = more ? '자세 다시 잡기' : '자세 잡기'; $('#pSkip').hidden = !more;
-    mode = 'all'; pick = 0; near = {}; edited = touched = false; spots = null; body = null; $('#pOk').disabled = true; say('자세를 찾는 중입니다.'); knobs(); draw();
+    mode = 'all'; pick = 0; near = {}; hip = { ...FLAT }; sideOn = null; edited = touched = false; spots = null; body = null; $('#pOk').disabled = true; say('자세를 찾는 중입니다.'); knobs(); draw();
     const me = ++turn;
     (async () => {
       await Stage.use('mina'); if (me !== turn) return; shape(true); $('#pOk').disabled = false; view = null; knobs(); settle(true); await nap(60);

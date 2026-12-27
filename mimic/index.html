@@ -81,10 +81,13 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
   <div class="mk-v"><canvas id="pC" tabindex="0" role="img" aria-label="영상의 첫 화면에 겹쳐 놓은 캐릭터"></canvas></div>
   <div class="ctl">
     <p id="pMsg"></p>
-    <div class="seg" id="pMode" role="group" aria-label="무엇을 옮길지"><button data-v="all" class="on">전체</button><button data-v="dots">관절</button></div>
+    <div class="seg" id="pMode" role="group" aria-label="무엇을 옮길지"><button data-v="all" class="on">전체</button><button data-v="dots">관절</button><button data-v="hips">골반</button></div>
     <label class="ctl-l" data-m="all"><span>크기</span><input type="range" class="range" id="pSize" min="-1.6" max="1.4" step="0.01"></label>
     <label class="ctl-l" data-m="all"><span>기울기</span><input type="range" class="range" id="pTilt" min="-180" max="180" step="1"></label>
-    <div class="ctl-l"><span id="pSideT">보는 쪽</span><div class="seg" id="pSide" role="group" aria-labelledby="pSideT"><button data-v="0">앞</button><button data-v="1.5708">왼쪽</button><button data-v="-1.5708">오른쪽</button><button data-v="3.1416">뒤</button></div></div>
+    <label class="bar-l tip" data-m="hips" hidden><span>좌우</span><input type="range" class="range fill" id="pRoll" min="-30" max="30" step="1" aria-label="골반 좌우 기울기"><b class="num"></b></label>
+    <label class="bar-l tip" data-m="hips" hidden><span>앞뒤</span><input type="range" class="range fill" id="pDip" min="-45" max="45" step="1" aria-label="골반 앞뒤 기울기"><b class="num"></b></label>
+    <label class="bar-l tip" data-m="hips" hidden><span>돌리기</span><input type="range" class="range fill" id="pSpin" min="-45" max="45" step="1" aria-label="골반 돌리기"><b class="num"></b></label>
+    <div class="ctl-l" data-m="all dots"><span id="pSideT">보는 쪽</span><div class="seg" id="pSide" role="group" aria-labelledby="pSideT"><button data-v="0">앞</button><button data-v="1.5708">왼쪽</button><button data-v="-1.5708">오른쪽</button><button data-v="3.1416">뒤</button></div></div>
     <div class="ctl-l deep" data-m="dots" hidden><span id="pDeepT">고른 점</span><div class="seg" id="pDeep" role="group" aria-labelledby="pDeepT"><button data-v="1">가까이</button><button data-v="-1">멀리</button></div></div>
     <div class="ctl-2"><button class="btn pri lg" id="pOk">이 자세로 읽기</button><button class="btn lg" id="pSkip" hidden>건너뛰기</button></div>
   </div>
@@ -163,6 +166,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
     <div class="ctl-g two"><div class="seg" id="lYaw" aria-label="보는 쪽"><button data-v="0">앞</button><button data-v="1.5708">옆</button><button data-v="3.1416">뒤</button></div><button class="btn" id="lFix">관절 고치기</button></div>
     <div class="seg" id="lHand" aria-label="손"><button data-v="true">움직이는 손</button><button data-v="false">그림의 손</button></div>
     <div class="body-c" id="lBody" hidden>
+      <div class="bar-l"><span id="lSexT">성별</span><div class="seg" id="lSex" role="group" aria-labelledby="lSexT"><button data-v="">자동</button><button data-v="f">여자</button><button data-v="m">남자</button></div></div>
       <div class="ctl-r"><div class="seg grow" id="lPart" role="group" aria-label="체형"></div><button class="ibtn" id="lPlain" aria-label="그림대로"></button></div>
       <label class="bar-l"><span>크기</span><input type="range" class="range fill" id="lSize" step="0.01"><b class="num" id="lSizeN"></b></label>
       <label class="bar-l"><span>흔들림</span><input type="range" class="range fill" id="lSway" min="0" max="1" step="0.01"><b class="num" id="lSwayN"></b></label>

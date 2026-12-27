@@ -236,7 +236,7 @@ export function makeDoll(id, d) {
     }) };
   }
   return {
-    id, root, top, node, moving, bust: !!d.bust, form: !!form, shape(o) { Object.assign(shape, o); if (PARTS.some(([k]) => k in o)) mold(); },
+    id, root, top, node, moving, bust: !!d.bust, flat: !!(d.bust && d.bust.flat), form: !!form, shape(o) { Object.assign(shape, o); if (PARTS.some(([k]) => k in o)) mold(); },
     pose(clip, i, j, k) {
       if (form && !still) { const on = SOFT.some(o => o && shape[o.on + 'Sway'] > 0); if (on && (!track || track.clip !== clip)) track = follow(clip, this); SOFT.forEach((o, e) => { const s = o ? shape[o.on + 'Sway'] * Math.min(1.5, 0.4 + 0.6 * shape[o.on]) : 0; if (!s) { sway[e].set(0, 0, 0); return; } const t = track.out[e], at = q => (t[i * 3 + q] * (1 - k) + t[j * 3 + q] * k) * s; sway[e].set(at(0), at(1), at(2)); }); }
       const B = BONES.length, local = name => q.fromArray(clip.q, (i * B + AT[name]) * 4).slerp(q2.fromArray(clip.q, (j * B + AT[name]) * 4), k);

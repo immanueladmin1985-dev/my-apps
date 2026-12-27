@@ -1,7 +1,7 @@
 /* 읽은 점을 캐릭터의 관절 회전으로 바꿉니다. 결과는 인물과 상관없이 쓸 수 있습니다(VRM 표준 뼈대). */
 import * as THREE from '../vendor/three/three.module.min.js';
 import { flips, mirror, facing, hide } from './back.mjs';
-import { follow } from './lift.mjs';
+import { follow, pelvis } from './lift.mjs';
 
 const FING = ['Index', 'Middle', 'Ring', 'Little'], PART = ['Proximal', 'Intermediate', 'Distal'];
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head'];
@@ -175,8 +175,8 @@ function steady(frames, aspect, fps, cuts) {
 }
 
 /* 몸의 점 한 벌을 캐릭터에 입힐 멈춘 자세로 */
-export function still(w) {
-  const got = one(w, null, null, true, {}, 0, 0), q = new Float32Array(BONES.length * 4); BONES.forEach((b, k) => { const r = got[b]; q.set(r ? [r.x, r.y, r.z, r.w] : [0, 0, 0, 1], k * 4); });
+export function still(w, dip = 0) {
+  const got = one(w, null, null, true, {}, 0, 0, dip), q = new Float32Array(BONES.length * 4); BONES.forEach((b, k) => { const r = got[b]; q.set(r ? [r.x, r.y, r.z, r.w] : [0, 0, 0, 1], k * 4); });
   return { fps: 10, n: 1, q, x: new Float32Array(1), up: new Float32Array(1), face: new Float32Array(9), legs: true };
 }
 
@@ -196,8 +196,9 @@ export function solve(raw, power = 1) {
   const near = lean(raw.frames, pic, aspect, fps); body = tilt(body, pic, near, aspect, fps, legs, power); const side = body.side;
   if (legs) stand(body, fps);
   const way = facing(body, pic, aspect, fps); body = hide(body, way.back, fps);
-  /* 관절을 짚어 준 장면부터는, 짚은 자세에서 이어 갑니다. */
-  if (raw.marks && raw.marks.length) { const f = follow(calmed, pic, aspect, fps, raw.marks, raw.cuts); f.body = tilt(f.body.map((w, i) => w || body[i]), pic, near, aspect, fps, legs, power); f.own.forEach((v, i) => { if (v) { body[i] = f.body[i]; way.back[i] = 0; } }); body = calm(body, dt, 1.6, 2.2); }
+  /* 관절을 짚어 준 장면부터는, 짚은 자세에서 이어 갑니다. dip: 골반의 앞뒤 기울기(+ 엉덩이가 뒤로) */
+  const dip = new Float32Array(n);
+  if (raw.marks && raw.marks.length) { const f = follow(calmed, pic, aspect, fps, raw.marks, raw.cuts); f.body = tilt(f.body.map((w, i) => w || body[i]), pic, near, aspect, fps, legs, power); const w = Math.max(1, Math.round(fps * 0.12)), hip = f.hip.map((_, i) => { const l = f.hip.slice(Math.max(0, i - w), i + w + 1); return [0, 1, 2].map(k => l.reduce((s, v) => s + v[k], 0) / l.length); }); f.own.forEach((v, i) => { if (v) { body[i] = pelvis(f.body[i], { r: hip[i][0], t: hip[i][1] }); dip[i] = hip[i][2]; way.back[i] = 0; } }); body = calm(body, dt, 1.6, 2.2); }
 
   const q = new Float32Array(n * BONES.length * 4), x = new Float32Array(n), up = new Float32Array(n), F = 9, face = new Float32Array(n * F), mem = {};
   /* 몸 길이(어깨에서 엉덩이)로 화면 거리를 실제 비율로 바꿉니다. */
@@ -217,7 +218,7 @@ export function solve(raw, power = 1) {
   for (let i = 0; i < n; i++) {
     const f = frames[i].f; if (f) lastFace = lastFace.map((v, k) => v + ((f[k] || 0) - v) * (k < 2 ? 0.8 : 0.6));
     face.set(lastFace, i * F);
-    const got = one(body[i], L[i], R[i], legs, mem, way.back[i], way.turn[i]);
+    const got = one(body[i], L[i], R[i], legs, mem, way.back[i], way.turn[i], dip[i]);
     BONES.forEach((b, k) => { const r = got[b]; q.set(r ? [r.x, r.y, r.z, r.w] : [0, 0, 0, 1], (i * BONES.length + k) * 4); });
   }
   /* 손이 갑자기 보이거나 사라질 때 튀지 않게, 손목과 손가락은 앞뒤 장면과 조금 섞습니다. */
@@ -246,7 +247,7 @@ function flow(q, n, fps) {
   });
 }
 
-function one(w, lh, rh, legs, mem, back, turned) {
+function one(w, lh, rh, legs, mem, back, turned, dip = 0) {
   const p = w.map(vec), W = {}, out = {};
   const set = (n, r, par) => { W[n] = r; out[n] = (par ? W[par].clone().invert() : new THREE.Quaternion()).multiply(r); };
   const trunk = (l, r, u) => { const a = sub(l, r).normalize(), b = flat(u, a).normalize(); return quat(a, b, a.clone().cross(b)); };
@@ -258,9 +259,12 @@ function one(w, lh, rh, legs, mem, back, turned) {
     const yaw = r => { const f = Z.clone().applyQuaternion(r); return Math.atan2(f.x, f.z); }, by = (r, a) => spin(Y, a).multiply(r), near = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
     chest = by(chest, near(turned - yaw(chest)) * back); hips = by(hips, near(turned - yaw(hips)) * back);
   }
+  if (dip) hips.multiply(spin(X, dip));
   /* 골반과 가슴이 서로 다르게 기울면 허리가 그 사이를 휘어 잇습니다. 어깨가 화면에서 본 자리에 오도록 허리 기울기를 맞춥니다. */
   const waist = hips.clone().slerp(chest, 0.5), along = Y.clone().applyQuaternion(hips).multiplyScalar(0.17).add(Y.clone().applyQuaternion(waist).multiplyScalar(0.28)).add(Y.clone().applyQuaternion(chest).multiplyScalar(0.55)), front = Z.clone().applyQuaternion(waist), miss = up.clone().sub(along).dot(front.clone().cross(up).normalize());
   waist.premultiply(spin(front, Math.max(-0.35, Math.min(0.35, -miss / 0.28))));
+  /* 골반을 앞뒤로 기울이면 허리가 뒤나 앞으로 휘어, 어깨는 제자리에 남습니다. */
+  if (dip) waist.multiply(spin(X, Math.max(-0.6, Math.min(0.6, (up.clone().sub(along).dot(front) / 0.28) * Math.min(1, Math.abs(dip) / 0.1)))));
   set('hips', hips); set('spine', waist, 'hips'); set('chest', chest, 'spine');
   const hx = sub(p[7], p[8]).normalize(), fw = flat(sub(p[0], mid(p[7], p[8])), hx).normalize();
   const head = spin(hx, -0.22).multiply(quat(hx, fw.clone().cross(hx), fw));

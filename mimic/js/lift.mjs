@@ -76,7 +76,23 @@ export function build(m) {
   for (const [a, b, e, l1, l2, g, leg] of LIMB) bone[a] = fit({ L1: l1, L2: l2, mid: rel(a, b), end: rel(a, e), wm: 3, we: 3, ax: leg ? pel : chest, g, leg, low, ease: 1.1, side: [near[b], near[e]] });
   /* 다시 기울입니다. */
   const back = v => [v[0] * co + v[1] * si, v[1] * co - v[0] * si, v[2]];
-  return { s, pel: pel.map(back), chest: chest.map(back), bone: Object.fromEntries(Object.entries(bone).map(([k, v]) => [k, v.map(back)])) };
+  return { s, roll: rollOf(j => P[j], s) * (1 - low), low, pel: pel.map(back), chest: chest.map(back), bone: Object.fromEntries(Object.entries(bone).map(([k, v]) => [k, v.map(back)])) };
+}
+
+/* 화면에서 두 골반 점이 기운 만큼(라디안). 비스듬하거나 옆을 보고 있으면 믿을 수 없어 0 입니다. + 는 왼쪽 골반이 올라간 것 */
+function rollOf(at, s) { const a = at(23), b = at(24), dx = Math.abs(a[0] - b[0]), wide = clip((dx / s / LEN.hips - 0.8) / 0.15, 0, 1); return -clip(Math.atan2(a[1] - b[1], dx || 1e-6) * 1.3, -0.45, 0.45) * wide; }
+/* 골반만 돌립니다. r: 좌우 기울기(+ 왼쪽이 위로), t: 돌리기(+ 왼쪽으로). 발은 제자리에 두고 무릎이 굽거나 펴집니다. 읽은 점(33개)을 받아 새로 돌려줍니다. */
+export function pelvis(w, { r = 0, t = 0 }) {
+  if (Math.abs(r) + Math.abs(t) < 1e-3) return w; const o = w.map(q => q.slice()), V = i => [w[i][0], -w[i][1], -w[i][2]], put = (i, v) => { o[i][0] = v[0]; o[i][1] = -v[1]; o[i][2] = -v[2]; };
+  const M = mix(V(23), V(24), 0.5), half = size(sub(V(23), V(24))) / 2, [X, U, F] = axes(sub(V(23), V(24)), sub(mix(V(11), V(12), 0.5), M)), side = about(F, r, about(U, t, X));
+  const legs = [[23, 1], [24, -1]].map(([h, g]) => { const k = V(h + 2), a = V(h + 4), H = add(M, side, half * g); return { h, H, k, a, A: size(sub(k, V(h))), B: size(sub(a, k)) }; });
+  /* 올라간 쪽 다리가 바닥에 안 닿으면 그만큼 몸을 낮춥니다. */
+  const low = Math.max(0, ...legs.map(l => { const L = (l.A + l.B) * 0.9995, d = sub(l.a, l.H), over1 = d[0] * d[0] + d[2] * d[2]; return over1 < L * L ? -d[1] - Math.sqrt(L * L - over1) : 0; }));
+  for (const l of legs) {
+    const d = sub(add(l.a, [0, 1, 0], low), l.H), m = size(d) || 1, u = d.map(v => v / m), D = clip(m, Math.abs(l.A - l.B) + 0.02, (l.A + l.B) * 0.9995), x = (l.A * l.A - l.B * l.B + D * D) / (2 * D), off = Math.sqrt(Math.max(0, l.A * l.A - x * x));
+    let b = add(sub(l.k, mix(V(l.h), l.a, 0.5)), F, 0.05); b = unit(add(b, u, -dot(b, u))); put(l.h, l.H); put(l.h + 2, add(add(l.H, u, x), b, off)); const a = add(l.H, u, D), mv = sub(a, l.a); for (const j of [4, 6, 8]) put(l.h + j, add(V(l.h + j), mv));
+  }
+  return o;
 }
 
 /* 자세를 읽은 점(33개, y 아래, z 뒤가 +)의 꼴로 씁니다. w 가 있으면 손끝과 발, 머리는 거기에서 가져옵니다. */
@@ -110,13 +126,13 @@ const part = (q, u) => { const s = q[3] < 0 ? -1 : 1, w = clip(q[3] * s, -1, 1),
 /* body(입체 점), pic(화면 점): 장면마다. marks: [{ i: 장면 번호, ...build 의 m }]. 짚은 장면부터 다음 짚은 장면이나 끝(cuts)까지 이어 갑니다.
    읽는 모델이 짚은 장면에서 어떻게 틀렸는지를 배워, 모델이 비슷하게 읽은 장면마다 같은 만큼 바로잡습니다. */
 export function follow(body, pic, aspect, fps, marks, cuts) {
-  const n = body.length, own = new Uint8Array(n), out = body.slice(), stops = [...(cuts || []), ...marks.map(m => m.i), n].sort((a, b) => a - b);
+  const n = body.length, own = new Uint8Array(n), hip = Array.from({ length: n }, () => [0, 0, 0]), out = body.slice(), stops = [...(cuts || []), ...marks.map(m => m.i), n].sort((a, b) => a - b);
   for (const m of marks) {
     const to = stops.find(v => v > m.i), T = build(m), M = take(body[m.i]), q0 = quat(M.chest), h0 = quat(M.pel), fc = mul(quat(T.chest), inv(q0)), fp = mul(quat(T.pel), inv(h0));
     const flat = (p, a, b) => [(p[b][0] - p[a][0]) * aspect, p[b][1] - p[a][1]], first = pic[m.i];
     /* 화면에서의 몸 크기는 짚은 장면의 크기에서 시작해, 몸통과 어깨가 커지고 작아지는 만큼만 바꿉니다. */
     const gauge = i => { const p = pic[i], l = [[11, 12, LEN.chest], [23, 11, LEN.trunk], [24, 12, LEN.trunk], ...LIMB.flatMap(([a, b, e, u, v]) => [[a, b, u], [b, e, v]])].map(([a, b, L]) => Math.hypot(...flat(p, a, b)) / L).sort((a, b) => b - a); return (l[0] + l[1] + l[2]) / 3; };
-    const g0 = gauge(m.i), win = Math.round(fps * 0.8), G = []; for (let i = m.i; i < to; i++) G.push(gauge(i));
+    const h = m.hip || {}, dr = T.roll - rollOf(j => [first[j][0] * aspect, first[j][1]], T.s) * (1 - T.low), tip = [(h.r || 0) + (Math.abs(dr) > 0.05 ? dr : 0), h.t || 0, h.p || 0], g0 = gauge(m.i), win = Math.round(fps * 0.8), G = []; for (let i = m.i; i < to; i++) G.push(gauge(i));
     /* 이 사람의 팔과 다리 길이: 가장 곧게 펴 보인 장면들에서 잽니다. */
     const own1 = LIMB.map(([a, b, e, u, v]) => { const l = []; for (let i = m.i; i < to; i++) l.push((Math.hypot(...flat(pic[i], a, b)) + Math.hypot(...flat(pic[i], b, e))) / (u + v) / T.s); l.sort((x, y) => x - y); return l[Math.floor((l.length - 1) * 0.92)]; }), reach = [0, 0, 2, 2].map(k => clip(Math.max(own1[k], own1[k + 1]), 0.86, 1.08));
     const trunkOf = q => [((q[11][0] + q[12][0] - q[23][0] - q[24][0]) / 2) * aspect, (q[23][1] + q[24][1] - q[11][1] - q[12][1]) / 2], tr0 = trunkOf(first), T0 = [(m.p[11][0] + m.p[12][0] - m.p[23][0] - m.p[24][0]) / 2, (m.p[23][1] + m.p[24][1] - m.p[11][1] - m.p[12][1]) / 2];
@@ -140,10 +156,12 @@ export function follow(body, pic, aspect, fps, marks, cuts) {
         const got = i === m.i ? T.bone[a] : fit({ L1: l1, L2: l2, mid: M1, end: E1, wm: (0.25 + 0.75 * u) * Math.max(vm, u * 0.8), we: Math.max(ve, u * 0.8), ax: leg ? pel : chest, g, leg, was: was && was[a], keep: 0.5, like, low, trust: 0.2 + 0.5 * u });
         bone[a] = got; if (leg) fo[a] = unit(mix(R.foot[a], foot({ pel, bone }, a), 0.35 + 0.5 * u));
       }
+      /* 막대로 맞춘 골반은 읽는 모델이 거의 못 보는 것이라, 몸 방향이 달라져도 절반은 남깁니다. */
+      hip[i] = tip.map(v => v * (0.5 + 0.5 * kc));
       was = bone; out[i] = points({ s, pel, chest, bone, foot: fo, head: Math.abs(chest[2][2]) > 0.2 && chest[2][2] < 0 ? null : R.head }, body[i]); own[i] = 1;
     }
   }
-  return { body: out, own };
+  return { body: out, own, hip };
 }
 
 /* 팔을 내리고 선 자세 */

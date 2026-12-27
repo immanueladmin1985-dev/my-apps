@@ -101,12 +101,14 @@ html, body { height: 100%; }
 .ctl-l > span { white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--tx2); }
 .ctl-l .seg > button { flex: 1 1 auto; padding: 0 4px; }
 .ctl-l[hidden] { display: none; }
-.body-c { display: grid; gap: 4px; }
+.body-c { display: grid; gap: 8px; }
 .body-c[hidden] { display: none; }
 .body-c .grow { min-width: 0; }
 .body-c .seg > button { flex: 1 1 0; }
 .bar-l { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 12px; align-items: center; min-height: 40px; }
 .bar-l[hidden] { display: none; }
+.bar-l > .seg { grid-column: 2 / -1; }
+.bar-l.tip { grid-template-columns: 48px minmax(0, 1fr) 72px; min-height: 44px; }
 .bar-l > span { font-size: 14px; font-weight: 600; color: var(--tx2); white-space: nowrap; }
 .bar-l > b { text-align: right; font-size: 14px; white-space: nowrap; }
 .body-c > p { font-size: 13px; }
@@ -148,9 +150,12 @@ html, body { height: 100%; }
   .fixh { display: grid; grid-template: "t t" auto "s c" minmax(0, 1fr) / minmax(0, 1fr) 280px; }
   .fixh > .top { grid-area: t; } .fixh > .mk-v, .fixh > .stage { grid-area: s; } .fixh > .ctl { grid-area: c; width: auto; margin: 0; align-content: safe center; overflow: auto; }
   .ctl-g.two { grid-template-columns: 1fr; }
+  #spot .bar-l.tip { min-height: 40px; }
   #mk3 .ctl-g.two:not(.solo) { grid-template-columns: 1fr 1fr; }
-  #mk3 .ctl { gap: 4px; padding-top: 4px; padding-bottom: calc(6px + var(--sab)); }
-  #mk3 .body-c { gap: 0; }
+  /* 단추가 많은 미리 보기에서는 조절 칸이 화면 높이를 다 씁니다. */
+  #mk3 { grid-template: "t c" auto "s c" minmax(0, 1fr) / minmax(0, 1fr) 280px; }
+  #mk3 .ctl { gap: 6px; padding-top: calc(6px + var(--sat, 0px)); padding-bottom: calc(6px + var(--sab)); }
+  #mk3 .body-c { gap: 2px; }
   #mk3 .bar-l { min-height: 30px; }
   #view .ctl { gap: 6px; padding-top: 6px; padding-bottom: calc(6px + var(--sab)); } #view .bar-l { min-height: 34px; }
   #mk3 .body-c > p { font-size: 12px; margin-bottom: 2px; }

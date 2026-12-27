@@ -174,6 +174,6 @@ export const Stage = {
   resume() { on = true; last = -1; dirty = snap = true; prev = performance.now(); size(); if (!raf) raf = requestAnimationFrame(frame); },
   hide() { on = false; ro.disconnect(); if (canvas) canvas.remove(); },
   /* 체형: shape.mjs 의 값. bust 는 가슴을 찾은 그림인지, form 은 체형을 바꿀 수 있는 캐릭터인지 */
-  shape(o) { if (who && who.shape) who.shape(o); dirty = true; }, get bust() { return !!(who && who.bust); }, get form() { return !!(who && who.form); },
+  shape(o) { if (who && who.shape) who.shape(o); dirty = true; }, get bust() { return !!(who && who.bust); }, get flat() { return !!(who && who.flat); }, get form() { return !!(who && who.form); },
   get canvas() { return canvas; }, get moving() { return !!(who && who.moving); }
 };

@@ -40,7 +40,9 @@ export function shapeOf(d) {
     swell('chest', [[[r.x + r.w * 0.3, cy, back], R], [[r.x - r.w * 0.3, cy, back], R]], 1.05, 1.9, (i, m) => skin(i) * under(i) * (1 - ease(P.front[i * 3 + 1], span[0] - 0.01 * S, span[0] + 0.05 * S)) * ease(P[m][i * 3 + 2], back - 0.1 * S, back - 0.01 * S));
     /* 옷은 두 가슴 사이를 건너질러 당겨지므로, 가운데 골이 그림보다 깊어지지 않게 조금 더 내밉니다. */
     for (const m of ['front', 'back']) for (let i = 0; i < n; i++) out[m].chest[i * 3 + 2] *= 1 + 0.3 * Math.exp(-(((P.front[i * 3] - r.x) / (r.w * 0.22)) ** 2));
-    for (const m of ['front', 'back']) for (let i = 0; i < n * 3; i++) out[m].chest[i] *= CHEST;
+    /* 그림에 가슴이 안 보이는 캐릭터는 자리만 어림잡은 것이라, 막대 끝에서 알맞게 나오도록 크기를 따로 맞춥니다. */
+    let gain = CHEST; if (d.bust.flat) { let far1 = 0; for (let i = 0; i < n; i++) far1 = Math.max(far1, out.front.chest[i * 3 + 2]); gain = far1 ? (0.055 * S) / far1 : 0; }
+    for (const m of ['front', 'back']) for (let i = 0; i < n * 3; i++) out[m].chest[i] *= gain;
   }
   /* 옆선 둘레에서는 이웃한 점끼리 움직임을 고르게 나눠, 테두리가 물결치지 않게 합니다. 앞뒤 판이 붙은 점은 둘을 같게 둡니다. */
   if (d.bust) {
@@ -51,7 +53,7 @@ export function shapeOf(d) {
   }
   out.front.less = less; out.back.less = new Float32Array(n * 3); for (const m of ['front', 'back']) for (let i = 0; i < n * 3; i++) out[m].less[i] = out[m].less[i] * 0.72 + out[m].chest[i] * (i % 3 === 1 ? 0.3 : 0.75);
   /* 이미 크게 그려진 가슴은 막대 끝에서도 조금만 더 커집니다. */
-  const most = { chest: d.bust ? clip((0.17 * S / d.bust.out - 1) / CHEST, 0.45, 1) : 1 }; out.front.most = out.back.most = most;
+  const most = { chest: d.bust && !d.bust.flat ? clip((0.17 * S / d.bust.out - 1) / CHEST, 0.45, 1) : 1 }; out.front.most = out.back.most = most;
 
   /* 엉덩이: 뒤로 가장 나온 높이를 찾아 좌우 두 덩어리를 부풀립니다. 배 쪽은 그대로 둡니다. */
   let mid = hy - len * 0.1, deep = 9; for (let y = hy + len * 0.12; y > hy - len * 0.42; y -= H) { const r = row(y); if (r && r.k < deep - 0.0015) { deep = r.k; mid = y; } }
