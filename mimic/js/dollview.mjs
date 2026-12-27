@@ -253,11 +253,12 @@ export function makeDoll(id, d) {
         if (b.lift) { const p = d.bones[b.par].a, e = high(b, b.frac ? node[b.of].quaternion : bones[m].quaternion, 1) * b.lift * LIFT; bones[m].position.set(b.a[0] - p[0], b.a[1] - p[1] + e, b.a[2] - p[2]); }
         if (b.frac && b.slim) { bones[m].matrixAutoUpdate = false; bones[m].matrix.compose(bones[m].position, bones[m].quaternion, one).multiply(slim(b, node[b.of].quaternion)); bones[m].matrixWorldNeedsUpdate = true; }
       });
-      if (moving) { body.updateMatrixWorld(true); for (const o of hands) o.h.set(body.worldToLocal(o.arm.localToWorld(v.copy(o.tip))), W[o.s + 'Hand'], local, W[o.s + 'LowerArm']); }
       if (face) { const T = faceTrack(clip), p = i + k, put = (u, r) => u.value.set(r[0], r[1], Math.max(0, Math.min(1, (p - r[2] + 0.5) / (clip.fps * 0.07)))); put(face.eye, T.eyes[i]); put(face.lip, T.lips[i]); }
       const mix = (a, s, c) => a[i * s + c] * (1 - k) + a[j * s + c] * k, hip = bones[0]; hip.position.set(d.bones[0].a[0] + mix(clip.x, 1, 0), hipY, d.bones[0].a[2]); body.updateMatrixWorld(true);
       let min = 9; for (const l of low) { const r = l.foot ? Math.max(0.01, l.b.a[1] - floor) : 0.05; const y = l.o.getWorldPosition(v).y - r; if (y < min) min = y; if (l.foot) { const e = l.o.localToWorld(u.set(l.b.b[0] - l.b.a[0], l.b.b[1] - l.b.a[1], 0)).y; if (e < min) min = e; } }
       hip.position.y += -min + mix(clip.up, 1, 0); body.updateMatrixWorld(true);
+      /* 손은 몸이 자리를 다 잡은 뒤에 붙입니다. 먼저 붙이면 뛸 때 한 장면씩 늦어 팔목이 끊겨 보입니다. */
+      if (moving) { for (const o of hands) o.h.set(body.worldToLocal(o.arm.localToWorld(v.copy(o.tip))), W[o.s + 'Hand'], local, W[o.s + 'LowerArm']); body.updateMatrixWorld(true); }
     },
     /* 머리를 옆에서 보게 되면 옆 그림으로, 돌아오면 앞뒤 그림으로 짧게 디졸브합니다. 각도로 섞으면 비스듬히 멈췄을 때 눈이 둘로 겹쳐 보여, 시간으로 섞습니다. 아직 섞는 중이면 true */
     seen(camera, dt) {

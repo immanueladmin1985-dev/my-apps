@@ -391,15 +391,19 @@ export function build({ front, side, back, joints: J, backJoints = null, sideLef
     let u = y0; { let far = 0; for (let y = y0; y < p; y++) { const t = (y - y0) / (p - y0 || 1), v = F0[y0] + (F0[p] - F0[y0]) * t - F0[y]; if (v > far) { far = v; u = y; } } }
     /* 가슴 아래로 배까지 계속 비스듬히 들어가는 옆모습이면, 선이 꺾이는 곳을 가슴 아래로 봅니다. */
     const slope = q === y1; if (slope) { let far = 0; for (let y = p + 1; y < y1; y++) { const v = F0[p] + (F0[y1] - F0[p]) * ((y - p) / (y1 - p)) - F0[y]; if (v > far) { far = v; q = y; } } }
-    const depth = Math.max(1, (hi[p] - lo[p]) / STEP), out = F0[p] - (F0[u] + (F0[q] - F0[u]) * ((p - u) / (q - u || 1))); if (q - p < T * 0.12 || q === y1 || out < depth * (slope ? 0.25 : 0.09) || F0[p] - F0[q] < depth * 0.1) return null;
-    const own = new Float32Array(n), lobe = new Float32Array(n * 2), b = new Float32Array(H); for (let y = u; y <= q; y++) { const base = F0[u] + (F0[q] - F0[u]) * ((y - u) / (q - u)), e = Math.min(1, (y - u) / 3, (q - y) / 3); b[y] = Math.max(0, F0[y] - base) * e; }
+    const depth = Math.max(1, (hi[p] - lo[p]) / STEP), out = F0[p] - (F0[u] + (F0[q] - F0[u]) * ((p - u) / (q - u || 1))); if (q - p < T * 0.12 || q === y1 || q - sh > T * 0.75 || out < depth * (slope ? 0.25 : 0.09) || F0[p] - F0[q] < depth * 0.1) return null;
+    const own = new Float32Array(n), lobe = new Float32Array(n * 2), trim = new Float32Array(n), b = new Float32Array(H); for (let y = u; y <= q; y++) { const base = F0[u] + (F0[q] - F0[u]) * ((y - u) / (q - u)), e = Math.min(1, (y - u) / 3, (q - y) / 3); b[y] = Math.max(0, F0[y] - base) * e; }
+    /* 옆 그림의 가슴 밑선은 한두 줄 만에 꺾이는데, 위에서 고르게 한 옆선은 그것을 비스듬히 뭉갭니다. 가장 확 꺾이는 줄을 찾아, 그 둘레만 그림의 선 그대로 되돌립니다. */
+    /* 색으로 맞춘 줄 밀림은 밑선 둘레에서 가슴 아래쪽을 늘여 버리므로, 가슴 끝의 밀림을 그대로 쓰다가 배에서 천천히 돌아갑니다. */
+    const line = y => (lo[y] < 0 ? null : Math.max(dir * (lo[y] - axis), dir * (hi[y] - axis)) / STEP), edge = y => { const back = Math.max(0, Math.min(1, (y - q) / (T * 0.16))), z = Math.max(0, Math.min(H - 2, y + slide[p] + (slide[y] - slide[p]) * back)), a = line(Math.floor(z)), b = line(Math.floor(z) + 1); return a === null || b === null ? F0[y] : a + (b - a) * (z - Math.floor(z)); }; let fold = q, most = 0; for (let y = p + 2; y <= q + 2; y++) { const v = edge(y - 2) - edge(y + 1); if (v > most) { most = v; fold = y; } }
+    const crisp = new Float32Array(H); if (most > depth * 0.08) for (let y = p; y <= Math.min(y1, q + T * 0.16); y++) crisp[y] = Math.max(-out * 0.5, Math.min(out * 0.5, edge(y) - F0[y])) * Math.min(1, (y - p) / 2, (q + T * 0.16 - y) / 3); else fold = q;
     const wide = new Float32Array(H), cen = new Float32Array(H); for (let y = u; y <= q; y++) { let a = W, c = 0; for (let x = 0; x < W; x++) { const i = y * W + x; if (inn[i] && !part[i] && !hair[i]) { a = Math.min(a, x); c = Math.max(c, x); } } wide[y] = (c - a) / 2; cen[y] = (a + c) / 2; } const hw = wide[p], mx = cen[p], c = hw * 0.46;
     const peak = new Float32Array(H); list.forEach(i => { const y = (i / W) | 0; if (!part[i] && !hair[i]) peak[y] = Math.max(peak[y], thick[i]); });
     list.forEach((i, k) => {
-      const y = (i / W) | 0; if (!b[y] || hair[i]) return; const x = (i % W) - mx, a = Math.min(1, arm[i] * 1.6), r = Math.abs(x), t = Math.min(1, thick[i] / Math.max(1, peak[y])), z = r < c ? 0.7 + 0.3 * (0.5 - 0.5 * Math.cos((Math.PI * r) / c)) : 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (r - c) / (hw * 0.62))), m = Math.min(z, t * 2.2) * (1 - a);
-      const dz = b[y] * (m - t * (1 - a)); fr.pos[k * 3 + 2] += dz * S; fr.uvs[k * 2] += (dir * dz * STEP) / side.width; own[k] = b[y] * m * S; const f = (b[y] / out) * m, s = Math.max(0, Math.min(1, 0.5 + x / (c * 0.9))); lobe[k * 2] = f * s; lobe[k * 2 + 1] = f * (1 - s);
+      const y = (i / W) | 0; if ((!b[y] && !crisp[y]) || hair[i]) return; const x = (i % W) - mx, a = Math.min(1, arm[i] * 1.6), r = Math.abs(x), t = Math.min(1, thick[i] / Math.max(1, peak[y])), z = r < c ? 0.7 + 0.3 * (0.5 - 0.5 * Math.cos((Math.PI * r) / c)) : 0.5 + 0.5 * Math.cos(Math.PI * Math.min(1, (r - c) / (hw * 0.62))), m = Math.min(z, t * 2.2) * (1 - a);
+      const dz = b[y] * (m - t * (1 - a)); fr.pos[k * 3 + 2] += (dz + crisp[y] * m) * S; fr.uvs[k * 2] += (dir * dz * STEP) / side.width; own[k] = b[y] * m * S; trim[k] = crisp[y] * m * S; const f = (b[y] / out) * m, s = Math.max(0, Math.min(1, 0.5 + x / (c * 0.9))); lobe[k * 2] = f * s; lobe[k * 2 + 1] = f * (1 - s);
     });
-    return { own, lobe, span: [(bot - u) * S, (bot - q) * S], y: (bot - p) * S, z: F0[p] * S, out: out * S };
+    return { own, lobe, trim, span: [(bot - u) * S, (bot - q) * S], y: (bot - p) * S, z: F0[p] * S, out: out * S, fold: (bot - fold) * S };
   }
   const bpos = new Float32Array(n * 2);
   if (back) {
