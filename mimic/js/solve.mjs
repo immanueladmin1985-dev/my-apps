@@ -95,6 +95,50 @@ function pin(body, pic, aspect, fps) {
 }
 const DEEP = 0.5;
 
+/* 읽은 점은 골반에 둘뿐이라 엉덩이를 옆으로 뺀 것을 적게 봅니다. 몸 테두리에서 엉덩이 한가운데가 점보다 얼마나 옆에 있는지 재어 보탭니다. (몸통 길이 대비, 화면 오른쪽이 +) */
+function lean(frames, pic, aspect, fps) {
+  const n = pic.length, v = new Float64Array(n), k = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const m = frames[i].m, p = pic[i]; if (!m || m.length < 48) continue;
+    const at = j => [p[j][0] * aspect, p[j][1]], mid = (a, b) => [(at(a)[0] + at(b)[0]) / 2, (at(a)[1] + at(b)[1]) / 2], S = mid(11, 12), H = mid(23, 24), T = Math.hypot(H[0] - S[0], H[1] - S[1]) || 1; if (H[1] - S[1] < T * 0.8) continue;
+    /* 손이나 팔이 엉덩이 옆에 있으면 테두리가 팔까지 재므로 셈에서 뺍니다. */
+    if ([13, 14, 15, 16].some(j => { const q = at(j), dx = Math.abs(q[0] - H[0]) / T, dy = (q[1] - H[1]) / T; return p[j][3] > 0.3 && dy > -0.35 && dy < 0.4 && dx > 0.22 && dx < 0.9; })) continue;
+    const l = []; for (let j = 10; j < 15; j++) l.push((m[j * 2] - m[j * 2 + 1]) / 2);
+    v[i] = Math.max(-0.16, Math.min(0.16, pick(l, 0.5) * 0.7)); k[i] = Math.min(1, Math.max(0, (Math.abs(at(11)[0] - at(12)[0]) / T - 0.3) / 0.2)); /* 옆모습에서는 배와 엉덩이가 원래 치우쳐 있어 쓰지 않습니다. */
+  }
+  const w = Math.max(1, fps * 0.07), R = Math.ceil(w * 3), out = new Float64Array(n);
+  for (let i = 0; i < n; i++) { let a = 0, b = 0.25; for (let j = Math.max(0, i - R); j <= Math.min(n - 1, i + R); j++) { const g = Math.exp(-(((j - i) / w) ** 2) / 2) * k[j]; a += v[j] * g; b += g; } out[i] = a / b; }
+  return out;
+}
+/* 골반과 어깨의 좌우 기울기는 화면에서 또렷이 보이지만, 입체로 읽은 점에서는 절반도 안 남습니다. 화면에서 읽은 기울기로 맞추고, 내려간 쪽 무릎을 그만큼 굽혀 두 발을 바닥에 둡니다. */
+const ROLL = [[23, 24, 0.2, 1.3], [11, 12, 0.33, 1]], TRUNK = 0.48, ARMS = { 11: [13, 15, 17, 19, 21], 12: [14, 16, 18, 20, 22] }, FEET = { 23: [25, 27, 29, 31], 24: [26, 28, 30, 32] };
+function tilt(body, pic, aside, aspect, fps, legs, power) {
+  const n = body.length, out = body.map(w => w.map(q => q.slice())), lim = (v, a, b) => Math.max(a, Math.min(b, v)), size = pic.map(p => Math.hypot(((p[11][0] + p[12][0] - p[23][0] - p[24][0]) / 2) * aspect, (p[11][1] + p[12][1] - p[23][1] - p[24][1]) / 2)), win = Math.round(fps * 0.5), tor = size.map((_, i) => pick(size.slice(Math.max(0, i - win), i + win + 1), 0.8) || 1);
+  /* 골반 움직임 크기: 1이면 영상대로, 더 크면 옆으로 빼는 것과 기울기를 그만큼 키웁니다. */
+  const mid = pic.map(p => (p[23][0] + p[24][0] - (p[11][0] + p[12][0] + p[27][0] + p[28][0]) / 2) / 2 * aspect), base = pick(mid, 0.5); const side = aside.slice(); if (power !== 1) for (let i = 0; i < n; i++) side[i] = lim(side[i] * power + ((mid[i] - base) / tor[i]) * (power - 1), -0.35, 0.35);
+  const E = ROLL.map(([l, r, L, own]) => { const gain = l === 23 ? own * power : own; const e = body.map((w, i) => {
+    const p = pic[i], dx = (p[l][0] - p[r][0]) * aspect, dy = p[l][1] - p[r][1], wide = lim((Math.abs(dx) / tor[i] * TRUNK / L - 0.35) / 0.3, 0, 1), sure = lim((Math.min(p[l][3], p[r][3]) - 0.4) / 0.3, 0, 1);
+    const x = w[l][0] - w[r][0], y = w[l][1] - w[r][1], z = w[l][2] - w[r][2], up = (w[11][1] + w[12][1] - w[23][1] - w[24][1]) / 2, stand = lim((-up - 0.2) / 0.15, 0, 1), h = Math.hypot(x, z);
+    return ((h * Math.tan(lim(Math.atan(dy / (Math.abs(dx) || 1e-6)) * gain, -0.45, 0.45)) - y) / 2) * lim((Math.abs(x) / (h || 1) - 0.72) / 0.2, 0, 1) * wide * sure * stand; });
+    return e.map((v, i) => (v * 2 + (e[i - 1] ?? v) + (e[i + 1] ?? v)) / 4); });
+  for (let i = 0; i < n; i++) {
+    const w = out[i], e = E[0][i], s = side[i] * TRUNK, g = E[1][i];
+    for (const [j, k] of [[11, 1], [12, -1]]) for (const q of [j, ...ARMS[j]]) w[q][1] += g * k;
+    if (!legs) { w[23][1] += e; w[24][1] -= e; continue; }
+    const flat = 1 - lim((Math.abs(w[27][1] - w[28][1]) - 0.08) / 0.12, 0, 1), hx = w[23][0] - w[24][0], hz = w[23][2] - w[24][2], hh = Math.hypot(hx, hz) || 1, fw = [hz / hh, 0, -hx / hh];
+    /* 높이 차이는 올라간 쪽 무릎을 펴서 먼저 메우고, 남은 만큼만 내려간 쪽 무릎을 굽힙니다. 아주 작은 차이는 그대로 둡니다. */
+    const reach = h => { const [a, b] = FEET[h], l = (p, q) => Math.hypot(w[p][0] - w[q][0], w[p][1] - w[q][1], w[p][2] - w[q][2]); return [(l(h, a) + l(a, b)) * 0.998, l(h, b)]; }, [most, now] = reach(e > 0 ? 24 : 23), need = Math.max(0, Math.abs(e) * 2 - 0.02) * flat, grow = Math.min(need, Math.max(0, most - now)), cutBy = need - grow;
+    for (const [h, k] of [[23, 1], [24, -1]]) {
+      const [kn, an] = FEET[h], A = Math.hypot(...[0, 1, 2].map(c => w[kn][c] - w[h][c])), B = Math.hypot(...[0, 1, 2].map(c => w[an][c] - w[kn][c])), was = w[an].slice(), knee = w[kn].slice(0, 3), d0 = Math.hypot(...[0, 1, 2].map(c => was[c] - w[h][c]));
+      w[h][1] += e * k; w[h][0] += s; const dir = [0, 1, 2].map(c => was[c] - w[h][c] + (c === 1 ? e * k * (1 - flat) : 0)), m = Math.hypot(...dir) || 1, u = dir.map(v => v / m);
+      const D = lim(d0 + (e * k > 0 ? -cutBy : grow), Math.abs(A - B) + 0.02, (A + B) * 0.9995), a = (A * A - B * B + D * D) / (2 * D), off = Math.sqrt(Math.max(0, A * A - a * a));
+      let bend = knee.map((v, c) => v - was[c]); { const t = bend.reduce((q, v, c) => q + v * u[c], 0); bend = bend.map((v, c) => v - t * u[c]); } bend = bend.map((v, c) => v + fw[c] * Math.min(0.04, Math.max(0, e * k) * 2)); { const t = bend.reduce((q, v, c) => q + v * u[c], 0); bend = bend.map((v, c) => v - t * u[c]); } const bl = Math.hypot(...bend) || 1;
+      for (let c = 0; c < 3; c++) { w[kn][c] = w[h][c] + u[c] * a + (bend[c] / bl) * off; const t = w[h][c] + u[c] * D - was[c]; for (const q of FEET[h].slice(1)) w[q][c] += t; }
+    }
+  }
+  out.side = side; return out;
+}
+
 /* 사람 몸은 장면 사이에 갑자기 튀지 않습니다. 다리나 팔의 왼쪽과 오른쪽이 뒤바뀐 장면을 되돌리고, 한두 장면만 튄 점은 지워서 앞뒤 장면으로 잇습니다. */
 const PAIRS = [[[25, 26], [27, 28], [29, 30], [31, 32]], [[13, 14], [15, 16], [17, 18], [19, 20], [21, 22]]];
 function steady(frames, aspect, fps, cuts) {
@@ -137,7 +181,7 @@ export function still(w) {
 }
 
 /* raw = read() 의 결과 → { fps, n, q(관절 회전), x(좌우 자리), up(뛴 높이), face, legs, hands } */
-export function solve(raw) {
+export function solve(raw, power = 1) {
   const { fps, aspect } = raw, n = raw.frames.length, dt = 1 / fps;
   const seen = raw.frames.filter(f => f.w).length;
   if (seen < Math.max(2, n * 0.3)) return null;
@@ -149,10 +193,11 @@ export function solve(raw) {
   const legs = Math.min(out(27), out(28)) < 0.6 && Math.min(out(25), out(26)) < 0.5;
 
   const calmed = body.slice(); body = pin(body, pic, aspect, fps);
+  const near = lean(raw.frames, pic, aspect, fps); body = tilt(body, pic, near, aspect, fps, legs, power); const side = body.side;
   if (legs) stand(body, fps);
   const way = facing(body, pic, aspect, fps); body = hide(body, way.back, fps);
   /* 관절을 짚어 준 장면부터는, 짚은 자세에서 이어 갑니다. */
-  if (raw.marks && raw.marks.length) { const f = follow(calmed, pic, aspect, fps, raw.marks, raw.cuts); f.own.forEach((v, i) => { if (v) { body[i] = f.body[i]; way.back[i] = 0; } }); body = calm(body, dt, 1.6, 2.2); }
+  if (raw.marks && raw.marks.length) { const f = follow(calmed, pic, aspect, fps, raw.marks, raw.cuts); f.body = tilt(f.body.map((w, i) => w || body[i]), pic, near, aspect, fps, legs, power); f.own.forEach((v, i) => { if (v) { body[i] = f.body[i]; way.back[i] = 0; } }); body = calm(body, dt, 1.6, 2.2); }
 
   const q = new Float32Array(n * BONES.length * 4), x = new Float32Array(n), up = new Float32Array(n), F = 9, face = new Float32Array(n * F), mem = {};
   /* 몸 길이(어깨에서 엉덩이)로 화면 거리를 실제 비율로 바꿉니다. */
@@ -162,7 +207,7 @@ export function solve(raw) {
   /* 눕거나 엎드린 동작에서는 발이 아니라 등이나 손이 바닥에 닿으므로, 몸에서 가장 낮은 곳을 봅니다. */
   const foot = pic.map(p => Math.max(...p.map(q => q[1]))), win = Math.round(fps * 0.8), seat = pic.map(p => (p[23][1] + p[24][1]) / 2);
   for (let i = 0; i < n; i++) {
-    x[i] = Math.max(-1.2, Math.min(1.2, ((cx[i] - c0) / torso) * 0.5));
+    x[i] = Math.max(-1.2, Math.min(1.2, ((cx[i] - c0) / torso + side[i]) * 0.5));
     const floor = pick(foot.slice(Math.max(0, i - win), i + win + 1), 0.85);
     /* 뛰면 엉덩이도 함께 올라갑니다. 앉거나 발만 끌 때는 바닥에 둡니다. */
     const rise = ((pick(seat.slice(Math.max(0, i - win), i + win + 1), 0.5) - seat[i]) / torso) * 0.5;
@@ -213,7 +258,10 @@ function one(w, lh, rh, legs, mem, back, turned) {
     const yaw = r => { const f = Z.clone().applyQuaternion(r); return Math.atan2(f.x, f.z); }, by = (r, a) => spin(Y, a).multiply(r), near = a => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
     chest = by(chest, near(turned - yaw(chest)) * back); hips = by(hips, near(turned - yaw(hips)) * back);
   }
-  set('hips', hips); set('spine', hips.clone().slerp(chest, 0.5), 'hips'); set('chest', chest, 'spine');
+  /* 골반과 가슴이 서로 다르게 기울면 허리가 그 사이를 휘어 잇습니다. 어깨가 화면에서 본 자리에 오도록 허리 기울기를 맞춥니다. */
+  const waist = hips.clone().slerp(chest, 0.5), along = Y.clone().applyQuaternion(hips).multiplyScalar(0.17).add(Y.clone().applyQuaternion(waist).multiplyScalar(0.28)).add(Y.clone().applyQuaternion(chest).multiplyScalar(0.55)), front = Z.clone().applyQuaternion(waist), miss = up.clone().sub(along).dot(front.clone().cross(up).normalize());
+  waist.premultiply(spin(front, Math.max(-0.35, Math.min(0.35, -miss / 0.28))));
+  set('hips', hips); set('spine', waist, 'hips'); set('chest', chest, 'spine');
   const hx = sub(p[7], p[8]).normalize(), fw = flat(sub(p[0], mid(p[7], p[8])), hx).normalize();
   const head = spin(hx, -0.22).multiply(quat(hx, fw.clone().cross(hx), fw));
   /* 뒤에서는 얼굴이 안 보여 머리 방향이 짐작이므로, 몸을 따라가게 합니다. */
@@ -261,4 +309,13 @@ function one(w, lh, rh, legs, mem, back, turned) {
     set(s + 'Foot', fa > 0.9 ? W[s + 'LowerLeg'].clone().slerp(foot, 0.9 / fa) : foot, s + 'LowerLeg');
   }
   return out;
+}
+
+/* 골반 움직임 막대: 없음(0)과 두 배(2)로 푼 것을 함께 두고, 그 사이를 이어 씁니다. */
+export function hips(raw, clip) { const pick = k => { const c = solve(raw, k); return c && { q: c.q, x: c.x, up: c.up }; }; clip.hip = { a: pick(0), b: pick(2), q: clip.q, x: clip.x, up: clip.up }; return clip; }
+export function swing(clip, k) {
+  const h = clip.hip; if (!h) return clip; const e = k < 1 ? h.a : h.b, u = Math.abs(k - 1); if (!u) return { ...clip, q: h.q, x: h.x, up: h.up };
+  const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * u), q = new Float32Array(h.q.length), a = new THREE.Quaternion(), b = new THREE.Quaternion();
+  for (let i = 0; i < q.length; i += 4) a.fromArray(h.q, i).slerp(b.fromArray(e.q, i), u).toArray(q, i);
+  return { ...clip, q, x: mix(h.x, e.x), up: mix(h.up, e.up) };
 }

@@ -18,7 +18,7 @@ async function makeReader(still, more) {
   /* 모델 파일은 끊겨도 이어 받기 쉽게 셋으로 나눠 두었습니다. */
   const part = await Promise.all(FILES.slice(3).map(async u => { const r = await fetch(at(u)); if (!r.ok) throw new Error('fetch ' + r.status); return new Uint8Array(await r.arrayBuffer()); }));
   const model = new Uint8Array(part.reduce((n, a) => n + a.length, 0)); part.reduce((n, a) => { model.set(a, n); return n + a.length; }, 0);
-  return V.HolisticLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: model, delegate: 'CPU' }, runningMode: still ? 'IMAGE' : 'VIDEO', outputFaceBlendshapes: !still, outputPoseSegmentationMasks: !!still, ...more });
+  return V.HolisticLandmarker.createFromOptions(fs, { baseOptions: { modelAssetBuffer: model, delegate: 'CPU' }, runningMode: still ? 'IMAGE' : 'VIDEO', outputFaceBlendshapes: !still, outputPoseSegmentationMasks: true, ...more });
 }
 /* 사진 한 장에서 몸의 점과 사람 자리(0~1)를 읽습니다. 다 쓰면 close() 를 부릅니다. */
 export async function stillReader() {
@@ -79,6 +79,15 @@ export async function* pictures(blob, times) {
 export function tints(c, p) {
   const g = c.getContext('2d', { willReadFrequently: true });
   return [0, 2, 5, 9, 10].map(k => { const x = Math.round(p[k][0] * c.width) - 1, y = Math.round(p[k][1] * c.height) - 1; if (x < 0 || y < 0 || x > c.width - 3 || y > c.height - 3) return null; const d = g.getImageData(x, y, 3, 3).data, s = [0, 0, 0]; for (let i = 0; i < 36; i += 4) for (let e = 0; e < 3; e++) s[e] += d[i + e] / 9; return s.map(Math.round); });
+}
+/* 몸의 테두리: 어깨에서 무릎까지 스물네 줄에서, 몸 가운데 줄로부터 왼쪽과 오른쪽 끝까지의 거리(몸통 길이 대비) */
+export const ROWS = 24;
+export function edge(m, p, aspect) {
+  const a = m.getAsFloat32Array(), w = m.width, h = m.height, at = k => [p[k][0] * w, p[k][1] * h], mid = (i, j) => { const a = at(i), b = at(j); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }, S = mid(11, 12), H = mid(23, 24), K = mid(25, 26), T = Math.hypot(H[0] - S[0], H[1] - S[1]); if (T < 12) return null;
+  const n = [-(H[1] - S[1]) / T, (H[0] - S[0]) / T], out = [], see = (x, y) => { x = Math.round(x); y = Math.round(y); return x >= 0 && y >= 0 && x < w && y < h && a[y * w + x] > 0.5; }, step = Math.max(1, T / 70);
+  for (let r = 0; r < ROWS; r++) { const t = r / (ROWS / 2 - 1), A = t <= 1 ? S : H, B = t <= 1 ? H : K, u = t <= 1 ? t : ((r - ROWS / 2 + 1) / (ROWS / 2)), c = [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u];
+    for (const g of [-1, 1]) { let far = 0, gap = 0; for (let d = 0; d < T * 1.1; d += step) { if (see(c[0] + n[0] * d * g, c[1] + n[1] * d * g)) { far = d; gap = 0; } else if ((gap += step) > (t <= 1 ? T * 0.04 : T * 0.12)) break; } out.push(Math.round((far / T) * 1000) / 1000); } }
+  return out;
 }
 const pts = (a, d) => (a && a.length ? a.map(p => [p.x, p.y, p.z, p.visibility == null ? 1 : p.visibility].slice(0, d)) : null);
 
@@ -143,6 +152,7 @@ export async function read(blob, from, to, fps, step, stop, spot) {
       const o = { w: pts(r.poseWorldLandmarks && r.poseWorldLandmarks[0], 4), p: wide ? wide.back(p) : p, l: pts(r.leftHandWorldLandmarks && r.leftHandWorldLandmarks[0], 3), r: pts(r.rightHandWorldLandmarks && r.rightHandWorldLandmarks[0], 3), f: null };
       if (f && f.categories && f.categories.length) { const m = {}; f.categories.forEach(c => { m[c.categoryName] = c.score; }); o.f = FACE.map(k => (Array.isArray(k) ? k.reduce((a, x) => a + (m[x] || 0), 0) / k.length : m[k] || 0)); }
       if (o.p) try { o.t = tints(pic, o.p); } catch (e) {}
+      const mk = r.poseSegmentationMasks && r.poseSegmentationMasks[0]; if (mk) { if (o.p && !wide) o.m = edge(mk, o.p, aspect); mk.close(); }
       if (wide) { wide.follow(o.p); o.yaw = yaw; }
       frames.push(o);
       if (!thumb && o.p && i >= n * 0.3) thumb = shrink(pic);

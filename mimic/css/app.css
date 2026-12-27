@@ -106,6 +106,7 @@ html, body { height: 100%; }
 .body-c .grow { min-width: 0; }
 .body-c .seg > button { flex: 1 1 0; }
 .bar-l { display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; gap: 12px; align-items: center; min-height: 40px; }
+.bar-l[hidden] { display: none; }
 .bar-l > span { font-size: 14px; font-weight: 600; color: var(--tx2); white-space: nowrap; }
 .bar-l > b { text-align: right; font-size: 14px; white-space: nowrap; }
 .body-c > p { font-size: 13px; }
@@ -151,6 +152,7 @@ html, body { height: 100%; }
   #mk3 .ctl { gap: 4px; padding-top: 4px; padding-bottom: calc(6px + var(--sab)); }
   #mk3 .body-c { gap: 0; }
   #mk3 .bar-l { min-height: 30px; }
+  #view .ctl { gap: 6px; padding-top: 6px; padding-bottom: calc(6px + var(--sab)); } #view .bar-l { min-height: 34px; }
   #mk3 .body-c > p { font-size: 12px; margin-bottom: 2px; }
   .slots { max-width: 420px; }
 }

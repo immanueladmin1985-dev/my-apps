@@ -110,6 +110,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
       <div class="seg" id="vYaw" aria-label="보는 쪽"><button data-v="0">앞</button><button data-v="1.5708">옆</button><button data-v="3.1416">뒤</button></div>
       <div class="seg" id="vWho" aria-label="캐릭터"></div>
     </div>
+    <label class="bar-l" id="vHipL" hidden><span>골반</span><input type="range" class="range fill" id="vHip" min="0" max="2" step="0.01" aria-label="골반 움직임 크기"><b class="num" id="vHipN"></b></label>
     <button class="btn wide" id="vFilm"></button>
   </div>
 </section>

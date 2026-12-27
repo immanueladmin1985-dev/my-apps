@@ -1,6 +1,6 @@
 /* 따라쟁이 화면 흐름: 첫 화면 → 구간 고르기 → 읽기 → 보기. 모두 같은 창에서 바뀝니다. */
 import { read, FILES } from './read.mjs';
-import { solve } from './solve.mjs';
+import { solve, hips, swing } from './solve.mjs';
 import { Stage, CHARS } from './stage.mjs';
 import { Make } from './make.mjs';
 import { film } from './film.mjs';
@@ -157,6 +157,7 @@ $('#cGo').onclick = async () => {
       return;
     }
     const d = new Date(), name = `${d.getMonth() + 1}월 ${d.getDate()}일 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+    if (clip.legs) hips(raw, clip);
     const item = { id: uid(), name, made: Date.now(), from: s.a, clip, thumb: raw.thumb };
     let saved = true; try { await Store.put(item); if (s.file.size < 3e8) await Store.putVideo(item.id, s.file); } catch (e) { console.warn(e); saved = false; }
     await open(item, s.file);
@@ -182,7 +183,7 @@ async function open(c, file) {
   const me = now = { c, t: 0, playing: false, dur: (c.clip.n - 1) / c.clip.fps, url: null };
   const bye = () => { if (now === me) now = null; V.pause(); V.removeAttribute('src'); V.load(); if (me.url) URL.revokeObjectURL(me.url); Stage.hide(); awake(false); };
   if (back) { back = bye; go('view'); } else enter('view', bye);
-  $('#vName').textContent = c.name; $('#vPos').max = me.dur; seg($('#vRate'), S.rate); seg($('#vYaw'), 0);
+  $('#vName').textContent = c.name; $('#vPos').max = me.dur; seg($('#vRate'), S.rate); seg($('#vYaw'), 0); $('#vHipL').hidden = !c.clip.hip; hip(c.hip ?? 1);
   mine = await Store.chars(); if (now !== me) return; if (![...CHARS, ...mine].some(c => c.id === S.who)) { S.who = CHARS[0].id; saveS(); }
   $('#vWho').innerHTML = [...CHARS, ...mine].map(c => `<button data-v="${esc(c.id)}">${esc(c.name)}</button>`).join(''); seg($('#vWho'), S.who); const on = $('#vWho .on'); if (on) $('#vWho').scrollLeft = on.offsetLeft - 40;
   const wait = document.createElement('p'); wait.className = 'wait dim'; wait.textContent = '캐릭터를 불러오는 중'; $('#stage').append(wait);
@@ -192,7 +193,7 @@ async function open(c, file) {
   snd();
   try { await Stage.use(S.who); } catch (e) { console.error(e); wait.textContent = '캐릭터를 불러오지 못했습니다. 인터넷을 확인해 주세요.'; return; }
   wait.remove(); if (now !== me) return;
-  Stage.clock = tick; Stage.onTurn = () => seg($('#vYaw'), ''); Stage.show($('#stage'), c.clip); Stage.canvas.setAttribute('aria-label', '움직임을 따라 하는 캐릭터');
+  Stage.clock = tick; Stage.onTurn = () => seg($('#vYaw'), ''); Stage.show($('#stage'), swing(c.clip, c.hip ?? 1)); Stage.canvas.setAttribute('aria-label', '움직임을 따라 하는 캐릭터');
   play(true);
 }
 /* 소리와 움직임이 맞도록 영상의 시각을 기준으로 삼고, 영상이 없으면 스스로 셉니다. */
@@ -224,6 +225,10 @@ $('#vPos').onpointerdown = () => { if (now) now.drag = true; }; window.addEventL
 $('#vPos').oninput = e => { const m = now; if (!m) return; play(false); m.t = +e.target.value; if (m.has) V.currentTime = m.c.from + m.t; };
 $('#vRate').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.rate = +b.dataset.v; saveS(); V.playbackRate = S.rate; seg($('#vRate'), S.rate); };
 $('#vYaw').onclick = e => { const b = e.target.closest('button'); if (!b) return; Stage.view(+b.dataset.v); seg($('#vYaw'), b.dataset.v); };
+/* 골반 움직임: 100%가 영상대로입니다. 고른 값은 동작마다 남깁니다. */
+const hip = v => { const e = $('#vHip'); e.value = v; $('#vHipN').textContent = `${Math.round(v * 100)}%`; e.style.setProperty('--from', Math.min(v, 1) * 50 + '%'); e.style.setProperty('--to', Math.max(v, 1) * 50 + '%'); };
+$('#vHip').oninput = e => { if (!now) return; let v = +e.target.value; if (Math.abs(v - 1) < 0.04) v = 1; now.c.hip = v; hip(v); Stage.motion(swing(now.c.clip, v)); };
+$('#vHip').onchange = () => { if (now) Store.put(now.c).catch(() => {}); };
 $('#vWho').onclick = async e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.who) return; const old = S.who; S.who = b.dataset.v; seg($('#vWho'), S.who); try { await Stage.use(S.who); saveS(); } catch (x) { S.who = old; seg($('#vWho'), old); toast('캐릭터를 불러오지 못했습니다.', 'err'); } };
 document.addEventListener('visibilitychange', () => { if (document.hidden && now && now.playing) play(false); });
 document.addEventListener('keydown', e => { if (e.code === 'Space' && now && !$('#view').hidden && !/BUTTON|INPUT/.test(e.target.tagName)) { e.preventDefault(); play(!now.playing); } });
