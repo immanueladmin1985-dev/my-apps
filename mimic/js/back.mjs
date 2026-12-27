@@ -31,7 +31,8 @@ export function flips(frames, fps) {
   /* 자리를 잡으며 보는 쪽을 알려 준 영상(f.yaw)은 그쪽에 가까운 방향으로 읽습니다. 얼굴이 화면에 없어 얼굴로는 알 수 없습니다. */
   const told = (i, v) => 0.8 * Math.abs(Math.sin(wrap(v - frames[i].yaw) / 2)) ** 2;
   const cost = (i, s) => { const way = wrap(yaw[i] + (s ? PI : 0)), v = Math.abs(way), back = v > 1.9, u = dark[i]; if (frames[i].yaw != null) return (s ? 0.05 : 0) + told(i, way); if (u !== null) return (s ? 0.35 : 0) + (back ? 1.9 * (1 - u) : v < 1.2 ? 1.6 * u : 0); return (s ? 0.35 : 0) + (frames[i].f ? (back ? 1.6 : 0) : back ? 0 : 0.5 * Math.max(0, seen - 0.5)); };
-  const free = 9 / fps, step = (i, s, j, t) => { const v = Math.abs(wrap(yaw[j] + (t ? PI : 0) - yaw[i] - (s ? PI : 0))) - free * (j - i); return v > 0 ? 5 * v : 0; };
+  /* 읽은 방향이 잘 이어지고 있으면 색이나 얼굴만 보고 앞뒤를 바꾸지 않습니다. 바꾸는 자리에서 몸이 반 바퀴 튑니다. */
+  const free = 9 / fps, step = (i, s, j, t) => { const v = Math.abs(wrap(yaw[j] + (t ? PI : 0) - yaw[i] - (s ? PI : 0))) - free * (j - i); return v > 0 ? 30 * v : 0; };
   let c = [cost(idx[0], 0), cost(idx[0], 1)]; const from = [];
   for (let k = 1; k < idx.length; k++) { const nx = [], fr = []; for (const t of [0, 1]) { const a = c[0] + step(idx[k - 1], 0, idx[k], t), b = c[1] + step(idx[k - 1], 1, idx[k], t); fr.push(a <= b ? 0 : 1); nx.push(Math.min(a, b) + cost(idx[k], t)); } from.push(fr); c = nx; }
   let s = c[0] <= c[1] ? 0 : 1; for (let k = idx.length - 1; k >= 0; k--) { out[idx[k]] = s; if (k) s = from[k - 1][s]; }

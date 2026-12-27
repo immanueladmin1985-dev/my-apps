@@ -171,8 +171,23 @@ export function solve(raw) {
     let at = dir > 0 ? 0 : n - 1; a.fromArray(q, (at * BONES.length + k) * 4);
     for (let c = 1; c < n; c++) { at += dir; const o = (at * BONES.length + k) * 4; b.fromArray(q, o); a.slerp(b, u); a.toArray(q, o); }
   }
+  flow(q, n, fps, raw.cuts);
   const have = k => frames.filter(f => f[k]).length / n;
   return { fps, n, q, x, up, face, legs, hands: (have('l') + have('r')) / 2, body: seen / n };
+}
+
+/* 마지막으로, 어떤 까닭으로든 한 장면 만에 확 꺾인 관절은 앞뒤 몇 장면에 나누어 이어지게 합니다. 화면이 바뀐 곳도 짧게 잇습니다. */
+const FAST = b => (/hips|spine|chest|neck|head|Shoulder/.test(b) ? 420 : 600);
+function flow(q, n, fps) {
+  const a = new THREE.Quaternion(), b = new THREE.Quaternion(), B = BONES.length;
+  BONES.forEach((name, k) => {
+    const lim = ((FAST(name) / fps) * Math.PI) / 180, at = i => (i * B + k) * 4;
+    for (let t = 0; t < 60; t++) {
+      let far = false;
+      for (let e = 1; e < n; e++) { const i = t & 1 ? n - e : e; a.fromArray(q, at(i - 1)); b.fromArray(q, at(i)); const w = a.angleTo(b); if (w <= lim * 1.02) continue; far = true; const u = ((w - lim) / w) * 0.5, c = a.clone().slerp(b, u); b.slerp(a, u); c.toArray(q, at(i - 1)); b.toArray(q, at(i)); }
+      if (!far) break;
+    }
+  });
 }
 
 function one(w, lh, rh, legs, mem, back, turned) {
