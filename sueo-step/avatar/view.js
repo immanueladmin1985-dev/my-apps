@@ -48,6 +48,7 @@ const loadPerson = id => keep(people, id, async () => {
   return { id, fps: meta.fps, root, node, morph, bones: meta.bones.map(n => node[n]) };
 });
 const loadMotion = (id, file) => keep(motions, id + '/' + file, async () => {
+  const mine = View.mine && await View.mine(id, file).catch(() => null); if (mine) return mine; // 이 기기에서 고친 수어(마스터 모드)
   const w = await get(`motions/${id}/${file}.json`, 'json');
   w.q = new Int16Array(unpack(w.q).buffer); w.fx = unpack(w.fx);
   return w;
@@ -124,7 +125,7 @@ function stitch(p, ws) {
 /* ---------- 자세 ---------- */
 let who = null, word = null, t = 0, rest = 0, speed = 1, on = false, dirty = true, flip = false;
 let quick = false; // 자리만 잴 때는 그림 인물의 몸까지 셈하지 않음
-let blinkAt = 1.5, blinkT = -1, step = 0, once = false;
+let blinkAt = 1.5, blinkT = -1, step = 0, once = false, till = 0;
 const pa = new THREE.Vector3(), pb = new THREE.Vector3(), want = new THREE.Vector3();
 function pose(f, blink) {
   const last = word.frames - 1, i = Math.min(last, Math.floor(f)), j = Math.min(last, i + 1), k = f - i, q = word.q;
@@ -217,7 +218,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
   const dt = Math.min(0.1, Math.max(0, now - prev) / 1000); prev = now;
   if (rest > 0) { rest -= dt; if (rest <= 0) t = 0; }
-  else { t += dt * who.fps * speed; if (t >= word.frames - 1) { t = word.frames - 1; rest = once ? 1e9 : REST; if (once && View.onStep) View.onStep(word.at.length); } dirty = true; }
+  else { t += dt * who.fps * speed; if (till && t >= till) { t = till; rest = 1e9; } if (t >= word.frames - 1) { t = word.frames - 1; rest = once ? 1e9 : REST; if (once && View.onStep) View.onStep(word.at.length); } dirty = true; }
   if (once && rest <= 0) { let k = 0; while (k + 1 < word.at.length && t >= word.at[k + 1]) k++; if (k !== step) { step = k; if (View.onStep) View.onStep(k); } }
   blinkAt -= dt; if (blinkAt <= 0) { blinkT = 0; blinkAt = 2.4 + Math.random() * 3; }
   if (blinkT >= 0) { blinkT += dt; dirty = true; if (blinkT > 0.2) blinkT = -1; }
@@ -225,18 +226,20 @@ function frame(now) {
   const busy = pose(t, blinkT < 0 ? 0 : Math.sin((blinkT / 0.2) * Math.PI));
   dirty = aim(dt) || busy;
   renderer.render(scene, camera);
+  if (View.onDraw) View.onDraw(t);
 }
 
 let waiting = [];
 export const View = {
-  onTurn: null, onStep: null, owner: null,
+  onTurn: null, onStep: null, onDraw: null, mine: null, owner: null,
   /* 인물과 동작을 불러온 뒤 box 에 붙여 재생합니다. 그사이 다른 칸이 쓰거나 그만뒀으면 false
      files 가 여럿이면 한 문장으로 이어서 한 번 보여 주고 멈춥니다. 낱말이 넘어갈 때마다 onStep(몇째), 끝나면 onStep(개수)을 부릅니다. */
   async show(box, owner, id, files, label) {
     /* 다른 칸이 쓰고 있었으면 기억해 두었다가, 새 칸(시트 등)이 닫히면 돌려줍니다. */
     if (View.owner && View.owner !== owner) waiting.push(View.owner);
-    View.owner = owner; View.onTurn = null; View.onStep = null;
-    const from = id.startsWith(CASTS) ? 'mina' : id, [p, ...ws] = await Promise.all([loadPerson(id), ...[].concat(files).map(f => loadMotion(from, f))]);
+    View.owner = owner; View.onTurn = null; View.onStep = null; View.onDraw = null;
+    /* 파일 이름 대신 동작 자체를 줄 수도 있습니다(마스터 모드에서 고치는 중인 동작). */
+    const from = id.startsWith(CASTS) ? 'mina' : id, [p, ...ws] = await Promise.all([loadPerson(id), ...[].concat(files).map(f => (typeof f === 'string' ? loadMotion(from, f) : f))]);
     if (View.owner !== owner) return false;
     if (who) scene.remove(who.root);
     who = p; once = ws.length > 1; word = once ? stitch(p, ws) : ws[0]; scene.add(who.root);
@@ -245,20 +248,34 @@ export const View = {
     on = true; prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame);
     return true;
   },
-  again() { t = 0; rest = 0; step = 0; dirty = true; if (once && View.onStep) View.onStep(0); },
+  /* 고치는 중인 동작으로 바꿔 끼웁니다. 보는 각도와 크기는 그대로 둡니다. at 은 멈춰 보여 줄 장면, 없으면 처음부터 재생합니다. */
+  put(motion, at) { if (!who || !on) return; word = motion; low = lowest(); once = false; if (at == null) View.again(); else View.seek(at); },
+  /* 한 구간만 보여 주고 끝에서 멈춥니다. */
+  play(from, to) { t = from; rest = 0; till = to; dirty = true; },
+  /* 고친 수어를 저장하거나 지웠을 때 불러 둔 동작을 잊습니다. */
+  forget(file) { for (const k of [...motions.keys()]) if (k.endsWith('/' + file)) motions.delete(k); },
+  world(side) { return who.node[side + '_Finger2'].getWorldPosition(pa).toArray(); },
+  /* 손('R','L')이 화면 칸에서 보이는 자리(픽셀). 거울처럼 볼 때는 쓰는 쪽에서 뒤집습니다. */
+  spot(side) { who.node[side + '_Finger2'].getWorldPosition(pa).lerp(who.node[side + '_Hand'].getWorldPosition(pb), 0.35).project(camera); return [(pa.x + 1) / 2 * canvas.clientWidth, (1 - pa.y) / 2 * canvas.clientHeight]; },
+  /* 화면에서 px 만큼 끈 거리를, 그 손이 있는 깊이에서 몸 기준 거리(어깨 너비 1)로 바꿉니다. */
+  span(side, dx, dy) {
+    who.node[side + '_Finger2'].getWorldPosition(pa); const k = 2 * tan * pb.copy(pa).sub(camera.position).dot(camera.getWorldDirection(vc)) / canvas.clientHeight;
+    return va.set(dx * k, -dy * k, 0).applyQuaternion(camera.quaternion).toArray();
+  },
+  again() { t = 0; till = 0; rest = 0; step = 0; dirty = true; if (once && View.onStep) View.onStep(0); },
   front() { View.side(0); },
   /* 옆에서 보기(도). 음수는 인물의 오른쪽, 양수는 인물의 왼쪽에서 봅니다. 거울처럼 볼 때도 화면에서 같은 쪽을 보게 합니다. */
   side(deg) { goal.yaw = (flip ? -1 : 1) * deg * Math.PI / 180; goal.pitch = 0.03; cam.yaw = Math.atan2(Math.sin(cam.yaw), Math.cos(cam.yaw)); zoom = 1; dirty = true; },
-  setNear(v) { near = v; zoom = 1; dirty = true; },
+  setNear(v, z) { near = v; zoom = z || 1; dirty = true; },
   setSpeed(v) { speed = v; },
   setFlip(v) { flip = v; },
   hide(owner) {
     waiting = waiting.filter(o => o !== owner);
     if (View.owner !== owner) return;
-    View.owner = null; View.onTurn = null; View.onStep = null; on = false; ro.disconnect(); canvas.remove();
+    View.owner = null; View.onTurn = null; View.onStep = null; View.onDraw = null; on = false; ro.disconnect(); canvas.remove();
     const back = waiting.pop(); if (back && back.back) back.back();
   },
   get length() { return word ? word.frames : 0; },
   get info() { return { t, on, id: who && who.id, word: word && word.word, frames: renderer.info.render.frame }; },
-  seek(f) { t = f; rest = 1e9; dirty = true; }
+  seek(f) { t = f; till = 0; rest = 1e9; dirty = true; }
 };

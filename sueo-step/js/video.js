@@ -27,7 +27,7 @@ const Avatar = {
   /* 한 번 실패한 모듈 주소는 브라우저가 기억하므로, 다시 부를 때는 주소를 바꿉니다. */
   tries: 0,
   load() {
-    if (!Avatar.view) Avatar.view = import('../avatar/view.js' + (Avatar.tries ? '?r=' + Avatar.tries : '')).then(m => m.View).catch(e => { Avatar.view = null; Avatar.tries++; throw e; });
+    if (!Avatar.view) Avatar.view = import('../avatar/view.js' + (Avatar.tries ? '?r=' + Avatar.tries : '')).then(m => { if (typeof Master !== 'undefined') m.View.mine = Master.motion; return m.View; }).catch(e => { Avatar.view = null; Avatar.tries++; throw e; });
     return Avatar.view;
   }
 };
