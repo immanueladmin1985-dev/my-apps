@@ -393,7 +393,7 @@ const TR_CAST = { terminal: '버스 기사', hotel: '호텔 직원', market: '�
 const Tr = {
   T: null, dest: '',
   /* 수어 보여 주기. who 가 '나'이면 고른 아바타, 아니면 그 장면의 상대 */
-  sign(pv, s, who) { return Play.play(pv, s, { avatar: true, quiz: true, first: true, person: who === '나' ? '' : Avatar.cast(TR_CAST[Tr.T.sc.id] || '') }); },
+  sign(pv, s, who) { const im = TR_IMG[Tr.T.sc.id]; return Play.play(pv, s, { avatar: true, quiz: true, first: true, bg: PLAY_IMGS.includes(im) ? `img/${im}.png` : '', person: who === '나' ? '' : Avatar.cast(TR_CAST[Tr.T.sc.id] || '') }); },
   /* 이어하기: 문제를 하나 마칠 때마다 저장합니다. next 를 1로 주면 지금 문제는 끝낸 것으로 봅니다. */
   save(next) {
     const T = Tr.T, X = T.X;

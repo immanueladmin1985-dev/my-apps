@@ -44,6 +44,7 @@ const Avatar = {
    opts.person 을 주면 고른 아바타 대신 그 인물이 나오고, 영상을 고른 적이 없으면 처음부터 아바타로 보여 줍니다(추리 게임의 증인).
    opts.first 를 켜면 고른 아바타라도 영상을 고른 적이 없을 때 처음부터 아바타로 보여 줍니다(여행 이야기).
    opts.slot 은 두 칸을 나란히 둘 때 둘째 칸에 1 을 줍니다.
+   opts.bg 에 그림 주소를 주면 아바타 뒤에 흐릿하게 깝니다(여행 이야기의 장면).
    opts.quiz 는 문제 화면이라 아바타 설명 글에 낱말을 넣지 않습니다. */
 function makePlayer(host, opts) {
   opts = opts || {};
@@ -59,6 +60,7 @@ function makePlayer(host, opts) {
   const vs = $$('video', host), msg = $('.pl-msg', host), steps = $('.pl-steps', host), credit = $('.pl-credit', host);
   const slowBtn = $('.pl-slow', host), spin = $('.pl-load', host);
   const kind = $('.pl-kind', host), near = $('.pl-near', host), tip = $('.pl-tip', host), ang = $('.pl-ang', host), box = $('.pl-box', host), me = {};
+  if (opts.bg) { const g = document.createElement('i'); g.className = 'pl-bg'; g.style.backgroundImage = `url("${opts.bg}")`; box.append(g); }
   let av = false, view = null, avRun = 0, person = opts.person || '';
   me.back = () => { if (av && !dead) showAvatar(); };
   let list = [], seq = false, idx = 0, cur = 0, slow = !opts.noSlow && !!S.slow, onEnd = null, dead = false, base = 1;
