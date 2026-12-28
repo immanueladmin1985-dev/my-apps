@@ -393,17 +393,19 @@ const Mx = {
 
 /* ================= 여행 이야기 ================= */
 /* 여행 이야기에서 말하는 사람: 장면마다 어울리는 그림 인물을 맡기고, 내 말은 고른 아바타가 합니다. */
-const TR_CAST = { terminal: '버스 기사', hotel: '호텔 직원', market: '농부', bakery: '요리사', pharmacy: '약사', police: '경찰관', theater: '가수', train: '사진사',
-  restaurant: '요리사', hospital: '간호사', beach: '경찰관', hike: '사진사', gallery: '화가', farm: '농부', fishing: '농부', heritage: '기자' };
+const TR_CAST = { terminal: '버스 기사', hotel: '호텔 직원', market: '농부', bakery: '요리사', pharmacy: '약사', police: '경찰관', theater: '기자', train: '사진사',
+  restaurant: '요리사', hospital: '간호사', beach: '경찰관', hike: '경찰관', gallery: '화가', farm: '농부', fishing: '농부', heritage: '기자' };
+/* 함께 간 사람의 인물. 장면의 상대와 겹치지 않는 인물만 씁니다. */
+const TR_MATE = { 친구: '미용사', 연인: '가수', 동생: '사진사' };
 const Tr = {
   T: null, dest: '',
   /* 수어 보여 주기. who 가 '나'이면 고른 아바타, 아니면 그 장면의 상대 */
-  sign(pv, s, who) { const im = TR_IMG[Tr.T.sc.id]; return Play.play(pv, s, { avatar: true, quiz: true, first: true, bg: PLAY_IMGS.includes(im) ? `img/${im}.png` : '', person: who === '나' ? '' : Avatar.cast(TR_CAST[Tr.T.sc.id] || '') }); },
+  sign(pv, s, who, sc) { const id = sc || Tr.T.sc.id, im = TR_IMG[id]; return Play.play(pv, s, { avatar: true, quiz: true, first: true, bg: PLAY_IMGS.includes(im) ? `img/${im}.png` : '', person: who === '나' ? '' : Avatar.cast(TR_MATE[who] || TR_CAST[id] || '') }); },
   /* 이어하기: 문제를 하나 마칠 때마다 저장합니다. next 를 1로 주면 지금 문제는 끝낸 것으로 봅니다. */
   save(next) {
     const T = Tr.T, X = T.X;
-    playRec().tr.save = { v: 1, city: X.city.id, weather: X.weather, ev: X.ev, hours: X.hours, room: X.room, movie: X.movie, lostAt: X.lostAt, gift: X.gift, umbrella: X.umbrella, order: X.order,
-      si: T.si, ti: T.ti + (next || 0), detour: T.detour, inDetour: T.inDetour, miss: [...T.miss], log: T.log, firstOk: T.firstOk, all: T.all };
+    playRec().tr.save = { v: 1, city: X.city.id, weather: X.weather, ev: X.ev, hours: X.hours, room: X.room, movie: X.movie, lostAt: X.lostAt, gift: X.gift, umbrella: X.umbrella, order: X.order, who: X.who, day: X.day, late: X.late, menu: X.menu, mate: X.mate, spot: X.spot, old: X.old,
+      si: T.si, ti: T.ti + (next || 0), detour: T.detour, inDetour: T.inDetour, miss: [...T.miss], log: T.log, firstOk: T.firstOk, all: T.all, alt: T.alt };
     saveP();
   },
   saved() {
@@ -416,9 +418,11 @@ const Tr = {
   resume() {
     const V = Tr.saved(); if (!V) { Tr.menu(); return; }
     const X = { r: playRng((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0), city: TR_CITIES.find(c => c.id === V.city) };
-    ['weather', 'ev', 'hours', 'room', 'movie', 'lostAt', 'gift', 'umbrella', 'order'].forEach(k => { X[k] = V[k]; });
+    ['weather', 'ev', 'hours', 'room', 'movie', 'lostAt', 'gift', 'umbrella', 'order', 'who', 'day', 'late', 'menu', 'mate', 'spot', 'old'].forEach(k => { X[k] = V[k]; });
+    /* 일정을 고르기 전에 시작한 여행은 그때의 문제 수 그대로 이어 갑니다. */
+    if (!X.who) { X.who = 'solo'; X.day = '수요일'; X.old = 1; }
     const { sc, turns } = trTurns(X, X.order[V.si]);
-    Tr.T = { X, si: V.si, turns: V.inDetour ? turns.concat(sc.detour.turns) : turns, ti: V.ti, sc, detour: V.detour, inDetour: V.inDetour, miss: new Set(V.miss), log: V.log.map(l => ({ ...l })), over: false, firstOk: V.firstOk, all: V.all };
+    Tr.T = { X, si: V.si, turns: V.inDetour ? turns.concat(sc.detour.turns) : turns, ti: V.ti, sc, detour: V.detour, inDetour: V.inDetour, miss: new Set(V.miss), log: V.log.map(l => ({ ...l, talk: Array.isArray(l.talk) ? l.talk.slice() : [] })), over: false, firstOk: V.firstOk, all: V.all, alt: V.alt || 0 };
     if (!V.ti && !V.inDetour) Tr.scene(); else Tr.turn();
   },
   menu() {
@@ -434,12 +438,22 @@ const Tr = {
       <div class="card pg-rank"><div class="grow"><b class="one">다녀온 여행 ${R.n}번</b><span class="dim one">${been === TR_CITIES.length ? '여섯 곳의 도장을 모두 모았어요' : `도시 도장 ${been}/${TR_CITIES.length}`}</span></div></div>
       <div class="card pg-new"><b class="one">어디로 갈까요?</b>
         <div class="tr-map" role="group" aria-label="갈 도시">${TR_CITIES.map(c => { const n = R.cities[c.id] || 0; return `<button type="button" class="tr-city${n ? ' been' : ''}" data-c="${c.id}">${playPic('c-' + c.id, 'tr-ci', c.ic)}<b class="one">${esc(c.name)}</b><small class="one">${n ? (clean[c.id] ? '실수 없이' : `${n}번`) : '아직'}</small>${n ? `<i class="tr-st">${ic(clean[c.id] ? 'star' : 'check')}</i>` : ''}</button>`; }).join('')}</div>
-        <button class="btn wide lg${V ? '' : ' pri'}" id="trGo">${ic(V ? 'map-pin' : 'play')}<span class="one"></span></button></div>
-      <div class="card pg-rule"><p>날씨와 여행 중에 생기는 일은 떠날 때마다 달라져요. 틀려도 이야기는 이어지고, 길을 조금 돌아갈 뿐이에요.</p></div>
+        <div class="tr-when"><b class="one">누구와</b><div class="seg" data-k="who" role="group" aria-label="누구와">${Object.keys(TR_WITH).map(k => `<button type="button" data-v="${k}"><span class="one">${TR_WITH[k].label}</span></button>`).join('')}</div></div>
+        <div class="tr-when"><b class="one">언제</b><div class="seg" data-k="day" role="group" aria-label="언제">${Object.keys(TR_DAYS).map(k => `<button type="button" data-v="${k}"><span class="one">${TR_DAYS[k].label}</span></button>`).join('')}</div></div>
+        <button class="btn wide lg${V ? '' : ' pri'}" id="trGo">${ic(V ? 'map-pin' : 'play')}<span class="one"></span></button>
+        <button class="btn wide" id="trBook" type="button" hidden>${ic('book-open')}<span class="one"></span></button></div>
+      <div class="card pg-rule"><p>누구와 언제 가는지에 따라 나누는 이야기가 달라져요. 날씨와 생기는 일도 떠날 때마다 달라요. 틀려도 이야기는 이어지고, 길을 조금 돌아갈 뿐이에요.</p></div>
     </div>`);
-    const paint = () => { $$('.tr-city', b).forEach(x => { const on = x.dataset.c === Tr.dest; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); $('#trGo span', b).textContent = `${jo(TR_CITIES.find(c => c.id === Tr.dest).name, '으로')} ${V ? '새로 ' : ''}떠나기`; };
+    const pref = Object.assign({ who: 'friend', day: '토요일' }, R.pref);
+    if (!TR_WITH[pref.who]) pref.who = 'friend';
+    if (!TR_DAYS[pref.day]) pref.day = '토요일';
+    const paint = () => { $$('.tr-when .seg', b).forEach(g => $$('button', g).forEach(x => { const on = pref[g.dataset.k] === x.dataset.v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }));
+      const al = $('#trBook', b); if (al) { al.hidden = !(R.book && R.book[Tr.dest]); $('span', al).textContent = `지난 ${TR_CITIES.find(c => c.id === Tr.dest).name} 여행 다시 보기`; }
+      $$('.tr-city', b).forEach(x => { const on = x.dataset.c === Tr.dest; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); $('#trGo span', b).textContent = `${jo(TR_CITIES.find(c => c.id === Tr.dest).name, '으로')} ${V ? '새로 ' : ''}떠나기`; };
     paint();
     $('.tr-map', b).onclick = e => { const x = e.target.closest('.tr-city'); if (x) { Tr.dest = x.dataset.c; paint(); } };
+    $$('.tr-when .seg', b).forEach(g => { g.onclick = e => { const x = e.target.closest('button'); if (x) { pref[g.dataset.k] = x.dataset.v; R.pref = pref; saveP(); paint(); } }; });
+    $('#trBook', b).onclick = () => Tr.album(Tr.dest, Tr.menu);
     if (V) $('#trOn', b).onclick = Tr.resume;
     $('#trGo', b).onclick = async () => {
       if (V) {
@@ -447,17 +461,18 @@ const Tr = {
         if (!v) return;
         playRec().tr.save = null; saveP();
       }
-      Tr.start((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, Tr.dest);
+      Tr.start((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, Tr.dest, pref.who, pref.day);
     };
   },
-  start(seed, city) {
-    const X = trMake(seed, city);
-    Tr.T = { X, si: -1, turns: [], ti: 0, sc: null, detour: false, inDetour: false, miss: new Set(), log: [], over: false, firstOk: 0, all: 0 };
+  start(seed, city, who, day) {
+    const X = trMake(seed, city, who, day);
+    Tr.T = { X, si: -1, turns: [], ti: 0, sc: null, detour: false, inDetour: false, miss: new Set(), log: [], over: false, firstOk: 0, all: 0, alt: 0 };
     const S = trScenes(X);
     const b = Play.frame('여행 이야기', `<div class="pg-wrap">
       <p class="ls-kind one">오늘의 여행</p><h2 class="ls-q">${esc(X.city.name)} · ${esc(TR_WEATHER[X.weather])}</h2>
+      <p class="tr-sch one">${esc(TR_WITH[X.who].plan)} · ${X.day}에 가서 ${TR_DAYS[X.day].back}에 와요</p>
       <div class="card tr-note"><b class="one">여행 계획</b><ol>${X.order.map(id => `<li><span class="one">${esc(S[id].title)}: ${esc(S[id].goal.split(' · ')[0])}</span></li>`).join('')}</ol></div>
-      <p class="dim pg-note">상대의 수어를 보고 알맞은 뜻이나 대답을 골라요. 틀리면 한 번 더 천천히 보여 줘요.</p>
+      <p class="dim pg-note">상대의 수어를 보고 뜻이나 대답을 골라요. 계획과 다르게 대답해도 상대가 받아 줘요.</p>
     </div>`, { btns: [{ label: '출발', cls: 'pri', ic: 'play', on: Tr.nextScene }] });
     void b;
   },
@@ -468,7 +483,7 @@ const Tr = {
     const id = T.X.order[T.si];
     const { sc, turns } = trTurns(T.X, id);
     T.sc = sc; T.turns = turns; T.ti = 0; T.detour = false; T.inDetour = false;
-    T.log.push({ id, title: sc.title, bad: 0 });
+    T.log.push({ id, title: sc.title, bad: 0, talk: [] });
     Tr.save();
     Tr.scene();
   },
@@ -502,6 +517,22 @@ const Tr = {
     ({ see: Tr.see, say: Tr.say, order: Tr.order, pick: Tr.pick })[t.k](t);
   },
   advance() { Tr.T.ti++; Tr.turn(); },
+  /* 나눈 이야기를 앨범에 남깁니다: [말한 사람, 뜻, 수어 낱말] */
+  talk(...xs) { const l = Tr.T.log[Tr.T.log.length - 1]; (l.talk = l.talk || []).push(...xs); },
+  /* 고른 대답이 뒤 이야기를 바꾸면 이 장면의 남은 문제를 다시 만듭니다. */
+  setX(set) {
+    const T = Tr.T;
+    if (set) Object.assign(T.X, set);
+    const n = trTurns(T.X, T.sc.id); T.sc = n.sc; T.turns = T.inDetour ? n.turns.concat(n.sc.detour.turns) : n.turns;
+  },
+  /* 아래 칸이 커져도 인물이 보이게 올립니다. */
+  up(b) { requestAnimationFrame(() => { const g = $('.pg-stage', b); if (g) b.scrollTop += g.getBoundingClientRect().top - b.getBoundingClientRect().top - 8; }); },
+  /* 계획과 다른 대답이나 고른 대답에 상대가 하는 말. btns 는 '계속' 앞에 둘 단추 */
+  reply(t, o, pv, btns) {
+    Tr.sign(pv, o.re.s, t.who);
+    Play.foot({ state: 'ok', msg: `<b>${esc(t.who)}: "${esc(o.re.ko)}"</b><span>${esc(o.re.note)}</span>`, btns: (btns || []).concat({ label: '계속', cls: 'pri', on: Tr.advance }) });
+    Tr.up($('#pBody'));
+  },
   /* 대답을 고르는 문제에서는 맨 위에 계획을 보여 줍니다. 정해진 답이 여기에서 나옵니다. */
   plan(t) {
     const l = Tr.T.sc.goal.split(' · ').concat(t.note || []);
@@ -539,6 +570,7 @@ const Tr = {
       T.all += T.tries ? 0 : 1;
       if (opts[k].ok) {
         done = true; if (!T.tries) { T.firstOk++; playMarkOk(t.q.s); }
+        Tr.talk([t.who, t.q.ko, t.q.s]);
         Tr.save(1);
         $$('.pg-opt', b).forEach((y, j) => { y.disabled = true; if (j === k) y.classList.add('ok'); });
         buzz(true);
@@ -548,7 +580,7 @@ const Tr = {
       buzz(false);
       const end = Tr.wrong(t, b, opts, k, playDiff(t.q.s, opts[k].s));
       if (end) {
-        done = true; Tr.save(1);
+        done = true; Tr.talk([t.who, t.q.ko, t.q.s]); Tr.save(1);
         $$('.pg-opt', b).forEach((y, j) => { y.disabled = true; if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad'); });
         Play.foot({ state: 'bad', msg: `<b>뜻: "${esc(t.q.ko)}"</b><span>헷갈린 낱말은 복습에 넣었어요. 이야기는 이어져요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
       }
@@ -571,7 +603,8 @@ const Tr = {
     let hand = false, fails = 0;
     const setBtn = () => Play.foot(hand ? {} : { btns: [{ label: sel < 0 ? '대답을 먼저 보세요' : `대답 ${sel + 1} 고르기`, cls: 'pri', off: sel < 0, on: () => choose() }] });
     const now = x => $$('.tr-ans', b).forEach(y => y.classList.toggle(done ? 'now' : 'sel', y === x));
-    $('.pg-q', b).onclick = () => { if (done) now(null); Tr.sign(pv, t.q.s, t.who); };
+    let heard = t.q.s;
+    $('.pg-q', b).onclick = () => { if (done) now(null); Tr.sign(pv, heard, t.who); };
     $('.pg-opts', b).addEventListener('click', e => {
       const x = e.target.closest('.tr-ans'); if (!x || x.disabled) return;
       now(x);
@@ -620,12 +653,12 @@ const Tr = {
       if (S.trHand) setHand(true);
     }
     /* 문제가 끝나면 대답마다 뜻을 보여 주고, 눌러서 수어를 다시 볼 수 있게 합니다. */
-    const reveal = k => {
+    const reveal = (k, alt) => {
       setHand(false);
       if ($('#trHand', b)) $('#trHand', b).hidden = true;
       $$('.tr-ans', b).forEach((y, j) => {
         y.disabled = false; y.classList.remove('sel', 'gone');
-        if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad');
+        if (alt) y.classList.toggle('alt', j === k); else if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad');
         y.innerHTML = `<i class="pg-no num">${j + 1}</i><span>${esc(opts[j].ko)}</span>${ic('square-play')}`;
         y.setAttribute('aria-label', `대답 ${j + 1}, ${opts[j].ko} 수어 다시 보기`);
       });
@@ -637,10 +670,23 @@ const Tr = {
     };
     function choose() {
       if (sel < 0 || done) return;
-      const k = sel, right = opts.find(o => o.ok);
+      const k = sel, right = opts.find(o => o.ok), o = opts[k];
+      /* 계획과 다른 대답: 틀린 것으로 하지 않고 상대가 받아 줍니다. 몰라서 골랐다면 낱말을 복습에 넣을 수 있습니다. */
+      if (!o.ok && o.re) {
+        done = true; T.alt++;
+        Tr.talk([t.who, t.q.ko, t.q.s], ['나', o.ko, o.s], [t.who, o.re.ko, o.re.s]);
+        Tr.setX(o.set);
+        reveal(k, true);
+        buzz(true);
+        heard = o.re.s; $('.pg-q span', b).textContent = '상대의 말 다시 보기';
+        $('.ls-kind', b).textContent = '내가 한 말'; $('.ls-q', b).textContent = `"${o.ko}"`;
+        Tr.reply(t, o, pv, [{ label: '헷갈렸어요', on: () => { playMarkBad(playDiff(right.s, o.s), T.miss); Tr.save(1); toast('헷갈린 낱말을 복습에 넣었어요'); Tr.advance(); } }]);
+        return;
+      }
       T.all += T.tries ? 0 : 1;
       if (opts[k].ok) {
         done = true; if (!T.tries) { T.firstOk++; playMarkOk(right.s); }
+        Tr.talk([t.who, t.q.ko, t.q.s], ['나', o.ko, o.s]);
         reveal(-1);
         buzz(true);
         Play.foot({ state: 'ok', msg: `<b>맞았어요</b><span>${esc(t.who)}: "${esc(t.q.ko)}" · 나: "${esc(right.ko)}"</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
@@ -682,6 +728,7 @@ const Tr = {
       T.all += T.tries ? 0 : 1;
       if (ok) {
         done = true; if (!T.tries) { T.firstOk++; playMarkOk(t.a.s); }
+        Tr.talk(['나', t.a.ko, t.a.s]);
         Tr.save(1);
         $$('.tile', slots).forEach(y => { y.disabled = true; y.classList.add('ok'); });
         const pv = $('.pv', b); pv.hidden = false; Tr.sign(pv, t.a.s, '나');
@@ -698,6 +745,7 @@ const Tr = {
       }
       done = true;
       playMarkBad(t.a.s, T.miss);
+      Tr.talk(['나', t.a.ko, t.a.s]);
       T.log[T.log.length - 1].bad++;
       if (!T.inDetour) T.detour = true;
       Tr.save(1);
@@ -721,13 +769,13 @@ const Tr = {
       const x = e.target.closest('.pg-opt'); if (!x || done) return;
       done = true;
       const o = opts[+x.dataset.k];
-      if (o.set) Object.assign(T.X, o.set);
-      /* 고른 것에 따라 뒤 턴을 다시 만듭니다. */
-      const re = trTurns(T.X, T.sc.id); T.sc = re.sc; T.turns = re.turns;
+      Tr.talk([t.who, t.q.ko, t.q.s], ['나', o.ko, o.s]);
+      if (o.re) Tr.talk([t.who, o.re.ko, o.re.s]);
+      Tr.setX(o.set);
       Tr.save(1);
       $$('.pg-opt', b).forEach(y => { y.disabled = true; if (y === x) y.classList.add('ok'); });
       Tr.sign(pv, o.s, '나');
-      Play.foot({ state: 'ok', msg: `<b>나: "${esc(o.ko)}"</b><span>내가 하는 말을 수어로 보여 줄게요.</span>`, btns: [{ label: '계속', cls: 'pri', on: Tr.advance }] });
+      Play.foot({ state: 'ok', msg: `<b>나: "${esc(o.ko)}"</b><span>내가 하는 말을 수어로 보여 줄게요.</span>`, btns: [o.re ? { label: `${jo(t.who, '이')} 하는 말 보기`, cls: 'pri', on: () => Tr.reply(t, o, pv) } : { label: '계속', cls: 'pri', on: Tr.advance }] });
     };
   },
   detour() {
@@ -750,6 +798,10 @@ const Tr = {
   end() {
     const T = Tr.T, R = playRec().tr;
     T.over = true; R.save = null;
+    /* 도시마다 마지막 여행의 이야기를 남깁니다. */
+    if (!R.book || typeof R.book !== 'object') R.book = {};
+    R.book[T.X.city.id] = { who: T.X.who, day: T.X.day, late: T.X.late || '', log: T.log.map(l => ({ id: l.id, title: l.title, talk: l.talk || [] })) };
+    const cityId = T.X.city.id;
     const isNew = !R.cities[T.X.city.id], clean = !T.log.some(l => l.bad);
     R.n++; R.cities[T.X.city.id] = (R.cities[T.X.city.id] || 0) + 1;
     if (clean) { if (!R.clean || typeof R.clean !== 'object') R.clean = {}; R.clean[T.X.city.id] = 1; }
@@ -759,11 +811,43 @@ const Tr = {
     const missWords = [...T.miss].map(id => BY_ID[id]).filter(Boolean).map(it => it.w);
     const b = Play.frame('여행 앨범', `<div class="pg-wrap">
       <div class="fin pg-fin"><div class="fin-ic">${ic('circle-check')}</div><h2 class="one">${esc(T.X.city.name)} 여행을 마쳤어요</h2>
-      <p class="dim one">한 번에 맞힌 것 ${T.firstOk}/${T.all} · 다녀온 여행 ${R.n}번</p></div>
+      <p class="dim one">한 번에 맞힌 것 ${T.firstOk}/${T.all}${T.alt ? ` · 계획과 다른 대답 ${T.alt}번` : ''}</p></div>
       <div class="card tr-got">${playPic('c-' + T.X.city.id, 'tr-ci', T.X.city.ic)}<div class="grow"><b class="one">${isNew ? '새 도장을 받았어요' : `${esc(T.X.city.name)} ${R.cities[T.X.city.id]}번째`}</b><span class="dim one">${been === TR_CITIES.length ? '여섯 곳의 도장을 모두 모았어요' : `도시 도장 ${been}/${TR_CITIES.length}`}${clean ? ' · 실수 없는 여행' : ''}</span></div></div>
+      <button class="btn wide" id="trBook" type="button">${ic('book-open')}<span class="one">오늘 나눈 이야기 다시 보기</span></button>
       <div class="tr-album">${T.log.map(l => `<div class="tr-stamp${l.bad ? ' bad' : ''}">${ic(l.bad ? 'rotate-ccw' : 'check')}<span class="one">${esc(l.title)}</span></div>`).join('')}</div>
       ${missWords.length ? `<h3 class="sec-h one">복습에 넣은 낱말</h3>${playChips(missWords)}` : '<p class="dim pg-note">틀린 낱말 없이 다녀왔어요.</p>'}
     </div>`, { btns: [{ label: '마치기', on: () => Play.close() }, { label: '다시 떠나기', cls: 'pri', on: () => Tr.menu() }] });
     playChipClick(b);
+    $('#trBook', b).onclick = () => Tr.album(cityId, Tr.menu);
+  },
+  /* 지난 여행에서 나눈 이야기를 장면마다 차례로 다시 봅니다. */
+  album(city, back) {
+    const K = (playRec().tr.book || {})[city], cs = TR_CITIES.find(c => c.id === city);
+    const log = K && Array.isArray(K.log) ? K.log.filter(l => TR_IMG[l.id] && Array.isArray(l.talk) && l.talk.length) : [];
+    if (!log.length) { toast('아직 남은 이야기가 없어요'); back(); return; }
+    const w = TR_WITH[K.who] || TR_WITH.solo, d = TR_DAYS[K.day] ? K.day : '';
+    let si = 0, li = 0;
+    const show = () => {
+      const l = log[si];
+      const b = Play.frame(`${cs.name} 이야기`, `<div class="pg-wrap">
+        <p class="ls-kind one">${esc(w.plan)}${d ? ` · ${d}` : ''} · 장면 ${si + 1}/${log.length}</p><h2 class="ls-q">${esc(l.title)}</h2>
+        <div class="ls-stage pg-stage tr-book"><div class="pv"></div><div class="pg-opts tr-lines">${l.talk.map((x, k) => `<button type="button" class="opt tr-line${x[0] === '나' ? ' me' : ''}" data-k="${k}"><small class="one">${esc(x[0])}</small><span>${esc(x[1])}</span></button>`).join('')}</div></div>
+      </div>`);
+      const pv = $('.pv', b);
+      const go = k => {
+        li = k;
+        const x = l.talk[k];
+        $$('.tr-line', b).forEach((y, j) => y.classList.toggle('now', j === k));
+        const y = $$('.tr-line', b)[k], box = $('.tr-lines', b);
+        if (y && box.scrollHeight > box.clientHeight) box.scrollTop = y.offsetTop - (box.clientHeight - y.offsetHeight) / 2;
+        Tr.sign(pv, x[2].filter(z => BY_W[z]), x[0], l.id);
+        const end = k === l.talk.length - 1, last = end && si === log.length - 1;
+        Play.foot({ btns: [{ label: '이전', off: !k && !si, on: () => { if (li) go(li - 1); else { si--; li = 0; show(); } } }, last ? { label: '마치기', cls: 'pri', on: () => back() } : { label: end ? '다음 장면' : '다음 말', cls: 'pri', on: () => { if (end) { si++; li = 0; show(); } else go(li + 1); } }] });
+      };
+      $('.tr-lines', b).onclick = e => { const x = e.target.closest('.tr-line'); if (x) go(+x.dataset.k); };
+      go(0);
+      if (innerHeight < 480) Tr.up(b);
+    };
+    show();
   }
 };

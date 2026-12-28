@@ -996,6 +996,18 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .tr-city.on .tr-ci.pg-ph { background: var(--s1); }
 .tr-st { position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ac); color: #fff; }
 .tr-st .ic { width: 14px; height: 14px; }
+.tr-when { display: grid; gap: 4px; }
+.tr-when > b { font-size: 14px; }
+.tr-when .seg > button { min-height: 44px; }
+.tr-sch { margin: 0; font-weight: 600; color: var(--ac); }
+.tr-ans.alt { border-color: var(--ac); background: var(--tint); }
+.pg-opts.tr-lines { position: relative; max-height: max(150px, calc(100dvh - 500px)); overflow-y: auto; align-content: start; padding: 2px; }
+@media (orientation: landscape) { .pg-opts.tr-lines { max-height: max(150px, calc(100dvh - 190px)); } }
+.opt.tr-line { display: grid; justify-items: start; justify-content: start; gap: 2px; width: 88%; padding: 8px 12px; text-align: left; flex: none; }
+.tr-line small { font-size: 12px; color: var(--tx2); }
+.tr-line.me { margin-left: auto; background: var(--tint); }
+.tr-line.now { box-shadow: 0 0 0 2px var(--ac); }
+#trBook[hidden] { display: none; }
 .tr-got { display: flex; align-items: center; gap: 12px; }
 .tr-got .grow { display: grid; gap: 4px; }
 @media (min-width: 700px), (orientation: landscape) { .tr-map { grid-template-columns: repeat(6, minmax(0, 1fr)); } }

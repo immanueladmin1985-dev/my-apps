@@ -5,8 +5,14 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/items.js'), 'utf8') + '\n;this.ITEMS=ITEMS;', ctx);
-vm.runInContext(fs.readFileSync(path.join(root, 'js/play-logic.js'), 'utf8') + '\n;Object.assign(this,{MX,MX_KINDS,MX_STORY,mxStoryLast,mxStoryCase,mxStoryWear,mxMake,mxCheck,mxSolve,mxRefute,mxOptions,mxTrace,trMake,trTurns,trCheck,trOpts,trScenes,TR_CITIES,TR_IMG,playRng});', ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/play-logic.js'), 'utf8') + '\n;Object.assign(this,{MX,MX_KINDS,MX_STORY,mxStoryLast,mxStoryCase,mxStoryWear,mxMake,mxCheck,mxSolve,mxRefute,mxOptions,mxTrace,trMake,trTurns,trCheck,trOpts,trScenes,TR_CITIES,TR_IMG,TR_WITH,TR_DAYS,playRng});', ctx);
 const byW = {}; ctx.ITEMS.forEach(it => { if (!byW[it.w]) byW[it.w] = it; });
+/* 손으로 대답하기: 보기끼리 손 견본으로 가려지는지 앱과 같은 기준으로 봅니다. */
+const hc = { console, localStorage: { getItem: () => null, setItem() {} }, window: {}, performance, document: { addEventListener() {} }, setTimeout };
+vm.createContext(hc);
+vm.runInContext(['items.js', 'words-default.js', 'words-crowd.js', 'shape-desc.js', 'avatar-words.js', 'grade.js'].map(f => fs.readFileSync(path.join(root, 'js', f), 'utf8').replace("'use strict';", '')).join('\n;') + '\n;var BY_W={},BY_ID={};ITEMS.forEach(i=>{BY_ID[i.id]=i;if(!BY_W[i.w])BY_W[i.w]=i;});', hc);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/play-hand.js'), 'utf8').replace("'use strict';", '') + '\n;this.hdLinesOk=hdLinesOk;', hc);
+const hdMemo = {}, handOk = ls => { const k = JSON.stringify(ls); return k in hdMemo ? hdMemo[k] : (hdMemo[k] = hc.hdLinesOk(ls)); };
 const N = +process.argv[2] || 300;
 let bad = 0;
 const types = {}, sizes = {}, pos = [0, 0, 0], lens = { ok: 0, alt: 0, n: 0 };
@@ -100,10 +106,13 @@ console.log('정답 자리(1·2·3번)', pos, '평균 글자 수 정답', (lens.
 }
 /* 여행: 모든 갈래 */
 let turns = 0, tbad = 0;
-const tpos = [0, 0, 0], met = new Set(), longs = new Set();
+const tpos = [0, 0, 0], met = new Set(), nohand = new Set(), longs = new Set();
 for (let s = 0; s < 400; s++) {
   for (const gift of ['flower', 'fruit']) {
-    const X = ctx.trMake(7000 + s, s % 7 ? ctx.TR_CITIES[s % 6].id : '');
+    /* 누구와 네 가지, 언제 세 가지, 나중에 오는 사람, 바꾼 음식까지 모든 갈래를 돌립니다. */
+    const whos = Object.keys(ctx.TR_WITH), days = Object.keys(ctx.TR_DAYS), alt = s % 3;
+    const X = ctx.trMake(7000 + s, s % 7 ? ctx.TR_CITIES[s % 6].id : '', whos[(s >> 1) % 4], days[(s >> 3) % 3]);
+    if (s % 11 === 10) { X.who = 'solo'; X.day = '수요일'; X.old = 1; }
     longs.add(X.order.length);
     if (new Set(X.order).size !== X.order.length || !X.order.includes(X.city.spot)) { tbad++; console.log('장면 차례', X.city.id, X.order); }
     X.order.forEach(id => { met.add(id); if (!ctx.TR_IMG[id]) { tbad++; console.log('그림 이름 없음', id); } });
@@ -117,11 +126,16 @@ for (let s = 0; s < 400; s++) {
         if (t.k === 'see' || t.k === 'say') { const o = ctx.trOpts(X, t); tpos[o.findIndex(x => x.ok)]++; }
         if (t.k === 'pick') { const o = t.opts.find(x => x.set && x.set.gift === gift); if (o) Object.assign(X, o.set); }
         if (t.set) Object.assign(X, t.set);
+        if (t.k === 'say' && alt) { const o = t.opts.filter(x => !x.ok)[alt - 1]; if (o && o.set) Object.assign(X, o.set); }
+        if (t.k === 'pick' && t.opts.some(x => x.re)) Object.assign(X, t.opts[s % 2].set || {});
+        if (t.k === 'say' && !handOk(t.opts.map(x => x.s))) nohand.add(id + ': ' + t.opts.map(x => x.s.join(' ')).join(' / '));
+        const jt = JSON.stringify(t); if (/undefined|null|NaN/.test(jt)) { tbad++; console.log('빈 값', id, jt.slice(0, 200)); }
       });
     }
   }
 }
 { const all = Object.keys(ctx.trScenes(ctx.trMake(1))), miss = all.filter(id => !met.has(id)); if (miss.length) { tbad++; console.log('한 번도 안 나온 장면', miss); } console.log('장면', all.length, '한 여행의 장면 수', [...longs].join(',')); }
+if (nohand.size) { tbad++; console.log('손으로 대답할 수 없는 물음', [...nohand]); }
 console.log('여행 턴', turns, '문제', tbad, '정답 자리', tpos);
 console.log(bad || tbad ? '문제 있음' : '모두 통과');
 process.exit(bad || tbad ? 1 : 0);
