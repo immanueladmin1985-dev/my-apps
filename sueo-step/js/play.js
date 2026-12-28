@@ -3,7 +3,7 @@
    수어 막기는 js/play-block.js, 닮은 수어 찾기는 js/play-near.js, 손으로 답하기(카메라)는 js/play-hand.js 에 있습니다. */
 
 /* 사용자가 만든 그림이 img/ 에 들어오면 여기에 이름을 적습니다. 없는 그림은 글자 카드로 보여 줍니다. */
-const PLAY_IMGS = ['p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel', 'f-bread', 'f-apple', 'f-milk', 'f-tteok', 'f-chips', 'f-coffee', 'f-ramen', 'f-icecream'];
+const PLAY_IMGS = ['p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel', 'g-block', 'g-twins', 'c-sea', 'c-mtn', 'c-big', 'c-farm', 'c-lake', 'c-gj', 's-restaurant', 's-hospital', 's-beach', 's-hike', 's-gallery', 's-farm', 's-fishing', 's-heritage', 'f-bread', 'f-apple', 'f-milk', 'f-tteok', 'f-chips', 'f-coffee', 'f-ramen', 'f-icecream'];
 function playPic(key, cls, fallbackIc) {
   if (key && PLAY_IMGS.includes(key)) return `<img class="${cls}" src="img/${key}.png" alt="" width="128" height="128" loading="lazy" decoding="async">`;
   return `<span class="${cls} pg-ph">${ic(fallbackIc || 'square-play')}</span>`;
