@@ -695,7 +695,7 @@ const COURSES = [
     { id: 's43', theme: '믿음과 종교', name: '문장 2', sentences: [210, 211, 212, 213, 214] },
     { id: 's78', theme: '믿음과 종교', name: '문장 3', sentences: [385, 386, 387, 388, 389] },
     { id: 's110', theme: '믿음과 종교', name: '문장 4', sentences: [545, 546, 547, 548, 549] },
-    { id: 's111', theme: '믿음과 종교', name: '문장 5', sentences: [550, 551, 552, 553, 554] }
+    { id: 's111', theme: '믿음과 종교', name: '문장 5', sentences: [550, 551, 552, 553, 554] },
     { id: 's144', theme: '믿음과 종교', name: '문장 6', sentences: [715, 716, 717, 718, 719] },
   ] },
   { id: 'talk', name: '대화', desc: '상황별 대화와 소통 방법', units: [
