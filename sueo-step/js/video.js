@@ -116,8 +116,10 @@ function makePlayer(host, opts) {
       const v = await Avatar.load(); if (n !== avRun || dead) return;
       view = v; view.setSpeed(rate()); view.setFlip(!!S.mirrorVid);
       const name = opts.quiz ? '수어를 하는 아바타' : `${its.map(x => x.w).join(' ')} 수어를 하는 아바타`, go = p => view.show(box, me, p, its.map(Avatar.file), name);
+      /* 새 낱말은 단발머리 동작만 만듭니다. 고른 인물의 동작이 없으면 단발머리가 대신 보여 줍니다. */
+      const mine = () => go(Avatar.who()).catch(e => { if (Avatar.who() === 'mina') throw e; return n !== avRun || dead ? false : go('mina'); });
       /* 그림 인물을 열지 못하는 기기에서는 고른 아바타가 대신 나옵니다. */
-      const ok = await (person ? go(person).catch(e => { console.warn(e); person = ''; box.classList.remove('cast'); return n !== avRun || dead ? false : go(Avatar.who()); }) : go(Avatar.who()));
+      const ok = await (person ? go(person).catch(e => { console.warn(e); person = ''; box.classList.remove('cast'); return n !== avRun || dead ? false : mine(); }) : mine());
       if (!ok || n !== avRun || dead) return;
       if (seq) { paintDots(0); view.onStep = k => { if (n !== avRun || dead) return; paintDots(k); if (k >= its.length && onEnd) onEnd(); }; }
       box.classList.add('av-rdy'); near.hidden = false; near.classList.remove('on'); near.setAttribute('aria-pressed', 'false');
