@@ -61,6 +61,18 @@ class FlowTest {
         ctx.startActivity(ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
+    /** 이어폰을 꽂은 척, 뺀 척하며 화면이 바로 따라 바뀌는지 본다 */
+    private fun ears() {
+        val p = InstrumentationRegistry.getInstrumentation().targetContext.getSharedPreferences("fake", 0); val phone = "{\"id\":0,\"type\":15,\"name\":\"폰 마이크\"}"
+        fun plug(r: String?, i: String?) { p.edit().putString("route", r).putString("inputs", i).commit(); js("onRoute()"); Thread.sleep(400) }
+        log("route ${js("return Nat.route()")}")
+        plug("{\"type\":\"speaker\",\"name\":\"\",\"mic\":false,\"raw\":\"o2 i15\"}", "[$phone]"); js("${'$'}('setup').scrollTop=400;inputSheet()"); shot("ear-none")
+        plug("{\"type\":\"wired\",\"name\":\"\",\"mic\":false,\"raw\":\"\"}", "[$phone]"); shot("ear-plain"); soft("이어폰을 꽂아도 창이 그대로", js("return /유선 이어폰 연결됨/.test(document.querySelector('.sheet').textContent)") == true)
+        plug("{\"type\":\"usb\",\"name\":\"Samsung USB C Earphones\",\"mic\":true,\"raw\":\"\"}", "[$phone,{\"id\":0,\"type\":22,\"name\":\"Samsung USB C Earphones\"}]"); shot("ear-mic"); soft("이어폰 마이크가 안 보임", (js("return document.querySelectorAll('.sheet .irr').length") as Number).toInt() == 3)
+        js("earSheet()"); shot("ear-sheet"); js("closeSheet()"); shot("ear-setup")
+        plug(null, null); js("closeSheet();${'$'}('setup').scrollTop=0")
+    }
+
     @Test fun whole() {
         ins.uiAutomation.grantRuntimePermission(ctx.packageName, android.Manifest.permission.RECORD_AUDIO)
         runCatching { ins.uiAutomation.grantRuntimePermission(ctx.packageName, android.Manifest.permission.POST_NOTIFICATIONS) }
@@ -198,7 +210,7 @@ class FlowTest {
         js("const [t,c]=[app.song.tracks[1],app.song.tracks[1].clips[0]];selectClip(c.id);await applySpeed(false,t,c,1.25,2,true)", 120); shot("clip")
         assertEquals(12.0 * 48000 / 1.25, (js("return app.song.tracks[1].clips[0].len") as Number).toDouble(), 4000.0)
         js("travel(-1);travel(1)")
-        js("trackSheet()"); shot("track"); js("document.querySelector('.flip .btn').click()"); soft("트랙 끄기", js("const r=cur().mute;document.querySelector('.flip .btn').click();return r&&!cur().mute") == true); js("recSheet()"); shot("rec-settings"); js("calSheet()"); shot("calibrate"); js("closeSheet();setTab('setup')"); shot("setup"); js("setTab('words')"); shot("words"); js("setTab('track');exportSheet()"); shot("export"); js("closeSheet();setMode('auto')"); shot("volume-line"); js("setMode('')")
+        js("trackSheet()"); shot("track"); js("document.querySelector('.flip .btn').click()"); soft("트랙 끄기", js("const r=cur().mute;document.querySelector('.flip .btn').click();return r&&!cur().mute") == true); js("recSheet()"); shot("rec-settings"); js("calSheet()"); shot("calibrate"); js("closeSheet();setTab('setup')"); ears(); shot("setup"); js("setTab('words')"); shot("words"); js("setTab('track');exportSheet()"); shot("export"); js("closeSheet();setMode('auto')"); shot("volume-line"); js("setMode('')")
         js("openTuner();await new Promise(z=>setTimeout(z,1500))"); shot("tuner"); log("tuner ${js("return Nat.tuner()")} inputs ${js("return Nat.inputs()")}"); js("closeSheet()")
         // 빠른 소리 길이 막힌 폰: 다음 길로 넘어가 재생과 마이크가 그대로 되는지, 모두 막히면 다시 켜기가 나오는지 본다
         for (n in 1..3) {

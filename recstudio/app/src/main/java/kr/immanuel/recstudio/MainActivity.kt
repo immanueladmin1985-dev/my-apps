@@ -181,14 +181,23 @@ class MainActivity : Activity() {
     }
     private fun info(f: File): JSONObject { val i = Native.wavInfo(f.path); check(i[0] > 0) { "소리 파일이 비어 있습니다" }; return JSONObject().put("file", f.name).put("frames", i[0]).put("ch", i[1]) }
 
+    // 폰에 처음부터 있는 것과, 사람이 꽂거나 연결한 것을 가른다. 폰마다 이어폰을 다른 종류로 알려 주기도 해서, 모르는 종류도 꽂은 것으로 본다
+    private val ownOut = setOf(0, 1, 2, 9, 10, 14, 18, 20, 21, 24, 25, 28, 29)
+    private val ownIn = setOf(0, 9, 10, 15, 16, 17, 18, 20, 21, 25, 28, 29)
+    private val usbKinds = setOf(11, 12, 13, 22); private val btKinds = setOf(7, 8, 23, 26, 27, 30)
+    private fun nameOf(d: AudioDeviceInfo) = d.productName?.toString()?.takeIf { it.isNotBlank() && it != Build.MODEL && it != Build.DEVICE } ?: ""
+    private fun ears(): List<AudioDeviceInfo> = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).filter { it.type !in ownOut }
+    /** 가상 폰에는 이어폰을 꽂을 수 없어서, 시험할 때만 꽂은 척한다 */
+    private fun fake(k: String): String? = if (BuildConfig.DEBUG) getSharedPreferences("fake", MODE_PRIVATE).getString(k, null) else null
+    /** 소리가 나는 곳. mic 는 꽂은 이어폰에 앱이 쓸 수 있는 마이크가 있는지 */
     private fun route(): JSONObject {
-        val d = am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-        fun find(vararg t: Int) = d.firstOrNull { it.type in t }
-        val bt = find(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 26, 27)
-        val usb = find(AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE)
-        val wire = find(AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET)
+        fake("route")?.let { return JSONObject(it) }
+        val l = ears(); val bt = l.firstOrNull { it.type in btKinds }; val usb = l.firstOrNull { it.type in usbKinds }; val wire = l.firstOrNull { it.type !in btKinds && it.type !in usbKinds }
         val (t, x) = when { bt != null -> "bt" to bt; usb != null -> "usb" to usb; wire != null -> "wired" to wire; else -> "speaker" to null }
-        return JSONObject().put("type", t).put("name", x?.productName?.toString() ?: "")
+        val mic = am.getDevices(AudioManager.GET_DEVICES_INPUTS).any { it.type !in ownIn && it.type !in btKinds }
+        // 이어폰을 못 찾을 때 까닭을 살필 수 있게, 폰이 알려 준 장치 번호를 함께 준다
+        val raw = am.getDevices(AudioManager.GET_DEVICES_ALL).joinToString(" ") { (if (it.isSink) "o" else "i") + it.type }
+        return JSONObject().put("type", t).put("name", x?.let { nameOf(it) } ?: "").put("mic", mic).put("raw", raw)
     }
 
     inner class Bridge {
@@ -239,9 +248,10 @@ class MainActivity : Activity() {
         /** 무료로 공개된 울림 자료실(요크 대학교 OpenAIR)을 인터넷 앱에서 연다 */
         @JavascriptInterface fun openLibrary() { main.post { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.openair.hosted.york.ac.uk"))) } } }
         @JavascriptInterface fun inputs(): String {
+            fake("inputs")?.let { return it }
             val a = JSONArray(); val seen = HashSet<Int>()
             for (d in am.getDevices(AudioManager.GET_DEVICES_INPUTS)) {
-                val k = when (d.type) { AudioDeviceInfo.TYPE_BUILTIN_MIC -> "폰 마이크"; AudioDeviceInfo.TYPE_WIRED_HEADSET -> "유선 이어폰 마이크"; AudioDeviceInfo.TYPE_USB_DEVICE, AudioDeviceInfo.TYPE_USB_HEADSET -> d.productName?.toString()?.ifBlank { null } ?: "USB 마이크"; AudioDeviceInfo.TYPE_BLUETOOTH_SCO, 26 -> "블루투스 마이크"; else -> null } ?: continue
+                val k = when (d.type) { AudioDeviceInfo.TYPE_BUILTIN_MIC -> "폰 마이크"; in ownIn -> continue; AudioDeviceInfo.TYPE_WIRED_HEADSET -> "이어폰 마이크"; in btKinds -> "블루투스 마이크"; else -> nameOf(d).ifEmpty { "꽂은 마이크" } }
                 if (seen.add(d.type)) a.put(JSONObject().put("id", d.id).put("type", d.type).put("name", k))
             }
             return a.toString()

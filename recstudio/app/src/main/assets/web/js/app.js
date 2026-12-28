@@ -148,7 +148,14 @@ async function importFiles(into) {
 }
 
 /* 안드로이드가 부르는 것들 */
-window.onRoute = () => { const o = route.type; route = JSON.parse(Nat.route()); if (!app.song) return; if (o !== route.type) { if (app.listen && route.type === 'speaker') { app.listen = app.set.monitor = false; saveSet(); toast('이어폰이 빠져 듣기를 껐습니다.'); showButtons(); } pushOptions(); pushState(); } renderSetup(); };
+window.onRoute = () => {
+  const o = route.type; route = JSON.parse(Nat.route()); if (!app.song) return;
+  if (o !== route.type) {
+    if (route.type !== 'speaker' && !app.rec) toast('이어폰 연결됨. ' + (route.mic ? '마이크는 설정에서 고릅니다.' : '연주는 폰 마이크로 담습니다.'), { ms: 4000 });
+    if (app.listen && route.type === 'speaker') { app.listen = app.set.monitor = false; saveSet(); toast('이어폰이 빠져 듣기를 껐습니다.'); showButtons(); } pushOptions(); pushState();
+  }
+  renderSetup(); if (routeSheet) routeSheet();
+};
 window.onFocusLost = () => { if (app.rec) finishRec('전화나 다른 앱의 소리 때문에 녹음을 멈췄습니다.'); else if (app.playing) stopped(); };
 window.onHide = () => { if (app.song) saveNow(); if (app.listen) { app.listen = app.set.monitor = false; saveSet(); showButtons(); pushOptions(); if (!app.playing && !app.rec) goIdle(); } };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (app.playing || app.rec)) poll(); });

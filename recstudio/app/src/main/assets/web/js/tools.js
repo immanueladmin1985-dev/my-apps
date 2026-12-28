@@ -128,9 +128,27 @@ function openMetronome() {
 /* ───── 설정 탭 */
 const ROUTE = { speaker: ['speaker', '폰 스피커'], wired: ['cable', '유선 이어폰'], usb: ['cable', 'USB 이어폰'], bt: ['bluetooth', '블루투스'] };
 const COUNTS = [[0, '없음'], [1, '1마디'], [2, '2마디']];
+/* 이어폰을 꽂거나 뺄 때 열려 있는 창을 다시 그리는 함수 */
+let routeSheet = null;
+const earName = () => (route.type === 'bt' || route.type === 'usb') && route.name ? route.name : ROUTE[route.type][1];
+/* 이어폰이 연결됐는지, 연주는 어느 마이크로 담기는지 보여 준다 */
+function earSheet() {
+  route = JSON.parse(Nat.route()); const on = route.type !== 'speaker';
+  sheet('이어폰', [h('b.one', null, on ? earName() + ' 연결됨' : '연결된 이어폰이 없습니다'),
+    h('p.note', null, !on ? '플러그를 끝까지 밀어 넣어 주세요. 그래도 그대로면 뺐다가 다시 꽂아 주세요.' : route.mic ? '반주는 이어폰으로 들립니다. 이어폰에 달린 마이크도 쓸 수 있습니다.' : '반주는 이어폰으로 들립니다. 이어폰에서는 마이크가 잡히지 않아, 연주는 폰 마이크로 담습니다.'),
+    on ? null : h('p.note', null, '폰이 알려 준 장치: ' + (route.raw || '없음')), on && route.mic ? h('button.btn.wide', { onclick: inputSheet }, '마이크 고르기') : null], () => { routeSheet = null; });
+  routeSheet = earSheet;
+}
+function inputSheet() {
+  let ins = []; try { ins = JSON.parse(Nat.inputs()); } catch (e) { /* 목록을 못 읽으면 자동만 보인다 */ }
+  route = JSON.parse(Nat.route()); const a = app.set, on = route.type !== 'speaker';
+  choose('입력 장치', [[0, '자동']].concat(ins.map((x) => [x.type, x.name])), a.input || 0, (v) => { a.input = v; saveSet(); if (app.listen && !app.playing) openAudio(true); renderSetup(); },
+    on && !route.mic ? earName() + ' 연결됨. 이어폰에서는 마이크가 잡히지 않아 폰 마이크로 담습니다.' : '소리를 담을 마이크를 고릅니다. 자동으로 두면 폰이 알아서 고릅니다.', () => { routeSheet = null; });
+  routeSheet = inputSheet;
+}
 function setRow(label, value, run) { return h('button.setr', { onclick: run }, h('span.one', null, label), h('small.one', null, value), h('i', { html: ic('chevron-right') })); }
-function choose(title, items, value, pick, note) {
-  sheet(title, [h('div.list', null, items.map(([v, n]) => h('div.irr', null, h('button.one' + (v === value ? '.on' : ''), { onclick: () => { closeSheet(); pick(v); } }, n), v === value ? h('i', { html: ic('check') }) : null))), note ? h('p.note', null, note) : null]);
+function choose(title, items, value, pick, note, onclose) {
+  sheet(title, [h('div.list', null, items.map(([v, n]) => h('div.irr', null, h('button.one' + (v === value ? '.on' : ''), { onclick: () => { closeSheet(); pick(v); } }, n), v === value ? h('i', { html: ic('check') }) : null))), note ? h('p.note', null, note) : null], onclose);
 }
 function renderSetup() {
   if (!app.song || $('setup').hidden) return;
@@ -149,7 +167,8 @@ function renderSetup() {
     h('div.box', null, h('h2', null, '녹음'),
       setRow('예비 박', COUNTS.find((c) => c[0] === a.count)[1], () => choose('녹음 전 예비 박', COUNTS, a.count, (v) => { a.count = v; saveSet(); renderSetup(); })),
       h('div.setp', null, slider('메트로놈 음량', { min: 0.05, max: 1, step: 0.05, value: a.click, fmt: pct, input: (v) => { a.click = v; pushOptions(); }, change: saveSet })),
-      setRow('입력 장치', inn, () => choose('입력 장치', [[0, '자동']].concat(ins.map((x) => [x.type, x.name])), a.input || 0, (v) => { a.input = v; saveSet(); renderSetup(); }, '자동으로 두면 이어폰이나 마이크를 꽂을 때 폰이 알아서 고릅니다.')),
+      setRow('이어폰', route.type === 'speaker' ? '연결 안 됨' : earName(), earSheet),
+      setRow('입력 장치', inn, inputSheet),
       setRow('마이크', '크기와 방식', recSheet),
       h('div.setr', null, h('span.one', null, '내 소리 들으며 녹음'), toggle(a.monitor, async () => { await toggleListen(); renderSetup(); })),
       setRow('녹음 밀림 맞추기', cal != null ? Math.round(cal / 48) + 'ms' : '아직 안 함', calSheet),
