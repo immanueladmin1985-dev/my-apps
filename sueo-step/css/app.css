@@ -1013,3 +1013,13 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .pg-stage .pl-ang { top: 48px; }
   .pg-stage .pl-ang button { min-height: 30px; font-size: 12px; }
 }
+/* 이어지는 추리 */
+.mx-steps { display: flex; align-items: center; gap: 8px; }
+.mx-steps i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 14px; font-weight: 700; background: var(--s2); color: var(--tx2); }
+.mx-steps i.done { background: var(--ac); color: #fff; }
+.mx-steps i.cur { background: var(--tint); color: var(--ac); box-shadow: inset 0 0 0 2px var(--ac); }
+.mx-steps .ic { width: 18px; height: 18px; }
+.mx-lead { margin: 0; color: var(--tx2); word-break: keep-all; line-height: 1.55; }
+/* 차례 점이 영상 출처 글씨와 겹치지 않게 */
+.pl-box.low:not(.av) .pl-steps:not([hidden]) { bottom: 40px; }
+@media (max-height: 520px) and (orientation: landscape) { .pg-wrap > .pv .pl-box { width: min(100%, calc((100dvh - 180px) * 700 / 466)); min-width: 270px; } }

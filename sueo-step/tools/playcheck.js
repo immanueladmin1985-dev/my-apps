@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/items.js'), 'utf8') + '\n;this.ITEMS=ITEMS;', ctx);
-vm.runInContext(fs.readFileSync(path.join(root, 'js/play-logic.js'), 'utf8') + '\n;Object.assign(this,{MX,MX_KINDS,mxMake,mxCheck,mxSolve,mxRefute,mxOptions,mxTrace,trMake,trTurns,trCheck,trOpts,trScenes,TR_CITIES,TR_IMG,playRng});', ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/play-logic.js'), 'utf8') + '\n;Object.assign(this,{MX,MX_KINDS,MX_STORY,mxStoryLast,mxStoryCase,mxStoryWear,mxMake,mxCheck,mxSolve,mxRefute,mxOptions,mxTrace,trMake,trTurns,trCheck,trOpts,trScenes,TR_CITIES,TR_IMG,playRng});', ctx);
 const byW = {}; ctx.ITEMS.forEach(it => { if (!byW[it.w]) byW[it.w] = it; });
 const N = +process.argv[2] || 300;
 let bad = 0;
@@ -53,6 +53,31 @@ for (const kind of Object.keys(ctx.MX_KINDS)) for (const lv of ['easy', 'normal'
 /* console.log('단서 수', sizes); */
 console.log('단서 종류', types);
 console.log('정답 자리(1·2·3번)', pos, '평균 글자 수 정답', (lens.ok / lens.n).toFixed(1), '틀린 보기', (lens.alt / lens.n).toFixed(1));
+/* 이어지는 추리: 장마다 답이 하나인지, 부탁받은 사람이 겹치지 않는지, 네 단서만으로 답이 드러나지 않는지, 차림이 이어지는지 */
+{
+  const M = Math.max(30, Math.round(N / 2)); let sbad = 0, sum = 0;
+  const oops = (...x) => { sbad++; if (sbad < 10) console.log('이야기', ...x); };
+  ctx.MX_STORY.parts.map(p => p.intro).concat(ctx.MX_STORY.parts.map(p => p.say).filter(Boolean), ctx.MX_STORY.end).forEach(x => { const m = x.s.filter(w => !byW[w]); if (m.length) oops('없는 낱말', x.ko, m); });
+  for (let i = 0; i < M; i++) {
+    const seed = 90001 + i * 7907, F = ctx.mxStoryLast(seed), by = [];
+    if (!F) { oops('마지막 장을 못 만듦', seed); continue; }
+    const cf = ctx.mxCheck(F, F.clues, byW); if (!cf.ok) oops('마지막 장', seed, cf.errs);
+    const four = F.clues.slice(0, 4); sum += F.clues.length;
+    if (!four.every(c => c.open) || F.clues.length < 6) oops('단서 수', seed, F.clues.length);
+    const ws = ctx.mxSolve(four, F.n); ['p', 'l', 'o'].forEach(k => { if (new Set(ws.map(w => w[k])).size < 2) oops('네 단서만으로 드러남', seed, k); });
+    const W = ctx.mxStoryWear(F, seed);
+    for (let ch = 0; ch < 4; ch++) {
+      const C = ctx.mxStoryCase(F, seed, ch, i % 3, by);
+      if (!C) { oops('못 만듦', seed, ch); break; }
+      const e = ctx.mxCheck(C, C.clues, byW); if (!e.ok) oops(ch + 1, '장', seed, e.errs);
+      const w = C.P[C.A.p].w;
+      if (by.includes(w) || F.P.some(x => x.w === w)) oops('겹치는 사람', seed, ch, w);
+      if (C.level !== 'easy' && C.P.some(x => ['hat', 'gl', 'bag'].some(k => !!x[k] !== !!W[x.w][k]))) oops('차림이 다름', seed, ch);
+      by.push(w);
+    }
+  }
+  console.log('이어지는 추리', M, '편 문제', sbad, '마지막 장 단서 평균', (sum / M).toFixed(1)); bad += sbad;
+}
 /* 닮은 수어 찾기: 낱말이 있는지, 서로 다른 수어인지, 두 설명이 다른지 */
 {
   const c2 = { BY_W: byW, P: {} }; vm.createContext(c2);

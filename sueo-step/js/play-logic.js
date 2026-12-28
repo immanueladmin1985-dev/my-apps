@@ -364,14 +364,17 @@ function mxHolds(c, w) { const t = c.pred(w); return c.by === undefined ? t : (c
 function mxWorlds(n) { const out = []; for (let p = 0; p < n; p++) for (let l = 0; l < n; l++) for (let o = 0; o < n; o++) out.push({ p, l, o }); return out; }
 function mxSolve(clues, n) { return mxWorlds(n).filter(w => clues.every(c => mxHolds(c, w))); }
 
-/* 사건 하나 만들기. seed 가 같으면 늘 같은 사건이 나옵니다(오늘의 사건). */
-function mxMake(level, seed, kind) {
-  const L = MX.LEVELS[level] || MX.LEVELS.normal;
+/* 사건 하나 만들기. seed 가 같으면 늘 같은 사건이 나옵니다(오늘의 사건).
+   opt 는 이어지는 추리에서만 씁니다. L: 단계 값 바꾸기, intro: 첫 문장, not: 답이 되면 안 되는 사람, wear: 사람마다 정해 둔 차림.
+   opt 를 안 주면 난수를 쓰는 차례가 그대로라서 예전과 같은 사건이 나옵니다. */
+function mxMake(level, seed, kind, opt) {
+  opt = opt || {};
+  const L = Object.assign({}, MX.LEVELS[level] || MX.LEVELS.normal, opt.L);
   const K = MX_KINDS[kind] || MX_KINDS.theft;
   for (let tries = 0; tries < 240; tries++) {
     const r = playRng((seed + tries * 7919) >>> 0);
     const src = level === 'easy' ? MX.easy : MX;
-    const intro = rPick(r, K.intros);
+    const own = rPick(r, K.intros), intro = opt.intro || own;
     const C = {
       level, n: L.n, r, seed, kind: kind in MX_KINDS ? kind : 'theft', K, host: intro.host,
       P: rShuffle(r, src.people.filter(x => x.w !== intro.host)).slice(0, L.n),
@@ -381,15 +384,59 @@ function mxMake(level, seed, kind) {
     };
     /* 요일은 차례대로 놓습니다. */
     if (K.meet) C.O.sort((x, y) => MX_DAYS.indexOf(x.w) - MX_DAYS.indexOf(y.w));
-    if (level !== 'easy') mxWear(C);
+    if (level !== 'easy') { if (opt.wear) C.P = C.P.map(x => Object.assign({}, x, opt.wear[x.w])); else mxWear(C); }
     C.V = K.v(C);
     C.A = { p: Math.floor(r() * L.n), l: Math.floor(r() * L.n), o: Math.floor(r() * L.n) };
+    if (opt.not && opt.not.includes(C.P[C.A.p].w)) continue;
     const set = mxPick(C, L, r);
     if (!set) continue;
     C.clues = set;
     C.timeClue = mxTimeClue(C);
     return C;
   }
+  return null;
+}
+/* ---------- 이어지는 추리 ----------
+   축제에서 생긴 다섯 사건이 한 이야기로 이어집니다. 마지막 사건을 먼저 만들고, 그 단서 네 개를 1~4장을 풀 때마다 하나씩 들려줍니다.
+   1~4장의 답은 부탁을 받은 사람이라서, 마지막 사건의 용의자와 겹치지 않고 서로도 겹치지 않습니다. */
+const MX_STORY = {
+  title: '축제에 생긴 일',
+  parts: [
+    { kind: 'theft', level: 'easy', lead: '동네 축제가 시작되는 날이에요. 그런데 아침부터 소동이 났어요.',
+      intro: { ko: '동네 축제에서 선물이 없어졌어요.', s: ['동네', '축제', '선물', '없다'] },
+      say: { ko: '미안해요. 저는 부탁을 받았어요.', s: ['미안합니다', '나', '부탁', '받다'] } },
+    { kind: 'snack', level: 'easy', lead: '선물을 찾자마자 이번에는 음식이 없어졌어요.',
+      intro: { ko: '축제에서 먹을 것이 없어졌어요.', s: ['축제', '먹다', '없다'] },
+      say: { ko: '맛있는지 먹어 보라는 부탁을 받았어요.', s: ['맛있다', '먹다', '부탁', '받다'] } },
+    { kind: 'meet', level: 'normal', lead: '이상한 부탁이 두 번이나 있었어요. 축제 회장도 무언가 숨기는 것 같아요.',
+      intro: { ko: '회장이 이번 주에 비밀 약속을 했어요.', s: ['회장', '비밀', '약속'], host: '회장' },
+      say: { ko: '회장을 만나 달라는 부탁을 받았어요.', s: ['회장', '만나다', '부탁', '받다'] } },
+    { kind: 'gift', level: 'normal', lead: '누군가 회장이 자리를 비우기를 바랐어요. 그사이 선물이 하나 준비됐어요.',
+      intro: { ko: '누군가 몰래 회장 선물을 준비했어요.', s: ['회장', '선물', '비밀', '준비'] },
+      say: { ko: '선물을 준비해 달라는 부탁을 받았어요.', s: ['선물', '준비', '부탁', '받다'] } },
+    { kind: 'theft', level: 'normal', lead: '축제 마지막 날이에요. 네 사람에게 부탁한 사람이 드디어 직접 움직였어요. 지금까지 들은 단서로 진짜 범인을 찾아요.',
+      intro: { ko: '축제 마지막 날에 선물이 또 없어졌어요.', s: ['축제', '마지막', '선물', '다시', '없다'] } }
+  ],
+  end: [
+    { ko: '오늘은 회장 생일이에요. 축하하려고 준비했어요.', s: ['오늘', '회장', '생일', '축하', '준비'] },
+    { ko: '놀라게 해서 미안해요. 함께 먹어요.', s: ['놀라다', '미안합니다', '함께', '먹다'] }
+  ]
+};
+function mxStoryLast(seed) {
+  const p = MX_STORY.parts[4];
+  for (let k = 0; k < 6; k++) { const C = mxMake(p.level, (seed + k * 7717) >>> 0, p.kind, { L: { open: 4, min: 6 }, intro: p.intro }); if (C) return C; }
+  return null;
+}
+/* 사람마다 차림은 이야기가 끝날 때까지 같습니다. */
+function mxStoryWear(F, seed) {
+  const r = playRng((seed ^ 0x51ed) >>> 0), W = {};
+  MX.people.forEach(x => { const f = F.P.find(y => y.w === x.w); W[x.w] = {}; Object.keys(MX_ATTR).forEach(k => { const v = r() < 0.5 ? 1 : 0; W[x.w][k] = f ? f[k] : v; }); });
+  return W;
+}
+/* ch: 0~3, tries: 그 장을 다시 푼 횟수, by: 앞 장의 답이었던 사람 */
+function mxStoryCase(F, seed, ch, tries, by) {
+  const p = MX_STORY.parts[ch], opt = { intro: p.intro, not: F.P.map(x => x.w).concat(by), wear: mxStoryWear(F, seed) };
+  for (let k = 0; k < 6; k++) { const C = mxMake(p.level, (seed + (ch + 1) * 104729 + tries * 15485 + k * 611953) >>> 0, p.kind, opt); if (C) return C; }
   return null;
 }
 /* 이번 사건의 차림: 모자·안경·가방을 그림과 상관없이 무작위로. 한 가지마다 두 명 이상이 가지고, 두 명 이상은 가지지 않습니다. */
