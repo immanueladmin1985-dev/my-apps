@@ -15,7 +15,8 @@ const Avatar = {
   PEOPLE: { mina: '단발머리', jun: '후드티' },
   who() { return Avatar.PEOPLE[S.avatar] ? S.avatar : 'mina'; },
   /* 그림으로 만든 추리 게임과 여행 이야기 인물: 낱말 → avatar/cast/ 의 파일 이름 */
-  CAST: { 요리사: 'cook-2', 화가: 'painter-2', 기자: 'reporter-2', 간호사: 'nurse-2', 사진사: 'photo-2', 미용사: 'hair-2', 가수: 'singer-2', 농부: 'farmer-2',
+  /* 조수(탐정 보조)와 주민 네 명(학생, 이웃, 손님, 아저씨)은 쉬움 카드 그림과 옷차림이 같습니다. 경찰 카드는 경찰관이 맡습니다. */
+  CAST: { 조수: 'helper-1', 학생: 'student-1', 이웃: 'neighbor-1', 손님: 'granny-1', 아저씨: 'uncle-1', 경찰: 'police-3', 요리사: 'cook-2', 화가: 'painter-2', 기자: 'reporter-2', 간호사: 'nurse-2', 사진사: 'photo-2', 미용사: 'hair-2', 가수: 'singer-2', 농부: 'farmer-2',
     '버스 기사': 'driver-3', '호텔 직원': 'hotel-3', 약사: 'pharm-3', 경찰관: 'police-3' },
   cast(w) { return Avatar.CAST[w] ? 'cast:' + Avatar.CAST[w] : ''; },
   has(it) { return !!it && typeof AVATAR_WORDS !== 'undefined' && AVATAR_WORDS.has(it.w); },

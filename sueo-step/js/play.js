@@ -3,7 +3,7 @@
    수어 막기는 js/play-block.js, 닮은 수어 찾기는 js/play-near.js, 손으로 답하기(카메라)는 js/play-hand.js 에 있습니다. */
 
 /* 사용자가 만든 그림이 img/ 에 들어오면 여기에 이름을 적습니다. 없는 그림은 글자 카드로 보여 줍니다. */
-const PLAY_IMGS = ['p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel', 'g-block', 'g-twins', 'c-sea', 'c-mtn', 'c-big', 'c-farm', 'c-lake', 'c-gj', 's-restaurant', 's-hospital', 's-beach', 's-hike', 's-gallery', 's-farm', 's-fishing', 's-heritage', 'f-bread', 'f-apple', 'f-milk', 'f-tteok', 'f-chips', 'f-coffee', 'f-ramen', 'f-icecream'];
+const PLAY_IMGS = ['p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'p-teacher', 'p-student', 'p-doctor', 'p-cop', 'p-friend', 'p-guest', 'p-neighbor', 'p-patient', 'l-home', 'l-school', 'l-church', 'l-bank', 'o-money', 'o-phone', 'o-book', 'o-mobile', 'o-computer', 'o-photo', 'o-medicine', 'o-bag', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel', 'g-block', 'g-twins', 'c-sea', 'c-mtn', 'c-big', 'c-farm', 'c-lake', 'c-gj', 's-restaurant', 's-hospital', 's-beach', 's-hike', 's-gallery', 's-farm', 's-fishing', 's-heritage', 'f-bread', 'f-apple', 'f-milk', 'f-tteok', 'f-chips', 'f-coffee', 'f-ramen', 'f-icecream'];
 function playPic(key, cls, fallbackIc) {
   if (key && PLAY_IMGS.includes(key)) return `<img class="${cls}" src="img/${key}.png" alt="" width="128" height="128" loading="lazy" decoding="async">`;
   return `<span class="${cls} pg-ph">${ic(fallbackIc || 'square-play')}</span>`;
@@ -226,7 +226,7 @@ const Mx = {
       ${Mx.gridHTML()}
       <h3 class="sec-h one">이번 사건 낱말</h3><p class="dim pg-note">눌러서 영상을 볼 수 있어요.</p>${playChips(Mx.caseWords())}
     </div>`, { btns: [{ label: '단서 보기', cls: 'pri', ic: 'play', on: () => Mx.readQueue([C.timeClue].filter(Boolean).concat(C.clues.filter(c => c.open && !G.got.includes(c)))) }] });
-    Play.play($('.pv', b), C.intro.s, { avatar: true });
+    Play.play($('.pv', b), C.intro.s, { avatar: true, person: Avatar.cast('조수') });
     playChipClick(b);
     b.querySelectorAll('.mx-card').forEach(x => { x.disabled = true; });
   },
@@ -244,7 +244,7 @@ const Mx = {
       <p class="ls-kind one">${label}${who ? ` · ${esc(who)}의 증언` : c.extra ? ' · 조사 결과' : ''}</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
       <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts"><div class="mx-hint" id="mxHint" hidden></div>${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
     </div>`, { msg: '', btns: [] });
-    const pl = Play.play($('.pv', b), c.s, { avatar: true, quiz: true, person: Avatar.cast(who || by || '') });
+    const pl = Play.play($('.pv', b), c.s, { avatar: true, quiz: true, person: Avatar.cast(who || by || '조수') });
     let done = false;
     const seen = Mx.hint(b, c, pl, () => done), fresh = ws => ws.filter(w => !seen.has(w));
     $('.pg-opts', b).onclick = e => {
@@ -300,7 +300,7 @@ const Mx = {
     $('.mx-clues', b).onclick = e => {
       const x = e.target.closest('.mx-clue'); if (!x) return;
       const c = clues[+x.dataset.i].c;
-      Sheet.open('단서 다시 보기', `<div class="pv"></div><p>${esc(c.ko)}</p><p class="mx-tip">${esc(mxHelp(C, c))}</p><p class="dim">${esc(c.s.join(' · '))}</p>`, box => { const by = mxSpeaker(C, c), p = makePlayer($('.pv', box), { avatar: true, person: by ? Avatar.cast(by) : '' }); p.play(c.s.map(w => BY_W[w]).filter(Boolean), { seq: true }); Sheet.cur.onClose = () => p.destroy(); });
+      Sheet.open('단서 다시 보기', `<div class="pv"></div><p>${esc(c.ko)}</p><p class="mx-tip">${esc(mxHelp(C, c))}</p><p class="dim">${esc(c.s.join(' · '))}</p>`, box => { const by = mxSpeaker(C, c), p = makePlayer($('.pv', box), { avatar: true, person: Avatar.cast(by || '조수') }); p.play(c.s.map(w => BY_W[w]).filter(Boolean), { seq: true }); Sheet.cur.onClose = () => p.destroy(); });
     };
     b.addEventListener('click', e => {
       const x = e.target.closest('.mx-card'); if (!x) return;
@@ -395,16 +395,29 @@ const Mx = {
 /* 여행 이야기에서 말하는 사람: 장면마다 어울리는 그림 인물을 맡기고, 내 말은 고른 아바타가 합니다. */
 const TR_CAST = { terminal: '버스 기사', hotel: '호텔 직원', market: '농부', bakery: '요리사', pharmacy: '약사', police: '경찰관', theater: '기자', train: '사진사',
   restaurant: '요리사', hospital: '간호사', beach: '경찰관', hike: '경찰관', gallery: '화가', farm: '농부', fishing: '농부', heritage: '기자' };
-/* 함께 간 사람의 인물. 장면의 상대와 겹치지 않는 인물만 씁니다. */
+/* 함께 간 사람과 몇몇 장면의 상대는 떠날 때마다 주민 가운데서 무작위로 고르고(trPeople), 한 여행 안에서는 바꾸지 않습니다.
+   TR_MATE 는 주민이 생기기 전에 저장한 여행에서 씁니다. */
 const TR_MATE = { 친구: '미용사', 연인: '가수', 동생: '사진사' };
+const TR_PAL = { 친구: ['학생', '이웃', '손님', '아저씨'], 연인: ['학생', '이웃'], 동생: ['학생', '이웃'] };
+const TR_RAND = { market: ['손님', '아저씨'], theater: ['학생', '이웃'], hike: ['아저씨', '학생'], fishing: ['아저씨', '농부'], train: ['손님', '학생', '이웃', '아저씨'] };
+function trPeople(r, order) {
+  const o = {}, pick = l => rPick(r, l);
+  Object.keys(TR_PAL).forEach(k => { o[k] = pick(TR_PAL[k]); });
+  /* 함께 간 사람(나중에 올 수 있는 사람까지)과 같은 얼굴이 장면의 상대로 나오지 않게 합니다. */
+  const mine = [o.친구, o.연인, o.동생];
+  order.forEach(id => { if (TR_RAND[id]) { const l = TR_RAND[id].filter(w => !mine.includes(w)); o[id] = l.length ? pick(l) : TR_CAST[id]; } });
+  return o;
+}
 const Tr = {
   T: null, dest: '',
   /* 수어 보여 주기. who 가 '나'이면 고른 아바타, 아니면 그 장면의 상대 */
-  sign(pv, s, who, sc) { const id = sc || Tr.T.sc.id, im = TR_IMG[id]; return Play.play(pv, s, { avatar: true, quiz: true, first: true, bg: PLAY_IMGS.includes(im) ? `img/${im}.png` : '', person: who === '나' ? '' : Avatar.cast(TR_MATE[who] || TR_CAST[id] || '') }); },
+  sign(pv, s, who, sc) { const id = sc || Tr.T.sc.id, im = TR_IMG[id]; return Play.play(pv, s, { avatar: true, quiz: true, first: true, bg: PLAY_IMGS.includes(im) ? `img/${im}.png` : '', person: who === '나' ? '' : Tr.face(who, id) }); },
+  face(who, id) { const p = Tr.pals || {}; return Avatar.cast(TR_MATE[who] ? p[who] || TR_MATE[who] : p[id] || TR_CAST[id] || ''); },
+  pals: null,
   /* 이어하기: 문제를 하나 마칠 때마다 저장합니다. next 를 1로 주면 지금 문제는 끝낸 것으로 봅니다. */
   save(next) {
     const T = Tr.T, X = T.X;
-    playRec().tr.save = { v: 1, city: X.city.id, weather: X.weather, ev: X.ev, hours: X.hours, room: X.room, movie: X.movie, lostAt: X.lostAt, gift: X.gift, umbrella: X.umbrella, order: X.order, who: X.who, day: X.day, late: X.late, menu: X.menu, mate: X.mate, spot: X.spot, old: X.old,
+    playRec().tr.save = { v: 1, city: X.city.id, weather: X.weather, ev: X.ev, hours: X.hours, room: X.room, movie: X.movie, lostAt: X.lostAt, gift: X.gift, umbrella: X.umbrella, order: X.order, who: X.who, day: X.day, late: X.late, menu: X.menu, mate: X.mate, spot: X.spot, old: X.old, pals: X.pals,
       si: T.si, ti: T.ti + (next || 0), detour: T.detour, inDetour: T.inDetour, miss: [...T.miss], log: T.log, firstOk: T.firstOk, all: T.all, alt: T.alt };
     saveP();
   },
@@ -418,9 +431,10 @@ const Tr = {
   resume() {
     const V = Tr.saved(); if (!V) { Tr.menu(); return; }
     const X = { r: playRng((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0), city: TR_CITIES.find(c => c.id === V.city) };
-    ['weather', 'ev', 'hours', 'room', 'movie', 'lostAt', 'gift', 'umbrella', 'order', 'who', 'day', 'late', 'menu', 'mate', 'spot', 'old'].forEach(k => { X[k] = V[k]; });
+    ['weather', 'ev', 'hours', 'room', 'movie', 'lostAt', 'gift', 'umbrella', 'order', 'who', 'day', 'late', 'menu', 'mate', 'spot', 'old', 'pals'].forEach(k => { X[k] = V[k]; });
     /* 일정을 고르기 전에 시작한 여행은 그때의 문제 수 그대로 이어 갑니다. */
     if (!X.who) { X.who = 'solo'; X.day = '수요일'; X.old = 1; }
+    Tr.pals = X.pals || null;
     const { sc, turns } = trTurns(X, X.order[V.si]);
     Tr.T = { X, si: V.si, turns: V.inDetour ? turns.concat(sc.detour.turns) : turns, ti: V.ti, sc, detour: V.detour, inDetour: V.inDetour, miss: new Set(V.miss), log: V.log.map(l => ({ ...l, talk: Array.isArray(l.talk) ? l.talk.slice() : [] })), over: false, firstOk: V.firstOk, all: V.all, alt: V.alt || 0 };
     if (!V.ti && !V.inDetour) Tr.scene(); else Tr.turn();
@@ -466,6 +480,7 @@ const Tr = {
   },
   start(seed, city, who, day) {
     const X = trMake(seed, city, who, day);
+    Tr.pals = X.pals = trPeople(X.r, X.order);
     Tr.T = { X, si: -1, turns: [], ti: 0, sc: null, detour: false, inDetour: false, miss: new Set(), log: [], over: false, firstOk: 0, all: 0, alt: 0 };
     const S = trScenes(X);
     const b = Play.frame('여행 이야기', `<div class="pg-wrap">
@@ -800,7 +815,7 @@ const Tr = {
     T.over = true; R.save = null;
     /* 도시마다 마지막 여행의 이야기를 남깁니다. */
     if (!R.book || typeof R.book !== 'object') R.book = {};
-    R.book[T.X.city.id] = { who: T.X.who, day: T.X.day, late: T.X.late || '', log: T.log.map(l => ({ id: l.id, title: l.title, talk: l.talk || [] })) };
+    R.book[T.X.city.id] = { who: T.X.who, day: T.X.day, late: T.X.late || '', pals: T.X.pals || null, log: T.log.map(l => ({ id: l.id, title: l.title, talk: l.talk || [] })) };
     const cityId = T.X.city.id;
     const isNew = !R.cities[T.X.city.id], clean = !T.log.some(l => l.bad);
     R.n++; R.cities[T.X.city.id] = (R.cities[T.X.city.id] || 0) + 1;
@@ -827,6 +842,7 @@ const Tr = {
     if (!log.length) { toast('아직 남은 이야기가 없어요'); back(); return; }
     const w = TR_WITH[K.who] || TR_WITH.solo, d = TR_DAYS[K.day] ? K.day : '';
     let si = 0, li = 0;
+    Tr.pals = K.pals || null;
     const show = () => {
       const l = log[si];
       const b = Play.frame(`${cs.name} 이야기`, `<div class="pg-wrap">

@@ -27,7 +27,7 @@ async function unpack(buf) {
 /* 몸 앞면의 깊이: 손이 얼굴과 가슴에 닿는 자리를 두 몸에서 맞추는 데 씁니다. */
 /* HAND: 손 길이(키 1.6 기준). 얼굴이 작은 인물은 얼굴 크기에 맞춰 줄입니다. */
 /* EAR: 비스듬히 볼 때도 앞 그림의 귀를 그대로 쓰는 인물. 나머지는 옆 그림의 귀로 바꿉니다. */
-const CELL = 0.02, HAND = 0.258, LONG = 1.5, EDGE = 2.2, THICK = 0.05, JAW = ['hair-2'], EAR = ['cook-2', 'nurse-2', 'singer-2', 'farmer-2'];
+const CELL = 0.02, HAND = 0.258, LONG = 1.5, EDGE = 2.2, THICK = 0.05, JAW = ['hair-2'], EAR = ['helper-1', 'cook-2', 'nurse-2', 'singer-2', 'farmer-2'];
 /* 칸마다 잰 깊이를 넓게 이어 매끈한 면으로 만듭니다. 칸을 넘을 때 값이 계단처럼 바뀌면 손이 앞뒤로 튀어 떨려 보입니다. */
 const WX = 70, HY = 110, LOW = 5, FAR = 14, SOFT = 5;
 function relief(cells) {

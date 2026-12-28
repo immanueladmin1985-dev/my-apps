@@ -49,11 +49,20 @@ const MX = {
     { w: '반지', img: 'o-ring', size: 's' }, { w: '시계', img: 'o-watch', size: 's' }, { w: '케이크', img: 'o-cake', size: 'b' }, { w: '그림', img: 'o-painting', size: 'b' },
     { w: '우산', img: 'o-umbrella', size: 'l' }, { w: '카메라', img: 'o-camera', size: 'b' }, { w: '편지', img: 'o-letter', size: 's' }, { w: '꽃', img: 'o-flower', size: 's' }
   ],
-  /* 쉬움: 첫걸음 낱말로만 만든 카드(그림 없이 글자 카드). 모자·안경·크기 단서는 쓰지 않습니다. */
+  /* 쉬움: 첫걸음 낱말로만 만든 카드. 모자·안경·크기 단서는 쓰지 않습니다. */
   easy: {
-    people: ['선생님', '학생', '의사', '경찰', '친구', '손님', '이웃', '환자'].map(w => ({ w })),
-    places: ['집', '학교', '병원', '교회', '식당', '시장', '은행', '도서관'].map(w => ({ w })),
-    objects: ['돈', '전화', '책', '휴대폰', '컴퓨터', '사진', '약', '가방'].map(w => ({ w }))
+    people: [
+      { w: '선생님', img: 'p-teacher' }, { w: '학생', img: 'p-student' }, { w: '의사', img: 'p-doctor' }, { w: '경찰', img: 'p-cop' },
+      { w: '친구', img: 'p-friend' }, { w: '손님', img: 'p-guest' }, { w: '이웃', img: 'p-neighbor' }, { w: '환자', img: 'p-patient' }
+    ],
+    places: [
+      { w: '집', img: 'l-home' }, { w: '학교', img: 'l-school' }, { w: '병원', img: 's-hospital' }, { w: '교회', img: 'l-church' },
+      { w: '식당', img: 's-restaurant' }, { w: '시장', img: 's-market' }, { w: '은행', img: 'l-bank' }, { w: '도서관', img: 'l-library' }
+    ],
+    objects: [
+      { w: '돈', img: 'o-money' }, { w: '전화', img: 'o-phone' }, { w: '책', img: 'o-book' }, { w: '휴대폰', img: 'o-mobile' },
+      { w: '컴퓨터', img: 'o-computer' }, { w: '사진', img: 'o-photo' }, { w: '약', img: 'o-medicine' }, { w: '가방', img: 'o-bag' }
+    ]
   },
   intros: [
     { ko: '할머니 생일잔치에서 선물이 없어졌어요.', s: ['할머니', '생일', '선물', '없다'] },
@@ -138,7 +147,7 @@ const MX_KINDS = {
   gift: {
     label: '깜짝 선물', short: '무슨 선물을 준비했나', sub: '누가 어디서 무슨 선물을 준비했나', oName: '선물', oIc: 'gift',
     objects: MX.objects,
-    easyObjects: ['책', '휴대폰', '컴퓨터', '사진', '가방', '돈', '전화', '꽃'].map(w => ({ w })),
+    easyObjects: ['책', '휴대폰', '컴퓨터', '사진', '가방', '돈', '전화', '꽃'].map(w => MX.easy.objects.find(o => o.w === w) || { w, img: 'o-flower' }),
     intros: [
       { ko: '선생님 생일에 누군가 몰래 선물을 준비했어요.', s: ['선생님', '생일', '선물', '준비'] },
       { ko: '할머니 생일에 누군가 몰래 선물을 준비했어요.', s: ['할머니', '생일', '선물', '준비'] },
