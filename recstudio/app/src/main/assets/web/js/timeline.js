@@ -344,7 +344,7 @@ function tlTouch() {
     g = { k: hit.k, hit, x, y, moved: false, f0: fOf(x) };
     vel = 0; last = e.timeStamp;
     if (hit.c) Object.assign(g, { start: hit.c.start, off: hit.c.off, len: hit.c.len, fi: hit.c.fi, fo: hit.c.fo, t0: hit.t });
-    // 꾹 누른 채 끌면 지나간 조각을 모두 고르고, 끌지 않고 떼면 붙여넣기나 그 조각 고르기. 이미 고른 조각은 꾹 누른 채 끌어 옮기는 일이 많아 뺀다
+    // 꾹 눌러 끌면 지나간 조각을 모두 고르고, 끌지 않고 떼면 붙여넣기나 그 조각 고르기. 이미 고른 조각은 꾹 누른 채 끌어 옮기는 일이 많아 뺀다
     const mine = hit.c && (app.mode === 'multi' ? app.multi.has(hit.c.id) : hit.c.id === app.clip);
     if (!app.rec && (!app.mode || app.mode === 'multi') && ['row', 'none', 'clip'].includes(hit.k)) press = setTimeout(() => {
       if (!g || g.moved || pts.size !== 1) return;
@@ -419,7 +419,7 @@ function tlTouch() {
       commit(); return;
     }
     if (m.k === 'ruler' || m.k === 'ra' || m.k === 'rb') { setPos(Math.max(0, snap(fOf(m.x)))); return; }
-    if (m.k === 'mark') { setPos(m.hit.m.t); tip('mark', '곡 표시를 꾹 누른 채 끌면 자리를 옮깁니다.'); return; }
+    if (m.k === 'mark') { setPos(m.hit.m.t); tip('mark', '곡 표시를 꾹 눌러 끌면 자리를 옮깁니다.'); return; }
     if (m.k === 'fxbtn') { selectTrack(m.hit.t.id); openFx(); return; }
     if (m.k === 'name') { if (app.sel === m.hit.t.id) trackSheet(); else selectTrack(m.hit.t.id); return; }
     if (m.hit.t) selectTrack(m.hit.t.id);
@@ -429,7 +429,7 @@ function tlTouch() {
   cv.onwheel = (e) => { e.preventDefault(); if (e.ctrlKey) { TL.fpp = clamp(TL.fpp * (e.deltaY > 0 ? 1.15 : 0.87), 24, SR * 2); redraw(); } else if (!app.playing && !app.rec) tlMove(e.deltaX, e.deltaY); else tlMove(0, e.deltaY); };
   headTouch();
 }
-/* 왼쪽 트랙 그림: 밀면 트랙이 넘어가고, 꾹 누른 채 끌면 순서가 바뀐다 */
+/* 왼쪽 트랙 그림: 밀면 트랙이 넘어가고, 꾹 눌러 끌면 순서가 바뀐다 */
 function headTouch() {
   const hw = $('headsWrap'); let hy = null, hm = false, press = 0, L = null;
   const move = () => {

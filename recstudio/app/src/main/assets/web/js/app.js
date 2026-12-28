@@ -56,7 +56,7 @@ async function openSong(id) {
   $('lyrics').value = s.lyrics; closePanel(); toggleMixer(false); setTab('track');
   tlResize(); fitView(); renderHeads(); setMode(''); commit();
   showTime(); showButtons(); renderHint(); showClipbar(); redraw();
-  setTimeout(() => { if (app.song !== s || app.tab !== 'track' || app.panel || app.rec) return; if (s.tracks.length < 2 || !tip('order', '트랙 그림을 꾹 누른 채 끌면 순서가 바뀝니다.')) tip('rec', '녹음 버튼이나 박자 버튼을 꾹 누르면 바로 설정합니다.'); }, 1200);
+  setTimeout(() => { if (app.song !== s || app.tab !== 'track' || app.panel || app.rec) return; if (s.tracks.length < 2 || !tip('order', '트랙 그림을 꾹 눌러 끌면 순서가 바뀝니다.')) tip('rec', '녹음과 박자 버튼을 꾹 누르면 설정이 열립니다.'); }, 1200);
 }
 /* 열 때는 마디 안의 눈금이 보일 만큼만 넓게 본다 */
 function fitView() { const e = songEnd(app.song); const bar = beatF() * app.song.beats; TL.fpp = e ? clamp(e / Math.max(100, TL.w - TL.px - 16), 300, bar / 56) : bar / 76; }
@@ -85,7 +85,7 @@ function renderHeads() {
   }), h('button.addt', { style: 'top:' + (s.tracks.length * ROW + 12) + 'px', html: ic('plus'), ariaLabel: '트랙 추가', onclick: () => { if (!app.rec) addSheet(); } }));
 }
 function selectTrack(id) { if (app.sel === id) return; app.sel = id; if (app.mode === 'auto') setMode(''); renderHeads(); pushOptions(); if (app.listen) pushState(); redraw(); }
-function selectClip(id) { app.clip = id; showClipbar(); redraw(); if (id) tip('fade', '조각 위쪽의 점을 끌면 소리가 서서히 커지고 작아집니다.'); }
+function selectClip(id) { app.clip = id; showClipbar(); redraw(); if (id) tip('fade', '조각 위쪽 점을 끌면 소리가 서서히 커집니다.'); }
 function renderHint() {
   const e = $('hint'), show = !songEnd(app.song) && !app.rec;
   e.hidden = !show; if (show) { e.textContent = '빨간 버튼을 누르면 녹음합니다.'; e.style.left = TL.px + 10 + 'px'; e.style.top = RULER + app.song.tracks.length * ROW + 24 + 'px'; }

@@ -118,7 +118,7 @@ function openEditor(keep) {
   // 페달은 꾹 누른 채 끌어 순서를 바꾼다. 앞의 잡음 줄이기와 음정 보정은 늘 먼저 지난다
   const PD = [...document.querySelectorAll('.tiles .tile')].slice(2, -1), row = document.querySelector('.tiles');
   PD.forEach((el) => dragSort(el, el, () => PD, () => row.scrollWidth > row.clientWidth ? row : row.parentNode, (i, j) => { const q = t.chain[i]; if (cur() !== t || !q) return; t.chain.splice(i, 1); t.chain.splice(j, 0, q); FXP.cur = q.u; touched(t); commit(); openEditor(1); }));
-  if (PD.length > 1) tip('pedal', '페달을 꾹 누른 채 끌면 순서가 바뀝니다.');
+  if (PD.length > 1) tip('pedal', '페달을 꾹 눌러 끌면 순서가 바뀝니다.');
   const T = document.querySelector('.tiles'); T.scrollLeft = tl; const s = T.querySelector('.sel'); if (s) { const a = s.offsetLeft - T.offsetLeft, b = a + s.offsetWidth; if (a < T.scrollLeft) T.scrollLeft = a - 8; else if (b > T.scrollLeft + T.clientWidth) T.scrollLeft = b - T.clientWidth + 8; const R = T.parentNode; R.scrollTop = Math.max(0, s.offsetTop - R.offsetTop + s.offsetHeight + 8 - R.clientHeight); }
 }
 function editMenu() {
