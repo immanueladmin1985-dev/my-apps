@@ -47,6 +47,9 @@ function renderMixer() {
     h('button.mrow', { onclick: masterSheet }, h('i', { html: ic('sliders-vertical') }), h('span.one', null, '전체 소리 다듬기'), h('small', null, m.preset), h('i', { html: ic('chevron-right') })),
     h('div.mrow', null, h('i', { html: ic('volume-2') }), h('div.mxv', null, bareRange({ min: 0, max: 1.5, step: 0.01, value: m.vol, label: '전체 음량', input: (v) => { m.vol = Math.abs(v - 1) < 0.02 ? 1 : v; mdb.textContent = gainDb(m.vol); pushSoon(); }, change: () => commit(1) }), h('div.mt.hz', null, h('i', { id: 'mlvl' }))), mdb));
   box.scrollTop = y;
+  const all = [...box.querySelectorAll('.mx')];
+  all.forEach((el) => dragSort(el.querySelector('img'), el, () => all, () => box, (i, j) => { const t = s.tracks[i]; if (app.song !== s) return; s.tracks.splice(i, 1); s.tracks.splice(j, 0, t); app.sel = t.id; commit(); }));
+  if (all.length > 1) tip('order', '트랙 그림을 꾹 누른 채 끌면 순서가 바뀝니다.');
 }
 
 function masterSheet() {

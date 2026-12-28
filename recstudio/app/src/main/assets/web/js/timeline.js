@@ -86,7 +86,7 @@ function tlDraw() {
   const f0 = Math.max(0, fOf(0)), f1 = fOf(W), b0 = Math.floor(f0 / bar), b1 = Math.ceil(f1 / bar);
   cx.textBaseline = 'middle';
   s.tracks.forEach((t, i) => {
-    const y = rowY(i);
+    const y = rowY(i); if (TL.lift && TL.lift.t === t) return;
     if (t.id === app.sel) { cx.fillStyle = CB; cx.fillRect(0, y, W, ROW - 1); }
     cx.fillStyle = CI; cx.fillRect(0, y + ROW - 1, W, 1);
   });
@@ -97,8 +97,8 @@ function tlDraw() {
     if (g && g < s.beats) for (let k = g; k < s.beats; k += g) { cx.fillStyle = k % 1 ? 'rgba(185,197,206,.05)' : 'rgba(185,197,206,.1)'; cx.fillRect(xOf(b * bar + k * bf), RULER, 1, rows - RULER); }
   }
   cx.save(); cx.beginPath(); cx.rect(0, RULER, W, H - RULER); cx.clip();
-  s.tracks.forEach((t, i) => {
-    const y = rowY(i); if (y > H || y + ROW < RULER) return;
+  const line = (t, y) => {
+    if (y > H || y + ROW < RULER) return;
     const col = TRACK_COLORS[t.color], quiet = t.mute || (s.tracks.some((q) => q.solo) && !t.solo);
     // 고른 조각은 맨 위에 그려, 옆 조각이 손잡이를 가리지 않게 한다
     const st = t.clips.find((c) => c.id === app.clip);
@@ -107,7 +107,12 @@ function tlDraw() {
     if (app.paste && app.paste.t === t.id) { cx.save(); cx.setLineDash([6, 5]); cx.lineWidth = 2; cx.strokeStyle = '#fff'; const w = Math.max(6, app.paste.len / TL.fpp); rr(xOf(app.paste.at) + 1, y + 5, w - 2, ROW - 11, 5); cx.stroke(); cx.restore(); }
     drawName(t, y, col);
     if (app.mode === 'auto' && app.sel === t.id) drawAutos(t, y);
-  });
+  };
+  s.tracks.forEach((t, i) => { if (!TL.lift || TL.lift.t !== t) line(t, rowY(i)); });
+  if (TL.lift) {
+    // 순서를 바꾸려고 들어 올린 트랙은 손가락을 따라 맨 위에 떠 있다
+    const y = RULER + TL.lift.top - TL.sy; cx.save(); cx.shadowColor = 'rgba(0,0,0,.7)'; cx.shadowBlur = 14; cx.fillStyle = '#41505c'; cx.fillRect(0, y, W, ROW - 1); cx.restore(); line(TL.lift.t, y);
+  }
   if (TL.box) {
     // 꾹 눌러 고르는 중인 네모. 아직 끌지 않았으면 누른 자리에 작게 보인다
     const b = TL.box, x0 = xOf(b.f0), y0 = b.moved ? Math.min(rowY(b.row), rowY(rowAt(b.ly))) : b.y - 20, y1 = b.moved ? Math.max(rowY(b.row), rowY(rowAt(b.ly))) + ROW : b.y + 20, l = b.moved ? Math.min(x0, b.lx) : x0 - 20, w = b.moved ? Math.abs(b.lx - x0) : 40;
@@ -164,7 +169,7 @@ function drawRuler(s, W, H, bf, bar, pb, every, b0, b1) {
     cx.font = FONT(12);
     for (const m of s.marks) {
       const x = xOf(m.t); m._w = cx.measureText(m.name).width + 14; if (x + m._w < 0 || x > W) continue;
-      cx.fillStyle = '#fff'; cx.beginPath(); cx.roundRect(x, RH + 3, m._w, 18, [0, 6, 6, 0]); cx.fill(); cx.fillRect(x, RH, 1.5, RULER - RH);
+      cx.fillStyle = TL.mk === m ? '#ffd23e' : '#fff'; cx.beginPath(); cx.roundRect(x, RH + 3, m._w, 18, [0, 6, 6, 0]); cx.fill(); cx.fillRect(x, RH, 1.5, RULER - RH);
       cx.fillStyle = CW; cx.fillText(m.name, x + 7, RH + 12.5);
     }
   }
@@ -202,7 +207,7 @@ function drawClip(s, t, c, y, col, quiet) {
   cx.fillStyle = 'rgba(16,21,26,.55)'; const fy = yy + 20, fh = hh - 20;
   if (c.fi > 960) { const f = c.fi / TL.fpp; cx.beginPath(); cx.moveTo(x0, fy); cx.lineTo(x0 + f, fy); cx.lineTo(x0, fy + fh); cx.fill(); }
   if (c.fo > 960) { const f = c.fo / TL.fpp; cx.beginPath(); cx.moveTo(x1, fy); cx.lineTo(x1 - f, fy); cx.lineTo(x1, fy + fh); cx.fill(); }
-  const tg = takeGroup(t, c); cx.font = FONT(12); cx.fillStyle = '#fff'; if (w > 24) cx.fillText((tg && w > 54 ? (tg.cur + 1) + ' / ' + tg.list.length + '  ' : '') + ((s.srcs[c.src] || {}).name || t.name), Math.max(x0, HEAD) + 7, yy + 11);
+  const tg = takeGroup(t, c); cx.font = FONT(12); cx.fillStyle = '#fff'; if (w > 24) cx.fillText((tg && w > 54 ? (tg.cur + 1) + ' / ' + tg.list.length + '  ' : '') + ((s.srcs[c.src] || {}).name || t.name), Math.max(x0, HEAD) + (fades(c, w) ? 20 : 7), yy + 11);
   cx.restore();
   // 여러 번 녹음한 곳은 이름 앞에 몇 번째 녹음인지 적힌다
   const sm = on && app.mode === 'stretch';
@@ -210,6 +215,10 @@ function drawClip(s, t, c, y, col, quiet) {
     cx.lineWidth = 3; cx.strokeStyle = '#fff'; rr(x0 + 1.5, yy + 1.5, Math.max(1, w - 3), hh - 3, 3); cx.stroke();
     if (many) { cx.restore(); return; }
     for (const x of [x0, x1]) part('cap', x, yy + hh / 2, sm ? 30 : 24);
+    if (fades(c, w)) for (const k of ['fi', 'fo']) {
+      const x = fadeX(c, k); part('cap', clamp(x, x0 + 9, x1 - 9), yy + 10, 17);
+      if (TL.fade === k) { const tx = (c[k] / SR).toFixed(1) + '초'; cx.font = FONT(12); const tw = cx.measureText(tx).width + 12, bx = clamp(x - tw / 2, HEAD + 4, TL.w - tw - 4); cx.fillStyle = CI; rr(bx, yy + hh / 2 - 9, tw, 18, 4); cx.fill(); cx.fillStyle = '#fff'; cx.fillText(tx, bx + 6, yy + hh / 2 + 0.5); }
+    }
     if (sm) {
       // 늘리는 손잡이에는 양쪽 화살표를, 조각에는 처음 길이의 몇 배인지 적는다
       cx.lineWidth = 2; cx.strokeStyle = '#141414'; cx.lineCap = cx.lineJoin = 'round'; const m = yy + hh / 2;
@@ -220,6 +229,9 @@ function drawClip(s, t, c, y, col, quiet) {
   }
   cx.restore();
 }
+/* 고른 조각 위쪽의 점: 끌면 소리가 서서히 커지고 작아진다 */
+const fades = (c, w) => app.clip === c.id && !app.mode && !app.rec && w >= 64;
+const fadeX = (c, k) => k === 'fi' ? xOf(c.start + c.fi) : xOf(clipEnd(c) - c.fo) - 1;
 const autoY = (v, y) => y + 10 + (1 - v / 1.5) * (ROW - 21);
 function drawAutos(t, y) {
   cx.strokeStyle = '#ffd23e'; cx.lineWidth = 2.5; cx.beginPath();
@@ -259,6 +271,7 @@ function hitTest(x, y) {
   const sel = t.clips.find((c) => c.id === app.clip);
   if (sel) {
     const x0 = xOf(sel.start), x1 = xOf(clipEnd(sel));
+    if (fades(sel, x1 - x0) && y < rowY(i) + 28) { const a = Math.abs(x - fadeX(sel, 'fi')), b = Math.abs(x - fadeX(sel, 'fo')); if (Math.min(a, b) < 18) return { k: a <= b ? 'fi' : 'fo', t, c: sel }; }
     const sm = app.mode === 'stretch', g = Math.min(sm ? 30 : 20, (x1 - x0) / 3), o = sm ? 26 : 16;
     if (x > x0 - o && x < x0 + g) return { k: 'l', t, c: sel };
     if (x < x1 + o && x > x1 - g) return { k: 'r', t, c: sel };
@@ -282,6 +295,10 @@ function tlTouch() {
     if (kind === 'ra' || kind === 'rb') {
       const v = Math.max(0, snap(f)), r = app.range;
       if (kind === 'ra') r.a = Math.min(v, r.b - 4800); else r.b = Math.max(v, r.a + 4800);
+    } else if (kind === 'mk') g.hit.m.t = Math.max(0, snap(g.t0 + f - g.f0));
+    else if (kind === 'fi' || kind === 'fo') {
+      const v = g[kind] + (kind === 'fi' ? f - g.f0 : g.f0 - f); TL.fade = kind;
+      c[kind] = v < 6 * TL.fpp ? 0 : Math.round(Math.min(v, 10 * SR, c.len - c[kind === 'fi' ? 'fo' : 'fi']));
     } else if (kind === 'auto') {
       const v = clamp(1.5 * (1 - (y - g.hit.y0 - 10) / (ROW - 21)), 0, 1.5), t = g.hit.t;
       if (!g.hit.p) { g.hit.p = { t: Math.max(0, Math.round(fOf(g.x))), v }; t.autos.push(g.hit.p); }
@@ -325,14 +342,16 @@ function tlTouch() {
     const hit = hitTest(x, y);
     g = { k: hit.k, hit, x, y, moved: false, f0: fOf(x) };
     vel = 0; last = e.timeStamp;
-    if (hit.c) Object.assign(g, { start: hit.c.start, off: hit.c.off, len: hit.c.len, t0: hit.t });
+    if (hit.c) Object.assign(g, { start: hit.c.start, off: hit.c.off, len: hit.c.len, fi: hit.c.fi, fo: hit.c.fo, t0: hit.t });
     // 꾹 누른 채 끌면 지나간 조각을 모두 고르고, 끌지 않고 떼면 붙여넣기나 그 조각 고르기. 이미 고른 조각은 꾹 누른 채 끌어 옮기는 일이 많아 뺀다
     const mine = hit.c && (app.mode === 'multi' ? app.multi.has(hit.c.id) : hit.c.id === app.clip);
     if (!app.rec && (!app.mode || app.mode === 'multi') && ['row', 'none', 'clip'].includes(hit.k)) press = setTimeout(() => {
       if (!g || g.moved || pts.size !== 1) return;
-      if (mine) { g.long = true; return; }
+      held(); if (mine) { g.long = true; return; }
       g.k = 'box'; g.row = rowAt(y); g.base = app.mode === 'multi' ? new Set(app.multi) : new Set(); g.lx = x; g.ly = y; TL.box = g; closeMenu(); redraw();
     }, 450);
+    // 곡 표시는 꾹 누른 채 끌어 옮긴다
+    if (!app.rec && hit.k === 'mark') press = setTimeout(() => { if (!g || g.moved || pts.size !== 1) return; held(); g.k = 'mk'; g.t0 = hit.m.t; TL.mk = hit.m; redraw(); }, 450);
   };
   cv.onpointermove = (e) => {
     if (!g || !pts.has(e.pointerId)) return;
@@ -351,7 +370,7 @@ function tlTouch() {
       return;
     }
     // 녹음 중에는 위아래로 둘러보기만 된다
-    if (!app.rec && ['ra', 'rb', 'auto', 'l', 'r'].includes(g.k) || (g.k === 'clip' && !app.rec && (app.mode === 'multi' ? app.multi.has(g.hit.c.id) : app.clip === g.hit.c.id && app.mode !== 'stretch'))) {
+    if (!app.rec && ['ra', 'rb', 'auto', 'l', 'r', 'fi', 'fo', 'mk'].includes(g.k) || (g.k === 'clip' && !app.rec && (app.mode === 'multi' ? app.multi.has(g.hit.c.id) : app.clip === g.hit.c.id && app.mode !== 'stretch'))) {
       if (first) { hold(); g.edit = true; TL.drag = true; closeMenu(); if (app.mode === 'multi') g.all = app.song.tracks.flatMap((t) => t.clips.filter((c) => app.multi.has(c.id)).map((c) => [t, c, c.start])); }
       g.lx = x; g.ly = y; drag(x, y);
       const o = edge; edge = g.k === 'auto' ? 0 : x > TL.w - 28 ? 1 : x < 28 ? -1 : 0; if (edge && !o) edging();
@@ -365,7 +384,7 @@ function tlTouch() {
   const up = (e) => {
     clearTimeout(press); if (!pts.delete(e.pointerId) || !g) return;
     if (g.k === 'pinch') { if (!pts.size) { g = null; rest(); } return; }
-    const m = g; g = null; edge = 0; TL.drag = false; TL.box = null;
+    const m = g; g = null; edge = 0; TL.drag = false; TL.box = TL.mk = null; TL.fade = '';
     if (m.k === 'box') {
       if (m.moved) { if (!app.multi.size) { setMode(''); toast('고른 조각이 없습니다. 조각 위로 지나가게 끌어 주세요.'); } else multiBar(); redraw(); rest(); return; }
       redraw(); if (e.type === 'pointercancel') return;
@@ -378,10 +397,12 @@ function tlTouch() {
       if (m.all) { for (const [t, c] of m.all) settle(app.song, t, c); commit(); rest(); return; }
       if (m.k === 'clip' && m.hit.t !== m.t0) freeze(m.hit.c);
       if (m.k === 'clip' || m.k === 'l' || m.k === 'r') settle(app.song, m.hit.t, m.hit.c);
+      if (m.k === 'mk') app.song.marks.sort((a, b) => a.t - b.t);
       if (m.k !== 'ra' && m.k !== 'rb') commit();
       rest(); return;
     }
-    if (e.type === 'pointercancel') { rest(); return; }
+    if (e.type === 'pointercancel') { redraw(); rest(); return; }
+    if (m.k === 'mk') { redraw(); markSheet(); return; }
     if (m.moved) {
       if (m.axis !== 'y' && !app.rec && Math.abs(vel) > 0.25) {
         let v = vel * 16; const go = () => { v *= 0.94; const o = app.pos; tlMove(-v, 0); if (Math.abs(v) > 0.4 && app.pos !== o) TL.spin = requestAnimationFrame(go); else { TL.spin = 0; rest(); } }; go();
@@ -397,7 +418,7 @@ function tlTouch() {
       commit(); return;
     }
     if (m.k === 'ruler' || m.k === 'ra' || m.k === 'rb') { setPos(Math.max(0, snap(fOf(m.x)))); return; }
-    if (m.k === 'mark') { setPos(m.hit.m.t); return; }
+    if (m.k === 'mark') { setPos(m.hit.m.t); tip('mark', '곡 표시를 꾹 누른 채 끌면 자리를 옮깁니다.'); return; }
     if (m.k === 'fxbtn') { selectTrack(m.hit.t.id); openFx(); return; }
     if (m.k === 'name') { if (app.sel === m.hit.t.id) trackSheet(); else selectTrack(m.hit.t.id); return; }
     if (m.hit.t) selectTrack(m.hit.t.id);
@@ -405,9 +426,35 @@ function tlTouch() {
   };
   cv.onpointerup = up; cv.onpointercancel = up;
   cv.onwheel = (e) => { e.preventDefault(); if (e.ctrlKey) { TL.fpp = clamp(TL.fpp * (e.deltaY > 0 ? 1.15 : 0.87), 24, SR * 2); redraw(); } else if (!app.playing && !app.rec) tlMove(e.deltaX, e.deltaY); else tlMove(0, e.deltaY); };
-  const hw = $('headsWrap'); let hy = null, hm = false;
-  hw.addEventListener('pointerdown', (e) => { hy = e.clientY; hm = false; });
-  hw.addEventListener('pointermove', (e) => { if (hy == null || !e.buttons) return; if (!hm && Math.abs(e.clientY - hy) < 8) return; hm = true; tlMove(0, hy - e.clientY); hy = e.clientY; });
-  hw.addEventListener('pointerup', () => { hy = null; });
+  headTouch();
+}
+/* 왼쪽 트랙 그림: 밀면 트랙이 넘어가고, 꾹 누른 채 끌면 순서가 바뀐다 */
+function headTouch() {
+  const hw = $('headsWrap'); let hy = null, hm = false, press = 0, L = null;
+  const move = () => {
+    const s = app.song, n = s.tracks.length; L.top = clamp(L.i * ROW + L.y - L.y0 + TL.sy - L.sy, -ROW / 4, (n - 0.75) * ROW);
+    const j = clamp(Math.round(L.top / ROW), 0, n - 1), o = s.tracks.indexOf(L.t);
+    if (j !== o) { s.tracks.splice(o, 1); s.tracks.splice(j, 0, L.t); s.tracks.forEach((t, k) => { if (t !== L.t) L.els.get(t).style.top = k * ROW + 'px'; }); }
+    L.el.style.top = L.top + 'px'; redraw();
+  };
+  const edge = () => { if (!L) return; const r = hw.getBoundingClientRect(), d = L.y < r.top + 30 ? -5 : L.y > r.bottom - 30 ? 5 : 0; if (d) { tlMove(0, d); move(); } L.f = requestAnimationFrame(edge); };
+  const lift = (el, id) => {
+    const s = app.song, i = [...$('heads').children].indexOf(el), t = s && s.tracks[i]; if (!t || app.rec || app.busy) return;
+    held(); hm = true; closeMenu(); closePaste(); TL.drag = true; app.sel = t.id;
+    L = TL.lift = { t, el, i, y: hy, y0: hy, sy: TL.sy, top: i * ROW, was: s.tracks.slice(), song: s, els: new Map(s.tracks.map((q, k) => [q, $('heads').children[k]])) };
+    for (const q of $('heads').children) q.classList.toggle('on', q === el); el.classList.add('lift'); hw.setPointerCapture(id); L.f = requestAnimationFrame(edge); redraw();
+  };
+  const end = (ok) => {
+    clearTimeout(press); hy = null; if (!L) return;
+    const q = L; cancelAnimationFrame(q.f); L = TL.lift = null; TL.drag = false; if (app.song !== q.song) return;
+    if (!ok) app.song.tracks.splice(0, q.was.length, ...q.was);
+    renderHeads(); commit(); redraw();
+  };
+  hw.addEventListener('pointerdown', (e) => {
+    if (L) return; hy = e.clientY; hm = false; clearTimeout(press); const el = e.target.closest('.head');
+    if (el && !app.rec && !app.busy && !app.mode && app.song.tracks.length > 1) press = setTimeout(() => lift(el, e.pointerId), 400);
+  });
+  hw.addEventListener('pointermove', (e) => { if (hy == null || !e.buttons) return; if (L) { hy = L.y = e.clientY; move(); return; } if (Math.abs(e.clientY - hy) >= 8) clearTimeout(press); if (!hm && Math.abs(e.clientY - hy) < 8) return; hm = true; tlMove(0, hy - e.clientY); hy = e.clientY; });
+  hw.addEventListener('pointerup', () => end(true)); hw.addEventListener('pointercancel', () => end(false));
   hw.addEventListener('click', (e) => { if (hm) { e.stopPropagation(); hm = false; } }, true);
 }

@@ -77,6 +77,15 @@ async function applySpeed(all, t0, c0, speed, semis, voice) {
   await redrum(); commit(); showTime(); await runNeeds();
 }
 
+/* 녹음 버튼을 꾹 누르면 녹음 직전에 자주 바꾸는 것만 모아 보여 준다 */
+function recQuick() {
+  const a = app.set, put = (k) => (v) => { a[k] = v; saveSet(); renderSetup(); };
+  sheet('녹음 설정', [
+    h('div.field', null, h('span', null, '예비 박'), seg(COUNTS, a.count, put('count'))),
+    h('div.field', null, h('span', null, '앞부분 듣기'), seg(COUNTS, a.lead, put('lead'))),
+    slider('마이크 크기', { min: -12, max: 24, step: 1, value: a.gain, fmt: db, input: (v) => { a.gain = v; pushOptions(); }, change: saveSet }),
+    h('div.list', null, rowBtn('mic', '마이크 시험하기', '', recSheet))]);
+}
 function recSheet() {
   const s = app.set, ab = JSON.parse(Nat.about()), lvl = h('i'), box = h('div.level.fat', null, lvl);
   let timer = 0;

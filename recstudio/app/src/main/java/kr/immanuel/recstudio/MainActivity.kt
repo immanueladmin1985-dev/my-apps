@@ -347,6 +347,8 @@ class MainActivity : Activity() {
             requestPermissions(p.toTypedArray(), 1)
         } }
         @JavascriptInterface fun appSettings() { main.post { runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) } } }
+        /** 꾹 누른 것이 먹혔다고 손끝에 알린다 */
+        @JavascriptInterface fun buzz() { main.post { web.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS) } }
         @JavascriptInterface fun awake(on: Boolean) { main.post { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } }
     }
 

@@ -65,6 +65,54 @@ async function ask(title, value, okText) {
   return r ? i.value.trim() : null;
 }
 
+/* 처음 한 번만 알려 준다. 다른 알림이나 창이 떠 있으면 다음으로 미룬다 */
+function tip(k, text) {
+  const seen = prefGet('tips', {}); if (seen[k] || sheetOff || dlgOff || $('toasts').firstChild) return false;
+  seen[k] = 1; prefSet('tips', seen); toast(text, { ms: 5000 }); return true;
+}
+/* 꾹 누르기. 손을 뗄 때 따라오는 눌림은 버린다 */
+let eat = 0;
+function held() { eat = Infinity; if (Nat.buzz) Nat.buzz(); }
+addEventListener('pointerdown', () => { if (eat === Infinity) eat = 0; }, true);
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (eat === Infinity) eat = performance.now() + 300; }, true);
+addEventListener('click', (e) => { if (e.isTrusted && performance.now() < eat) { e.stopPropagation(); e.preventDefault(); } }, true);
+addEventListener('contextmenu', (e) => { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); });
+/* 움직이거나 먼저 떼면 없던 일이 된다 */
+function longPress(el, run, ok) {
+  let p = null; const off = () => { if (p) clearTimeout(p.t); p = null; };
+  el.addEventListener('pointerdown', (e) => { off(); if (e.button || (ok && !ok())) return; p = { x: e.clientX, y: e.clientY, t: setTimeout(() => { p = null; held(); run(); }, 450) }; });
+  el.addEventListener('pointermove', (e) => { if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) off(); });
+  for (const n of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(n, off);
+  return el;
+}
+/* 꾹 누르면 el 을 들어 올려, 끌어서 list() 안의 자리를 바꾼다. box() 는 끝에 닿으면 넘겨 볼 칸, drop(처음 자리, 놓은 자리) */
+function dragSort(grip, el, list, box, drop) {
+  let p = null;
+  const off = () => { if (!p) return; clearTimeout(p.t); cancelAnimationFrame(p.f); if (p.r) { for (const q of p.l) { q.style.transform = ''; q.classList.remove('sorting', 'lift'); } } p = null; };
+  const show = () => {
+    const one = (k) => p.r.every((q) => Math.abs(q[k] - p.r[0][k]) < 2), a = p.r[p.i];
+    const dx = one('x') ? 0 : p.x - p.x0 + p.b.scrollLeft - p.sx, dy = one('y') ? 0 : p.y - p.y0 + p.b.scrollTop - p.sy;
+    let best = Infinity; p.r.forEach((q, k) => { const d = Math.hypot(q.x + q.width / 2 - a.x - a.width / 2 - dx, q.y + q.height / 2 - a.y - a.height / 2 - dy); if (d < best) { best = d; p.j = k; } });
+    p.l.forEach((q, k) => { const to = k > p.i && k <= p.j ? k - 1 : k < p.i && k >= p.j ? k + 1 : k; q.style.transform = q === el ? 'translate(' + dx + 'px,' + dy + 'px)' : to === k ? '' : 'translate(' + (p.r[to].x - p.r[k].x) + 'px,' + (p.r[to].y - p.r[k].y) + 'px)'; });
+  };
+  const edge = () => {
+    const c = p.br, push = (v, a, b) => (v < a + 40 ? -6 : v > b - 40 ? 6 : 0), sx = p.b.scrollLeft, sy = p.b.scrollTop;
+    p.b.scrollLeft += push(p.x, c.left, c.right); p.b.scrollTop += push(p.y, c.top, c.bottom);
+    if (p.b.scrollLeft !== sx || p.b.scrollTop !== sy) show(); p.f = requestAnimationFrame(edge);
+  };
+  const lift = () => {
+    const l = list(), b = box(); if (l.length < 2 || !el.isConnected) { off(); return; }
+    Object.assign(p, { l, b, i: l.indexOf(el), r: l.map((q) => q.getBoundingClientRect()), br: b.getBoundingClientRect(), sx: b.scrollLeft, sy: b.scrollTop }); p.j = p.i;
+    held(); for (const q of l) q.classList.add(q === el ? 'lift' : 'sorting'); p.f = requestAnimationFrame(edge);
+  };
+  grip.addEventListener('pointerdown', (e) => { off(); if (e.button || app.rec || app.busy) return; p = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, t: setTimeout(lift, 400) }; });
+  grip.addEventListener('pointermove', (e) => { if (!p) return; if (!p.r) { if (Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 8) off(); return; } p.x = e.clientX; p.y = e.clientY; show(); });
+  // 들어 올린 뒤에는 화면이 함께 넘어가지 않게 막는다
+  grip.addEventListener('touchmove', (e) => { if (p && p.r) e.preventDefault(); }, { passive: false });
+  grip.addEventListener('pointerup', () => { const q = p && p.r ? p : null; off(); if (q && q.i !== q.j) drop(q.i, q.j); });
+  grip.addEventListener('pointercancel', off);
+}
+
 /* 이름표와 값이 붙은 밀기 막대 */
 /* 막대와 함께 숫자로도 적을 수 있는 칸. o.typed: [가장 작은 값, 가장 큰 값] 은 막대보다 넓어도 된다 */
 function numSlider(label, o) {

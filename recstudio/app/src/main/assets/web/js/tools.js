@@ -150,18 +150,29 @@ function setRow(label, value, run) { return h('button.setr', { onclick: run }, h
 function choose(title, items, value, pick, note, onclose) {
   sheet(title, [h('div.list', null, items.map(([v, n]) => h('div.irr', null, h('button.one' + (v === value ? '.on' : ''), { onclick: () => { closeSheet(); pick(v); } }, n), v === value ? h('i', { html: ic('check') }) : null))), note ? h('p.note', null, note) : null], onclose);
 }
+/* 곡 빠르기: 설정 탭과 박자 버튼을 꾹 눌렀을 때 함께 쓴다 */
+function bpmBox() {
+  const s = app.song;
+  const n = h('b.num', null, String(Math.round(s.bpm)));
+  const bpm = (v, end) => { s.bpm = clamp(v, 40, 240); n.textContent = Math.round(s.bpm); redraw(); showTime(); pushSoon(); clearTimeout(bpm.t); bpm.t = setTimeout(tempoDone, end ? 0 : 500); };
+  return [
+    h('div.bpm', null, h('button.ibtn', { html: ic('minus'), ariaLabel: '느리게', onclick: () => bpm(Math.round(s.bpm) - 1) }), h('button.bpmv', { ariaLabel: '빠르기', onclick: async () => { const v = parseFloat(await ask('빠르기 (40~240)', String(Math.round(s.bpm)))); if (v) bpm(v, 1); } }, n, h('small', null, 'BPM')), h('button.ibtn', { html: ic('plus'), ariaLabel: '빠르게', onclick: () => bpm(Math.round(s.bpm) + 1) })),
+    h('button.btn.wide', { onclick: tapper((v) => bpm(v)) }, '두드려서 빠르기 맞추기')];
+}
+function tempoSheet() {
+  const a = app.set;
+  sheet('곡 빠르기', [bpmBox(), slider('메트로놈 음량', { min: 0.05, max: 1, step: 0.05, value: a.click, fmt: pct, input: (v) => { a.click = v; pushOptions(); }, change: saveSet }),
+    h('p.note', null, '이미 녹음한 소리의 빠르기는 바뀌지 않습니다.')]);
+}
 function renderSetup() {
   if (!app.song || $('setup').hidden) return;
   const s = app.song, a = app.set, box = $('setup'), y = box.scrollTop; route = JSON.parse(Nat.route());
-  const n = h('b.num', null, String(Math.round(s.bpm)));
-  const bpm = (v, end) => { s.bpm = clamp(v, 40, 240); n.textContent = Math.round(s.bpm); redraw(); showTime(); pushSoon(); clearTimeout(bpm.t); bpm.t = setTimeout(tempoDone, end ? 0 : 500); };
   let ins = []; try { ins = JSON.parse(Nat.inputs()); } catch (e) { /* 목록을 못 읽으면 자동만 보인다 */ }
   const inn = (ins.find((x) => x.type === a.input) || { name: '자동' }).name, cal = a.cal[calKey()];
   box.replaceChildren(
     h('div.box', null, h('h2', null, '곡'),
       setRow('곡 이름', s.name, async () => { const v = await ask('곡 이름', s.name); if (v) { s.name = v; commit(); renderSetup(); } }),
-      h('div.bpm', null, h('button.ibtn', { html: ic('minus'), ariaLabel: '느리게', onclick: () => bpm(Math.round(s.bpm) - 1) }), h('button.bpmv', { ariaLabel: '빠르기', onclick: async () => { const v = parseFloat(await ask('빠르기 (40~240)', String(Math.round(s.bpm)))); if (v) bpm(v, 1); } }, n, h('small', null, 'BPM')), h('button.ibtn', { html: ic('plus'), ariaLabel: '빠르게', onclick: () => bpm(Math.round(s.bpm) + 1) })),
-      h('button.btn.wide', { onclick: tapper((v) => bpm(v)) }, '두드려서 빠르기 맞추기'),
+      bpmBox(),
       setRow('박자', s.beats + '박', () => choose('박자', [[2, '한 마디에 2박'], [3, '한 마디에 3박'], [4, '한 마디에 4박'], [6, '한 마디에 6박']], s.beats, async (v) => { s.beats = v; await tempoDone(); renderSetup(); })),
       setRow('조', keyName(s.key, s.scale), () => { const u = { key: s.key, scale: s.scale }; sheet('곡의 조', [seg(SCALE_NAMES.map(([v, t]) => [v, v === 2 ? '정하지 않음' : t]), u.scale, (v) => { u.scale = v; }), keyGrid(u, () => { if (u.scale === 2) u.scale = 0; }), h('p.note', null, '여기서 정한 조가 음정 보정을 처음 켤 때 쓰입니다.'), h('button.btn.pri.wide', { onclick: () => { s.key = u.key; s.scale = u.scale; closeSheet(); commit(1); renderSetup(); } }, '정하기')]); })),
     h('div.box', null, h('h2', null, '녹음'),

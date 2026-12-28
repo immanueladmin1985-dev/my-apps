@@ -110,6 +110,9 @@ small { font-size: 14px; letter-spacing: 0; }
 .head img { width: 48px; height: 100%; object-fit: cover; display: block; filter: saturate(.7) brightness(.55); } .head.on img { filter: none; } .head.off img { filter: grayscale(1) brightness(.35); }
 .head > u { position: absolute; left: 0; bottom: 0; width: 48px; height: 30px; display: grid; place-items: end center; padding-bottom: 5px; background: linear-gradient(transparent, rgba(16,21,26,.75)); } .head .ic { width: 18px; height: 18px; }
 .head .mt { position: absolute; right: 0; top: 0; bottom: 0; width: 4px; } .head .mt i { transform: scaleY(0); transform-origin: bottom; }
+.head.lift { z-index: 3; box-shadow: 0 0 14px rgba(0,0,0,.8); } .head.lift img { filter: brightness(1.12); }
+/* 꾹 눌러 들어 올린 것과, 비켜 주는 것들 */
+.sorting { transition: transform .16s; } .lift { position: relative; z-index: 5; } .head.lift { position: absolute; } .mx.lift, .tile.lift { filter: brightness(1.15) drop-shadow(0 6px 10px rgba(0,0,0,.7)); }
 .addt { position: absolute; left: 2px; width: 48px; height: 48px; border: 0; border-radius: 4px; color: var(--tx); display: grid; place-items: center; }
 /* 고른 조각 아래에 뜨는 단추와 메뉴 */
 #ctool { position: absolute; left: 0; top: 0; display: flex; gap: 6px; z-index: 3; }

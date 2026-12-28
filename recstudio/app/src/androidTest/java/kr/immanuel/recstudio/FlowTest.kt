@@ -73,6 +73,45 @@ class FlowTest {
         plug(null, null); js("closeSheet();${'$'}('setup').scrollTop=0")
     }
 
+    /** 웹 화면 안의 자리를 폰 화면의 점으로 바꾼다 */
+    private fun spot(x: String, y: String): Pair<Int, Int> { val a = org.json.JSONArray(js("const d=devicePixelRatio,r=cv.getBoundingClientRect();return JSON.stringify([Math.round(($x)*d),Math.round(($y)*d)])") as String); val o = IntArray(2); ins.runOnMainSync { act.web.getLocationOnScreen(o) }; return a.getInt(0) + o[0] to a.getInt(1) + o[1] }
+    private fun mid(q: String, i: Int = 0) = spot("(b=>b.left+b.width/2)(document.querySelectorAll('$q')[$i].getBoundingClientRect())", "(b=>b.top+b.height/2)(document.querySelectorAll('$q')[$i].getBoundingClientRect())")
+    /** 꾹 누른 채 끌고, 떼기 전에 화면을 찍는다 */
+    private fun hold(a: Pair<Int, Int>, b: Pair<Int, Int>, name: String = "", wait: Long = 750) {
+        val t0 = SystemClock.uptimeMillis()
+        fun send(k: Int, x: Float, y: Float) { val e = android.view.MotionEvent.obtain(t0, SystemClock.uptimeMillis(), k, x, y, 0); e.source = android.view.InputDevice.SOURCE_TOUCHSCREEN; ins.uiAutomation.injectInputEvent(e, true); e.recycle() }
+        send(0, a.first.toFloat(), a.second.toFloat()); Thread.sleep(wait)
+        if (a != b) for (i in 1..24) { send(2, a.first + (b.first - a.first) * i / 24f, a.second + (b.second - a.second) * i / 24f); Thread.sleep(16) }
+        if (name != "") shot(name)
+        send(1, b.first.toFloat(), b.second.toFloat()); Thread.sleep(600)
+    }
+    /** 꾹 누르거나 꾹 눌러 끄는 동작들 */
+    private fun holds() {
+        val ids = "app.song.tracks.map(t=>t.id).join()"; val fx = js("return JSON.stringify(TL.fpp)")
+        js("closeSheet();setMode('');selectClip(0);app.set.snap=false;TL.fpp=4800;TL.sy=0;setPos(0)")
+        val o0 = js("return $ids") as String; val o1 = o0.split(",").let { listOf(it[1], it[0]) + it.drop(2) }.joinToString(",")
+        val h1 = spot("r.left+24", "r.top+rowY(1)+36"); val h0 = spot("r.left+24", "r.top+rowY(0)+30")
+        hold(h1, h0, "hold-order"); log("order $o0 -> ${js("return $ids")}"); soft("트랙 순서 바꾸기", js("return $ids+(TL.lift?'x':'')+(sheetOff?'y':'')") == o1)
+        dev.click(h1.first, h1.second); Thread.sleep(500); soft("트랙 그림 누르면 메뉴", js("return !!sheetOff") == true); js("closeSheet();travel(-1)"); soft("트랙 순서 되돌리기", js("return $ids") == o0)
+        hold(h1, h0, "", 60); soft("그냥 밀면 순서가 그대로", js("return $ids") == o0)
+        // 고른 조각 위쪽의 점
+        js("app.sel=app.song.tracks[1].id;selectClip(app.song.tracks[1].clips[0].id);setPos(0)"); val c = "app.song.tracks[1].clips[0]"; Thread.sleep(300)
+        val f0 = spot("r.left+xOf($c.start)+4", "r.top+rowY(1)+13"); val f1 = spot("r.left+xOf($c.start)+64", "r.top+rowY(1)+13"); val was = js("return JSON.stringify([$c.start,$c.len])")
+        hold(f0, f1, "hold-fade", 60); val fi = (js("return $c.fi") as Number).toLong(); log("fade $fi"); soft("점을 끌어 서서히 커지기 $fi", fi in 270000..300000 && js("return JSON.stringify([$c.start,$c.len])") == was); shot("faded"); js("travel(-1)")
+        // 녹음 버튼과 박자 버튼
+        hold(mid("#rec"), mid("#rec")); shot("hold-rec"); soft("녹음 버튼 꾹", js("return !app.rec&&/앞부분 듣기/.test(document.querySelector('.sheet').textContent)") == true); js("closeSheet()")
+        val me = js("return !!app.set.metro"); hold(mid("#metro"), mid("#metro")); shot("hold-tempo"); soft("박자 버튼 꾹", js("return /빠르기/.test(document.querySelector('.sheet').textContent)&&!!app.set.metro===$me") == true); js("closeSheet()"); Thread.sleep(400)
+        dev.click(mid("#metro").first, mid("#metro").second); Thread.sleep(400); soft("박자 버튼 누르기", js("return !!app.set.metro===!$me") == true); js("app.set.metro=$me;showButtons()")
+        // 곡 표시 끌기
+        js("selectClip(0);setPos(150000)"); val m0 = spot("r.left+xOf(192000)+14", "r.top+RH+12"); val m1 = spot("r.left+xOf(192000)+74", "r.top+RH+12"); hold(m0, m1, "hold-mark")
+        val mt = js("return JSON.stringify([app.song.marks.map(m=>m.t),app.pos])"); log("marks $mt"); soft("곡 표시 끌기 $mt", js("const m=app.song.marks.find(m=>m.name==='1절');return m.t>470000&&m.t<490000&&app.pos===150000&&app.song.marks[2]===m") == true); js("travel(-1)")
+        // 믹서
+        js("toggleMixer(true)"); hold(mid(".mx img", 1), mid(".mx img", 0), "hold-mixer"); soft("믹서에서 순서 바꾸기", js("return $ids") == o1); js("travel(-1);toggleMixer(false)")
+        // 페달
+        js("app.sel=app.song.tracks[1].id;const t=cur();window.__c=t.chain;t.chain=[];addFx('eq');addFx('comp2');addFx('verb');FXP.cur=t.chain[0].u;openEditor();document.querySelector('.tiles').scrollLeft=999"); Thread.sleep(400); val ch = "cur().chain.map(x=>x.id).join()"
+        hold(mid(".tiles .tile", 4), mid(".tiles .tile", 2), "hold-pedal"); log("chain ${js("return $ch")}"); soft("페달 순서 바꾸기", js("return $ch") == "verb,eq,comp2"); shot("pedal-moved"); js("closePanel();cur().chain=__c;commit();app.set.snap=true;TL.fpp=$fx;setPos(0)")
+    }
+
     @Test fun whole() {
         ins.uiAutomation.grantRuntimePermission(ctx.packageName, android.Manifest.permission.RECORD_AUDIO)
         runCatching { ins.uiAutomation.grantRuntimePermission(ctx.packageName, android.Manifest.permission.POST_NOTIFICATIONS) }
@@ -201,7 +240,7 @@ class FlowTest {
         val jl = js("return JSON.stringify(app.song.tracks[1].clips.map(c=>[c.start,c.len]))"); log("join $jl"); assertEquals("[[0,${got.getLong("frames")}]]", jl)
         js("const [t,c]=clipNow();repeatClip(app.song,t,c,3,beatF());commit()"); assertEquals(3, (js("return app.song.tracks[1].clips.length") as Number).toInt()); js("travel(-1)")
         js("app.song.marks=[{t:0,name:'전주'},{t:192000,name:'1절'},{t:400000,name:'후렴'}];commit();setPos(150000);selectClip(app.song.tracks[1].clips[0].id)"); shot("marks"); js("markSheet()"); shot("mark-sheet"); js("closeSheet();selectClip(0)")
-        val mk = at("xOf(192000)+14", "RH+12"); dev.click(mk.first, mk.second); Thread.sleep(400); soft("표시를 눌러 가기", (js("return app.pos") as Number).toLong() == 192000L); js("setPos(0)")
+        val mk = at("xOf(192000)+14", "RH+12"); dev.click(mk.first, mk.second); Thread.sleep(400); soft("표시를 눌러 가기", (js("return app.pos") as Number).toLong() == 192000L); js("setPos(0)"); holds()
 
         // 이펙트와 오래 걸리는 처리. 실제 소리가 있는 반주 트랙에 건다
         js("app.sel=app.song.tracks[1].id;renderHeads();openFx()"); shot("fx")
@@ -263,7 +302,7 @@ class FlowTest {
 
         // 첫 버전(1.0.10)에서 만든 곡 열기
         val old = act.songs.newOld(id); js("closeSong();await openSong('$old')"); assertEquals("cut,eq,deess,comp,echo,verb", js("return app.song.tracks[0].chain.map(x=>x.id).join()")); js("setPos(0);startPlay(0);let m=0;for(let i=0;i<40;i++){m=Math.max(m,meters.now||0);await new Promise(z=>setTimeout(z,50))};window.__m=m"); log("old song level ${js("return __m")}"); assertEquals(true, js("return __m>0.02")); shot("old-song"); js("togglePlay();closeSong()"); js("await openSong('$id')")
-        js("closeSong()"); shot("home-list"); js("homeAll=true;showHome()"); shot("home-all"); js("homeAll=false;showHome();openMetronome()"); shot("metronome"); js("closeSheet()")
+        js("closeSong()"); shot("home-list"); hold(mid(".shelf button"), mid(".shelf button")); shot("hold-song"); soft("곡 그림 꾹", js("return !app.song&&/곡 지우기/.test(document.querySelector('.sheet').textContent)") == true); js("closeSheet()"); Thread.sleep(400); js("homeAll=true;showHome()"); shot("home-all"); js("homeAll=false;showHome();openMetronome()"); shot("metronome"); js("closeSheet()")
         // 눕혀서 화면마다
         js("await openSong(app.id)"); dev.setOrientationLeft(); Thread.sleep(1500); js("app.song.marks=app.song.marks.length?app.song.marks:[{id:app.song.nextId++,t:0,name:'전주'}];commit()"); shot("land-edit")
         log("landscape ${js("return innerWidth+'x'+innerHeight+' rows '+((TL.h-RULER)/ROW).toFixed(2)+' rec '+document.getElementById('rec').getBoundingClientRect().right")}")
@@ -271,7 +310,7 @@ class FlowTest {
         soft("눕힌 화면 단추 겹침", js("const b=[...document.querySelectorAll('#bottom button,#editTop button')].filter(x=>x.offsetWidth).map(x=>x.getBoundingClientRect());return b.every((p,i)=>b.every((q,k)=>k<=i||p.right<=q.left+1||q.right<=p.left+1||p.bottom<=q.top+1||q.bottom<=p.top+1))") == true)
         js("const t=app.song.tracks[1];app.sel=t.id;setPos(48000);selectClip(t.clips[0].id);renderHeads()"); shot("land-clip"); js("document.querySelector('#ctool > button').click()"); shot("land-menu"); js("closeMenu();setMode('stretch')"); shot("land-stretch"); js("setMode('');speedSheet(...clipNow(),false,'speed')"); Thread.sleep(400); at("document.querySelector('.typed input').getBoundingClientRect().left-r.left+16", "document.querySelector('.typed input').getBoundingClientRect().top-r.top+20").let { dev.click(it.first, it.second) }; Thread.sleep(1500); shot("land-speed"); js("document.activeElement.blur();closeSheet();selectClip(0)")
         js("FXP.tab='flute';openFx()"); shot("land-fx"); js("applyPreset(PRESETS.find(p=>p.id==='f-duo'))"); Thread.sleep(500); js("if(app.playing)togglePlay();FXP.cur=cur().chain[1].u;openEditor()"); shot("land-fx-edit"); js("addFxSheet();document.querySelectorAll('.jump .chip')[2].click()"); shot("land-fx-add"); js("closeSheet();FXP.cur='tune';openEditor()"); shot("land-tune"); js("closePanel()")
-        js("toggleMixer(true)"); shot("land-mixer"); js("toggleMixer(false);setTab('setup')"); shot("land-setup"); js("setTab('words')"); shot("land-words"); js("setTab('track');markSheet()"); shot("land-marks"); js("closeSheet();exportSheet()"); shot("land-export"); js("closeSheet();recSheet()"); shot("land-rec-settings"); js("closeSheet();openTuner()"); Thread.sleep(600); shot("land-tuner"); js("closeSheet();setMode('auto')"); shot("land-volume"); js("setMode('')")
+        js("startMulti(app.song.tracks[1].clips[0].id)"); shot("land-multi"); js("setMode('')"); js("toggleMixer(true)"); shot("land-mixer"); hold(mid(".mx img", 0), mid(".mx img", 1), "land-hold-mixer"); js("travel(-1)"); js("toggleMixer(false);setTab('setup')"); shot("land-setup"); js("setTab('words')"); shot("land-words"); js("setTab('track');markSheet()"); shot("land-marks"); js("closeSheet();exportSheet()"); shot("land-export"); js("closeSheet();recSheet()"); shot("land-rec-settings"); js("closeSheet();openTuner()"); Thread.sleep(600); shot("land-tuner"); js("closeSheet();setMode('auto')"); shot("land-volume"); js("setMode('')")
         js("await openDrum()"); shot("land-drum"); js("closePanel();closeSong()"); shot("land-home"); js("homeAll=true;showHome()"); shot("land-home-all"); js("homeAll=false;showHome()")
         dev.setOrientationNatural(); Thread.sleep(1200); js("await openSong(app.id)"); shot("back-upright")
         js("FXP.tab='flute';openFx()"); shot("fx-flute"); js("cur().chain=[];addFx('harmony');addFx('slicer');FXP.cur=cur().chain[0].u;openEditor()"); shot("fx-harmony"); val k0 = at("document.querySelector('.dial').getBoundingClientRect().left-r.left+36", "document.querySelector('.dial').getBoundingClientRect().top-r.top+36"); val v0 = js("return JSON.stringify(cur().chain[0].v)"); dev.swipe(k0.first, k0.second, k0.first, k0.second - 160, 30); Thread.sleep(400); val v1 = js("return JSON.stringify(cur().chain[0].v)"); log("dial $v0 -> $v1"); soft("손잡이 돌리기", v0 != v1); shot("fx-dial"); js("FXP.cur=cur().chain[1].u;openEditor()"); shot("fx-slicer"); js("closePanel()")

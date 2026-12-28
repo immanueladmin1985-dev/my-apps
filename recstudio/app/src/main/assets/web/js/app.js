@@ -56,6 +56,7 @@ async function openSong(id) {
   $('lyrics').value = s.lyrics; closePanel(); toggleMixer(false); setTab('track');
   tlResize(); fitView(); renderHeads(); setMode(''); commit();
   showTime(); showButtons(); renderHint(); showClipbar(); redraw();
+  setTimeout(() => { if (app.song !== s || app.tab !== 'track' || app.panel || app.rec) return; if (s.tracks.length < 2 || !tip('order', '트랙 그림을 꾹 누른 채 끌면 순서가 바뀝니다.')) tip('rec', '녹음 버튼이나 박자 버튼을 꾹 누르면 바로 설정합니다.'); }, 1200);
 }
 /* 열 때는 마디 안의 눈금이 보일 만큼만 넓게 본다 */
 function fitView() { const e = songEnd(app.song); const bar = beatF() * app.song.beats; TL.fpp = e ? clamp(e / Math.max(100, TL.w - TL.px - 16), 300, bar / 56) : bar / 76; }
@@ -84,7 +85,7 @@ function renderHeads() {
   }), h('button.addt', { style: 'top:' + (s.tracks.length * ROW + 12) + 'px', html: ic('plus'), ariaLabel: '트랙 추가', onclick: () => { if (!app.rec) addSheet(); } }));
 }
 function selectTrack(id) { if (app.sel === id) return; app.sel = id; if (app.mode === 'auto') setMode(''); renderHeads(); pushOptions(); if (app.listen) pushState(); redraw(); }
-function selectClip(id) { app.clip = id; showClipbar(); redraw(); }
+function selectClip(id) { app.clip = id; showClipbar(); redraw(); if (id) tip('fade', '조각 위쪽의 점을 끌면 소리가 서서히 커지고 작아집니다.'); }
 function renderHint() {
   const e = $('hint'), show = !songEnd(app.song) && !app.rec;
   e.hidden = !show; if (show) { e.textContent = '빨간 버튼을 누르면 녹음합니다.'; e.style.left = TL.px + 10 + 'px'; e.style.top = RULER + app.song.tracks.length * ROW + 24 + 'px'; }
@@ -192,7 +193,7 @@ function goBack() {
   put('tunerBtn', lab('guitar', '조율기'), openTuner); put('listen', lab('headphones', '듣기'), toggleListen);
   put('mixBtn', lab('sliders-horizontal', '믹서'), () => toggleMixer()); put('metro', lab('metronome', '박자'), () => { app.set.metro = !app.set.metro; saveSet(); pushOptions(); showButtons(); });
   put('toStart', ic('skip-back'), () => setPos(app.range && app.pos > app.range.a ? app.range.a : 0));
-  $('play').onclick = togglePlay; $('rec').onclick = startRec;
+  $('play').onclick = togglePlay; $('rec').onclick = startRec; longPress($('rec'), recQuick, () => !app.rec && !app.busyRec && !app.busy); longPress($('metro'), tempoSheet, () => !app.rec && !app.busy);
   const L = $('lyrics'); L.oninput = () => { app.song.lyrics = L.value; saveSoon(); };
   L.onfocus = () => document.body.classList.add('typing'); L.onblur = () => { document.body.classList.remove('typing'); if (app.song) commit(1); };
   tlInit(); showHome();
