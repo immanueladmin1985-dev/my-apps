@@ -75,10 +75,15 @@ const Play = {
     $('#pBtns').onclick = e => { const b = e.target.closest('button[data-i]'); if (b && !b.disabled) btns[+b.dataset.i].on(); };
     ft.classList.toggle('empty', !f.msg && !btns.length);
   },
+  /* 같은 칸에서 수어만 바뀔 때는 칸을 새로 만들지 않고 이어 씁니다(단추와 배경이 깜빡이지 않게). */
   play(host, signs, opt) {
+    const its = signs.map(w => BY_W[w]).filter(Boolean), key = JSON.stringify(Object.assign({}, opt, { person: 0 }));
+    if (Play.player && Play.player.host === host && Play.player.key === key && host.isConnected) {
+      Play.player.setRate(1); Play.player.play(its, { seq: true, person: opt.person || '' });
+      return Play.player;
+    }
     Play.dropPlayer();
-    Play.player = makePlayer(host, opt);
-    const its = signs.map(w => BY_W[w]).filter(Boolean);
+    Play.player = Object.assign(makePlayer(host, opt), { host, key });
     Play.player.play(its, { seq: true });
     return Play.player;
   }
