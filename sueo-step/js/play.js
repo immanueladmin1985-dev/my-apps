@@ -51,11 +51,13 @@ const Play = {
     Play.cleanup(); show('home');
   },
   busy() { const g = Play.game(); return !!g && (g.busy ? g.busy() : g === Mx ? !!Mx.G && !Mx.G.over : !!Tr.T && !Tr.T.over); },
-  cleanup() { clearTimeout(Play.auto); Play.dropPlayer(); Sheet.close(); Wake.off(); Bk.cleanup(); Mx.G = null; Tr.T = null; },
+  cleanup() { clearTimeout(Play.auto); Play.dropPlayer(); Play.dropPane(); Sheet.close(); Wake.off(); Bk.cleanup(); Mx.G = null; Tr.T = null; },
+  pane: null,
+  dropPane() { if (Play.pane) { Play.pane.destroy(); Play.pane = null; } },
   dropPlayer() { if (Play.player) { Play.player.destroy(); Play.player = null; } },
   /* 화면 틀: 제목, 본문, 아래 버튼 */
   frame(title, html, foot) {
-    Play.dropPlayer(); clearTimeout(Play.auto);
+    Play.dropPlayer(); Play.dropPane(); clearTimeout(Play.auto);
     $('#pTitle').textContent = title;
     /* 화면마다 #pBody 를 새로 바꿔 붙여서, 앞 화면에서 붙인 누르기 처리가 겹치지 않게 합니다(겹치면 한 번 눌러도 여러 번 눌림). */
     const old = $('#pBody'), b = old.cloneNode(false); b.className = 'ls-body'; old.replaceWith(b);
@@ -470,19 +472,21 @@ const Tr = {
     };
   },
   say(t) {
-    const T = Tr.T, opts = trOpts(T.X, t);
+    const T = Tr.T, opts = trOpts(T.X, t), canHand = hdLinesOk(opts.map(o => o.s));
     const b = Play.frame(Tr.head(), `<div class="pg-wrap">
       ${Tr.plan(t)}
       <p class="ls-kind one">${esc(t.who)}의 물음</p><h2 class="ls-q">알맞은 대답을 고르세요</h2>
       <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts">
         <button class="opt pg-q" type="button">${ic('rotate-ccw')}<span class="one">물음 다시 보기</span></button>
-        <div class="tr-asks">${opts.map((o, k) => `<button class="opt pg-opt tr-ans" data-k="${k}">${ic('square-play')}<span class="one">대답 ${k + 1}</span></button>`).join('')}</div></div></div>
+        <div class="tr-asks">${opts.map((o, k) => `<button class="opt pg-opt tr-ans" data-k="${k}">${ic('square-play')}<span class="one">대답 ${k + 1}</span></button>`).join('')}</div>
+        <div class="tr-cam" hidden></div>${canHand ? `<button class="btn wide" id="trHand" type="button">${ic('camera')}<span class="one">손으로 대답하기</span></button>` : ''}</div></div>
       <p class="dim pg-note">대답을 누르면 수어로 보여 줘요. 알맞은 대답을 고른 뒤 아래 단추를 눌러요.</p>
     </div>`, { btns: [{ label: '대답을 먼저 보세요', cls: 'pri', off: true, on: () => choose() }] });
     const pv = $('.pv', b);
     Tr.sign(pv, t.q.s, t.who);
     let sel = -1, done = false;
-    const setBtn = () => Play.foot({ btns: [{ label: sel < 0 ? '대답을 먼저 보세요' : `대답 ${sel + 1} 고르기`, cls: 'pri', off: sel < 0, on: () => choose() }] });
+    let hand = false, fails = 0;
+    const setBtn = () => Play.foot(hand ? {} : { btns: [{ label: sel < 0 ? '대답을 먼저 보세요' : `대답 ${sel + 1} 고르기`, cls: 'pri', off: sel < 0, on: () => choose() }] });
     const now = x => $$('.tr-ans', b).forEach(y => y.classList.toggle(done ? 'now' : 'sel', y === x));
     $('.pg-q', b).onclick = () => { if (done) now(null); Tr.sign(pv, t.q.s, t.who); };
     $('.pg-opts', b).addEventListener('click', e => {
@@ -493,8 +497,49 @@ const Tr = {
       sel = +x.dataset.k;
       setBtn();
     });
+    /* 손으로 대답하기: 남은 대답(최대 3개)만 후보로 두고 알아봅니다. 알아본 대답을 아바타로 보여 준 뒤 4초가 지나면 그 대답을 고른 것으로 하고,
+       그 전에 손을 다시 들면 새로 봅니다. 두 번 못 알아들으면 눌러서 고르게 합니다. */
+    const setHand = on => {
+      clearTimeout(Play.auto); Play.dropPane();
+      if (on === hand) return;
+      hand = on; fails = 0; sel = -1;
+      $('.pg-stage', b).classList.toggle('hand', on);
+      const box = $('.tr-cam', b), btn = $('#trHand', b); box.hidden = !on;
+      if (btn) btn.innerHTML = on ? `${ic('square-play')}<span class="one">눌러서 고르기</span>` : `${ic('camera')}<span class="one">손으로 대답하기</span>`;
+      if (done) return;
+      $('.ls-q', b).textContent = on ? '계획에 맞게 수어로 대답하세요' : '알맞은 대답을 고르세요';
+      $('.pg-note', b).hidden = on;
+      now(null); setBtn();
+      if (!on) return;
+      const left = () => opts.map((o, k) => k).filter(k => !$$('.tr-ans', b)[k].disabled);
+      Play.pane = handPane(box, {
+        join: true, paused: () => done || !!Sheet.cur,
+        onFail: why => { Play.pane = null; toast(why + ' 눌러서 골라 주세요.', 'err'); S.trHand = false; saveS(); setHand(false); },
+        onLive: s => { if (s === 'rec' && sel >= 0) { clearTimeout(Play.auto); sel = -1; } },
+        judge: act => {
+          if (done) return;
+          const ks = left(), r = hdLine(act, ks.map(k => opts[k].s));
+          if (r.i < 0) {
+            if (++fails < 2) { Play.pane.say('한 번 더 해 보세요', 'warn'); buzz(false); return; }
+            toast('잘 안 보였어요. 이번에는 눌러서 골라 주세요.');
+            setHand(false); return;
+          }
+          sel = ks[r.i]; fails = 0;
+          Play.pane.say('이렇게 봤어요. 아니면 다시 해 주세요', 'ok', 4000);
+          Tr.sign(pv, opts[sel].s, '나');
+          clearTimeout(Play.auto); Play.auto = setTimeout(() => { if (sel >= 0 && !done && hand) choose(); }, 4000);
+        }
+      });
+      requestAnimationFrame(() => { b.scrollTop += $('.pg-stage', b).getBoundingClientRect().bottom > b.getBoundingClientRect().bottom ? $('.pg-stage', b).getBoundingClientRect().top - b.getBoundingClientRect().top - 8 : 0; });
+    };
+    if (canHand) {
+      $('#trHand', b).onclick = () => { S.trHand = !hand; saveS(); setHand(!hand); };
+      if (S.trHand) setHand(true);
+    }
     /* 문제가 끝나면 대답마다 뜻을 보여 주고, 눌러서 수어를 다시 볼 수 있게 합니다. */
     const reveal = k => {
+      setHand(false);
+      if ($('#trHand', b)) $('#trHand', b).hidden = true;
       $$('.tr-ans', b).forEach((y, j) => {
         y.disabled = false; y.classList.remove('sel', 'gone');
         if (opts[j].ok) y.classList.add('ok'); else if (j === k) y.classList.add('bad');
@@ -521,7 +566,7 @@ const Tr = {
       buzz(false);
       const end = Tr.wrong(t, b, opts, k, playDiff(right.s, opts[k].s));
       sel = -1;
-      if (!end) { $$('.tr-ans', b).forEach(y => y.classList.remove('sel')); Play.foot({ state: 'bad', msg: $('#pMsg').innerHTML, btns: [{ label: '대답을 먼저 보세요', cls: 'pri', off: true, on: () => {} }] }); return; }
+      if (!end) { $$('.tr-ans', b).forEach(y => y.classList.remove('sel')); if (hand) return; Play.foot({ state: 'bad', msg: $('#pMsg').innerHTML, btns: [{ label: '대답을 먼저 보세요', cls: 'pri', off: true, on: () => {} }] }); return; }
       done = true;
       reveal(k);
       now($('.tr-ans.ok', b));

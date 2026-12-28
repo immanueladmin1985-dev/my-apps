@@ -757,6 +757,20 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .ph-say[hidden] { display: none; }
 .ph-say.ok { background: #0b7d5c; }
 .ph-say.warn { background: #b3372f; }
+/* 여행: 손으로 대답하는 동안에는 물음 영상을 줄이고 카메라를 크게 */
+.tr-cam[hidden], #trHand[hidden] { display: none; }
+.tr-cam .ph-cam { width: min(100%, calc(44vh * 4 / 3)); margin: 0 auto; }
+.tr-cam .ph-say { font-size: 16px; }
+.pg-stage.hand .tr-asks { display: none; }
+#trHand { gap: 8px; }
+@media not all and (orientation: landscape) { .pg-stage.hand > .pv .pl-box { aspect-ratio: auto; height: 21vh; } .pg-stage.hand { gap: 8px; } .pg-stage.hand .pl-bar, .pg-stage.hand .pg-q { display: none; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .pg-stage.hand { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .pg-stage.hand .pl-box { aspect-ratio: auto; height: calc(100dvh - 130px); }
+  .pg-stage.hand .pg-q { display: none; }
+  .pg-stage.hand .tr-cam .ph-cam { width: min(100%, calc((100dvh - 130px) * 4 / 3)); }
+}
+.pg:has(.pg-stage.hand) .ls-foot.empty { min-height: 0; padding-top: 0; padding-bottom: 0; border-top: 0; }
 /* 수어 막기: 스크롤 없이 하늘과 카메라를 한 화면에 */
 .bk-body.ls-body { display: flex; overflow: hidden; padding-top: 0; padding-bottom: calc(8px + var(--sab)); }
 .pg:has(.bk-body) .ls-foot { display: none; }
