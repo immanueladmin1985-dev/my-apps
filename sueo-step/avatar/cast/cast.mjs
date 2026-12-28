@@ -16,8 +16,10 @@ async function unpack(buf) {
   for (const [k, t, off, len, lo, hi] of head.arrays) { const a = new TYPES[t](raw.slice(off, off + len * TYPES[t].BYTES_PER_ELEMENT)); A[k] = lo === undefined ? a : Float32Array.from(a, v => lo + (v / 65535) * (hi - lo)); }
   const pics = {}; await Promise.all(Object.entries(head.pics).map(async ([k, [off, len]]) => { const b = await createImageBitmap(new Blob([new Uint8Array(buf, at + off, len)], { type: 'image/webp' })), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d', { willReadFrequently: true }).drawImage(b, 0, 0); b.close(); pics[k] = c; }));
   const unit = a => Float32Array.from(a, v => v / 255), flat = a => a && unit(a);
+  /* 뼈 무게는 한 칸(0~255)으로 줄여 담아 넷을 더해도 꼭 255 가 되지 않습니다. 그대로 쓰면 점마다 조금씩 어긋나 옷의 줄무늬와 끝단이 울퉁불퉁해지므로, 더해서 1이 되게 맞춥니다. */
+  const whole = a => { const o = unit(a); for (let i = 0; i < o.length; i += 4) { const s = o[i] + o[i + 1] + o[i + 2] + o[i + 3]; if (s > 0) for (let k = 0; k < 4; k++) o[i + k] /= s; } return o; };
   return {
-    front: { pos: A.fpos, uv: A.fuv, uvs: A.fuvs }, back: { pos: A.bpos, uv: A.buv, uvs: A.buvs }, idx: Array.from(A.idx), ji: head.wide ? A.ji : Uint16Array.from(A.ji), jw: unit(A.jw), sideW: flat(A.sideW), fore: flat(A.fore), armOf: flat(A.armOf), handOf: flat(A.handOf),
+    front: { pos: A.fpos, uv: A.fuv, uvs: A.fuvs }, back: { pos: A.bpos, uv: A.buv, uvs: A.buvs }, idx: Array.from(A.idx), ji: head.wide ? A.ji : Uint16Array.from(A.ji), jw: whole(A.jw), sideW: flat(A.sideW), fore: flat(A.fore), armOf: flat(A.armOf), handOf: flat(A.handOf),
     mask: pics.mask, handZ: head.handZ, bones: head.bones, hands: head.hands, marks: head.marks, stuck: 0,
     tex: { front: pics.front, back: pics.back || pics.front, side: pics.side || null, ...(pics.frontArm ? { frontArm: pics.frontArm, backArm: pics.backArm || pics.frontArm } : {}) },
     face: head.face ? { ...head.face, map: pics.faceMap, mask: pics.faceMask } : null
@@ -27,7 +29,7 @@ async function unpack(buf) {
 /* 몸 앞면의 깊이: 손이 얼굴과 가슴에 닿는 자리를 두 몸에서 맞추는 데 씁니다. */
 /* HAND: 손 길이(키 1.6 기준). 얼굴이 작은 인물은 얼굴 크기에 맞춰 줄입니다. */
 /* EAR: 비스듬히 볼 때도 앞 그림의 귀를 그대로 쓰는 인물. 나머지는 옆 그림의 귀로 바꿉니다. */
-const CELL = 0.02, HAND = 0.258, LONG = 1.5, EDGE = 2.2, THICK = 0.05, JAW = ['hair-2'], EAR = ['helper-1', 'cook-2', 'nurse-2', 'singer-2', 'farmer-2'];
+const CELL = 0.02, HAND = 0.258, LONG = 1.5, EDGE = 2.2, THICK = 0.05, JAW = ['hair-2'], EAR = ['helper-1', 'teacher-1', 'friend-1', 'cook-2', 'nurse-2', 'singer-2', 'farmer-2'];
 /* 칸마다 잰 깊이를 넓게 이어 매끈한 면으로 만듭니다. 칸을 넘을 때 값이 계단처럼 바뀌면 손이 앞뒤로 튀어 떨려 보입니다. */
 const WX = 70, HY = 110, LOW = 5, FAR = 14, SOFT = 5;
 function relief(cells) {

@@ -1,4 +1,5 @@
 /* 그림 인물 만들기(브라우저에서 부릅니다). 앞·옆·뒤가 한 줄로 선 그림과 표정 여섯 그림을 받아 avatar/cast/<이름>.bin 을 만듭니다.
+   옷이 파란색이나 남색이면 배경과 함께 지워질 수 있으니, 배경을 미리 투명하게 만든 PNG 를 넣습니다(투명한 그림은 그대로 씁니다).
    입체는 따라쟁이(mimic/js)의 만들기를 그대로 쓰고, 여기서는 avatar/cast/cast.mjs 의 unpack 이 읽는 모양으로 묶기만 합니다.
    쓰는 법: 저장소를 서버로 연 페이지에서 const { pack } = await import('/sueo-step/tools/castpack.mjs'); const r = await pack(몸 그림 Blob, 표정 그림 Blob, { sex: 'f' }); r.bytes 를 저장 */
 import { load, cut, fit, joints } from '../../mimic/js/cutout.mjs';
