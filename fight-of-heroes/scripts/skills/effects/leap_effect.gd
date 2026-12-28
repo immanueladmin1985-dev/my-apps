@@ -45,7 +45,9 @@ func land(ctx: SkillContext, at: Vector2) -> void:
 	if not ctx.caster_valid():
 		return
 	var r := land_radius(ctx.caster)
+	PixelSkill.now = String(ctx.skill.id) if ctx.skill != null else ""
 	SkillFx.burst(ctx.caster, at, r, style)
+	PixelSkill.now = ""
 	if Net.is_client():
 		return
 	for u in Targeting.in_radius(ctx.caster.get_tree(), at, r, ctx.team(), Enums.TargetTeam.ENEMY, true):
@@ -62,6 +64,7 @@ class LeapRunner extends Node2D:
 	var to := Vector2.ZERO
 	var t := 0.0
 	var ring := 200.0
+	var _dotted := false
 
 	func setup(e: LeapEffect, c: SkillContext, a: Vector2, b: Vector2) -> void:
 		effect = e
@@ -70,6 +73,7 @@ class LeapRunner extends Node2D:
 		to = b
 		ring = e.land_radius(c.caster)
 		z_index = 1
+		_dotted = PixelZone.landing(c.caster, b, ring, e.style, self)
 
 	func _physics_process(delta: float) -> void:
 		if not ctx.caster_valid():
@@ -97,6 +101,8 @@ class LeapRunner extends Node2D:
 			v.position.y = -h
 
 	func _draw() -> void:
+		if _dotted:
+			return
 		var col := SkillFx.colors(effect.style)
 		var k := 1.0 - t
 		draw_circle(Vector2.ZERO, ring, Color(col.c, 0.18))

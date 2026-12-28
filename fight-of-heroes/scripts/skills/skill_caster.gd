@@ -252,6 +252,8 @@ func _direct_hit_fx(s: SkillData, ctx: SkillContext) -> void:
 	for e in s.effects:
 		if e is AreaEffect or e is ProjectileEffect or e is DashEffect or e is LineZoneEffect or e is TeleportEffect or e is SummonEffect or e is BarrageEffect:
 			return
+	if PixelSkill.direct(s, ctx):
+		return
 	var style := SkillFx.style_of(s)
 	var to: Vector2 = ctx.target_unit.global_position
 	SkillFx.line(unit, unit.global_position, to, 22.0, style)

@@ -76,3 +76,4 @@ func apply(ctx: SkillContext) -> void:
 		if not mirror_slots.is_empty():
 			m.set_mirror(mirror_slots)
 		SkillFx.puff(c, pos, 50.0, "dark")
+		PixelSkill.reveal(m, PixelSkill.now)

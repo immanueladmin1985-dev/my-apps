@@ -41,8 +41,12 @@ func _ready() -> void:
 		GameManager.match_config = config
 	map = DataRegistry.map_data(config.map_id)
 	View.setup_from_settings()
+	PixelHero.refresh()
+	PixelEnd.forget()
 	camera.zoom = Vector2(camera.zoom.x, camera.zoom.x * View.tilt)
 	arena.build(map)
+	PixelFx.add_layers(self, world, $Effects)
+	PixelBush.place(world, map, true)
 	hero_manager.setup(world, map, config)
 	ai_manager.setup(config.difficulty, hero_manager)
 	ai_manager.raid = config.is_raid()

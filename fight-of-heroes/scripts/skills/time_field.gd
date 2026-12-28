@@ -10,6 +10,7 @@ var radius := 220.0
 var life := 2.5
 var _age := 0.0
 var _tick_left := 0.0
+var _dotted := false
 
 
 func setup(e: TimeFieldEffect, c: SkillContext, seconds: float) -> void:
@@ -30,6 +31,15 @@ static func factor_for(p: Node2D) -> float:
 	return k
 
 
+func _process(_delta: float) -> void:
+	if _dotted or not PixelFx.enabled():
+		return
+	for fx in PixelFx.both(get_tree(), "clock144", global_position, radius / PixelHero.DOT / 144.0):
+		fx._follow = self
+		fx.keep(maxf(0.1, life - _age - 0.15))
+		_dotted = true
+
+
 func _physics_process(delta: float) -> void:
 	_age += delta
 	if _age >= life:
@@ -46,6 +56,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if PixelFx.enabled():
+		return
 	var fade := clampf((life - _age) / 0.3, 0.0, 1.0) * clampf(_age / 0.15, 0.0, 1.0)
 	var c := SkillFx.colors("time")
 	SkillFx.draw_ground(self, radius, "time", 0.6 * fade, _age)

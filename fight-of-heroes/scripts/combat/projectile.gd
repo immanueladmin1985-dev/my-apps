@@ -26,6 +26,9 @@ var style := ""
 ## 벽에 막혔을 때 부른다 (막힌 자리, 날아가던 방향). 작살 사냥꾼의 벽 갈고리.
 var on_wall: Callable
 var _trail: CPUParticles2D = null
+## 도트 투사체: 그림 이름. 비어 있으면 원래 그림
+var _dot := ""
+var _age := 0.0
 
 var _traveled := 0.0
 var _target_dash := 0
@@ -70,6 +73,7 @@ func _physics_process(delta: float) -> void:
 	if not _started:
 		_started = true
 		_origin = global_position
+	_age += delta
 	var step := speed * delta
 	# 정지 지대(시간술사) 안에서는 적의 투사체가 느려진다.
 	step *= TimeField.factor_for(self)
@@ -164,7 +168,11 @@ func _move(v: Vector2) -> bool:
 
 
 func _ready() -> void:
+	_dot = PixelShot.look(self)
 	if style == "":
+		return
+	if _dot != "":
+		PixelShot.premult(self)
 		return
 	# 스킬 투사체: 지나간 자리에 입자 꼬리
 	_trail = SkillFx._particles(style, 8 if basic_attack else 18, 0.35)
@@ -182,12 +190,17 @@ func _ready() -> void:
 
 ## 사라진다. 스킬 투사체는 그 자리에서 작게 터진다.
 func _finish() -> void:
-	if style != "" and _started and is_inside_tree():
+	if _dot != "" and _started and is_inside_tree():
+		PixelFx.small(self, global_position, 24.0 if basic_attack else maxf(30.0, width), style)
+	elif style != "" and _started and is_inside_tree():
 		SkillFx.burst(self, global_position, 26.0 if basic_attack else maxf(30.0, width * 1.2), style)
 	queue_free()
 
 
 func _draw() -> void:
+	if _dot != "":
+		PixelShot.draw(self, _dot, _age)
+		return
 	var len := 26.0 if homing_target == null else 16.0
 	if style != "":
 		var img := SkillFx.art(style, "projectile")

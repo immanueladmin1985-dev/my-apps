@@ -10,6 +10,11 @@ var _tick_left := 0.0
 var _started := false
 var _style := "arcane"
 var _t := 0.0
+## 도트 예고: 이것이 그리면 여기서는 그리지 않는다
+var _dotted := false
+var _fell := false
+## 도트 바닥: 한동안 남는 범위를 PixelField 가 그린다
+var _field := false
 
 
 func _ready() -> void:
@@ -56,17 +61,27 @@ func _physics_process(delta: float) -> void:
 			return
 		global_position = ctx.caster.global_position
 	if not _started:
+		if _t == 0.0 and effect.delay > 0.0:
+			_dotted = PixelZone.watch(self)
 		_delay_left -= delta
+		if _dotted and not _fell and _delay_left < 0.32 and ctx.skill != null and PixelFx.falls(String(ctx.skill.id)):
+			_fell = true
+			PixelFx.fall(self, global_position, _style, _delay_left, effect.radius)
 		if _delay_left <= 0.0:
 			_started = true
 			remove_from_group("telegraphs")
 			if effect.duration <= 0.0:
 				effect.hit(ctx, global_position)
+				if effect.radius >= 550.0 and PixelZone.swirl(self, global_position, effect.radius, _style):
+					queue_free()
+					return
 				SkillFx.burst(self, global_position, effect.radius, _style)
 				queue_free()
 				return
-			SkillFx.burst(self, global_position, effect.radius, _style)
-			SkillFx.persistent(self, effect.radius, _style)
+			_field = PixelField.put(self, _style)
+			if not _field:
+				SkillFx.burst(self, global_position, effect.radius, _style)
+				SkillFx.persistent(self, effect.radius, _style)
 	else:
 		_tick_left -= delta
 		if _tick_left <= 0.0:
@@ -82,6 +97,8 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var sc := SkillFx.colors(_style)
+	if _field or (not _started and _dotted):
+		return
 	if not _started:
 		# 예고: 효과 색으로 안쪽이 차오르고, 테두리는 위험을 알리는 빨강
 		var t := 1.0 - clampf(_delay_left / maxf(0.01, effect.delay), 0.0, 1.0)

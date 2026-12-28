@@ -6,6 +6,8 @@ const WALL := 120.0
 
 var map: MapData
 var nav_region: NavigationRegion2D
+## 도트 둥지: 0 = 모두, 1 = 바닥만, 2 = 벽만 (둥지 그림이 바닥과 벽 사이에 들어간다)
+var part := 0
 
 
 func build(map_data: MapData) -> void:
@@ -21,6 +23,16 @@ func build(map_data: MapData) -> void:
 	for pl in map.pillars:
 		_add_pillar(Vector2(pl.x, pl.y), pl.z)
 	_bake_navigation(bounds)
+	if PixelMap.usable(map):
+		part = 3
+		add_child(PixelMap.new().build(map))
+	elif PixelLair.usable(map):
+		part = 1
+		add_child(PixelLair.new().place(map.lava_areas[0]))
+		var walls := Arena.new()
+		walls.map = map
+		walls.part = 2
+		add_child(walls)
 	queue_redraw()
 
 
@@ -81,7 +93,12 @@ func _draw() -> void:
 	if map == null:
 		return
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	if part == 2:
+		_draw_walls()
+		return
 	draw_rect(Rect2(Vector2(-WALL, -WALL), map.size + Vector2(WALL, WALL) * 2), Color(0.04, 0.05, 0.04))
+	if part == 3:
+		return
 	var ground := Art.texture("map", "ground_grass")
 	if ground != null:
 		draw_texture_rect(ground, Rect2(Vector2.ZERO, map.size), true)
@@ -99,9 +116,13 @@ func _draw() -> void:
 	var cfg := DataRegistry.combat_config()
 	var lava := Art.texture("map", "ground_lava")
 	for r in map.lava_areas:
+		if part == 1:
+			continue
 		# 가장자리는 풀밭과 섞이도록 고르지 않게 흐려진다.
 		_draw_soft_rect(r, 70.0, lava, Color.WHITE if lava != null else Color(0.3, 0.12, 0.08))
 	for c: CampData in map.camps:
+		if part == 1 and map.lava_areas[0].has_point(c.position):
+			continue
 		_draw_camp(c)
 	for b in map.bushes:
 		_draw_bush(Vector2(b.x, b.y), b.z)
@@ -119,6 +140,11 @@ func _draw() -> void:
 		var shop_pos := pos + Vector2(toward_edge * cfg.fountain_radius * 0.15, -cfg.fountain_radius * 0.95)
 		if not _draw_object("shop", shop_pos, 150.0):
 			_draw_plain_shop(shop_pos)
+	if part != 1:
+		_draw_walls()
+
+
+func _draw_walls() -> void:
 	var wall := Art.texture("map", "wall_rock")
 	# 기울어진 시점에서는 아래쪽(앞쪽)에 있는 벽을 나중에 그려야 앞면이 뒤 벽을 가린다.
 	var walls: Array = []  # 네모 벽(Rect2)과 둥근 기둥(Vector3)을 함께 담는다

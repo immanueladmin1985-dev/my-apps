@@ -52,8 +52,51 @@ func setup(map_data: MapData, hm: HeroManager, team: int) -> void:
 	_texture = ImageTexture.create_from_image(_image)
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	z_index = 40
+	if PixelDraw.on():
+		_dot_edges()
 	current = self
 	refresh(0.0)
+
+
+## 도트로: 가장자리를 점 무늬로 끊는다. 비추는 자리와 어두워지는 빠르기는 그대로다.
+const DOTS := """
+shader_type canvas_item;
+render_mode unshaded;
+uniform sampler2D sight : filter_linear, repeat_disable;
+uniform vec2 dot_size;
+uniform vec2 area;
+uniform float most = 0.8;
+varying vec2 at;
+const int B[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
+void vertex() { at = VERTEX; }
+void fragment() {
+	ivec2 d = ivec2(floor(at / dot_size));
+	vec2 p = (vec2(d) + 0.5) * dot_size / area;
+	float a = most;
+	if (p.x > 0.0 && p.y > 0.0 && p.x < 1.0 && p.y < 1.0) {
+		vec2 s = 0.55 / vec2(textureSize(sight, 0));
+		a = 0.25 * (texture(sight, p + vec2(s.x, s.y)).a + texture(sight, p + vec2(-s.x, s.y)).a
+			+ texture(sight, p + vec2(s.x, -s.y)).a + texture(sight, p - s).a);
+	}
+	float steps = 5.0;
+	float v = a / most * steps;
+	float lim = (float(B[(d.y & 3) * 4 + (d.x & 3)]) + 0.5) / 16.0;
+	v = floor(v) + step(lim, clamp((fract(v) - 0.5) * 2.2 + 0.5, 0.0, 1.0));
+	COLOR = vec4(0.02, 0.02, 0.05, v / steps * most);
+}
+"""
+
+
+func _dot_edges() -> void:
+	var sh := Shader.new()
+	sh.code = DOTS
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("sight", _texture)
+	m.set_shader_parameter("dot_size", PixelMap.dots())
+	m.set_shader_parameter("area", Vector2(cols, rows) * CELL)
+	m.set_shader_parameter("most", MAX_DARK)
+	material = m
 
 
 func _exit_tree() -> void:

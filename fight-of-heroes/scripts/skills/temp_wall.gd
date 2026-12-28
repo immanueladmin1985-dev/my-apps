@@ -7,6 +7,7 @@ var thickness := 36.0
 var life := 3.0
 var style := "ice"
 var _age := 0.0
+var _dotted := false
 
 
 func setup(l: float, t: float, seconds: float, s: String) -> void:
@@ -25,6 +26,8 @@ func setup(l: float, t: float, seconds: float, s: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _age == 0.0:
+		_dotted = PixelWall.raise(self)
 	_age += delta
 	if _age >= life:
 		queue_free()
@@ -32,6 +35,8 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	if _dotted:
+		return
 	var c := SkillFx.colors(style)
 	var fade := clampf((life - _age) / 0.5, 0.0, 1.0)
 	var r := Rect2(Vector2(-length, -thickness) * 0.5, Vector2(length, thickness))

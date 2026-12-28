@@ -12,8 +12,9 @@ static func counter(unit, attacker, data: StatusEffectData, rank: int) -> void:
 	var to: Vector2 = attacker.global_position - unit.global_position
 	ctx.direction = to.normalized() if to.length() > 1.0 else unit.facing
 	unit.facing = ctx.direction
-	SkillFx.line(unit, unit.global_position, attacker.global_position, 26.0, "steel")
-	SkillFx.burst(unit, unit.global_position, 60.0, "steel")
+	if not PixelFx.enabled():
+		SkillFx.line(unit, unit.global_position, attacker.global_position, 26.0, "steel")
+		SkillFx.burst(unit, unit.global_position, 60.0, "steel")
 	if unit is Hero and unit.controller is PlayerController:
 		EventBus.notice.emit("받아치기!")
 	SkillEffect.apply_list(data.parry_effects, ctx)

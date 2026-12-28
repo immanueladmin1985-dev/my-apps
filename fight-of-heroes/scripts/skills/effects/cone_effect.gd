@@ -26,11 +26,12 @@ func apply(ctx: SkillContext) -> void:
 		return
 	var origin: Vector2 = ctx.caster.global_position
 	var dir := ctx.direction.normalized() if ctx.direction.length() > 0.01 else Vector2.RIGHT
-	var fx := ConeFx.new()
-	fx.setup(radius, angle, color, SkillFx.style_of(ctx.skill))
-	Targeting.effects_parent(ctx.caster).add_child(fx)
-	fx.global_position = origin
-	fx.rotation = dir.angle()
+	if not PixelSkill.cone(ctx, origin, dir, radius, angle):
+		var fx := ConeFx.new()
+		fx.setup(radius, angle, color, SkillFx.style_of(ctx.skill))
+		Targeting.effects_parent(ctx.caster).add_child(fx)
+		fx.global_position = origin
+		fx.rotation = dir.angle()
 	if Net.is_client():
 		return
 	for u in Targeting.in_radius(ctx.caster.get_tree(), origin, radius, ctx.team(), affects, true):

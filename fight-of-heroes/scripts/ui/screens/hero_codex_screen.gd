@@ -66,6 +66,7 @@ func show_hero(id: String) -> void:
 	art_rect.texture = Art.texture("heroes", h.id)
 	art_rect.visible = art_rect.texture != null
 	art_rect.flip_h = Art.is_flipped(h.id)
+	PixelPortrait.over(art_rect, h.id)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 14)
 	detail.add_child(top)
@@ -121,7 +122,7 @@ func show_hero(id: String) -> void:
 			detail.add_child(UiKit.wrap_label(a.description, 16))
 	if h.gauge_name != "":
 		detail.add_child(UiKit.wrap_label("고유 게이지: %s (최대 %d). 체력 막대 아래와 화면 아래 이름 옆에 보입니다." % [h.gauge_name, int(h.gauge_max)], 16, UiKit.MUTED))
-	if art_rect.texture != null:
+	if art_rect.texture != null and not PixelHero.has_art(h.id):  # 도트 영웅은 모두 오른쪽을 본다
 		var fb := UiKit.button("그림 좌우 바꾸기", Vector2(220, 50), 18)
 		fb.name = "FlipArt"
 		fb.pressed.connect(func():

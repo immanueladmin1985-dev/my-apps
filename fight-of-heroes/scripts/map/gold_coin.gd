@@ -45,6 +45,8 @@ func _process(_d: float) -> void:
 
 func _draw() -> void:
 	var blink := 1.0 if _age < life - 4.0 else (0.4 + 0.6 * absf(sin(_age * 8.0)))
+	if PixelMap.prop(self, "coin", Vector2(0, -16 + roundf(sin(_age * 6.0) * 1.5) * 2.0), Color(1, 1, 1, blink)):
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, View.upright()))
 	var bob := sin(_age * 6.0) * 3.0
 	if Art.draw_ui(self, "icon_gold", Vector2(0, -12 + bob), 30.0, Color(1, 1, 1, blink)):

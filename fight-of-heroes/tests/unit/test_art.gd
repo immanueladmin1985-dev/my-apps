@@ -41,6 +41,7 @@ func test_real_art_files() -> void:
 
 
 func test_hero_and_monster_art() -> void:
+	PixelHero._on = false  # 그림 한 장 방식(도트 그림을 끈 때)
 	Art.set_override("heroes", "monk", _tex())
 	Art.set_override("heroes", "dragon_knight", _tex())
 	Art.set_override("heroes", "dragon_knight_dragon", _tex(96, 96))
@@ -60,6 +61,7 @@ func test_hero_and_monster_art() -> void:
 	CombatManager.apply_damage(h, DamageInfo.new(dk, 99999.0, Enums.DamageType.TRUE))
 	await frames(2)
 	check(h.is_dead, "쓰러진 영웅도 그림으로 그려짐")
+	PixelHero._on = true
 
 
 func test_skill_icon() -> void:

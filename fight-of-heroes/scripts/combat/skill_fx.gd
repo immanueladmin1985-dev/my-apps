@@ -124,6 +124,8 @@ var _follow = null
 
 ## 원형 범위가 터질 때: 바닥 섬광 + 퍼지는 고리 + 입자
 static func burst(parent_of: Node, pos: Vector2, radius: float, style: String) -> SkillFx:
+	if PixelFx.burst(parent_of, pos, radius, style):
+		return null
 	var fx := SkillFx.new()
 	fx._kind = "burst"
 	fx._radius = radius
@@ -153,6 +155,8 @@ static func burst(parent_of: Node, pos: Vector2, radius: float, style: String) -
 
 ## 넓은 오라·패시브: 옅게 퍼지는 고리 하나 (그림·입자 없이)
 static func aura(parent_of: Node, pos: Vector2, radius: float, style: String) -> SkillFx:
+	if PixelZone.sigil(parent_of, pos, radius, style):
+		return null
 	var fx := SkillFx.new()
 	fx._kind = "aura"
 	fx._radius = radius
@@ -165,6 +169,8 @@ static func aura(parent_of: Node, pos: Vector2, radius: float, style: String) ->
 
 ## 직선 범위가 터질 때: 밝은 띠 + 길을 따라 흩어지는 입자
 static func line(parent_of: Node, a: Vector2, b: Vector2, width: float, style: String) -> SkillFx:
+	if PixelZone.streak(parent_of, a, b, width, style):
+		return null
 	var fx := SkillFx.new()
 	fx._kind = "line"
 	fx._to = b - a
@@ -196,7 +202,11 @@ static func line(parent_of: Node, a: Vector2, b: Vector2, width: float, style: S
 
 ## 순간이동·소환 자리에서 잠깐 피어오르는 입자
 static func puff(parent_of: Node, pos: Vector2, radius: float, style: String) -> SkillFx:
+	if PixelFx.puff(parent_of, pos, radius, style):
+		return null
 	var fx := burst(parent_of, pos, radius, style)
+	if fx == null:
+		return null
 	fx._kind = "puff"
 	return fx
 
@@ -204,6 +214,8 @@ static func puff(parent_of: Node, pos: Vector2, radius: float, style: String) ->
 ## 유닛 위로 반짝이며 올라가는 입자 (치유·보호막·강화). 유닛 노드에 붙이지 않고 효과 층에서 유닛을 따라간다.
 static func sparkle(unit: Node2D, style: String, amount := 14) -> void:
 	if unit == null or not is_instance_valid(unit) or not unit.is_inside_tree():
+		return
+	if PixelFx.rise(unit, style):
 		return
 	var fx := SkillFx.new()
 	fx._kind = "follow"
@@ -232,6 +244,8 @@ static func sparkle(unit: Node2D, style: String, amount := 14) -> void:
 ## 자기 강화(기 모으기·과부하 등): 발밑에 무늬가 펼쳐지고, 고리가 몸쪽으로 모이며, 입자가 기둥처럼 솟는다.
 static func power_up(unit: Node2D, style: String) -> void:
 	if unit == null or not is_instance_valid(unit) or not unit.is_inside_tree():
+		return
+	if PixelFx.rise(unit, style, true):
 		return
 	var fx := SkillFx.new()
 	fx._kind = "powerup"

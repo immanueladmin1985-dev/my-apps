@@ -836,7 +836,8 @@ func _on_match_ended(winner: int, reason: String) -> void:
 			"timeout": "제한 시간 안에 레이드 보스를 쓰러뜨리지 못했습니다.",
 			"wiped": "우리 팀 영웅이 모두 쓰러졌습니다."}.get(reason, "")
 	_release_all_touches()
-	await get_tree().create_timer(1.2).timeout
+	var shown: bool = await PixelFinale.wait()
+	await get_tree().create_timer(0.1 if shown else 1.2).timeout
 	get_tree().paused = true
 	result_panel.visible = true
 

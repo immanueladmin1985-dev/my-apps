@@ -83,6 +83,13 @@ func _draw() -> void:
 	for s in spots:
 		var p: Vector2 = s.pos
 		# 제단 받침
+		if PixelMap.prop(self, "rune_stone", p):
+			if s.kind != "":
+				var pc: Color = COLORS[s.kind]
+				var step := fmod(floorf(t * 8.0) / 8.0 * 20.0, 14.0)
+				draw_arc(p + Vector2(0, -8), 30.0 + step, 0, TAU, 40, Color(pc, 0.6), 2.0)
+				PixelMap.prop(self, "rune_" + s.kind, p + Vector2(0, -44 + roundf(sin(t * 3.0) * 2.0) * 2.0))
+			continue
 		draw_circle(p + Vector2(0, 6), 40.0, Color(0, 0, 0, 0.25))
 		draw_circle(p, 38.0, Color(0.45, 0.42, 0.4))
 		draw_arc(p, 38.0, 0, TAU, 40, Color(0.2, 0.18, 0.16), 3.0)

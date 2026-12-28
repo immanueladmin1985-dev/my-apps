@@ -46,4 +46,6 @@ func apply(ctx: SkillContext) -> void:
 	c.get_tree().create_timer(lifetime, false).timeout.connect(func():
 		var d = instance_from_id(decoy_id)
 		if d != null and is_instance_valid(d):
-			SkillFx.burst(d, d.global_position, 70.0, style))
+			PixelSkill.now = "ninja_e"
+			SkillFx.puff(d, d.global_position, 70.0, style)
+			PixelSkill.now = "")

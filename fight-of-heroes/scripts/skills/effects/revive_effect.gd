@@ -29,6 +29,9 @@ func apply(ctx: SkillContext) -> void:
 	h.respawn_at(h.global_position)
 	h.health.hp = h.health.max_hp() * SkillData.at(hp_ratio, ctx.rank)
 	EventBus.hero_respawned.emit(h)
-	SkillFx.power_up(h, "holy")
-	SkillFx.burst(h, h.global_position, 120.0, "holy")
+	if PixelFx.enabled():
+		PixelFx.on(h, "wings80")
+	else:
+		SkillFx.power_up(h, "holy")
+		SkillFx.burst(h, h.global_position, 120.0, "holy")
 	EventBus.notice.emit("%s 이(가) %s 을(를) 되살렸습니다!" % [ctx.caster.display_name, h.display_name])

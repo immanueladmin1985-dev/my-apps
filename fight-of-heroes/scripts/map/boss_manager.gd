@@ -55,4 +55,5 @@ func _on_unit_died(victim, killer) -> void:
 			if not h.is_dead:
 				h.status.apply(d.team_buff, d.team_buff_duration, 0.0, null)
 	if victim.is_final_boss() and battle != null:
+		PixelFinale.start(victim)
 		battle.finish(team, "raid" if _raid() else "boss")

@@ -363,12 +363,14 @@ func _refresh() -> void:
 	if h == null:
 		info.text = "이 칸은 무작위 영웅으로 채웁니다. 영웅을 누르면 이 칸에 넣습니다."
 		art_rect.texture = null
+		PixelPortrait.over(art_rect, "")
 		skills_label.text = ""
 	else:
 		info.text = "%s · %s · 난이도 %s · 기본 역할 %s\n패시브 %s" % [h.display_name, h.role, "★".repeat(h.difficulty), ROLE_NAMES.get(h.preferred_role, ""), h.passive_description]
 		art_rect.texture = Art.texture("heroes", h.id)
 		art_rect.visible = art_rect.texture != null
 		art_rect.flip_h = Art.is_flipped(h.id)
+		PixelPortrait.over(art_rect, h.id)
 		skills_label.text = _skill_lines(h)
 	if bans_done and not bans.is_empty():
 		info.text = "밴이 끝났습니다. 금지된 영웅: %s. 영웅을 고른 뒤 시작을 누르세요.\n" % _ban_names() + info.text

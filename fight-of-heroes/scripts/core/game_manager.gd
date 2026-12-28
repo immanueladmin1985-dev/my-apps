@@ -177,6 +177,7 @@ func on_match_finished(summary: Dictionary, battle: Node) -> void:
 			last_progress = ProgressMeta.apply_match(summary)
 	match_finished.emit(summary)
 	if get_tree().current_scene == battle:
+		await PixelFinale.wait()
 		await get_tree().create_timer(RESULTS_DELAY, true, false, true).timeout
 		if get_tree().current_scene == battle:
 			goto(RESULTS_SCENE)

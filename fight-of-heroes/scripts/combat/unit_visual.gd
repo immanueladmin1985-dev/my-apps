@@ -12,8 +12,17 @@ var glyph := "?"
 var weapon := "sword"
 var is_player := false
 var sprite: AnimatedSprite2D = null
+## 도트 그림: 있으면 그림 한 장 대신 이것을 쓴다
+var pixel: PixelHero = null
+## 도트 기운: 몸 뒤와 앞. 비어 있으면 원래 고리를 그린다.
+var glows: Array = []
+## 도트로 그린 발밑 고리와 머리 위 표시
+var marks: Array = []
 var _swing := 0.0
 var _hit_flash := 0.0
+## 용기사만: 사람 모습과 용 모습
+var pixel_man: PixelHero = null
+var pixel_form: PixelHero = null
 ## 그림 한 장 방식: 기본 그림과 변신했을 때 그림 (없으면 null)
 var art: Texture2D = null
 var art_alt: Texture2D = null
@@ -39,6 +48,19 @@ func setup(u) -> void:
 			sprite = AnimatedSprite2D.new()
 			sprite.sprite_frames = d.sprite_frames
 			add_child(sprite)
+		elif PixelHero.has_art(d.id):
+			pixel = PixelHero.new()
+			add_child(pixel)
+			pixel.setup(u, d.id)
+			# 변신한 모습은 따로 그린 도트 그림으로 움직인다
+			if d.id == "dragon_knight" and u is Hero:
+				pixel_man = pixel
+				pixel_form = PixelHero.new()
+				add_child(pixel_form)
+				pixel_form.setup(u, "dragon_knight_dragon")
+				pixel_form.form = true
+				pixel_form.awake = false
+				pixel_form.visible = false
 		else:
 			var kind := "heroes" if u is Hero else "monsters"
 			art = Art.texture(kind, d.id)
@@ -46,6 +68,11 @@ func setup(u) -> void:
 				_user_flip = Art.is_flipped(d.id)
 				art_alt = Art.texture(kind, d.id + "_dragon")
 				art_alt_status = "dragon_form"
+	glows = PixelAura.attach(self, u)
+	if pixel != null:
+		marks = PixelMarks.attach(self)
+	if u is Monster:
+		PixelFx.warm(u.data.id)
 	u.attack.attack_started.connect(func(_t): _swing = 1.0)
 	u.health.changed.connect(_on_health_changed)
 	if Beat.has_beat(u):
@@ -77,6 +104,9 @@ func _process(delta: float) -> void:
 	_perfect = maxf(0.0, _perfect - delta * 2.5)
 	if sprite != null:
 		_update_sprite()
+	if unit != null and unit.is_dead and pixel != null and pixel.ending != null:
+		visible = false
+		PixelEnd.show_for(unit)
 	queue_redraw()
 
 
@@ -103,7 +133,14 @@ func _draw() -> void:
 	var vs: float = unit.status.visual_scale() * unit.size_scale
 	scale = Vector2(vs, vs * View.upright())
 	# 전장의 안개: 보이지 않는 곳의 적·몬스터는 그리지 않는다.
-	if not FogOfWar.can_see(unit):
+	var seen := FogOfWar.can_see(unit)
+	if pixel_form != null:
+		_pick_form(unit.status.visual_scale())
+	if pixel != null:
+		pixel.visible = seen
+	for g in glows + marks:
+		g.visible = false
+	if not seen:
 		return
 	var r: float = unit.radius
 	var team_c := Enums.team_color(unit.team)
@@ -113,19 +150,31 @@ func _draw() -> void:
 		alpha = 0.55
 	if unit.status.is_stealthed():
 		if Enums.is_enemy(viewer_team, unit.team):
+			if pixel != null:
+				pixel.visible = false
 			return
 		alpha = 0.4
 	# 발밑 그림자: 가장자리가 흐린 타원. 기둥 그림자처럼 오른쪽 아래로 살짝 비켜 있어 바닥에 서 있어 보인다.
-	draw_set_transform(Vector2(r * 0.15, r * 0.8), 0.0, Vector2(1.0, 0.4))
-	draw_texture_rect(SkillFx.tex("dot"), Rect2(-Vector2(r, r) * 1.6, Vector2(r, r) * 3.2), false, Color(0, 0, 0, 0.6 * alpha))
-	draw_circle(Vector2.ZERO, r * 0.8, Color(0, 0, 0, 0.18 * alpha))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if marks.is_empty():
+		draw_set_transform(Vector2(r * 0.15, r * 0.8), 0.0, Vector2(1.0, 0.4))
+		draw_texture_rect(SkillFx.tex("dot"), Rect2(-Vector2(r, r) * 1.6, Vector2(r, r) * 3.2), false, Color(0, 0, 0, 0.6 * alpha))
+		draw_circle(Vector2.ZERO, r * 0.8, Color(0, 0, 0, 0.18 * alpha))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for m in marks:
+		m.put(alpha)
+	for g in glows:
+		g.visible = true
+		g.alpha = alpha
 	if not unit.is_dead:
-		_draw_buff_ground(r, alpha)
-		_draw_song_ground(r, alpha)
+		if glows.is_empty():
+			_draw_buff_ground(r, alpha)
+		if marks.is_empty():
+			_draw_song_ground(r, alpha)
 	_head_y = -r
 	var tex := _current_art()
-	if tex != null and sprite == null:
+	if pixel != null:
+		_draw_pixel_ground(r, alpha)
+	elif tex != null and sprite == null:
 		_draw_art(tex, r, team_c, alpha)
 	else:
 		if is_player:
@@ -135,15 +184,47 @@ func _draw() -> void:
 	if unit.is_dead:
 		_draw_dead_label(r)
 		return
-	if unit is Monster and unit.is_boss() and unit.is_shielded():
+	if glows.is_empty() and unit is Monster and unit.is_boss() and unit.is_shielded():
 		# 얼음 보호막: 졸개가 살아 있는 동안 보스 둘레에 육각 얼음 벽을 그린다.
 		var hex := PackedVector2Array()
 		for i in 7:
 			hex.append(Vector2.from_angle(TAU * i / 6.0 + Unit.now() * 0.4) * (r + 26.0))
 		draw_polyline(hex, Color(0.6, 0.95, 1.0, 0.85), 5.0)
 		draw_circle(Vector2.ZERO, r + 22.0, Color(0.6, 0.9, 1.0, 0.12))
-	_draw_status(r)
-	_draw_bars(r, team_c)
+	if marks.is_empty():
+		_draw_status(r)
+	if not PixelFinale.playing():
+		_draw_bars(r, team_c)
+
+
+## 도트 영웅: 발밑 고리는 PixelMarks 가, 몸은 PixelHero 가 그린다.
+func _draw_pixel_ground(r: float, alpha: float) -> void:
+	var feet := r * 0.75
+	var m := Color(1, 1, 1, 1.0 if unit.is_dead else alpha)
+	var tint: Color = unit.status.visual_tint()
+	if tint.a > 0.0 and pixel_form == null:
+		m = Color(m.lerp(Color(tint, 1.0), tint.a * 0.6), m.a)
+	if _hit_flash > 0.0:
+		m = Color(1.0, 1.0 - _hit_flash * 0.55, 1.0 - _hit_flash * 0.55, m.a)
+	pixel.tint = m
+	_head_y = feet - pixel.tall() * 0.96 * pixel.scale.y
+
+
+## 용기사: 변신하는 동작이 끝나면 용으로, 변신이 풀리면 사람으로 바꾼다. 커지는 배율은 그림에 이미 들어 있다.
+func _pick_form(vs: float) -> void:
+	var on: bool = not unit.is_dead and unit.status.has("dragon_form")
+	var want: PixelHero = pixel_form if on and not (pixel_man.anim == "r" and pixel_man._t < 0.85) else pixel_man
+	if want != pixel:
+		pixel.visible = false
+		pixel.awake = false
+		pixel = want
+		pixel.awake = true
+		pixel.play("idle")
+		if want == pixel_man:
+			PixelFx.play(get_tree(), "s_fire_h", unit.global_position, true, 1.6)
+	var k := 1.0 / maxf(0.1, vs)
+	pixel.scale = Vector2(k, k)
+	pixel.position.y = unit.radius * 0.8 * (1.0 - k)
 
 
 func _current_art() -> Texture2D:
@@ -166,6 +247,8 @@ func _draw_art(tex: Texture2D, r: float, team_c: Color, alpha: float) -> void:
 	elif unit.facing.x > 0.15:
 		_flip = false
 	var h := r * (HERO_ART_SCALE if unit is Hero else MONSTER_ART_SCALE)
+	if pixel != null:
+		h = tex.get_height() * PixelHero.DOT / maxf(0.1, unit.status.visual_scale())
 	var w := h * tex.get_width() / maxf(1.0, tex.get_height())
 	var bob := 0.0
 	if not unit.is_dead and unit.velocity.length() > 5.0:

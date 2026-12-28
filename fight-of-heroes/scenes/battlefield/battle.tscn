@@ -13,6 +13,8 @@
 [ext_resource type="Script" path="res://scripts/progression/experience_manager.gd" id="11_xp"]
 [ext_resource type="Script" path="res://scripts/items/shop_manager.gd" id="12_shop"]
 
+[ext_resource type="Script" path="res://scripts/pixel/pixel_effects.gd" id="13_px"]
+
 [node name="Battle" type="Node2D"]
 script = ExtResource("1_battle")
 
@@ -25,7 +27,8 @@ script = ExtResource("4_aim")
 [node name="World" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="Effects" type="Node2D" parent="." groups=["effects_layer"]]
+[node name="Effects" type="CanvasGroup" parent="." groups=["effects_layer"]]
+script = ExtResource("13_px")
 
 [node name="FloatingText" type="Node2D" parent="."]
 script = ExtResource("3_float")

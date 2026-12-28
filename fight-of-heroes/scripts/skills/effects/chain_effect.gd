@@ -31,5 +31,6 @@ func apply(ctx: SkillContext) -> void:
 		var c := ctx.with_target(best)
 		c.point = cur.global_position
 		SkillFx.line(ctx.caster, cur.global_position, best.global_position, 18.0, SkillFx.style_of(ctx.skill))
+		PixelSkill.chain(ctx, best)
 		SkillEffect.apply_list(effects, c)
 		cur = best

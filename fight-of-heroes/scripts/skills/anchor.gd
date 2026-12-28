@@ -13,6 +13,12 @@ var bound: Array = []
 ## 시험용: 끌어온 횟수
 var yanks := 0
 var _age := 0.0
+var _dotted := false
+## 도트: 닻 그림이 선 자리와, 거기서 닻 꼭대기 고리 구멍의 가운데까지 (점)
+var _foot := Vector2(36, 16)
+const RING := Vector2(8, -51.5)
+## 도트: 닻 그림 위에 그리는, 고리에 걸린 사슬의 첫 부분
+var _hook: Node2D
 
 
 func setup(e: AnchorEffect, c: SkillContext, seconds: float) -> void:
@@ -22,6 +28,24 @@ func setup(e: AnchorEffect, c: SkillContext, seconds: float) -> void:
 	radius = e.radius
 	life = seconds
 	add_to_group("anchors")
+
+
+func _process(_delta: float) -> void:
+	if _dotted or not PixelFx.enabled():
+		return
+	_dotted = PixelZone.ring(self, global_position, radius, "tide")
+	PixelShot.premult(self)
+	_foot = Vector2(36.0 * (-1.0 if ctx.caster_valid() and ctx.caster.facing.x < 0.0 else 1.0), 16)
+	for fx in PixelFx.both(get_tree(), "anchor", global_position + _foot):
+		fx._pause = [self, 0.8]
+	var high := PixelFx.layer(get_tree(), true)
+	if high != null:
+		_hook = Node2D.new()
+		high.add_child(_hook)  # 닻 그림 다음에 넣어 그 위에 그려진다
+		_hook.global_position = global_position
+		_hook.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tree_exiting.connect(_hook.queue_free)
+		_hook.draw.connect(func() -> void: _chains(_hook, 130.0))
 
 
 func _physics_process(delta: float) -> void:
@@ -51,8 +75,34 @@ func _physics_process(delta: float) -> void:
 		life = _age + 0.4  # 묶인 적이 없으면 곧 사라진다
 
 
+## 닻 꼭대기 고리에서 묶인 적까지. reach 까지만 그리면 고리에 걸린 앞부분이 닻 그림 위에 덧그려진다
+func _chains(on: CanvasItem, reach := INF) -> void:
+	if _age < 0.12:
+		return  # 닻이 아직 떨어지는 중
+	var fade := clampf((life - _age) / 0.3, 0.0, 1.0)
+	var near: Array = bound if not Net.is_client() else Targeting.in_radius(get_tree(), global_position, radius * 1.3, team, Enums.TargetTeam.ENEMY, true)
+	var ends: Array[Vector2] = []
+	var ring := _foot + RING * PixelMap.dots()
+	var mean := Vector2.ZERO
+	for u in near:
+		if is_instance_valid(u) and not u.is_dead:
+			ends.append(u.global_position - global_position)
+			mean += (ends[-1] - ring).normalized()
+	if ends.is_empty():
+		return
+	# 고리에는 쇠고리 하나만 걸고, 사슬은 모두 그 끝에서 뻗는다
+	var from := PixelSkill.hook(on, ring, ring + (mean if mean.length() > 0.3 else Vector2.DOWN))
+	for end in ends:
+		PixelSkill.links(on, from, end, pow(clampf(end.length() / radius, 0.0, 1.0), 3.0), fade, reach)
+
+
 func _draw() -> void:
 	var fade := clampf((life - _age) / 0.3, 0.0, 1.0)
+	if PixelFx.enabled():
+		_chains(self)
+		if _hook != null:
+			_hook.queue_redraw()
+		return
 	var c := SkillFx.colors("tide")
 	draw_circle(Vector2.ZERO, radius, Color(c.c, 0.12 * fade))
 	# 점선 둘레

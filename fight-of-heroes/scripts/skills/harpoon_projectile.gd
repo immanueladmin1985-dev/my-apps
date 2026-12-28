@@ -4,10 +4,22 @@ extends Projectile
 
 
 func _ready() -> void:
-	pass  # 입자 꼬리 대신 사슬을 그린다
+	_dot = PixelShot.look(self)  # 입자 꼬리 대신 사슬을 그린다
+	if _dot != "":
+		PixelShot.premult(self)
 
 
 func _draw() -> void:
+	if _dot != "":
+		if is_instance_valid(owner_unit) and _traveled > 50.0:
+			# 사슬은 손에서 작살 끝 고리까지
+			var up := Vector2(0, (PixelSkill.LAUNCH[_dot][1] * PixelHero.DOT + owner_unit.radius * 0.8) / View.tilt)
+			draw_set_transform_matrix(Transform2D(-rotation, Vector2.ZERO))
+			var hand: Vector2 = owner_unit.global_position - global_position + up + Vector2(26.0 * signf(direction.x if direction.x != 0.0 else 1.0), 0)
+			PixelSkill.links(self, hand, up - direction * (34.0 if _dot == "p_harpoon" else 56.0))
+			draw_set_transform_matrix(Transform2D.IDENTITY)
+		PixelShot.draw(self, _dot, _age)
+		return
 	var back := Vector2(-40, 0)
 	if owner_unit != null and is_instance_valid(owner_unit):
 		back = to_local(owner_unit.global_position)

@@ -13,6 +13,7 @@ var _sweep_left := 0.0
 var _fired := false
 var _hit_at: Dictionary = {}
 var _t := 0.0
+var _dotted := false
 
 
 func setup(e: SectorZoneEffect, c: SkillContext) -> void:
@@ -101,6 +102,8 @@ func _physics_process(delta: float) -> void:
 	if not ctx.caster_valid() or ctx.caster.is_dead:
 		queue_free()
 		return
+	if _t == 0.0:
+		_dotted = PixelZone.watch(self)
 	_t += delta
 	global_position = ctx.caster.global_position
 	queue_redraw()
@@ -113,7 +116,8 @@ func _physics_process(delta: float) -> void:
 			remove_from_group("telegraphs")
 			_hit_all()
 			var mid := (effect.inner_radius + effect.outer_radius) * 0.5
-			SkillFx.burst(ctx.caster, global_position + Vector2.from_angle(angle) * mid, (effect.outer_radius - effect.inner_radius) * 0.5, SkillFx.style_of(ctx.skill))
+			if not PixelZone.gaze(ctx.caster, global_position, angle, deg_to_rad(effect.half_angle), effect.outer_radius, SkillFx.style_of(ctx.skill)):
+				SkillFx.burst(ctx.caster, global_position + Vector2.from_angle(angle) * mid, (effect.outer_radius - effect.inner_radius) * 0.5, SkillFx.style_of(ctx.skill))
 			queue_free()
 		return
 	# 도는 광선
@@ -150,6 +154,8 @@ static func sector_points(center_angle: float, half: float, r0: float, r1: float
 
 
 func _draw() -> void:
+	if _dotted:
+		return
 	var sc := SkillFx.colors(SkillFx.style_of(ctx.skill))
 	var half := deg_to_rad(effect.half_angle)
 	var r0 := effect.inner_radius

@@ -42,6 +42,11 @@ func _draw() -> void:
 	if left <= 0.01:
 		return
 	draw_arc(Vector2.ZERO, SIGHT, 0, TAU, 64, Color(1, 0.9, 0.4, 0.12), 2.0)
+	if PixelMap.prop(self, "ward", Vector2(0, -34)):
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, View.upright()))
+		draw_arc(Vector2(0, -40), 16.0, -PI / 2.0, -PI / 2.0 + TAU * left, 24, Color(1, 0.9, 0.5, 0.9), 2.5)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, View.upright()))
 	var tex := Art.texture("items", "ward")
 	if tex != null:

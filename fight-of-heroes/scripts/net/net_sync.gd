@@ -549,6 +549,8 @@ func _cast_event(d: Array) -> void:
 	SkillEffect.apply_list(s.recast_effects if bool(d[8]) else s.effects, ctx)
 	if c.get("skill_caster") != null:
 		c.skill_caster._direct_hit_fx(s, ctx)
+		if c is Hero:
+			c.skill_caster.last_ctx = ctx
 	EventBus.skill_cast.emit(c, -1, s)
 
 
@@ -635,4 +637,6 @@ func _end_event(winner: int, reason: String, stats: Array = []) -> void:
 		bm.damage_total[h] = float(e[2])
 		if h != battle.player_hero:
 			h.gold = int(e[3])
+	if reason == "raid" or reason == "boss":
+		PixelFinale.start_for_guest(get_tree())
 	bm.finish(winner, reason)

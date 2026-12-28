@@ -18,6 +18,7 @@ func setup(o, t, dist: float, seconds: float, sid: String) -> void:
 	life = seconds
 	status_id = sid
 	add_to_group("tethers")
+	PixelSkill.hold(t, "chainhold", seconds, func(): return is_instance_valid(self) and not is_queued_for_deletion())
 
 
 ## 시험·AI 용: unit 에게 이어진 사슬
@@ -60,6 +61,9 @@ func _draw() -> void:
 	var b: Vector2 = to_local(target.global_position)
 	var len := a.distance_to(b)
 	var tight := clampf(len / max_distance, 0.0, 1.0)
+	if PixelFx.enabled():
+		PixelSkill.links(self, a + Vector2(0, -12), b, pow(tight, 3.0))
+		return
 	var c := SkillFx.colors("tide")
 	var col: Color = c.a.lerp(Color(1, 0.35, 0.3), tight * tight)
 	draw_line(a, b, Color(0.08, 0.1, 0.12, 0.7), 8.0)

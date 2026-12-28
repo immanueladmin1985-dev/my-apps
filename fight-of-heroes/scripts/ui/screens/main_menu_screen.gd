@@ -16,6 +16,7 @@ const MENU := [
 func _ready() -> void:
 	if Net.is_online():
 		Net.leave()
+	PixelHero.refresh()
 	UiKit.background(self)
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -95,6 +96,23 @@ func _ready() -> void:
 	menu.add_child(q)
 
 
+## 도트 영웅들이 저마다 숨 쉬고 가끔 대기 연기를 한다. 가운데(최근 영웅)는 한 단계 크고 앞에 선다.
+func _draw_dot_lineup(c: Control, picks: Array) -> void:
+	var n := picks.size()
+	var s := c.get_viewport().get_screen_transform().get_scale().x
+	# 다섯 명이 나란히 들어가는 폭과, 위의 글자를 가리지 않는 높이 안에서 가장 큰 배수
+	var big := minf(PixelPortrait.dot(c, minf(c.size.y * 0.86, c.size.x * 0.42), picks[n / 2]), maxf(1.0, floorf(c.size.x * s / (n * 41.0 + 10.0)) + 1.0) / s)
+	var small := maxf(1.0, big * s - 1.0) / s
+	var step := minf(c.size.x / (n + 0.4), 46.0 * small * 0.95)
+	for i in n:
+		var order: int = [0, n - 1, 1, n - 2, n / 2][i] if n == 5 else i
+		var center := order == n / 2 and n == 5
+		var k := minf(big if center else small, PixelPortrait.dot(c, c.size.y - 24.0, picks[order]))
+		var feet := Vector2(c.size.x * 0.5 + (order - (n - 1) * 0.5) * step, c.size.y - (8.0 if center else 20.0)).round()
+		PixelPortrait.shadow(c, feet, k, 16)
+		PixelPortrait.put(c, picks[order], feet, k, PixelPortrait.cell(picks[order], order * 5.3), Color.WHITE if center else Color(0.86, 0.86, 0.9))
+
+
 ## 영웅 그림 줄 세우기 (최근 영웅이 가운데, 그림이 없으면 빈 자리)
 func _lineup() -> Control:
 	var c := Control.new()
@@ -109,8 +127,14 @@ func _lineup() -> Control:
 	var picks: Array = ids.slice(0, 4)
 	if Art.has("heroes", last):
 		picks.insert(2 if picks.size() >= 2 else picks.size(), last)
+	var dots := picks.all(func(id): return PixelHero.has_art(id))
+	if dots:
+		c.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	c.draw.connect(func():
 		if picks.is_empty():
+			return
+		if dots:
+			_draw_dot_lineup(c, picks)
 			return
 		var n := picks.size()
 		# 높이는 남는 세로 공간과 가로 폭 중 작은 쪽에 맞춘다 (태블릿에서 메뉴 버튼을 가리지 않게).

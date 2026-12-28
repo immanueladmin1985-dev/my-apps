@@ -10,6 +10,8 @@ func apply(_ctx: SkillContext) -> void:
 
 static func apply_list(effects: Array, ctx: SkillContext) -> void:
 	var client := Net.is_client()
+	var was := PixelSkill.now
+	PixelSkill.now = String(ctx.skill.id) if ctx.skill != null else ""
 	for e in effects:
 		if e is SkillEffect:
 			# 와이파이 대전 참가자는 보이는 것(범위·투사체·직선·난사·벽·돌진·순간이동·작살·정지 지대·닻·사슬·되감기·지나온 길·노래·부채꼴·도약·보스 부채꼴·졸개 예고 효과)만 실행한다.
@@ -18,6 +20,7 @@ static func apply_list(effects: Array, ctx: SkillContext) -> void:
 					or e is HarpoonEffect or e is TimeFieldEffect or e is AnchorEffect or e is TetherEffect or e is RewindEffect or e is TrailEffect or e is SectorZoneEffect or e is RaidAddsEffect or _client_visual(e)):
 				continue
 			e.apply(ctx)
+	PixelSkill.now = was
 
 
 ## 음유시인·거신의 효과 중 참가자 화면에서도 그림만 그리는 것 (상태 변화는 방장만 한다)
