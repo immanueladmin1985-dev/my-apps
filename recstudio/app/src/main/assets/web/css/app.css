@@ -216,10 +216,10 @@ small { font-size: 14px; letter-spacing: 0; }
 #rec i { width: 30px; height: 30px; border-radius: 50%; background: #ece7de; box-shadow: 0 1px 2px rgba(0,0,0,.55), inset 0 -2px 2px rgba(0,0,0,.14); transition: border-radius .15s; } .recording #rec i { width: 26px; height: 26px; border-radius: 4px; }
 #modebar { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; background: var(--s1); font-size: 14px; } #modebar p { flex: 1; min-width: 0; }
 #modebar.multi { display: grid; gap: 1px; padding: 0; background: var(--ink); } .mrow1 { display: flex; align-items: center; gap: 1px; background: var(--s1); padding-left: 16px; } .mrow1 b { flex: 1; font-size: 15px; } .mrow1 .btn { border-radius: 0; padding: 0 12px; }
-.keys3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; } .keys3 button { height: 52px; border: 0; color: #fff; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; } .keys3 button:disabled { color: var(--tx3); }
+.keys5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); } .keys5 button { height: 56px; border: 0; padding: 0; font-size: 12px; line-height: 1.2; display: grid; justify-items: center; align-content: center; gap: 3px; white-space: nowrap; } .keys5 button:disabled { color: var(--tx3); }
 .recording #back, .recording #export, .recording #strip .ichip, .recording #snap, .recording #pills > *, .recording #undo, .recording #redo, .recording #toStart, .recording #mixBtn, .recording #metro, .recording .head, .recording .addt, .recording #setup .box { opacity: .35; pointer-events: none; }
 .full #editTop, .full #pills, .typing #bottom { display: none; }
-#countdown { position: fixed; inset: 0; display: grid; place-items: center; font-size: 120px; font-weight: 700; color: var(--tx); pointer-events: none; z-index: 40; font-variant-numeric: tabular-nums; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+#countdown { position: fixed; inset: 0; display: grid; place-items: center; font-size: 120px; font-weight: 700; color: var(--tx); pointer-events: none; z-index: 40; font-variant-numeric: tabular-nums; text-shadow: 0 4px 24px rgba(0,0,0,.6); } #countdown.lead { align-content: center; } #countdown.lead::after { content: attr(data-t); font-size: 20px; }
 
 /* 창 */
 .scrim, .dlg { background: rgba(10,14,17,.6); }
@@ -242,8 +242,8 @@ small { font-size: 14px; letter-spacing: 0; }
 /* 단추, 표시창, 판은 모두 받은 그림이다. 모서리는 그대로 두고 가운데만 늘여 어떤 크기에도 맞춘다.
    모서리 너비(--p10 따위)는 util.js가 폰 화면의 점에 딱 떨어지게 정한다. 점 중간에서 끊기면 조각 사이가 가는 선으로 보인다.
    그래도 벌어지는 폰이 있을까 하여 가운데 색을 조금 작게 밑에 깔아 둔다 */
-.btn, .seg > button, .chip, .sw2 button, .pill button, .tbtn, .tr .ibtn, .mrow, .mgrid button, .keys3 button, #corner button, .addt, .tadd > i, .hero em, #ctool > div, #ctool > button, #pmenu, #rec { border: 0 solid transparent; border-radius: 5px; background: linear-gradient(#475f6f, #475f6f) center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image: url("../img/part/key.webp") 48 fill / var(--p10, 10px); color: var(--ink1); text-shadow: var(--print); }
-.btn:active, .seg > button:active, .chip:active, .sw2 button:active, .pill button:active, .tbtn:active, .tr .ibtn:active, button.mrow:active, .mgrid button:active, .keys3 button:active, #corner button:active, .addt:active { background-image: linear-gradient(#3f5462, #3f5462); border-image-source: url("../img/part/key-down.webp"); }
+.btn, .seg > button, .chip, .sw2 button, .pill button, .tbtn, .tr .ibtn, .mrow, .mgrid button, .keys5 button, #corner button, .addt, .tadd > i, .hero em, #ctool > div, #ctool > button, #pmenu, #rec { border: 0 solid transparent; border-radius: 5px; background: linear-gradient(#475f6f, #475f6f) center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image: url("../img/part/key.webp") 48 fill / var(--p10, 10px); color: var(--ink1); text-shadow: var(--print); }
+.btn:active, .seg > button:active, .chip:active, .sw2 button:active, .pill button:active, .tbtn:active, .tr .ibtn:active, button.mrow:active, .mgrid button:active, .keys5 button:active, #corner button:active, .addt:active { background-image: linear-gradient(#3f5462, #3f5462); border-image-source: url("../img/part/key-down.webp"); }
 .btn.pri, .seg > button.on, .chip.on, .sw2 .on, .pill button.on, #bottom .tbtn.on, .mgrid button.on, .hero em, #ctool > div, #ctool > button, #pmenu { background: linear-gradient(#fef6e8, #fef6e8) center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image-source: url("../img/part/key-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
 #bottom .tbtn.on, #ctool > button { background-image: linear-gradient(#fefaed, #fefaed); border-image: url("../img/part/sq-on.webp") 40 fill / var(--p13, 13px); }
 .mchip { border: 0 solid transparent; border-radius: 17px; background: linear-gradient(#405867, #405867) center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image: url("../img/part/pill.webp") 80 84 fill / var(--p16, 16px) var(--p17, 17px); color: var(--ink1); text-shadow: var(--print); } .mchip.on { background-image: linear-gradient(#fdf6e8, #fdf6e8); border-image-source: url("../img/part/pill-on.webp"); color: var(--ink2); text-shadow: var(--glow); }
@@ -253,7 +253,7 @@ small { font-size: 14px; letter-spacing: 0; }
 .sl > div b, .vb, .dl > span, .typed { color: #ffd08c; text-shadow: 0 0 7px rgba(255,170,70,.5); }
 .mx { border: 0 solid transparent; background: linear-gradient(#3a464e, #3a464e) center / calc(100% - 6px) calc(100% - 6px) no-repeat; border-image: url("../img/part/metal.webp") 36 fill / var(--p20, 20px); } .mx.on { background-image: linear-gradient(#4f5f6a, #4f5f6a); border-image-source: url("../img/part/metal-on.webp"); }
 /* 글씨와 아이콘은 단추에 찍은 것처럼: 새하얀 색을 피하고 아래에 얕은 그늘을 준다 */
-.btn .ic, .seg .ic, .tbtn .ic, .tr .ic, .mrow .ic, .keys3 .ic, #corner .ic, .pill .ic, .addt .ic, .tadd .ic { filter: drop-shadow(0 1px 1px rgba(0,0,0,.55)); }
+.btn .ic, .seg .ic, .tbtn .ic, .tr .ic, .mrow .ic, .keys5 .ic, #corner .ic, .pill .ic, .addt .ic, .tadd .ic { filter: drop-shadow(0 1px 1px rgba(0,0,0,.55)); }
 .btn.pri .ic, .tbtn.on .ic, .pill .on .ic, #ctool .ic, #pmenu .ic { filter: none; }
 .mx b, .mx span, .mx small, .plate b, .dl b, .eqb b, .eqb span { text-shadow: 0 1px 1px rgba(0,0,0,.35); } .pedal:not(.red):not(.purple) b, .pedal:not(.red):not(.purple) .eqb span { text-shadow: 0 1px 0 rgba(255,255,255,.3); }
 
@@ -278,7 +278,7 @@ small { font-size: 14px; letter-spacing: 0; }
   /* 창이 화면을 덮어도 녹음 단추 자리가 움직이지 않게 한다 */
   .full #pills, #pills[hidden] { display: contents !important; } .full .pill, #pills[hidden] .pill { display: none; }
   #modebar { position: absolute; right: var(--rail); bottom: 0; width: calc(100vw - var(--rail) - var(--sal) - var(--sar)); }
-  #modebar.multi { grid-template-columns: 1fr 1fr; } .mrow1 .btn, .keys3 button { min-height: 48px; height: 48px; }
+  #modebar.multi { grid-template-columns: 2fr 3fr; } .mrow1 .btn, .keys5 button { min-height: 48px; height: 48px; }
   .typing #edit { padding-right: var(--sar); }
   .editing .toast-wrap { right: calc(var(--rail) + var(--sar)); bottom: calc(68px + var(--sab)); }
 

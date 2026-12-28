@@ -1,6 +1,6 @@
 'use strict';
 const app = { id: '', song: null, sel: 1, clip: 0, pos: 0, playing: false, rec: null, range: null, mode: '', tab: 'track', panel: '', listen: false, hist: [], hi: -1, set: null, hide: null, multi: new Set(), copy: null, zoom: 0 };
-const SET0 = { gain: 0, click: 0.6, metro: false, monitor: false, mic: 'normal', count: 1, snap: true, input: 0, safe: false, cal: {} };
+const SET0 = { gain: 0, click: 0.6, metro: false, monitor: false, mic: 'normal', count: 1, lead: 1, snap: true, input: 0, safe: false, cal: {} };
 
 /* 저장: 고칠 때마다 조금 뒤에, 화면을 떠날 때는 바로 */
 let saveT = 0;

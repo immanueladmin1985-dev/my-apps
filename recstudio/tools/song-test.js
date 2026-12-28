@@ -25,6 +25,16 @@ r = g('placeRecording')(s, { file: 'q.wav', track: 1, from: 0, countIn: 0, a: S,
 assert.deepEqual([r.start, r.off, r.len], [S, S + 3000, S * 2]);
 assert.deepEqual(s.tracks[0].clips.map((x) => [x.src, x.start, x.len]), [['r.wav', 0, S], ['q.wav', S, S * 2], ['r.wav', S * 3, S * 2 - 3000]]);
 assert.equal(g('placeRecording')(s, { file: 'z.wav', track: 1, from: 0, countIn: S, a: -1, b: -1 }, S, 0), null);
+// 앞부분을 들려준 뒤 흰 선부터 끝까지 녹음 (3초 자리, 2초 앞에서 시작)
+{ const q = g('newSong')('곡'), u = q.tracks[0]; q.bpm = 120; u.clips.push(g('clipFor')(q, 'a.wav', 0, 0, S * 8));
+  assert.equal(g('leadFrom')(q, S * 3, 1), S); assert.equal(g('leadFrom')(q, S * 3, 0), S * 3); assert.equal(g('leadFrom')(q, S, 2), 0); assert.equal(g('leadFrom')(q, 0, 1), 0); assert.equal(g('leadFrom')(q, S * 20, 1), S * 20);
+  const k = g('placeRecording')(q, { file: 'k.wav', track: 1, from: S, countIn: S * 2, a: S * 3, b: -1 }, S * 7, 3000);
+  assert.deepEqual([k.start, k.off, k.len], [S * 3, S * 4 + 3000, S * 3 - 3000]); assert.deepEqual([u.clips[0].src, u.clips[0].len], ['a.wav', S * 3]);
+  u.mute = true; assert.equal(g('leadFrom')(q, S * 3, 1), S * 3); }
+// 고른 조각 묶기와 틈 없애기
+{ const q = g('newSong')('곡'), u = q.tracks[0], add = (at, len) => { const c = g('clipFor')(q, 'a.wav', at, 0, len); u.clips.push(c); return c; }, l = [add(0, S), add(S * 2, S), add(S * 4, S), add(S * 6, S), add(S * 8, S)];
+  assert.deepEqual(g('runsOf')(q, new Set([l[0].id, l[1].id, l[3].id, l[4].id])).map((r) => r.l.map((c) => c.start / S)), [[0, 2], [6, 8]]);
+  assert.deepEqual(g('runsOf')(q, new Set([l[0].id, l[2].id])), []); assert.equal(g('gapOf')(l), S * 4); g('closeGaps')(l); assert.deepEqual(l.map((c) => c.start / S), [0, 1, 2, 3, 4]); }
 // 처리 순서: 잡음 → 음정
 t = s.tracks[0]; t.clean = { on: true, mode: 0, amount: 0.7 }; t.tune = { on: true, key: 0, scale: 0, amount: 1, robot: false };
 let need = g('songNeeds')(s); assert.equal(need.length, 4); assert.equal(need[1].from, need[0].key);

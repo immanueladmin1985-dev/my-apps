@@ -166,6 +166,7 @@ function renderSetup() {
       setRow('조', keyName(s.key, s.scale), () => { const u = { key: s.key, scale: s.scale }; sheet('곡의 조', [seg(SCALE_NAMES.map(([v, t]) => [v, v === 2 ? '정하지 않음' : t]), u.scale, (v) => { u.scale = v; }), keyGrid(u, () => { if (u.scale === 2) u.scale = 0; }), h('p.note', null, '여기서 정한 조가 음정 보정을 처음 켤 때 쓰입니다.'), h('button.btn.pri.wide', { onclick: () => { s.key = u.key; s.scale = u.scale; closeSheet(); commit(1); renderSetup(); } }, '정하기')]); })),
     h('div.box', null, h('h2', null, '녹음'),
       setRow('예비 박', COUNTS.find((c) => c[0] === a.count)[1], () => choose('녹음 전 예비 박', COUNTS, a.count, (v) => { a.count = v; saveSet(); renderSetup(); })),
+      setRow('앞부분 듣기', COUNTS.find((c) => c[0] === a.lead)[1], () => choose('녹음 전 앞부분 듣기', COUNTS, a.lead, (v) => { a.lead = v; saveSet(); renderSetup(); }, '카운트가 끝난 뒤 앞부분을 들려주고, 흰 선부터 녹음합니다.')),
       h('div.setp', null, slider('메트로놈 음량', { min: 0.05, max: 1, step: 0.05, value: a.click, fmt: pct, input: (v) => { a.click = v; pushOptions(); }, change: saveSet })),
       setRow('이어폰', route.type === 'speaker' ? '연결 안 됨' : earName(), earSheet),
       setRow('입력 장치', inn, inputSheet),

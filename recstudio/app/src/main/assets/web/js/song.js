@@ -127,6 +127,19 @@ function songNeeds(s) {
   for (const t of s.tracks) for (const c of t.clips) for (const n of procSteps(s, t, c.src).need) if (!seen[n.key]) { seen[n.key] = 1; out.push(n); }
   return out;
 }
+/* 고른 조각을 트랙마다, 사이에 안 고른 조각이 끼지 않은 것끼리 묶는다. 두 개 넘게 이어진 묶음만 돌려준다 */
+function runsOf(s, ids) {
+  const out = [];
+  for (const t of s.tracks) {
+    let l = []; const end = () => { if (l.length > 1) out.push({ t, l }); l = []; };
+    for (const c of t.clips.slice().sort((a, b) => a.start - b.start)) if (ids.has(c.id)) l.push(c); else end();
+    end();
+  }
+  return out;
+}
+const gapOf = (l) => l.reduce((n, c, i) => n + (i ? Math.max(0, c.start - clipEnd(l[i - 1])) : 0), 0);
+/* 묶음 안의 조각을 앞으로 당겨 틈을 없앤다 */
+function closeGaps(l) { l.forEach((c, i) => { if (i) c.start = clipEnd(l[i - 1]); }); }
 /* 쓰지 않는 소리 파일 기록을 지운다 (파일은 다음에 곡을 열 때 치운다) */
 function prune(s) {
   const src = new Set(), keys = new Set();
@@ -156,18 +169,23 @@ function stateText(s, dir, hide, irDir) {
   return L.join('\n') + '\n';
 }
 
-/* 녹음이 끝난 파일로 조각을 만든다. rec: {file, track, from, countIn, a, b} (a, b 는 구간 녹음) */
+/* 다시 녹음하기 전에 앞부분을 들려준다. at 앞의 bars 마디에 들리는 소리가 있으면 그만큼 앞에서, 없으면 바로 at 에서 시작한다 */
+function leadFrom(s, at, bars) {
+  const from = Math.max(0, Math.round(at - bars * SR_ * 60 / s.bpm * s.beats)), solo = s.tracks.some((t) => t.solo);
+  return s.tracks.some((t) => !t.mute && (!solo || t.solo) && t.clips.some((c) => c.start < at - 480 && clipEnd(c) > from + 480)) ? from : at;
+}
+/* 녹음이 끝난 파일로 조각을 만든다. rec: {file, track, from, countIn, a, b} (소리는 a 부터 b 까지만 쓴다. b 가 없으면 끝까지) */
 function placeRecording(s, rec, frames, lat) {
   const t = track(s, rec.track) || s.tracks[0];
   const a = rec.a >= 0 ? rec.a : rec.from;
   const off = rec.countIn + lat + (a - rec.from);
   let len = frames - off;
-  if (rec.a >= 0) len = Math.min(len, rec.b - rec.a);
+  if (rec.b >= 0) len = Math.min(len, rec.b - rec.a);
   if (len < MIN_CLIP) return null;
   s.srcs[rec.file] = { frames, ch: 1, name: t.name, kind: 'rec' };
   const c = clipFor(s, rec.file, a, off, len), end = a + len, g = keepTake(s, t, a, end);
   // 끝부분만 조금 덜 녹음했으면, 전 녹음의 꼬리가 남아 들리지 않게 한다
-  if (g && rec.a < 0) for (const o of t.clips.slice()) if (o.tk === g.id && o.start >= a - SR_ * 0.3 && o.start < end && clipEnd(o) > end && clipEnd(o) - end < o.len * 0.2) clearRange(s, t, end, clipEnd(o));
+  if (g && !(rec.b >= 0)) for (const o of t.clips.slice()) if (o.tk === g.id && o.start >= a - SR_ * 0.3 && o.start < end && clipEnd(o) > end && clipEnd(o) - end < o.len * 0.2) clearRange(s, t, end, clipEnd(o));
   if (g) c.tk = g.id;
   t.clips.push(c);
   settle(s, t, c);

@@ -154,10 +154,18 @@ class FlowTest {
         js("app.set.snap=false;TL.fpp=4800;const t=app.song.tracks[1],n=splitClip(app.song,t,$c,96000);n.start+=48000;commit();setPos(0);startMulti($c.id)"); val u0 = at("xOf(180000)", "rowY(1)+42"); dev.click(u0.first, u0.second); Thread.sleep(400); shot("multi")
         soft("여러 개 고르기", js("return app.multi.size===2") == true); dev.swipe(u0.first, u0.second, u0.first + 150, u0.second, 40); Thread.sleep(400)
         val md = js("return JSON.stringify($tr.map(x=>x.start))"); log("multi drag $md"); soft("함께 옮기기 $md", js("const l=$tr;return l[0].start>60000&&l[1].start-l[0].start===144000") == true)
-        js("[...document.querySelectorAll('.keys3 button')].find(b=>/잘라내기/.test(b.textContent)).click()"); soft("잘라내기", js("return $tr.length===0&&app.copy.items.length===2") == true)
+        js("[...document.querySelectorAll('.keys5 button')].find(b=>/잘라내기/.test(b.textContent)).click()"); soft("잘라내기", js("return $tr.length===0&&app.copy.items.length===2") == true)
         js("setMode('');app.sel=app.song.tracks[2].id;setPos(240000);corner()"); shot("corner"); js("[...document.querySelectorAll('#corner button')].find(b=>/붙이기/.test(b.textContent)).click()"); soft("흰 선에 붙이기", js("const l=app.song.tracks[2].clips;return l.length===2&&l[0].start===240000&&l[1].start===384000") == true)
         js("const o=call;call=async()=>[{file:'${got.getString("file")}',frames:48000,ch:2,name:'넣은 소리'},{file:'${got.getString("file")}',frames:48000,ch:2,name:'넣은 소리'}];app.sel=app.song.tracks[0].id;setPos(48000);try{await importFiles(cur())}finally{call=o}"); soft("이 트랙에 파일 넣기", js("const l=app.song.tracks[0].clips;return app.song.tracks.length===3&&l.length===2&&l[0].start===48000&&l[1].start===96000") == true)
         js("const z=TL.fpp;fitAll();window.__fit=xOf(songEnd(app.song))<=TL.w&&app.pos===0;"); soft("전체 보기", js("return __fit") == true); shot("whole"); js("fitAll()")
+        // 빈 곳을 꾹 눌러 끌어서 고르고, 그대로 합치기와 당겨서 합치기
+        js("app.copy=null;app.set.snap=false;selectClip(0);TL.fpp=4800;setPos(240000)"); Thread.sleep(300); val b0 = at("xOf(150000)", "rowY(2)+70"); val b1 = at("xOf(500000)", "rowY(2)+16")
+        dev.drag(b0.first, b0.second, b1.first, b1.second, 40); Thread.sleep(500); shot("box"); soft("끌어서 고르기 ${js("return app.mode+app.multi.size")}", js("return app.mode==='multi'&&app.multi.size===2") == true)
+        js("window.__m=app.song.tracks[2].clips.map(c=>[c.start,c.len])"); js("moreSheet()"); shot("multi-more"); js("mergeSheet()"); shot("merge")
+        val tap = { t: String -> js("[...document.querySelectorAll('.rowbtn')].find(b=>/$t/.test(b.textContent)).click();for(let i=0;i<200&&app.song.tracks[2].clips.length>1;i++)await new Promise(z=>setTimeout(z,50));await new Promise(z=>setTimeout(z,300))", 40) }
+        tap("이대로"); log("merge ${js("return JSON.stringify([__m,app.song.tracks[2].clips.map(c=>[c.start,c.len]),app.mode])")}"); soft("이대로 합치기", js("const c=app.song.tracks[2].clips[0];return app.mode===''&&app.clip===c.id&&c.start===__m[0][0]&&c.len===__m[1][0]+__m[1][1]-__m[0][0]") == true); shot("merged")
+        js("travel(-1);app.multi=new Set(app.song.tracks[2].clips.map(c=>c.id));setMode('multi');mergeSheet()"); tap("당겨서"); soft("당겨서 합치기", js("const c=app.song.tracks[2].clips[0];return c.start===__m[0][0]&&c.len===__m[0][1]+__m[1][1]") == true)
+        js("travel(-1);app.multi=new Set(app.song.tracks.flatMap(t=>t.clips.map(c=>c.id)));setMode('multi');moreSheet()"); js("[...document.querySelectorAll('.rowbtn')].find(b=>/크기 키우기/.test(b.textContent)).click();await new Promise(z=>setTimeout(z,2500))"); soft("한꺼번에 크기 키우기", js("return app.song.tracks[2].clips.every(c=>c.gain>1)") == true); js("closeSheet();setMode('')")
         js("while(app.hi>base)travel(-1)".replace("base", h0)); js("app.copy=null;app.set.snap=true;selectClip(0);fitView();setPos(0)"); soft("되돌리기 뒤 트랙 수", js("return app.song.tracks.length===2&&$tr.length===1") == true)
 
         // 반주에 맞춰 녹음, 중간에 다른 앱으로 나갔다 오고 화면도 꺼 본다
@@ -178,6 +186,11 @@ class FlowTest {
         // 다시 녹음하기 전 것이 남아 있는지, 골라서 되돌아가는지
         assertEquals("2/2", js("const t=app.song.tracks[0],g=t.takes[0];return (g.cur+1)+'/'+g.list.length")); js("app.clip=app.song.tracks[0].clips[0].id;takeSheet()"); shot("takes")
         js("const t=app.song.tracks[0],n=pickTake(app.song,t,t.takes[0],0);commit()"); assertEquals(1, (js("return app.song.tracks[0].clips.length") as Number).toInt()); js("closeSheet();travel(-1)"); assertEquals(3, (js("return app.song.tracks[0].clips.length") as Number).toInt())
+
+        // 가운데서 다시 녹음하면 카운트, 앞 한 마디, 녹음 차례로 간다. 앞의 소리는 그대로 남는다
+        js("app.set.count=1;app.set.lead=1;setPos(192000);await startRec()", 20); val bar = (js("return beatF()*app.song.beats") as Number).toLong(); Thread.sleep(bar * 1000 / 48000 + 900); val ld = js("return JSON.stringify([app.rec.from,app.rec.a,app.rec.b,app.pos,document.getElementById('countdown')&&document.getElementById('countdown').className])"); shot("lead"); log("lead $ld")
+        soft("앞부분 듣기 $ld", (ld as String).startsWith("[${192000 - bar},192000,-1,") && ld.contains("lead")); js("for(let i=0;i<200&&app.pos<300000;i++)await new Promise(z=>setTimeout(z,50));await finishRec()", 30)
+        val lc = js("return JSON.stringify(app.song.tracks[0].clips.map(c=>[c.start,c.len]))"); log("lead clips $lc"); soft("흰 선부터 녹음 $lc", js("const l=app.song.tracks[0].clips,c=l.find(c=>c.start===192000);return !!c&&c.len>60000&&l.some(x=>x.start<96000)&&app.pos===192000") == true); js("travel(-1)")
 
         // 조각 메뉴의 기능을 반주 조각에 차례로 걸어 본다
         js("app.sel=app.song.tracks[1].id;app.clip=app.song.tracks[1].clips[0].id;await normalize(...clipNow())", 30); val gn = (js("return clipNow()[1].gain") as Number).toDouble(); log("normalize $gn"); soft("크기 키우기 $gn", gn > 1.2)

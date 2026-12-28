@@ -35,7 +35,7 @@ function buildMenu() {
     r('scissors', '잘라내기', cutClip), app.copy ? r('clipboard-paste', '흰 선에 붙여넣기', pasteHere) : null, r('select', '여러 개 고르기', (a, b) => startMulti(b.id)), h('hr'),
     g ? r('history', '다른 녹음 고르기', takeSheet, 1, (g.cur + 1) + ' / ' + g.list.length) : null, g ? h('hr') : null,
     r('volume-2', '음량', gainSheet, 1), r('unfold-vertical', '크기 키우기', normalize), r('key', '키 바꾸기', (a, b) => speedSheet(a, b, false, 'key'), 1), r('unfold-horizontal', '끌어서 늘리기', () => setMode('stretch')), r('gauge', '속도 바꾸기', (a, b) => speedSheet(a, b, false, 'speed'), 1),
-    r('move-horizontal', '조금씩 옮기기', shiftSheet, 1), r('blend', '서서히 커지고 작아지기', fadeSheet, 1), h('hr'),
+    r('move-horizontal', '조금씩 옮기기', (a, b) => shiftSheet([[a, b]]), 1), r('blend', '서서히 커지고 작아지기', fadeSheet, 1), h('hr'),
     r('denoise', '잡음 줄이기', (a, b) => fixSheet(a, b, 'denoise'), 1), r('wind', '숨소리 줄이기', (a, b) => fixSheet(a, b, 'breath'), 1), r('flip-horizontal-2', '거꾸로', reverseClip), h('hr'),
     r('crop', '앞뒤 자르기', cutSheet, 1), r('merge', '조각 합치기', joinSheet, 1)].filter(Boolean));
   m.hidden = false; m.scrollTop = 0;
@@ -76,7 +76,44 @@ function multiBar() {
   const all = app.song.tracks.flatMap((t) => t.clips), n = app.multi.size, key = (icon, label, run) => h('button', { html: ic(icon) + '<span>' + label + '</span>', disabled: !n, onclick: run });
   const pick = (l) => { app.multi = new Set(l.map((c) => c.id)); multiBar(); redraw(); };
   $('modebar').replaceChildren(h('div.mrow1', null, h('b.one', null, n ? n + '개 골랐습니다' : '조각을 눌러 고르세요'), h('button.btn.sm', { onclick: () => pick(n === all.length ? [] : all) }, n && n === all.length ? '모두 빼기' : '모두'), h('button.btn.sm', { onclick: () => pick(all.filter((c) => clipEnd(c) > app.pos + 480)) }, '흰 선 뒤'), h('button.btn.sm.pri', { onclick: () => setMode('') }, '끝내기')),
-    h('div.keys3', null, key('copy', '복사', copyClip), key('scissors', '잘라내기', cutClip), key('trash-2', '지우기', () => { dropPicked(); toast('조각을 지웠습니다.', { act: '되돌리기', run: () => travel(-1) }); })));
+    h('div.keys5', null, key('copy', '복사', copyClip), key('scissors', '잘라내기', cutClip), key('merge', '합치기', mergeSheet), key('trash-2', '지우기', () => { dropPicked(); toast('조각을 지웠습니다.', { act: '되돌리기', run: () => travel(-1) }); }), key('ellipsis-vertical', '더보기', moreSheet)));
+}
+const pickedClips = () => app.song.tracks.flatMap((t) => t.clips.filter((c) => app.multi.has(c.id)).map((c) => [t, c]));
+const undoToast = (text) => toast(text, { act: '되돌리기', run: () => travel(-1) });
+/* 고른 조각을 트랙마다 하나로 잇는다. 사이에 안 고른 조각이 끼어 있으면 그 앞뒤를 따로 잇는다 */
+function mergeSheet() {
+  const s = app.song, runs = runsOf(s, app.multi), n = runs.reduce((k, r) => k + r.l.length, 0), gap = runs.some((r) => gapOf(r.l) > 48);
+  if (!runs.length) { toast(app.multi.size > 1 ? '같은 트랙에서 나란히 있는 조각을 골라 주세요.' : '조각을 두 개 넘게 골라 주세요.'); return; }
+  const join = async (tight) => {
+    closeSheet(); if (app.playing) { Nat.stop(); stopped(); }
+    const made = [];
+    for (const r of runs) { const use = r.l.map((c) => Object.assign({}, c)); if (tight) closeGaps(use); const c = await joinClips(use); if (!c) return; made.push([r, c]); }
+    for (const [r, c] of made) { r.t.clips = r.t.clips.filter((k) => !r.l.includes(k)); r.t.clips.push(c); r.t.clips.sort((x, y) => x.start - y.start); }
+    const one = made.length === 1 && app.multi.size === n; app.multi = new Set(made.map((x) => x[1].id));
+    if (one) { setMode(''); app.clip = made[0][1].id; app.sel = made[0][0].t.id; }
+    commit(); if (!one) multiBar(); await runNeeds(); undoToast(n + '개를 ' + (made.length > 1 ? made.length + '개로' : '하나로') + ' 합쳤습니다.');
+  };
+  if (!gap) { join(false); return; }
+  sheet('합치기', [h('div.list', null,
+    rowBtn('merge', '이대로 합치기', '빈 곳은 조용하게', () => join(false)), rowBtn('arrow-left-to-line', '당겨서 합치기', '빈 곳 없이', () => join(true)),
+    rowBtn('move-horizontal', '당기기만 하기', '합치지 않음', () => { closeSheet(); for (const r of runs) closeGaps(r.l); commit(); undoToast('빈 곳 없이 붙였습니다.'); })),
+    runs.length > 1 ? h('p.note', null, '트랙마다 따로 합칩니다.') : null]);
+}
+/* 고른 조각을 한꺼번에 다듬는다 */
+function moreSheet() {
+  const l = pickedClips(), n = l.length; if (!n) return;
+  sheet(n + '개 다듬기', h('div.list', null,
+    runsOf(app.song, app.multi).length ? rowBtn('merge', '합치기', '', mergeSheet) : null,
+    rowBtn('volume-2', '음량', '', () => {
+      const base = l.map((x) => x[1].gain);
+      sheet('음량', [slider('지금보다', { min: -24, max: 24, step: 0.5, value: 0, fmt: db, input: (v) => { l.forEach((x, i) => { x[1].gain = +Math.min(24, base[i] * Math.pow(10, v / 20)).toFixed(4); }); pushSoon(); redraw(); }, change: () => commit(1) })]);
+    }),
+    rowBtn('unfold-vertical', '크기 키우기', '저마다 알맞게', async () => {
+      closeSheet(); let k = 0; for (const [t, c] of l) { const g = await fitGain(t, c); if (g && Math.abs(g / c.gain - 1) >= 0.02) { c.gain = g; k++; } }
+      if (!k) { toast('더 키울 조각이 없습니다.'); return; } commit(); undoToast(k + '개의 크기를 맞췄습니다.');
+    }),
+    rowBtn('flip-horizontal-2', '거꾸로', '제자리에서', async () => { closeSheet(); const f = []; for (const [, c] of l) { const r = await flipFile(c); if (!r) return; f.push(r); } l.forEach((x, i) => flipTo(x[1], f[i])); commit(); await runNeeds(); undoToast(n + '개를 거꾸로 뒤집었습니다.'); }),
+    rowBtn('move-horizontal', '조금씩 옮기기', '', () => shiftSheet(l))));
 }
 /* 곡 전체를 한 화면에 맞춘다. 한 번 더 누르면 보던 크기로 돌아간다 */
 function fitAll() {
@@ -115,19 +152,23 @@ function gainSheet(t, c) {
     h('button.btn.wide', { onclick: () => { c.gain = 1; commit(); gainSheet(t, c); } }, '처음 크기로')]);
 }
 /* 가장 큰 곳이 찢어지기 바로 전까지 오도록 키운다 */
+async function fitGain(t, c) {
+  let p = 0; try { p = await call('topLevel', app.id, procSteps(app.song, t, c.src).file, c.off, c.len); } catch (e) { /* 소리가 없는 것으로 본다 */ }
+  return p > 0.0005 ? +Math.min(24, 0.89 / p).toFixed(4) : 0;
+}
 async function normalize(t, c) {
-  let p = 0; try { p = await call('topLevel', app.id, procSteps(app.song, t, c.src).file, c.off, c.len); } catch (e) { /* 아래에서 알린다 */ }
-  if (!(p > 0.0005)) { toast('소리가 없는 조각입니다.'); return; }
-  const g = +Math.min(24, 0.89 / p).toFixed(4);
+  const g = await fitGain(t, c); if (!g) { toast('소리가 없는 조각입니다.'); return; }
   if (Math.abs(g / c.gain - 1) < 0.02) { toast('이미 알맞게 커져 있습니다.'); return; }
   c.gain = g; commit(); toast('조각의 크기를 맞췄습니다. ' + db(20 * Math.log10(g)), { act: '되돌리기', run: () => travel(-1) });
 }
-function shiftSheet(t, c) {
-  let ms = 10; const info = h('b.num'), show = () => { info.textContent = (c.start / SR).toFixed(3) + '초'; };
-  const go = (d) => { const o = c.start; c.start = Math.max(0, c.start + d * ms * 48); if (!app.playing) app.pos = Math.max(0, app.pos + c.start - o); show(); pushSoon(); redraw(); clearTimeout(go.t); go.t = setTimeout(() => { if (app.song) { settle(app.song, t, c); commit(1); } }, 500); };
+/* l: [[트랙, 조각], ...] 을 같은 만큼 함께 옮긴다 */
+function shiftSheet(l) {
+  let ms = 10; const first = Math.min(...l.map((x) => x[1].start)), info = h('b.num'), at = () => Math.min(...l.map((x) => x[1].start)), show = () => { const d = (at() - first) / 48; info.textContent = l.length > 1 ? (d > 0 ? '+' : '') + Math.round(d) + 'ms' : (at() / SR).toFixed(3) + '초'; };
+  const done = () => { if (app.song) { for (const [t, c] of l) if (t.clips.includes(c)) settle(app.song, t, c); commit(1); } };
+  const go = (k) => { const d = Math.max(-at(), k * ms * 48); for (const x of l) x[1].start += d; if (!app.playing) app.pos = Math.max(0, app.pos + d); show(); pushSoon(); redraw(); clearTimeout(go.t); go.t = setTimeout(done, 500); };
   show();
   sheet('조금씩 옮기기', [h('div.field', null, h('span', null, '한 번에 옮길 만큼'), seg([[1, '1ms'], [10, '10ms'], [100, '0.1초']], ms, (v) => { ms = v; })),
-    h('div.step', null, h('button.btn', { html: ic('arrow-left'), ariaLabel: '앞으로 옮기기', onclick: () => go(-1) }), info, h('button.btn.flip', { html: ic('arrow-left'), ariaLabel: '뒤로 옮기기', onclick: () => go(1) }))], () => { clearTimeout(go.t); if (app.song) { settle(app.song, t, c); commit(1); } });
+    h('div.step', null, h('button.btn', { html: ic('arrow-left'), ariaLabel: '앞으로 옮기기', onclick: () => go(-1) }), info, h('button.btn.flip', { html: ic('arrow-left'), ariaLabel: '뒤로 옮기기', onclick: () => go(1) }))], () => { clearTimeout(go.t); done(); });
 }
 function fadeSheet(t, c) {
   const max = Math.min(10, Math.floor(c.len / SR * 10) / 10), s = (v) => v ? v.toFixed(1) + '초' : '안 함';
@@ -163,9 +204,11 @@ function fixSheet(t, c, type) {
     raw ? h('button.btn.quiet.wide', { onclick: () => { c.src = raw; closeSheet(); commit(); runNeeds(); } }, '다듬기 전 소리로') : null]);
 }
 function listenClip(c) { if (app.rec) return; app.pos = c.start; startPlay(c.start); }
+const flipFile = (c) => remake('거꾸로 뒤집는 중', c, { type: 'reverse', from: c.off, len: c.len });
+function flipTo(c, f) { const o = c.fi; delete c.lo; delete c.hi; c.src = f; c.off = 0; c.len = app.song.srcs[f].frames; c.fi = c.fo; c.fo = o; }
 async function reverseClip(t, c) {
-  const f = await remake('거꾸로 뒤집는 중', c, { type: 'reverse', from: c.off, len: c.len }); if (!f) return;
-  const o = c.fi; delete c.lo; delete c.hi; c.src = f; c.off = 0; c.len = app.song.srcs[f].frames; c.fi = c.fo; c.fo = o; commit(); await runNeeds();
+  const f = await flipFile(c); if (!f) return;
+  flipTo(c, f); commit(); await runNeeds();
   toast('거꾸로 뒤집었습니다.', { act: '되돌리기', run: () => travel(-1) });
 }
 function cutTo(c, front) {
@@ -183,16 +226,19 @@ function cutSheet(t, c) {
       toast('앞뒤 빈 곳을 잘랐습니다.', { act: '되돌리기', run: () => travel(-1) });
     })));
 }
-/* 여러 조각을 한 파일로 잇는다. 트랙의 이펙트는 그대로 걸려 있으므로 소리에는 넣지 않는다 */
+/* 여러 조각을 한 파일로 이어 새 조각으로 돌려준다. 트랙의 이펙트는 그대로 걸려 있으므로 소리에는 넣지 않는다 */
+async function joinClips(use) {
+  const s = app.song, a = use[0].start, b = Math.max(...use.map(clipEnd));
+  const state = 'M 1 0 0 0 0 0\nB ' + s.bpm + ' ' + s.beats + '\nT 1 1 0 0 0 1\n' + use.map((k) => 'C ' + dir + '/' + k.src + ' ' + [k.start, k.off, k.len, k.gain, Math.round(k.fi), Math.round(k.fo)].join(' ')).join('\n') + '\n';
+  const f = await remake('조각을 합치는 중', use[0], { type: 'join', state, track: 1, from: a, to: b }); return f ? clipFor(s, f, a, 0, s.srcs[f].frames) : null;
+}
 function joinSheet(t, c) {
   const l = t.clips.slice().sort((a, b) => a.start - b.start), i = l.indexOf(c);
   if (l.length < 2) { toast('이 트랙에는 조각이 하나뿐입니다.'); return; }
   const go = async (use) => {
-    closeSheet(); const s = app.song, a = use[0].start, b = Math.max(...use.map(clipEnd));
-    const state = 'M 1 0 0 0 0 0\nB ' + s.bpm + ' ' + s.beats + '\nT 1 1 0 0 0 1\n' + use.map((k) => 'C ' + dir + '/' + k.src + ' ' + [k.start, k.off, k.len, k.gain, Math.round(k.fi), Math.round(k.fo)].join(' ')).join('\n') + '\n';
-    const f = await remake('조각을 합치는 중', use[0], { type: 'join', state, track: 1, from: a, to: b }); if (!f) return;
-    t.clips = t.clips.filter((k) => !use.includes(k)); const n = clipFor(s, f, a, 0, s.srcs[f].frames); t.clips.push(n); t.clips.sort((x, y) => x.start - y.start);
-    app.clip = n.id; commit(); await runNeeds(); toast(use.length + '개를 하나로 합쳤습니다.', { act: '되돌리기', run: () => travel(-1) });
+    closeSheet(); const n = await joinClips(use); if (!n) return;
+    t.clips = t.clips.filter((k) => !use.includes(k)); t.clips.push(n); t.clips.sort((x, y) => x.start - y.start);
+    app.clip = n.id; commit(); await runNeeds(); undoToast(use.length + '개를 하나로 합쳤습니다.');
   };
   sheet('조각 합치기', [h('div.list', null,
     i > 0 ? rowBtn('arrow-left-to-line', '바로 앞 조각과', '', () => go([l[i - 1], c])) : null, i < l.length - 1 ? rowBtn('arrow-right-to-line', '바로 뒤 조각과', '', () => go([c, l[i + 1]])) : null,

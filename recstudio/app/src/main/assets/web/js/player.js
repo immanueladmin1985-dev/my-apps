@@ -71,7 +71,7 @@ function poll() {
   if (v[7] > 0.5) { if (app.rec) finishRec('이어폰이나 소리 장치가 바뀌어 녹음을 멈췄습니다.'); else if (app.playing) { stopped(); toast('소리 장치가 바뀌어 멈췄습니다.'); } return; }
   if (app.rec) {
     const r = app.rec, left = v[2];
-    countdown(left);
+    countdown(left > 0 ? left : r.a >= 0 && app.seen ? (r.a - v[8]) / SR : 0, left <= 0);
     if (app.seen && performance.now() - r.latT > 1000 && r.lats.length < 600) { r.latT = performance.now(); r.lats.push(latencyNow()); }
     if (left <= 0) app.pos = v[8];
     if (r.peaks.length < 4e6) { const b = Nat.recPeaks(r.peaks.n || 0); if (b) { const a = bytesOf(b); growPeaks(r, a); } }
@@ -100,10 +100,12 @@ function meters(v) {
   ids.forEach((id, i) => document.querySelectorAll('.mt[data-id="' + id + '"] i').forEach((e) => { e.v = Math.max(+p[i] || 0, (e.v || 0) * 0.86); const k = Math.min(1, Math.sqrt(e.v)); e.style.transform = e.parentNode.classList.contains('hz') ? 'scaleX(' + k + ')' : 'scaleY(' + k + ')'; }));
   const M = $('mlvl'); if (M) { const k = Math.min(1, Math.sqrt(Math.max(v[4], v[5]))); M.v = Math.max(k, (M.v || 0) * 0.94); M.style.transform = 'scaleX(' + M.v + ')'; }
 }
-function countdown(left) {
+/* 녹음이 시작될 때까지 남은 박. lead: 앞부분을 들려주는 중 */
+function countdown(left, lead) {
   let el = $('countdown');
   if (left <= 0) { if (el) el.remove(); return; }
   if (!el) { el = h('div', { id: 'countdown' }); document.body.append(el); }
+  el.classList.toggle('lead', !!lead); el.dataset.t = lead ? '앞부분 듣는 중' : '';
   el.textContent = Math.max(1, Math.ceil(left / (60 / app.song.bpm) - 0.02));
 }
 
@@ -136,8 +138,11 @@ async function startRec() {
       if (route.type === 'speaker') toast('유선 이어폰을 쓰면 반주가 마이크에 섞이지 않습니다.', { ms: 5000 });
       else if (route.type === 'bt' && set.cal[calKey()] == null) toast('블루투스는 소리가 늦습니다. 설정에서 밀림을 맞춰 주세요.', { ms: 6000 });
     }
-    let from = app.pos, a = -1, b = -1, count = Math.round(set.count * bar), stopAt = -1;
-    if (app.range) { a = Math.round(app.range.a); b = Math.round(app.range.b); from = Math.max(0, Math.round(a - bar)); count = a < bar * 0.5 ? Math.round(bar) : 0; stopAt = b + 4800; }
+    // 카운트가 끝나면 앞부분을 들려주고, 흰 선(구간을 정했으면 구간의 처음)부터 담는다
+    const at = Math.round(app.range ? app.range.a : app.pos), from = leadFrom(s, at, set.lead);
+    let a = -1, b = -1, count = Math.round(set.count * bar), stopAt = -1;
+    if (from < at) a = at;
+    if (app.range) { a = at; b = Math.round(app.range.b); stopAt = b + 4800; if (!count && from === at) count = Math.round(bar); }
     clearTimeout(idleT);
     const e = openAudio(true);
     if (e) { toast(audioErr(e), { err: 1, ms: 5000 }); return; }
@@ -164,7 +169,7 @@ async function finishRec(why) {
   const lat = r.lats.length ? r.lats.sort((a, b) => a - b)[r.lats.length >> 1] : r.lat;
   let res = [0, 0, 1];
   try { res = await call('stopRec'); } catch (e) { /* 아래에서 알린다 */ }
-  const s = app.song, before = r.from;
+  const s = app.song, before = r.a >= 0 ? r.a : r.from;
   app.rec = null; app.hide = null; app.playing = false; countdown(0);
   document.body.classList.remove('recording'); Nat.awake(false);
   s.pending = null;
