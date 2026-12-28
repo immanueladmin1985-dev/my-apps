@@ -194,12 +194,14 @@ const SUP_SOFT = [-20 * DEG, 180 * DEG], SUP_HARD = [-45 * DEG, 205 * DEG];
 // 팔꿈치 각도(어깨-손목 축을 도는 각, 0 = 아래, + = 바깥) 후보
 // 헐렁한 소매는 몸에 눌리므로 팔 굵기를 다 치지 않는다 (다 치면 쉴 때 팔꿈치가 옆으로 벌어지고 어깨가 앞으로 말린다)
 const SLV = 0.45;
+// 팔꿈치가 몸 옆에 붙을 수 있게 옷에 이만큼 묻히는 것은 봐준다 (사전 영상의 아래팔 각도와 견주어 정함)
+const SLK = 0.15;
 const PUSH_SPEED = 0.9;
 // 어깨뼈를 뒤로 모으는 각도: 가슴이 펴져 보인다
 const RETRACT = 0.2;
 // 팔을 내렸을 때 어깨선이 처지지 않게 어깨뼈를 살짝 올려 둔다
 const LIFT = 0.09;
-const PHI_MIN = -0.35, PHI_MAX = 2.1, PHI_N = 15;
+const PHI_MIN = -1.2, PHI_MAX = 2.1, PHI_N = 15;
 const _cost = new Float32Array(PHI_N);
 
 // 좌표를 만든 쪽이 가정한 몸통 (skeleton.js의 마네킹과 같은 모양): [반지름 배율, 높이(0 = 엉덩이, 1 = 어깨)]
@@ -2105,15 +2107,15 @@ export class Avatar {
       let sup = aW.sup;
       if (sup < -100 * DEG) sup += 2 * Math.PI;
       const te = Math.max(0, SUP_SOFT[0] - sup, sup - SUP_SOFT[1]) * smooth(0.05, 0.4, aW.rel);
-      c += 5 * fe * fe + 6 * de * de + 2.5 * te * te;
+      c += 3.5 * fe * fe + 4.2 * de * de + 1.75 * te * te;
     }
     // 팔꿈치·아래팔·위팔이 몸을 뚫으면 큰 벌점
     const sh = this.shape;
-    let pen = this._bodyDepth(aE, sh.uaR * SLV);
-    pen += this._bodyDepth(tC.copy(S).addScaledVector(aU, 0.6), sh.uaR * SLV);
+    let pen = this._bodyDepth(aE, sh.uaR * SLV - SLK);
+    pen += this._bodyDepth(tC.copy(S).addScaledVector(aU, 0.6), sh.uaR * SLV - SLK);
     tD.copy(aLo).multiplyScalar(arm.L2);
-    pen += this._bodyDepth(tC.copy(aE).addScaledVector(tD, 0.33), sh.laR * SLV);
-    pen += this._bodyDepth(tC.copy(aE).addScaledVector(tD, 0.66), sh.laR * SLV);
+    pen += this._bodyDepth(tC.copy(aE).addScaledVector(tD, 0.33), sh.laR * SLV - SLK);
+    pen += this._bodyDepth(tC.copy(aE).addScaledVector(tD, 0.66), sh.laR * SLV - SLK);
     if (pen > 0) c += 0.2 * smooth(0, 0.02, pen) + 45 * pen;
     // 지금 각도 근처에 머무르려는 힘: 비슷한 비용의 두 해 사이를 오가지 않게 한다
     if (!this._snap) c += 0.35 * ((phi - arm.phi) / 0.7) ** 2;
@@ -2169,8 +2171,9 @@ export class Avatar {
     perp(pole, dn);
     const phiD = clamp(Math.atan2(pole.dot(side), pole.dot(p0)), -0.4, 2.2);
     // 참고값 2: 사람의 자연스러운 팔꿈치 — 손이 몸 안쪽·위로 갈수록 바깥으로 들린다
-    const phiN = 0.1 + 0.28 * smooth(-0.3, 0.6, -arm.sign * Wc.x) + 0.2 * smooth(0.0, 0.8, Wc.y);
-    const hint = lerp(phiN, phiD, 0.55 * kd);
+    const phiN = -0.1 + 0.14 * smooth(-0.3, 0.6, -arm.sign * Wc.x) - 0.3 * smooth(0.0, 0.5, Wc.y);
+    // 팔꿈치: 낱말마다 더하는 값 [오른손, 왼손] (+ = 팔꿈치를 더 든다, words.json 의 '팔꿈치')
+    const hint = (globalThis.팔꿈치 ? globalThis.팔꿈치[arm.sign < 0 ? 0 : 1] : 0) + phiN;
 
     // 후보 각도마다 비용(참고값과의 차이 + 손목 무리 + 몸 뚫기)을 따져 가장 편한 각도를 고른다
     const step = (PHI_MAX - PHI_MIN) / (PHI_N - 1);

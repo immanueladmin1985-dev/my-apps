@@ -129,7 +129,7 @@ const Mx = {
         <li>단서는 수어로만 나와요. 영상과 아바타 가운데 편한 쪽으로 볼 수 있어요. 뜻 보기 3개 가운데 맞는 것을 고르면 수첩에 적혀요. 모르는 수어가 있으면 <b>힌트</b>를 눌러 낱말마다 뜻을 볼 수 있어요. 별은 그대로예요.</li>
         <li>수첩의 단서를 누르면 무엇을 지울 수 있는지 볼 수 있어요. 모자·안경·가방은 그림이 아니라 카드에 적힌 글을 보세요.</li>
         <li>수첩의 카드를 눌러 아닌 것은 지우고(한 번), 의심 가는 것은 표시해요(두 번).</li>
-        <li><b>추리 제안</b>: 카드를 갈래마다 한 장씩 고르면 그중 틀린 것을 알려 주는 단서를 받아요. ${MX.MAX_ASK}번까지 할 수 있어요. 틀린 카드가 있으면 누군가 꼭 반박해요.</li>
+        <li><b>추리 제안</b>: 카드를 갈래마다 한 장씩 고르면 그중 틀린 것을 알려 주는 단서를 받아요. ${MX.MAX_ASK}번까지 할 수 있어요. 틀린 카드가 있으면 누군가 증언하거나 탐정 보조가 조사해서 꼭 알려 줘요. 쉬움과 보통에서는 증언이 모두 참이에요.</li>
         <li><b>고발하기</b>: 답을 알면 고발해요. 범인이 없는 깜짝 선물과 비밀 약속에서는 <b>정답 말하기</b>를 눌러요. ${MX.MAX_ACCUSE}번까지 할 수 있어요.</li>
       </ol>
       <p class="dim">어려움에서는 찾는 사람(범인, 선물을 준비한 사람, 몰래 만난 사람)의 말은 모두 거짓이고, 다른 사람의 말은 모두 참이에요. 문장은 사전의 낱말 영상을 이어 붙인 것이라 실제 수어 문법과 표정은 담지 못해요.</p></div>`);
@@ -235,16 +235,16 @@ const Mx = {
     if (!list.length) { Mx.board(); return; }
     Mx.read(list[0], () => Mx.readQueue(list.slice(1)));
   },
-  /* by: 추리 제안에 단서를 알려 준 사람 */
-  read(c, next, by) {
+  /* asked: 추리 제안으로 받은 단서 */
+  read(c, next, asked) {
     const G = Mx.G, C = G.C, who = mxSpeaker(C, c);
     const opts = mxOptions(c, G.r);
     const label = c.type === 'time' ? '사건 시간' : `단서 ${G.read.filter(x => x.c.type !== 'time').length + 1}`;
     const b = Play.frame(Mx.title(), `<div class="pg-wrap">
-      <p class="ls-kind one">${label}${who ? ` · ${esc(who)}의 증언` : c.extra ? ' · 조사 결과' : ''}</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
+      <p class="ls-kind one">${label}${who ? ` · ${esc(who)}의 증언` : c.extra || asked ? ' · 조사 결과' : ''}</p><h2 class="ls-q">이 수어는 무슨 뜻일까요?</h2>
       <div class="ls-stage pg-stage"><div class="pv"></div><div class="pg-opts"><div class="mx-hint" id="mxHint" hidden></div>${opts.map((o, k) => `<button class="opt pg-opt" data-k="${k}"><i class="pg-no num">${k + 1}</i><span>${esc(o.ko)}</span></button>`).join('')}</div></div>
     </div>`, { msg: '', btns: [] });
-    const pl = Play.play($('.pv', b), c.s, { avatar: true, quiz: true, person: Avatar.cast(who || by || '조수') });
+    const pl = Play.play($('.pv', b), c.s, { avatar: true, quiz: true, person: Avatar.cast(who || '조수') });
     let done = false;
     const seen = Mx.hint(b, c, pl, () => done), fresh = ws => ws.filter(w => !seen.has(w));
     $('.pg-opts', b).onclick = e => {
@@ -338,12 +338,10 @@ const Mx = {
       if (res.none) { await ask(`<h2 class="one">아무도 반박하지 못했어요</h2><p class="dim">${esc(Mx.names(g))}<br>틀린 카드가 있으면 누군가 꼭 반박했을 거예요.</p>`, [{ label: '수첩 보기', val: 1, cls: 'pri' }]); Mx.board(); return; }
       const c = res.clue;
       if (c.extra) G.C.clues.push(c);
-      const C = G.C, inG = [C.P[g.p].w];
-      const who = mxSpeaker(C, c) || pickWitness(C, inG);
-      await ask(`<h2 class="one">${esc(jo(who, '이'))} 단서를 알려 줘요</h2><p class="dim">제안: ${esc(Mx.names(g))}<br>단서를 수어로 보여 줄게요.</p>`, [{ label: '단서 보기', val: 1, cls: 'pri' }]);
-      Mx.read(c, Mx.board, who);
+      const C = G.C, who = mxSpeaker(C, c) || (c.told = mxWitness(C, G.got.concat(c), c, G.r));
+      await ask(`<h2 class="one">${who ? `${esc(jo(who, '이'))} 증언해요` : '탐정 보조가 알아냈어요'}</h2><p class="dim">제안: ${esc(Mx.names(g))}<br>${who ? '증언을' : '조사 결과를'} 수어로 보여 줄게요.</p>`, [{ label: who ? '증언 보기' : '조사 결과 보기', val: 1, cls: 'pri' }]);
+      Mx.read(c, Mx.board, true);
     });
-    function pickWitness(C, not) { const xs = C.P.map(x => x.w).filter(w => !not.includes(w)); return xs[Math.floor(G.r() * xs.length)] || '이웃'; }
   },
   accuse() {
     const G = Mx.G;

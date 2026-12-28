@@ -751,7 +751,15 @@ function mxTrace(C, list) {
     return { c, gone, left: left.length };
   });
 }
-function mxSpeaker(C, c) { return c.by === undefined ? '' : C.P[c.by].w; }
+function mxSpeaker(C, c) { return c.by === undefined ? c.told || '' : C.P[c.by].w; }
+/* 추리 제안으로 받는 단서를 증언해 줄 사람. 찾는 사람이 스스로 털어놓는 것처럼 되지 않게, 지금까지의 단서로 이미 아닌 것이 밝혀진 사람 가운데서만 고릅니다.
+   알맞은 사람이 없거나, 거짓말하는 사람이 있는 어려움이면 빈 글자를 돌려주고 탐정 보조가 조사한 것으로 합니다(어려움에서 이 단서는 늘 참이라 증언이라고 하면 규칙과 어긋납니다). */
+function mxWitness(C, clues, c, r) {
+  if (MX.LEVELS[C.level].liar) return '';
+  const left = new Set(mxWorlds(C.n).filter(w => clues.every(x => x.pred(w))).map(w => w.p));
+  const xs = C.P.filter((x, i) => i !== C.A.p && !left.has(i) && !c.s.includes(x.w)).map(x => x.w);
+  return xs.length ? xs[Math.floor(r() * xs.length)] : '';
+}
 
 /* ---------- 여행 이야기 ---------- */
 /* 도시 6곳. dest 는 버스 행선지 낱말, fruit 은 시장 과일, spot 은 그 도시에서만 가는 곳, ic 는 그림이 없을 때 쓰는 아이콘. */

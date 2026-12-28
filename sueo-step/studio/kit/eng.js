@@ -264,14 +264,9 @@ function fieldDist(F, q) {
 // 아바타 몸 표면까지의 거리 격자(gen/body.mjs)에서 읽는다
 const { H: GH, lo: GLO, n: GN } = BODY.grid;
 function sdf(q) {
-  const c = [0, 1, 2].map((i) => clamp((q[i] - GLO[i]) / GH, 0, GN[i] - 1.001));
-  const f = c.map(Math.floor), t = c.map((v, i) => v - f[i]);
-  let s = 0;
-  for (let a = 0; a < 8; a++) {
-    const x = a & 1, y = (a >> 1) & 1, z = a >> 2;
-    s += SDF[((f[2] + z) * GN[1] + f[1] + y) * GN[0] + f[0] + x] * (x ? t[0] : 1 - t[0]) * (y ? t[1] : 1 - t[1]) * (z ? t[2] : 1 - t[2]);
-  }
-  return s;
+  const A = Math.min(GN[0] - 1.001, Math.max(0, (q[0] - GLO[0]) / GH)), B = Math.min(GN[1] - 1.001, Math.max(0, (q[1] - GLO[1]) / GH)), C = Math.min(GN[2] - 1.001, Math.max(0, (q[2] - GLO[2]) / GH));
+  const i = Math.floor(A), j = Math.floor(B), k = Math.floor(C), x = A - i, y = B - j, z = C - k, o = (k * GN[1] + j) * GN[0] + i, p = o + GN[0], r = o + GN[1] * GN[0], t = r + GN[0], u = 1 - x;
+  return ((SDF[o] * u + SDF[o + 1] * x) * (1 - y) + (SDF[p] * u + SDF[p + 1] * x) * y) * (1 - z) + ((SDF[r] * u + SDF[r + 1] * x) * (1 - y) + (SDF[t] * u + SDF[t + 1] * x) * y) * z;
 }
 function bodyDist(q, withShoulders = true) {
   const h = 0.02;
@@ -705,9 +700,9 @@ function armCircle(sh, wrist) {
 }
 // 팔(위팔 아래쪽, 팔꿈치, 아래팔)이 몸에서 얼마나 떨어져 있는지 (음수면 파고듦)
 function armClearance(sh, elbow, wrist) {
-  let c = bodyDist(elbow, false).d - 0.075;
-  for (const t of [0.2, 0.4, 0.6, 0.8]) c = Math.min(c, bodyDist(mix(elbow, wrist, t), false).d - (0.07 - 0.02 * t));
-  for (const t of [0.55, 0.78]) c = Math.min(c, bodyDist(mix(sh, elbow, t), false).d - 0.06);
+  let c = sdf(elbow) - 0.075;
+  for (const t of [0.2, 0.4, 0.6, 0.8]) c = Math.min(c, sdf(mix(elbow, wrist, t)) - (0.07 - 0.02 * t));
+  for (const t of [0.55, 0.78]) c = Math.min(c, sdf(mix(sh, elbow, t)) - 0.06);
   return c;
 }
 const SWIVEL_N = 72;

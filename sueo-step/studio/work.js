@@ -63,7 +63,7 @@ function make(K, word, keys, plain) {
     /* 장면마다 손의 방향, 자리, 손목이 꺾인 정도를 적어 둡니다(고치는 화면에 씁니다). */
     globalThis.자세기록 = (w, k, side, r) => { const n = up ? k - 1 : k; if (n >= 0) (rows[n] = rows[n] || {})[side] = { n: r.eng.n.map(r4), f: r.eng.f.map(r4), p: r.eng.p.map(r4), bend: Math.round(r.bend) }; };
     globalThis.WW = undefined; const list = K.voc.동작풀기(up ? lift(base) : base, word);
-    globalThis.WW = K.words.낮게[word]; F = K.eng.animate(list, word, { blinkChance: 0 }); ab = F.marks;
+    globalThis.WW = K.words.낮게[word]; globalThis.팔꿈치 = (K.words.팔꿈치 || {})[word]; F = K.eng.animate(list, word, { blinkChance: 0 }); ab = F.marks;
   } finally { globalThis.WW = undefined; globalThis.자세기록 = null; console.warn = quiet; }
   const b = { names: K.names, q: [], p: [], fx: [] }, { av, h } = K;
   av.setClip?.(); av._reset();

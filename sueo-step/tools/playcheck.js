@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/items.js'), 'utf8') + '\n;this.ITEMS=ITEMS;', ctx);
-vm.runInContext(fs.readFileSync(path.join(root, 'js/play-logic.js'), 'utf8') + '\n;Object.assign(this,{MX,MX_KINDS,MX_STORY,mxStoryLast,mxStoryCase,mxStoryWear,mxMake,mxCheck,mxSolve,mxRefute,mxOptions,mxTrace,trMake,trTurns,trCheck,trOpts,trScenes,TR_CITIES,TR_IMG,TR_WITH,TR_DAYS,playRng});', ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/play-logic.js'), 'utf8') + '\n;Object.assign(this,{MX,MX_KINDS,MX_STORY,mxStoryLast,mxStoryCase,mxStoryWear,mxMake,mxWitness,mxCheck,mxSolve,mxRefute,mxOptions,mxTrace,trMake,trTurns,trCheck,trOpts,trScenes,TR_CITIES,TR_IMG,TR_WITH,TR_DAYS,playRng});', ctx);
 const byW = {}; ctx.ITEMS.forEach(it => { if (!byW[it.w]) byW[it.w] = it; });
 /* 손으로 대답하기: 보기끼리 손 견본으로 가려지는지 앱과 같은 기준으로 봅니다. */
 const hc = { console, localStorage: { getItem: () => null, setItem() {} }, window: {}, performance, document: { addEventListener() {} }, setTimeout };
@@ -15,7 +15,7 @@ vm.runInContext(fs.readFileSync(path.join(root, 'js/play-hand.js'), 'utf8').repl
 const hdMemo = {}, handOk = ls => { const k = JSON.stringify(ls); return k in hdMemo ? hdMemo[k] : (hdMemo[k] = hc.hdLinesOk(ls)); };
 const N = +process.argv[2] || 300;
 let bad = 0;
-const types = {}, sizes = {}, pos = [0, 0, 0], lens = { ok: 0, alt: 0, n: 0 };
+const told = {}, types = {}, sizes = {}, pos = [0, 0, 0], lens = { ok: 0, alt: 0, n: 0 };
 for (const kind of Object.keys(ctx.MX_KINDS)) for (const lv of ['easy', 'normal', 'hard']) {
   let fail = 0, made = 0, smart = 0, askSum = 0;
   for (let i = 0; i < N; i++) {
@@ -36,7 +36,11 @@ for (const kind of Object.keys(ctx.MX_KINDS)) for (const lv of ['easy', 'normal'
     for (let k = 0; k < ctx.MX.MAX_ASK + 3; k++) {
       const guess = { p: Math.floor(rr() * C.n), l: Math.floor(rr() * C.n), o: Math.floor(rr() * C.n) };
       const res = ctx.mxRefute(G, guess);
-      if (res.clue && !G.got.includes(res.clue)) G.got.push(res.clue);
+      if (res.clue && !G.got.includes(res.clue)) {
+        /* 답인 사람이 스스로 털어놓는 증언이 나오지 않는지 */
+        if (res.clue.by === undefined) { const w = ctx.mxWitness(C, G.got.concat(res.clue), res.clue, rr); told[lv + (w ? ' 증언' : ' 조사')] = (told[lv + (w ? ' 증언' : ' 조사')] || 0) + 1; if (w === C.P[C.A.p].w || (w && lv === 'hard')) { bad++; console.log('답인 사람의 증언', kind, lv, i, w); } }
+        G.got.push(res.clue);
+      }
     }
     const left = ctx.mxSolve(G.got, C.n);
     if (left.length < 1) { bad++; console.log('모순', kind, lv, i); }
@@ -58,6 +62,7 @@ for (const kind of Object.keys(ctx.MX_KINDS)) for (const lv of ['easy', 'normal'
 }
 /* console.log('단서 수', sizes); */
 console.log('단서 종류', types);
+console.log('제안으로 받은 단서', told);
 console.log('정답 자리(1·2·3번)', pos, '평균 글자 수 정답', (lens.ok / lens.n).toFixed(1), '틀린 보기', (lens.alt / lens.n).toFixed(1));
 /* 이어지는 추리: 장마다 답이 하나인지, 부탁받은 사람이 겹치지 않는지, 네 단서만으로 답이 드러나지 않는지, 차림이 이어지는지 */
 {
