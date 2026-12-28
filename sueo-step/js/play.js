@@ -1,5 +1,6 @@
 'use strict';
-/* 놀이 화면: 수어 추리, 여행 이야기. 규칙과 자료는 js/play-logic.js 에 있습니다. 같은 창 안의 #play 화면에서 열립니다. */
+/* 놀이 화면: 수어 추리, 여행 이야기. 규칙과 자료는 js/play-logic.js 에 있습니다. 같은 창 안의 #play 화면에서 열립니다.
+   수어 막기는 js/play-block.js, 손으로 답하기(카메라)는 js/play-hand.js 에 있습니다. */
 
 /* 사용자가 만든 그림이 img/ 에 들어오면 여기에 이름을 적습니다. 없는 그림은 글자 카드로 보여 줍니다. */
 const PLAY_IMGS = ['p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel', 'f-bread', 'f-apple', 'f-milk', 'f-tteok', 'f-chips', 'f-coffee', 'f-ramen', 'f-icecream'];
@@ -33,10 +34,11 @@ function playChipClick(box) { box.addEventListener('click', e => { const c = e.t
 
 const Play = {
   kind: '', player: null, auto: 0,
+  game() { return { mx: Mx, tr: Tr, bk: Bk }[Play.kind]; },
   open(kind) {
     Play.kind = kind;
     show('play'); Wake.on();
-    if (kind === 'mx') Mx.menu(); else Tr.menu();
+    Play.game().menu();
   },
   async close(askFirst) {
     if (askFirst && Play.kind === 'tr' && Tr.saved() && Play.busy()) {
@@ -48,15 +50,15 @@ const Play = {
     }
     Play.cleanup(); show('home');
   },
-  busy() { return (Play.kind === 'mx' && Mx.G && !Mx.G.over) || (Play.kind === 'tr' && Tr.T && !Tr.T.over); },
-  cleanup() { clearTimeout(Play.auto); Play.dropPlayer(); Sheet.close(); Wake.off(); Mx.G = null; Tr.T = null; },
+  busy() { const g = Play.game(); return !!g && (g.busy ? g.busy() : g === Mx ? !!Mx.G && !Mx.G.over : !!Tr.T && !Tr.T.over); },
+  cleanup() { clearTimeout(Play.auto); Play.dropPlayer(); Sheet.close(); Wake.off(); Bk.cleanup(); Mx.G = null; Tr.T = null; },
   dropPlayer() { if (Play.player) { Play.player.destroy(); Play.player = null; } },
   /* 화면 틀: 제목, 본문, 아래 버튼 */
   frame(title, html, foot) {
     Play.dropPlayer(); clearTimeout(Play.auto);
     $('#pTitle').textContent = title;
     /* 화면마다 #pBody 를 새로 바꿔 붙여서, 앞 화면에서 붙인 누르기 처리가 겹치지 않게 합니다(겹치면 한 번 눌러도 여러 번 눌림). */
-    const old = $('#pBody'), b = old.cloneNode(false); old.replaceWith(b);
+    const old = $('#pBody'), b = old.cloneNode(false); b.className = 'ls-body'; old.replaceWith(b);
     b.innerHTML = html; b.scrollTop = 0;
     Play.foot(foot || {});
     return b;

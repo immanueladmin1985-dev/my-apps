@@ -101,11 +101,12 @@ function renderLearn(m) {
   $('#goRec').onclick = () => show('rec');
   $('#goToday').onclick = () => wordSheet(todayWord());
 }
-/* 놀이 탭: 수어 추리, 여행 이야기, 빨리 읽기 놀이를 한곳에 모읍니다. */
+/* 놀이 탭: 수어 막기, 수어 추리, 여행 이야기, 빨리 읽기 놀이를 한곳에 모읍니다. */
 function renderPlay(m) {
   const R = playRec();
   const row = (g, pic, t, d, rec) => `<button class="card act pg-go" data-g="${g}">${pic}<span class="act-t"><b class="one">${t}</b><span class="dim one">${d}</span><span class="pg-go-r one">${rec}</span></span>${ic('chevron-right')}</button>`;
-  m.innerHTML = row('mx', playPic('g-mystery', 'pg-go-ic', 'search'), '수어 추리', '증언을 읽고 사건을 풀어요', `${mxRank(R.mx.stars)} · 별 ${R.mx.stars}개`)
+  m.innerHTML = row('bk', playPic('g-block', 'pg-go-ic', 'cloud'), '수어 막기', '낱말 구름을 수어로 막아요', `막은 구름 ${bkRec().hit}개 · 별 ${bkRec().stars}개`)
+    + row('mx', playPic('g-mystery', 'pg-go-ic', 'search'), '수어 추리', '증언을 읽고 사건을 풀어요', `${mxRank(R.mx.stars)} · 별 ${R.mx.stars}개`)
     + row('tr', playPic('g-travel', 'pg-go-ic', 'map-pin'), '여행 이야기', '묻고 답하며 하루 여행해요', `다녀온 여행 ${R.tr.n}번`)
     + row('fast', playPic('', 'pg-go-ic', 'sparkles'), '빨리 읽기 놀이', '점점 빨라지는 손을 읽어요', `지문자 ${fastBest('spell')}점 · 지숫자 ${fastBest('num')}점`);
   m.onclick = e => { const b = e.target.closest('.pg-go'); if (!b) return; if (b.dataset.g === 'fast') gameSheet(); else Play.open(b.dataset.g); };
