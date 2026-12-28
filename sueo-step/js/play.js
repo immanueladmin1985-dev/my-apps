@@ -1,6 +1,6 @@
 'use strict';
 /* 놀이 화면: 수어 추리, 여행 이야기. 규칙과 자료는 js/play-logic.js 에 있습니다. 같은 창 안의 #play 화면에서 열립니다.
-   수어 막기는 js/play-block.js, 손으로 답하기(카메라)는 js/play-hand.js 에 있습니다. */
+   수어 막기는 js/play-block.js, 닮은 수어 찾기는 js/play-near.js, 손으로 답하기(카메라)는 js/play-hand.js 에 있습니다. */
 
 /* 사용자가 만든 그림이 img/ 에 들어오면 여기에 이름을 적습니다. 없는 그림은 글자 카드로 보여 줍니다. */
 const PLAY_IMGS = ['p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel', 'f-bread', 'f-apple', 'f-milk', 'f-tteok', 'f-chips', 'f-coffee', 'f-ramen', 'f-icecream'];
@@ -34,7 +34,7 @@ function playChipClick(box) { box.addEventListener('click', e => { const c = e.t
 
 const Play = {
   kind: '', player: null, auto: 0,
-  game() { return { mx: Mx, tr: Tr, bk: Bk }[Play.kind]; },
+  game() { return { mx: Mx, tr: Tr, bk: Bk, nr: Nr }[Play.kind]; },
   open(kind) {
     Play.kind = kind;
     show('play'); Wake.on();
@@ -51,7 +51,7 @@ const Play = {
     Play.cleanup(); show('home');
   },
   busy() { const g = Play.game(); return !!g && (g.busy ? g.busy() : g === Mx ? !!Mx.G && !Mx.G.over : !!Tr.T && !Tr.T.over); },
-  cleanup() { clearTimeout(Play.auto); Play.dropPlayer(); Play.dropPane(); Sheet.close(); Wake.off(); Bk.cleanup(); Mx.G = null; Tr.T = null; },
+  cleanup() { clearTimeout(Play.auto); Play.dropPlayer(); Play.dropPane(); Sheet.close(); Wake.off(); Bk.cleanup(); Nr.cleanup(); Mx.G = null; Tr.T = null; },
   pane: null,
   dropPane() { if (Play.pane) { Play.pane.destroy(); Play.pane = null; } },
   dropPlayer() { if (Play.player) { Play.player.destroy(); Play.player = null; } },

@@ -53,6 +53,26 @@ for (const kind of Object.keys(ctx.MX_KINDS)) for (const lv of ['easy', 'normal'
 /* console.log('단서 수', sizes); */
 console.log('단서 종류', types);
 console.log('정답 자리(1·2·3번)', pos, '평균 글자 수 정답', (lens.ok / lens.n).toFixed(1), '틀린 보기', (lens.alt / lens.n).toFixed(1));
+/* 닮은 수어 찾기: 낱말이 있는지, 서로 다른 수어인지, 두 설명이 다른지 */
+{
+  const c2 = { BY_W: byW, P: {} }; vm.createContext(c2);
+  vm.runInContext(['js/avatar-words.js', 'js/shape-desc.js', 'js/play-near.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8').replace("'use strict';", '')).join('\n;') + '\n;Object.assign(this,{NR,AVATAR_WORDS,SHAPE_DESC});', c2);
+  const seen = new Set(); let nbad = 0;
+  c2.NR.PAIRS.forEach(p => {
+    const e = [], a = byW[p[0]], b = byW[p[1]], key = [p[0], p[1]].sort().join('|');
+    if (!a || !b) e.push('없는 낱말');
+    else {
+      if (a.v === b.v) e.push('같은 영상');
+      if ((a.t || []).some(x => (b.t || []).includes(x)) || (a.t || []).includes(b.w) || (b.t || []).includes(a.w)) e.push('뜻이 겹침');
+      if (!c2.AVATAR_WORDS.has(a.w) || !c2.AVATAR_WORDS.has(b.w)) e.push('아바타 없음');
+      if (!c2.SHAPE_DESC[a.id] || !c2.SHAPE_DESC[b.id] || c2.SHAPE_DESC[a.id] === c2.SHAPE_DESC[b.id]) e.push('수형 설명이 없거나 같음');
+    }
+    if (seen.has(key)) e.push('같은 짝이 두 번'); seen.add(key);
+    if (!c2.NR.KINDS[p[2]] || ![1, 2, 3].includes(p[3]) || p.length !== 6 || p[4] === p[5]) e.push('모양이 틀림');
+    if (e.length) { nbad++; console.log('닮은 짝', p[0], p[1], e); }
+  });
+  console.log('닮은 짝', c2.NR.PAIRS.length, '문제', nbad); bad += nbad;
+}
 /* 여행: 모든 갈래 */
 let turns = 0, tbad = 0;
 const tpos = [0, 0, 0];

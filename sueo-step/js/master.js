@@ -43,7 +43,7 @@ const Master = {
   async save(rec) { await Master.run('words', 'readwrite', s => s.put(rec)); Master.words.add(rec.w); Master.note(); await Master.fresh(rec.w); },
   async remove(w) { await Master.run('words', 'readwrite', s => s.delete(w)); Master.words.delete(w); Master.note(); await Master.fresh(w); },
   draft(w, keys) { return Master.run('drafts', 'readwrite', s => (keys ? s.put({ w, keys }) : s.delete(w))).catch(() => {}); },
-  async fresh(w) { if (Avatar.view && BY_W[w]) { try { (await Avatar.view).forget(Avatar.file(BY_W[w])); } catch (e) {} } },
+  async fresh(w) { if (BY_W[w]) for (const v of [Avatar.view, Avatar.view2]) { try { if (v) (await v).forget(Avatar.file(BY_W[w])); } catch (e) {} } },
   /* 아바타가 동작을 불러올 때 먼저 묻습니다: 고친 것이 있으면 그것을 씁니다. */
   FILE: null,
   async motion(id, file) {

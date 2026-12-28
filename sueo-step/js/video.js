@@ -26,7 +26,13 @@ const Avatar = {
   angle: 0,
   /* 한 번 실패한 모듈 주소는 브라우저가 기억하므로, 다시 부를 때는 주소를 바꿉니다. */
   tries: 0,
-  load() {
+  /* 두 칸을 나란히 볼 때 쓰는 둘째 화면(닮은 수어 찾기). 같은 파일을 주소만 달리해 한 벌 더 엽니다. */
+  view2: null,
+  load(slot) {
+    if (slot) {
+      if (!Avatar.view2) Avatar.view2 = import('../avatar/view.js?v=2' + (Avatar.tries ? '&r=' + Avatar.tries : '')).then(m => { if (typeof Master !== 'undefined') m.View.mine = Master.motion; return m.View; }).catch(e => { Avatar.view2 = null; Avatar.tries++; throw e; });
+      return Avatar.view2;
+    }
     if (!Avatar.view) Avatar.view = import('../avatar/view.js' + (Avatar.tries ? '?r=' + Avatar.tries : '')).then(m => { if (typeof Master !== 'undefined') m.View.mine = Master.motion; return m.View; }).catch(e => { Avatar.view = null; Avatar.tries++; throw e; });
     return Avatar.view;
   }
@@ -37,6 +43,7 @@ const Avatar = {
    여러 낱말을 이어서 보여 줄 때는 낱말마다 모두 아바타 동작이 있을 때만 단추가 나옵니다(하나라도 없으면 영상으로만).
    opts.person 을 주면 고른 아바타 대신 그 인물이 나오고, 영상을 고른 적이 없으면 처음부터 아바타로 보여 줍니다(추리 게임의 증인).
    opts.first 를 켜면 고른 아바타라도 영상을 고른 적이 없을 때 처음부터 아바타로 보여 줍니다(여행 이야기).
+   opts.slot 은 두 칸을 나란히 둘 때 둘째 칸에 1 을 줍니다.
    opts.quiz 는 문제 화면이라 아바타 설명 글에 낱말을 넣지 않습니다. */
 function makePlayer(host, opts) {
   opts = opts || {};
@@ -113,7 +120,7 @@ function makePlayer(host, opts) {
     const n = ++avRun, its = list;
     msg.hidden = true; box.classList.remove('av-rdy'); paintLoad();
     try {
-      const v = await Avatar.load(); if (n !== avRun || dead) return;
+      const v = await Avatar.load(opts.slot); if (n !== avRun || dead) return;
       view = v; view.setSpeed(rate()); view.setFlip(!!S.mirrorVid);
       const name = opts.quiz ? '수어를 하는 아바타' : `${its.map(x => x.w).join(' ')} 수어를 하는 아바타`, go = p => view.show(box, me, p, its.map(Avatar.file), name);
       /* 새 낱말은 단발머리 동작만 만듭니다. 고른 인물의 동작이 없으면 단발머리가 대신 보여 줍니다. */
@@ -150,6 +157,10 @@ function makePlayer(host, opts) {
       else if (list.length) start();
     },
     pause() { vs.forEach(v => { try { v.pause(); } catch (e) {} }); },
+    /* 여러 칸을 한 단추로 함께 움직일 때 씁니다. */
+    mode(on) { if (!kind.hidden) setKind(on); },
+    again() { $('.pl-again', host).click(); },
+    slow(v) { slow = v; paintSlow(); },
     setRate(b) { base = b > 0 ? b : 1; paintSlow(); },
     destroy() { dead = true; avRun++; if (view) view.hide(me); vs.forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }); host.innerHTML = ''; }
   };
