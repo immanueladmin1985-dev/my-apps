@@ -318,9 +318,10 @@ const Mx = {
 
 /* ================= 여행 이야기 ================= */
 /* 여행 이야기에서 말하는 사람: 장면마다 어울리는 그림 인물을 맡기고, 내 말은 고른 아바타가 합니다. */
-const TR_CAST = { terminal: '버스 기사', hotel: '호텔 직원', market: '농부', bakery: '요리사', pharmacy: '약사', police: '경찰관', theater: '가수', train: '사진사' };
+const TR_CAST = { terminal: '버스 기사', hotel: '호텔 직원', market: '농부', bakery: '요리사', pharmacy: '약사', police: '경찰관', theater: '가수', train: '사진사',
+  restaurant: '요리사', hospital: '간호사', beach: '경찰관', hike: '사진사', gallery: '화가', farm: '농부', fishing: '농부', heritage: '기자' };
 const Tr = {
-  T: null,
+  T: null, dest: '',
   /* 수어 보여 주기. who 가 '나'이면 고른 아바타, 아니면 그 장면의 상대 */
   sign(pv, s, who) { return Play.play(pv, s, { avatar: true, quiz: true, first: true, person: who === '나' ? '' : Avatar.cast(TR_CAST[Tr.T.sc.id] || '') }); },
   /* 이어하기: 문제를 하나 마칠 때마다 저장합니다. next 를 1로 주면 지금 문제는 끝낸 것으로 봅니다. */
@@ -348,15 +349,22 @@ const Tr = {
   menu() {
     const R = playRec().tr, V = Tr.saved();
     Tr.T = null;
-    const been = TR_CITIES.filter(c => R.cities[c.id]).map(c => c.name);
+    const been = TR_CITIES.filter(c => R.cities[c.id]).length, clean = R.clean || {};
+    /* 갈 곳: 고르지 않았으면 안 가 본 곳, 다 가 봤으면 적게 간 곳부터 */
+    if (!Tr.dest) { const least = Math.min(...TR_CITIES.map(c => R.cities[c.id] || 0)), xs = TR_CITIES.filter(c => (R.cities[c.id] || 0) === least); Tr.dest = xs[Math.floor(Math.random() * xs.length)].id; }
     const b = Play.frame('여행 이야기', `<div class="pg-wrap">
       <div class="card pg-hero">${playPic('g-travel', 'pg-hero-ic', 'map-pin')}<div class="grow"><b class="pg-hero-t one">여행 이야기</b><span class="dim pg-sub">처음 가 보는 곳에서 수어로 묻고 답하며 하루를 보내요</span></div></div>
       ${V ? `<div class="card pg-new"><b class="one">하던 여행</b><span class="dim one">${esc(TR_CITIES.find(c => c.id === V.city).name)} · 장면 ${V.si + 1}/${V.order.length} ${esc(V.log[V.log.length - 1].title)}</span>
         <button class="btn pri wide lg" id="trOn">${ic('play')}<span class="one">이어하기</span></button></div>` : ''}
-      <div class="card pg-rank"><div class="grow"><b class="one">다녀온 여행 ${R.n}번</b><span class="dim one">${been.length ? '가 본 곳: ' + esc(been.join(', ')) : '아직 다녀온 곳이 없어요'}</span></div></div>
-      <div class="card pg-rule"><p>도시, 날씨, 여행 중에 생기는 일은 떠날 때마다 달라져요. 틀려도 이야기는 이어지고, 길을 조금 돌아갈 뿐이에요.</p></div>
-      <button class="btn wide lg${V ? '' : ' pri'}" id="trGo">${ic(V ? 'map-pin' : 'play')}<span class="one">${V ? '새로 떠나기' : '여행 떠나기'}</span></button>
+      <div class="card pg-rank"><div class="grow"><b class="one">다녀온 여행 ${R.n}번</b><span class="dim one">${been === TR_CITIES.length ? '여섯 곳의 도장을 모두 모았어요' : `도시 도장 ${been}/${TR_CITIES.length}`}</span></div></div>
+      <div class="card pg-new"><b class="one">어디로 갈까요?</b>
+        <div class="tr-map" role="group" aria-label="갈 도시">${TR_CITIES.map(c => { const n = R.cities[c.id] || 0; return `<button type="button" class="tr-city${n ? ' been' : ''}" data-c="${c.id}">${playPic('c-' + c.id, 'tr-ci', c.ic)}<b class="one">${esc(c.name)}</b><small class="one">${n ? (clean[c.id] ? '실수 없이' : `${n}번`) : '아직'}</small>${n ? `<i class="tr-st">${ic(clean[c.id] ? 'star' : 'check')}</i>` : ''}</button>`; }).join('')}</div>
+        <button class="btn wide lg${V ? '' : ' pri'}" id="trGo">${ic(V ? 'map-pin' : 'play')}<span class="one"></span></button></div>
+      <div class="card pg-rule"><p>날씨와 여행 중에 생기는 일은 떠날 때마다 달라져요. 틀려도 이야기는 이어지고, 길을 조금 돌아갈 뿐이에요.</p></div>
     </div>`);
+    const paint = () => { $$('.tr-city', b).forEach(x => { const on = x.dataset.c === Tr.dest; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); $('#trGo span', b).textContent = `${jo(TR_CITIES.find(c => c.id === Tr.dest).name, '으로')} ${V ? '새로 ' : ''}떠나기`; };
+    paint();
+    $('.tr-map', b).onclick = e => { const x = e.target.closest('.tr-city'); if (x) { Tr.dest = x.dataset.c; paint(); } };
     if (V) $('#trOn', b).onclick = Tr.resume;
     $('#trGo', b).onclick = async () => {
       if (V) {
@@ -364,11 +372,11 @@ const Tr = {
         if (!v) return;
         playRec().tr.save = null; saveP();
       }
-      Tr.start((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0);
+      Tr.start((Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0, Tr.dest);
     };
   },
-  start(seed) {
-    const X = trMake(seed);
+  start(seed, city) {
+    const X = trMake(seed, city);
     Tr.T = { X, si: -1, turns: [], ti: 0, sc: null, detour: false, inDetour: false, miss: new Set(), log: [], over: false, firstOk: 0, all: 0 };
     const S = trScenes(X);
     const b = Play.frame('여행 이야기', `<div class="pg-wrap">
@@ -667,12 +675,17 @@ const Tr = {
   end() {
     const T = Tr.T, R = playRec().tr;
     T.over = true; R.save = null;
+    const isNew = !R.cities[T.X.city.id], clean = !T.log.some(l => l.bad);
     R.n++; R.cities[T.X.city.id] = (R.cities[T.X.city.id] || 0) + 1;
+    if (clean) { if (!R.clean || typeof R.clean !== 'object') R.clean = {}; R.clean[T.X.city.id] = 1; }
+    Tr.dest = '';
+    const been = TR_CITIES.filter(c => R.cities[c.id]).length;
     saveP(); studiedToday();
     const missWords = [...T.miss].map(id => BY_ID[id]).filter(Boolean).map(it => it.w);
     const b = Play.frame('여행 앨범', `<div class="pg-wrap">
       <div class="fin pg-fin"><div class="fin-ic">${ic('circle-check')}</div><h2 class="one">${esc(T.X.city.name)} 여행을 마쳤어요</h2>
       <p class="dim one">한 번에 맞힌 것 ${T.firstOk}/${T.all} · 다녀온 여행 ${R.n}번</p></div>
+      <div class="card tr-got">${playPic('c-' + T.X.city.id, 'tr-ci', T.X.city.ic)}<div class="grow"><b class="one">${isNew ? '새 도장을 받았어요' : `${esc(T.X.city.name)} ${R.cities[T.X.city.id]}번째`}</b><span class="dim one">${been === TR_CITIES.length ? '여섯 곳의 도장을 모두 모았어요' : `도시 도장 ${been}/${TR_CITIES.length}`}${clean ? ' · 실수 없는 여행' : ''}</span></div></div>
       <div class="tr-album">${T.log.map(l => `<div class="tr-stamp${l.bad ? ' bad' : ''}">${ic(l.bad ? 'rotate-ccw' : 'check')}<span class="one">${esc(l.title)}</span></div>`).join('')}</div>
       ${missWords.length ? `<h3 class="sec-h one">복습에 넣은 낱말</h3>${playChips(missWords)}` : '<p class="dim pg-note">틀린 낱말 없이 다녀왔어요.</p>'}
     </div>`, { btns: [{ label: '마치기', on: () => Play.close() }, { label: '다시 떠나기', cls: 'pri', on: () => Tr.menu() }] });

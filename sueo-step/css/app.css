@@ -980,3 +980,36 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .nr-kind { max-width: none; }
   .nr-kind > button { padding: 0 4px; }
 }
+/* 여행 이야기: 갈 도시 고르기와 도장 */
+.tr-map { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tr-city { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 12px 4px 10px; border: 1px solid var(--line); border-radius: var(--r2); background: var(--s1); color: var(--tx); cursor: pointer; }
+.tr-city b { font-size: 14px; max-width: 100%; }
+.tr-city small { font-size: 12px; color: var(--tx2); }
+.tr-city.on { border-color: var(--ac); box-shadow: inset 0 0 0 1px var(--ac); background: var(--tint); }
+.tr-ci { width: 44px; height: 44px; object-fit: contain; }
+.tr-city.on .tr-ci.pg-ph { background: var(--s1); }
+.tr-st { position: absolute; right: 6px; top: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ac); color: #fff; }
+.tr-st .ic { width: 14px; height: 14px; }
+.tr-got { display: flex; align-items: center; gap: 12px; }
+.tr-got .grow { display: grid; gap: 4px; }
+@media (min-width: 700px), (orientation: landscape) { .tr-map { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+/* 눕힌 휴대폰: 여행 이야기의 문제에서 수어와 보기를 나란히 놓고, 빈 아래 칸은 접습니다. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .pg .ls-foot.empty { min-height: 0; padding-top: 0; padding-bottom: 0; border-top: 0; }
+  .pg-stage:not(.hand) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  .pg-stage:not(.hand) .pl-box { aspect-ratio: auto; height: clamp(150px, calc(100dvh - 158px), 300px); }
+  .pg-stage:not(.hand) .pl-bar { flex-wrap: nowrap; }
+  .pg-wrap:has(> .tr-plan) { gap: 8px; }
+  .pg-wrap:has(> .tr-plan) > .ls-kind { display: none; }
+  .pg-wrap:has(> .tr-plan) > .ls-q { font-size: 17px; }
+  .pg-wrap:has(> .tr-plan):has(> .pg-stage:not(.hand)) { grid-template-columns: auto minmax(0, 1fr); align-items: center; }
+  .pg-wrap:has(> .tr-plan):has(> .pg-stage:not(.hand)) > .ls-q { order: -1; }
+  .pg-wrap:has(> .tr-plan) > .pg-stage:not(.hand), .pg-wrap:has(> .tr-plan):has(> .pg-stage:not(.hand)) > .pg-note { grid-column: 1 / -1; }
+  .pg-wrap:has(> .tr-plan) > .pg-stage:not(.hand) .pl-box { height: clamp(150px, calc(100dvh - 202px), 300px); }
+  .pg-stage:not(.hand) .tr-ans, .pg-stage:not(.hand) .pg-q { min-height: 44px; padding-top: 4px; padding-bottom: 4px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .pg-stage .pl-near { min-height: 36px; }
+  .pg-stage .pl-ang { top: 48px; }
+  .pg-stage .pl-ang button { min-height: 30px; font-size: 12px; }
+}

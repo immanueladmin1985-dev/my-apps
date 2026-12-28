@@ -5,7 +5,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..');
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, 'js/items.js'), 'utf8') + '\n;this.ITEMS=ITEMS;', ctx);
-vm.runInContext(fs.readFileSync(path.join(root, 'js/play-logic.js'), 'utf8') + '\n;Object.assign(this,{MX,MX_KINDS,mxMake,mxCheck,mxSolve,mxRefute,mxOptions,mxTrace,trMake,trTurns,trCheck,trOpts,TR_CITIES,playRng});', ctx);
+vm.runInContext(fs.readFileSync(path.join(root, 'js/play-logic.js'), 'utf8') + '\n;Object.assign(this,{MX,MX_KINDS,mxMake,mxCheck,mxSolve,mxRefute,mxOptions,mxTrace,trMake,trTurns,trCheck,trOpts,trScenes,TR_CITIES,TR_IMG,playRng});', ctx);
 const byW = {}; ctx.ITEMS.forEach(it => { if (!byW[it.w]) byW[it.w] = it; });
 const N = +process.argv[2] || 300;
 let bad = 0;
@@ -75,10 +75,13 @@ console.log('정답 자리(1·2·3번)', pos, '평균 글자 수 정답', (lens.
 }
 /* 여행: 모든 갈래 */
 let turns = 0, tbad = 0;
-const tpos = [0, 0, 0];
+const tpos = [0, 0, 0], met = new Set(), longs = new Set();
 for (let s = 0; s < 400; s++) {
   for (const gift of ['flower', 'fruit']) {
-    const X = ctx.trMake(7000 + s);
+    const X = ctx.trMake(7000 + s, s % 7 ? ctx.TR_CITIES[s % 6].id : '');
+    longs.add(X.order.length);
+    if (new Set(X.order).size !== X.order.length || !X.order.includes(X.city.spot)) { tbad++; console.log('장면 차례', X.city.id, X.order); }
+    X.order.forEach(id => { met.add(id); if (!ctx.TR_IMG[id]) { tbad++; console.log('그림 이름 없음', id); } });
     for (const id of X.order) {
       const before = ctx.trTurns(X, id);
       const all = before.turns.concat(before.sc.detour.turns);
@@ -93,6 +96,7 @@ for (let s = 0; s < 400; s++) {
     }
   }
 }
+{ const all = Object.keys(ctx.trScenes(ctx.trMake(1))), miss = all.filter(id => !met.has(id)); if (miss.length) { tbad++; console.log('한 번도 안 나온 장면', miss); } console.log('장면', all.length, '한 여행의 장면 수', [...longs].join(',')); }
 console.log('여행 턴', turns, '문제', tbad, '정답 자리', tpos);
 console.log(bad || tbad ? '문제 있음' : '모두 통과');
 process.exit(bad || tbad ? 1 : 0);
