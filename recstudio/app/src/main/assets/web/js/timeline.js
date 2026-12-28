@@ -167,7 +167,8 @@ function drawRuler(s, W, H, bf, bar, pb, every, b0, b1) {
   if (RULER > RH) {
     cx.fillStyle = CB; cx.fillRect(0, RH, W, RULER - RH); cx.fillStyle = CI; cx.fillRect(0, RULER - 1, W, 1);
     cx.font = FONT(12);
-    for (const m of s.marks) {
+    // 끌고 있는 표시는 다른 표시에 가리지 않게 맨 나중에 그린다
+    for (const m of TL.mk ? s.marks.filter((q) => q !== TL.mk).concat(TL.mk) : s.marks) {
       const x = xOf(m.t); m._w = cx.measureText(m.name).width + 14; if (x + m._w < 0 || x > W) continue;
       cx.fillStyle = TL.mk === m ? '#ffd23e' : '#fff'; cx.beginPath(); cx.roundRect(x, RH + 3, m._w, 18, [0, 6, 6, 0]); cx.fill(); cx.fillRect(x, RH, 1.5, RULER - RH);
       cx.fillStyle = CW; cx.fillText(m.name, x + 7, RH + 12.5);

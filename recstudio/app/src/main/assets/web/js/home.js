@@ -33,7 +33,7 @@ function showHome() {
       tool('tuner', '조율기', openTuner), tool('metro', '메트로놈', openMetronome)))].filter(Boolean));
   // 곡을 닫고 돌아왔을 때 기다리던 새 버전 소식이 있으면 알린다
   setTimeout(offerUpdate, 700);
-  if (a) setTimeout(() => { if (!app.song) tip('song', '곡 그림을 꾹 누르면 이름을 바꾸거나 지울 수 있습니다.'); }, 1500);
+  if (a) setTimeout(() => { if (!app.song) tip('song', '곡 그림을 꾹 누르면 메뉴가 열립니다.'); }, 1500);
 }
 /* 새 곡을 열고 첫 일을 시킨다. 아무것도 고르지 않고 돌아오면 빈 곡을 남기지 않는다 */
 async function startWith(name, run) {
