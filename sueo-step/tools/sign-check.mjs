@@ -76,10 +76,12 @@ export function fromRender(raw, A) {
 }
 
 /* ---------- 짝짓기 ---------- */
-const cost1 = (a, b) => { if (!a && !b) return 0; if (!a || !b) return 1.1; let c = Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) * 1.2; if (a.n && b.n) c += (deg(a.n, b.n) + deg(a.f, b.f)) / 180 * 0.5 + a.c.reduce((s, x, i) => s + Math.abs(x - b.c[i]), 0) / 5 * 0.6; else c += 0.25; return c; };
+const cost1 = (a, b) => { if (!a && !b) return 0; if (!a || !b) return 0.55; let c = Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1]) * 1.2; if (a.n && b.n) c += (deg(a.n, b.n) + deg(a.f, b.f)) / 180 * 0.5 + a.c.reduce((s, x, i) => s + Math.abs(x - b.c[i]), 0) / 5 * 0.6; else c += 0.25; return c; };
 function align(V, A, step = 2) {
   /* 영상의 장면마다 아바타의 장면 하나. 시간은 앞으로만 가고, 한 번에 너무 많이 건너뛰지 않습니다. */
-  const n = V.length, m = A.length, C = V.map(v => A.map(a => cost1(v.R, a.R.up ? a.R : null) + cost1(v.L, a.L.up ? a.L : null))), T = C.map(() => new Float64Array(m).fill(1e9)), B = C.map(() => new Int32Array(m).fill(-1));
+  const n = V.length, m = A.length, up = h => h && h.p[1] > -1,
+    /* 한쪽 손만 다르면 조금, 손을 든 때와 내린 때가 다르면 많이 (영상에 없는 손을 아바타가 쓰면 아예 쉬는 장면과 짝지어지던 것을 막음) */
+    C = V.map(v => A.map(a => cost1(v.R, a.R.up ? a.R : null) + cost1(v.L, a.L.up ? a.L : null) + ((up(v.R) || up(v.L)) !== (a.R.up || a.L.up) ? 3 : 0))), T = C.map(() => new Float64Array(m).fill(1e9)), B = C.map(() => new Int32Array(m).fill(-1));
   for (let j = 0; j < m; j++) T[0][j] = C[0][j] + j * 0.02;
   for (let i = 1; i < n; i++) for (let j = 0; j < m; j++) for (let k = 0; k <= step * 2 + 1 && k <= j; k++) { const c = T[i - 1][j - k] + C[i][j] + Math.abs(k - step) * 0.06 / step; if (c < T[i][j]) { T[i][j] = c; B[i][j] = j - k; } }
   let j = 0; for (let q = 0; q < m; q++) if (T[n - 1][q] + (m - 1 - q) * 0.01 < T[n - 1][j] + (m - 1 - j) * 0.01) j = q; const at = []; for (let i = n - 1; i >= 0; i--) { at[i] = j; j = B[i][j]; } return at;
