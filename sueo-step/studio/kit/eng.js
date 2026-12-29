@@ -431,8 +431,7 @@ const DIR = {
 const dirOf = (d) => (typeof d === 'string' ? DIR[d] : d);
 
 // 중립 자세: 두 팔을 몸 옆으로 편하게 내린 상태 (손바닥이 허벅지를 향함)
-// 후드티는 옷자락이 넓어 손을 조금 더 벌려 둔다
-const NX = globalThis.몸자료.id === 'jun' ? 0.86 : 0.69;
+const NX = 0.69;
 const NEUTRAL = {
   R: { p: [-NX, -1.55, 0.2], n: [0.9, 0.05, -0.4], f: [0.02, -1, 0.2], s: 'relaxed' },
   L: { p: [NX, -1.55, 0.2], n: [-0.9, 0.05, -0.4], f: [-0.02, -1, 0.2], s: 'relaxed' },

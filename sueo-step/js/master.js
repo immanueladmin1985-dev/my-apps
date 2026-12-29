@@ -39,7 +39,7 @@ const Master = {
   },
   async run(store, mode, f) { const d = await Master.open(); return new Promise((ok, no) => { const t = d.transaction(store, mode), r = f(t.objectStore(store)); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => no(t.error); }); },
   get(w, store) { return Master.run(store || 'words', 'readonly', s => s.get(w)); },
-  /* rec: { w, keys, mina, jun, at } */
+  /* rec: { w, keys, mina, at } */
   async save(rec) { await Master.run('words', 'readwrite', s => s.put(rec)); Master.words.add(rec.w); Master.note(); await Master.fresh(rec.w); },
   async remove(w) { await Master.run('words', 'readwrite', s => s.delete(w)); Master.words.delete(w); Master.note(); await Master.fresh(w); },
   draft(w, keys) { return Master.run('drafts', 'readwrite', s => (keys ? s.put({ w, keys }) : s.delete(w))).catch(() => {}); },

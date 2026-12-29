@@ -8,7 +8,7 @@
 ## 차례
 1. 사전 영상을 받아 손 점을 읽는다: `python tools/dict-scan.py <점 폴더> 낱말=영상번호…` (예: `벌다=20200821/733453/MOV000239333`)
 2. 수형 설명과 영상을 보고 장면 목록을 쓴다(`studio/words.json` 의 `낱말` 과 같은 모양). 짐작으로 만들지 않는다.
-3. 동작을 만든다: `node tools/avatar-make.mjs <장면목록.json> <동작 폴더> --ids <낱말=영상번호 목록>` (단발머리만. 후드티를 고른 사람에게는 `js/video.js` 가 단발머리로 대신 보여 준다)
+3. 동작을 만든다: `node tools/avatar-make.mjs <장면목록.json> <동작 폴더> --ids <낱말=영상번호 목록>` (단발머리만 만든다. 놀이의 그림 인물은 모두 이 동작을 같이 쓴다)
 4. 아바타를 영상으로 그려 같은 방법으로 다시 읽는다: `node tools/sign-check.mjs <점 폴더> --motions <동작 폴더> --render <그린 폴더> MOV…` 다음 `python tools/dict-scan.py --files <그린 폴더>/*.mp4`
 5. 견준다: `node tools/sign-check.mjs <점 폴더> --motions <동작 폴더> --seen <그린 폴더> --strip <그림 폴더> MOV…`
 6. 통과해도 `--strip` 그림(위 사전, 가운데 앞모습, 아래 옆모습)을 하나씩 눈으로 본다. 고쳐도 맞지 않는 낱말은 빼고 이유를 적는다.

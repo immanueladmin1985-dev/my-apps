@@ -9,10 +9,10 @@ function hire(id) {
   return (crew[id] = { w, wait, fail });
 }
 export function ask(id, job, arg) { return new Promise((ok, bad) => { const c = hire(id), n = ++no; c.wait.set(n, [ok, bad]); c.w.postMessage({ no: n, job, arg: { ...arg, id } }); }); }
-/* 두 인물의 동작을 모두 만들어 저장할 꼴로 돌려줍니다. */
+/* 동작을 만들어 저장할 꼴로 돌려줍니다. */
 export async function build(w, keys, have) {
   const rec = { w, keys, at: Date.now() };
-  for (const id of ['mina', 'jun']) rec[id] = (have && have.id === id && have.motion) || (await ask(id, 'make', { word: w, keys })).motion;
+  for (const id of ['mina']) rec[id] = (have && have.id === id && have.motion) || (await ask(id, 'make', { word: w, keys })).motion;
   return rec;
 }
 export function close() { for (const id of Object.keys(crew)) crew[id].fail('closed'); crew = {}; }

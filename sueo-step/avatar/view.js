@@ -1,12 +1,12 @@
 /* 수어 아바타 화면. js/video.js 의 영상 칸에서 "아바타"를 처음 누를 때만 불러옵니다.
-   미리 계산해 둔 관절 회전(motions/)을 인물(mina.glb, jun.glb)에 입혀 재생하는 일만 합니다.
+   미리 계산해 둔 관절 회전(motions/)을 인물(mina.glb)에 입혀 재생하는 일만 합니다.
    3D 화면은 하나만 만들어 두고, 쓰는 영상 칸으로 옮겨 붙입니다. */
 import * as THREE from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { toon } from './toon.js';
 
 const DIR = new URL('./', import.meta.url).href;
-const TOP = { mina: 1.24, jun: 1.42 }; // 머리 위 여백을 맞추는 높이
+const TOP = { mina: 1.24 }; // 머리 위 여백을 맞추는 높이
 const REST = 0.6; // 한 번 끝나고 쉬는 시간(초)
 
 const canvas = document.createElement('canvas');

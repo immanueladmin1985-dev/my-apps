@@ -12,8 +12,8 @@ const Video = {
 
 /* 수어 아바타(avatar/). 동작을 만들어 둔 낱말에서만, 단추를 누를 때 불러옵니다. */
 const Avatar = {
-  PEOPLE: { mina: '단발머리', jun: '후드티' },
-  who() { return Avatar.PEOPLE[S.avatar] ? S.avatar : 'mina'; },
+  PEOPLE: { mina: '단발머리' },
+  who() { return 'mina'; },
   /* 그림으로 만든 추리 게임과 여행 이야기 인물: 낱말 → avatar/cast/ 의 파일 이름 */
   /* 조수는 탐정 보조입니다. 쉬움 카드의 여덟 명은 카드 그림과 옷차림이 같고, 아저씨는 여행에만 나옵니다. 경찰 카드는 경찰관이 맡습니다. */
   CAST: { 조수: 'helper-1', 학생: 'student-1', 이웃: 'neighbor-1', 손님: 'granny-1', 아저씨: 'uncle-1', 선생님: 'teacher-1', 의사: 'doctor-1', 친구: 'friend-1', 환자: 'patient-1', 경찰: 'police-3', 요리사: 'cook-2', 화가: 'painter-2', 기자: 'reporter-2', 간호사: 'nurse-2', 사진사: 'photo-2', 미용사: 'hair-2', 가수: 'singer-2', 농부: 'farmer-2',
@@ -134,9 +134,8 @@ function makePlayer(host, opts) {
       const v = await Avatar.load(opts.slot); if (n !== avRun || dead) return;
       view = v; view.setSpeed(rate()); view.setFlip(!!S.mirrorVid);
       const name = opts.quiz ? '수어를 하는 아바타' : `${its.map(x => x.w).join(' ')} 수어를 하는 아바타`, go = p => { shown = p; return view.show(box, me, p, its.map(Avatar.file), name); };
-      /* 새 낱말은 단발머리 동작만 만듭니다. 고른 인물의 동작이 없으면 단발머리가 대신 보여 줍니다. */
-      const mine = () => go(Avatar.who()).catch(e => { if (Avatar.who() === 'mina') throw e; return n !== avRun || dead ? false : go('mina'); });
-      /* 그림 인물을 열지 못하는 기기에서는 고른 아바타가 대신 나옵니다. */
+      const mine = () => go(Avatar.who());
+      /* 그림 인물을 열지 못하는 기기에서는 단발머리가 대신 나옵니다. */
       const ok = await (person ? go(person).catch(e => { console.warn(e); person = ''; box.classList.remove('cast'); return n !== avRun || dead ? false : mine(); }) : mine());
       if (!ok || n !== avRun || dead) return;
       if (seq) { paintDots(0); view.onStep = k => { if (n !== avRun || dead) return; paintDots(k); if (k >= its.length && onEnd) onEnd(); }; }
