@@ -1,0 +1,47 @@
+/* 수어 가게 규칙 검사: node tools/shopcheck.js [가게마다 하루에 만들 수] [보기 수]
+   주문의 모든 낱말이 사전과 아바타에 있는지, 말끼리 어긋나지 않는지, 화면에서 만들 수 있는 주문인지 봅니다. */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const ctx = {}; vm.createContext(ctx);
+const src = ['items.js', 'avatar-words.js', 'play-logic.js', 'play-shop.js'].map(f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8').replace("'use strict';", '')).join('\n;');
+vm.runInContext(src.split('/* ================= 화면')[0] + '\n;Object.assign(this,{ITEMS,AVATAR_WORDS,SH_SHOPS,SH_IDS,SH_TWIST,shDay,shJudge,shBlank,shNorm,shKeys,shPartOf,shSay,shNews,shPay,shCount});', ctx);
+const byW = new Set(ctx.ITEMS.map(i => i.w)), N = +process.argv[2] || 60, show = +process.argv[3] || 0;
+const people = ['학생', '이웃', '손님', '아저씨', '선생님', '의사', '친구', '환자'];
+let bad = 0, orders = 0, nl = 0; const miss = new Set(), kinds = {};
+const err = (...a) => { bad++; if (bad < 15) console.log(...a); };
+for (const shop of ctx.SH_IDS) for (let day = 1; day <= 16; day++) {
+  ctx.shNews(shop, day).forEach(x => x.words.forEach(w => { if (!byW.has(w)) miss.add(w); }));
+  for (let s = 0; s < N; s++) {
+    const D = ctx.shDay(shop, day, 1000 * day + s * 17, people);
+    if (JSON.stringify(D) !== JSON.stringify(ctx.shDay(shop, day, 1000 * day + s * 17, people))) err('다시 만들면 다른 주문', shop, day, s);
+    D.forEach((o, i) => {
+      orders++;
+      if (!ctx.shPay(o, 2, 9)) err('돈이 없음', shop, day);
+      o.items.forEach(it => {
+        const seen = new Set();
+        if (!it.lines.length || it.lines.length > 8) err('말 수', shop, day, it.lines.length);
+        nl += it.lines.length; kinds[it.lines.length] = (kinds[it.lines.length] || 0) + 1;
+        it.lines.forEach(l => {
+          l.s.forEach(w => { if (!byW.has(w) || !ctx.AVATAR_WORDS.has(w)) miss.add(w); });
+          if (/undefined|null|NaN|\s\s/.test(l.ko + l.s.join('|'))) err('빈 말', shop, day, l);
+          l.keys.forEach(k => { if (seen.has(k)) err('같은 칸을 두 번 말함', shop, day, k); seen.add(k); });
+        });
+        /* 말하지 않은 칸은 처음 값이어야 하고, 아직 열리지 않은 칸은 바뀌지 않아야 합니다. */
+        const blank = ctx.shNorm(shop, ctx.shBlank(shop));
+        ctx.shKeys(shop).forEach(k => {
+          const p = ctx.shPartOf(shop, k), v = it.st[k];
+          if (!it.same && !seen.has(k) && v !== blank[k]) err('말하지 않은 칸이 바뀜', shop, day, k, v);
+          if (p.day > day && v !== blank[k]) err('아직 안 열린 칸', shop, day, k);
+          if (p.kind === 'one' && !p.opts.some(x => x.v === v)) err('고를 수 없는 값', shop, day, k, v);
+          if (p.kind === 'tap' && !(v >= 0 && v <= p.keys.find(x => x.k === k).max)) err('고를 수 없는 개수', shop, day, k, v);
+          if (/undefined/.test(ctx.shSay(shop, k, v))) err('이름 없음', k, v);
+        });
+        if (!ctx.shJudge(shop, it, it.st).ok) err('그대로 만들어도 틀림', shop, day, it.lines);
+        const m = Object.assign({}, it.st), q = ctx.shKeys(shop).find(k => typeof m[k] === 'number'); if (q) { m[q] = m[q] ? 0 : 1; if (ctx.shJudge(shop, it, m).ok) err('틀리게 만들어도 맞음', shop, day, q); }
+      });
+      if (s < show && i < 2) console.log(shop, day + '일', o.items.map(x => x.lines.map(l => `${l.ko} [${l.s.join(' ')}]`).join(' / ')).join(' // '));
+    });
+  }
+}
+if (miss.size) { bad++; console.log('없는 낱말', [...miss]); }
+console.log('수어 가게 주문', orders, '말 수', kinds, bad ? '문제 ' + bad : '모두 통과');
+process.exit(bad ? 1 : 0);
