@@ -34,7 +34,7 @@ const Lesson = {
       u.spell.forEach(w => q.push({ k: 'spell', word: w, opts: spellOptions(w, u.spell) }));
       if (S.handIn) shuffle(u.spell.filter(canSpell)).slice(0, 2).forEach(w => q.push({ k: 'write', word: w }));
     } else if (u.dialog !== undefined && DIALOGS[u.dialog]) {
-      /* 상황별 대화: 새 낱말 4개까지 익힌 뒤, 줄마다 뜻 고르기, 대답 고르기 2번, 어순 맞추기 1번 */
+      /* 상황별 대화: 새 낱말 4개까지 익힌 뒤, 줄마다 뜻 고르기, 대답 고르기 2번, 어순 맞추기 1번, 이어서 보기 */
       const D = DIALOGS[u.dialog];
       introduce(near.filter(it => !learned(it)).slice(0, 4));
       D.lines.forEach((l, i) => q.push({ k: 'dsay', d: D, i, opts: dlgOptions(D.lines[i]) }));
@@ -42,6 +42,7 @@ const Lesson = {
         .forEach(i => q.push({ k: 'dreply', d: D, i, opts: dlgOptions(D.lines[i], true) }));
       const long = D.lines.filter(l => l.signs.length >= 3);
       if (long.length) q.push({ k: 'order', s: pick(long) });
+      q.push({ k: 'dview', d: D });
     } else if (u.sentences) {
       const fresh = near.filter(it => !learned(it));
       introduce(fresh.slice(0, 4));

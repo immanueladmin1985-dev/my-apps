@@ -320,6 +320,10 @@ function dlgOptions(line, reply) {
   return shuffle([line.ko].concat(shuffle(all).slice(0, 2)));
 }
 function dlgItems(line) { return line.signs.map(w => BY_W[w]).filter(Boolean); }
+/* 짝수 줄(0, 2, …)은 상대가, 홀수 줄은 내가 하는 말입니다. */
+function dlgWho(D, i) { return i % 2 ? '' : Avatar.cast(D.by); }
+function dlgPlayer(host, D, quiz) { return makePlayer(host, { avatar: true, first: true, quiz, bg: D.bg ? `img/${D.bg}.png` : '' }); }
+function dlgPlay(pl, D, i, onEnd) { pl.play(dlgItems(D.lines[i]), { seq: true, person: dlgWho(D, i), onEnd }); }
 function dlgOpts(s, body, onPick) {
   const box = body.querySelector('.opts');
   box.onclick = e => {
@@ -335,7 +339,7 @@ STEP.dsay = function (s, body) {
     ${prev ? `<p class="dl-prev one"><span class="dim">앞 말</span> ${esc(prev.ko)}</p>` : ''}
     <div class="ls-stage"><div class="pv"></div><div class="opts dl-opts">${s.opts.map((o, k) => `<button class="opt" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
   const its = dlgItems(L);
-  Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(its, its.length > 1 ? { seq: true } : undefined);
+  Lesson.player = dlgPlayer($('.pv', body), D, true); dlgPlay(Lesson.player, D, s.i);
   dlgOpts(s, body, (ok, right) => { its.forEach(it => mark(it, ok)); Lesson.answer({ ok, answer: right, note: '수어: ' + esc(L.signs.join(' · ')), wait: ok ? 1200 : 2500 }); });
   Lesson.foot('wait');
   return {};
@@ -345,15 +349,32 @@ STEP.dreply = function (s, body) {
   body.innerHTML = `<p class="ls-kind one">${esc(D.name)} · 대답 고르기</p><h2 class="ls-q">알맞은 대답을 고르세요</h2>
     <p class="dl-prev one"><span class="dim">상대</span> ${esc(Q.ko)}</p>
     <div class="ls-stage"><div class="pv"></div><div class="opts dl-opts">${s.opts.map((o, k) => `<button class="opt" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
-  const qi = dlgItems(Q), ri = dlgItems(L);
-  Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(qi, qi.length > 1 ? { seq: true } : undefined);
+  Lesson.player = dlgPlayer($('.pv', body), D, true); dlgPlay(Lesson.player, D, s.i - 1);
   dlgOpts(s, body, ok => {
-    /* 고른 뒤에는 대답 영상을 보여 줍니다 */
-    Lesson.player.play(ri, ri.length > 1 ? { seq: true } : undefined);
+    /* 고른 뒤에는 대답 수어를 보여 줍니다 */
+    dlgPlay(Lesson.player, D, s.i);
     Lesson.answer({ ok, answer: L.ko, note: '대답 수어: ' + esc(L.signs.join(' · ')), stay: true });
   });
   Lesson.foot('wait');
   return {};
+};
+/* 배운 대화를 처음부터 끝까지 이어서 봅니다. 줄을 누르면 그 줄부터 다시 나옵니다. */
+STEP.dview = function (s, body) {
+  const D = s.d, n = D.lines.length;
+  body.innerHTML = `<p class="ls-kind one">${esc(D.name)} · 이어서 보기</p><h2 class="ls-q">대화를 처음부터 이어서 보세요</h2>
+    <div class="ls-stage"><div class="pv"></div><div class="dv-list">${D.lines.map((l, i) => `<button class="dv-line${i % 2 ? ' me' : ''}" data-i="${i}"><span class="dim">${i % 2 ? '나' : '상대'}</span><b>${esc(l.ko)}</b></button>`).join('')}</div></div>`;
+  const pl = Lesson.player = dlgPlayer($('.pv', body), D, false);
+  const go = i => {
+    if (Lesson.player !== pl) return;
+    $$('.dv-line', body).forEach((b, k) => b.classList.toggle('on', k === i));
+    const on = $('.dv-line.on', body);
+    if (on && i) on.scrollIntoView({ block: 'nearest' });
+    dlgPlay(pl, D, i, () => { if (i + 1 < n) go(i + 1); });
+  };
+  $('.dv-list', body).onclick = e => { const b = e.target.closest('.dv-line'); if (b) go(+b.dataset.i); };
+  go(0);
+  Lesson.foot('', '', '계속');
+  return { done: true };
 };
 
 /* ---------- 읽는 단원(글 안내) ----------

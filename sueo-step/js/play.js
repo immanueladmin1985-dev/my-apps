@@ -3,7 +3,7 @@
    수어 막기는 js/play-block.js, 닮은 수어 찾기는 js/play-near.js, 손으로 답하기(카메라)는 js/play-hand.js 에 있습니다. */
 
 /* 사용자가 만든 그림이 img/ 에 들어오면 여기에 이름을 적습니다. 없는 그림은 글자 카드로 보여 줍니다. */
-const PLAY_IMGS = ['p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'p-teacher', 'p-student', 'p-doctor', 'p-cop', 'p-friend', 'p-guest', 'p-neighbor', 'p-patient', 'l-home', 'l-school', 'l-church', 'l-bank', 'o-money', 'o-phone', 'o-book', 'o-mobile', 'o-computer', 'o-photo', 'o-medicine', 'o-bag', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel', 'g-block', 'g-twins', 'c-sea', 'c-mtn', 'c-big', 'c-farm', 'c-lake', 'c-gj', 's-restaurant', 's-hospital', 's-beach', 's-hike', 's-gallery', 's-farm', 's-fishing', 's-heritage', 'f-bread', 'f-apple', 'f-milk', 'f-tteok', 'f-chips', 'f-coffee', 'f-ramen', 'f-icecream'];
+const PLAY_IMGS = ['f-greentea', 'f-candy', 'f-water', 'f-mandu', 'f-kimchi', 'f-noodle', 'f-bibimbap', 'f-egg', 'f-naengmyeon', 'f-pear', 'f-grape', 'f-strawberry', 'f-watermelon', 'f-banana', 'f-tomato', 'f-peach', 'a-dog', 'a-cat', 'a-rabbit', 'a-bird', 'a-rooster', 'a-duck', 'a-squirrel', 'a-pig', 'h-piano', 'h-guitar', 'h-violin', 'h-drum', 'h-soccer', 'h-pingpong', 'h-swim', 'h-dance', 'sh-cafe', 'sh-bunsik', 'sh-fruit', 'g-shop', 'p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'p-teacher', 'p-student', 'p-doctor', 'p-cop', 'p-friend', 'p-guest', 'p-neighbor', 'p-patient', 'l-home', 'l-school', 'l-church', 'l-bank', 'o-money', 'o-phone', 'o-book', 'o-mobile', 'o-computer', 'o-photo', 'o-medicine', 'o-bag', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel', 'g-block', 'g-twins', 'c-sea', 'c-mtn', 'c-big', 'c-farm', 'c-lake', 'c-gj', 's-restaurant', 's-hospital', 's-beach', 's-hike', 's-gallery', 's-farm', 's-fishing', 's-heritage', 'f-bread', 'f-apple', 'f-milk', 'f-tteok', 'f-chips', 'f-coffee', 'f-ramen', 'f-icecream'];
 function playPic(key, cls, fallbackIc) {
   if (key && PLAY_IMGS.includes(key)) return `<img class="${cls}" src="img/${key}.png" alt="" width="128" height="128" loading="lazy" decoding="async">`;
   return `<span class="${cls} pg-ph">${ic(fallbackIc || 'square-play')}</span>`;
@@ -101,7 +101,7 @@ const Mx = {
       <div class="card pg-rank"><div class="grow"><b class="one">${mxRank(R.stars)}</b><span class="dim one">푼 사건 ${R.n}개 · 별 ${R.stars}개 · ${mxNextRank(R.stars)}</span></div></div>
       ${Mx.storyCard(R)}
       <button class="card act" id="mxDaily"><span class="act-ic">${ic('calendar-check')}</span><span class="act-t"><span class="dim one">오늘의 사건 · ${MX_KINDS[dk].label} · 보통</span><b class="one">${dd !== undefined ? `풀었어요 · 별 ${dd}개` : '오늘 하루 같은 사건이에요'}</b></span>${ic('chevron-right')}</button>
-      <div class="card pg-new"><b class="one">새 의뢰</b><span class="dim pg-note">난이도만 고르면 네 가지 사건 가운데 하나가 의뢰로 들어와요.</span>
+      <div class="card pg-new"><b class="one">새 의뢰</b><span class="dim pg-note">난이도만 고르면 ${MX_KIND_IDS.length}가지 사건 가운데 하나가 의뢰로 들어와요.</span>
         <div class="seg" id="mxLv">${Object.keys(MX.LEVELS).map(k => `<button class="${Mx.level === k ? 'on' : ''}" data-k="${k}">${MX.LEVELS[k].label}</button>`).join('')}</div>
         <p class="dim pg-note" id="mxLvNote"></p>
         <button class="btn pri wide lg" id="mxNew">${ic('play')}<span class="one">의뢰 받기</span></button></div>
@@ -123,16 +123,16 @@ const Mx = {
   },
   how() {
     Sheet.open('수어 추리 놀이 방법', `<div class="pg-how">
-      <p>사건마다 한 사람이 혼자 몰래 한 일이 있어요. 인물, 장소, 그리고 세 번째 카드(물건·간식·선물·요일) 가운데 맞는 것을 하나씩 찾아요.</p>
+      <p>사건마다 한 사람이 혼자 몰래 한 일이 있어요. 인물, 장소, 그리고 세 번째 카드(물건·동물·요일 등) 가운데 맞는 것을 하나씩 찾아요.</p>
       <ul>${MX_KIND_IDS.map(k => `<li><b>${esc(MX_KINDS[k].label)}</b>: ${esc(MX_KINDS[k].sub)}</li>`).join('')}</ul>
       <ol>
         <li>단서는 수어로만 나와요. 영상과 아바타 가운데 편한 쪽으로 볼 수 있어요. 뜻 보기 3개 가운데 맞는 것을 고르면 수첩에 적혀요. 모르는 수어가 있으면 <b>힌트</b>를 눌러 낱말마다 뜻을 볼 수 있어요. 별은 그대로예요.</li>
         <li>수첩의 단서를 누르면 무엇을 지울 수 있는지 볼 수 있어요. 모자·안경·가방은 그림이 아니라 카드에 적힌 글을 보세요.</li>
         <li>수첩의 카드를 눌러 아닌 것은 지우고(한 번), 의심 가는 것은 표시해요(두 번).</li>
         <li><b>추리 제안</b>: 카드를 갈래마다 한 장씩 고르면 그중 틀린 것을 알려 주는 단서를 받아요. ${MX.MAX_ASK}번까지 할 수 있어요. 틀린 카드가 있으면 누군가 증언하거나 탐정 보조가 조사해서 꼭 알려 줘요. 쉬움과 보통에서는 증언이 모두 참이에요.</li>
-        <li><b>고발하기</b>: 답을 알면 고발해요. 범인이 없는 깜짝 선물과 비밀 약속에서는 <b>정답 말하기</b>를 눌러요. ${MX.MAX_ACCUSE}번까지 할 수 있어요.</li>
+        <li><b>고발하기</b>: 답을 알면 고발해요. 범인이 없는 사건에서는 <b>정답 말하기</b>를 눌러요. ${MX.MAX_ACCUSE}번까지 할 수 있어요.</li>
       </ol>
-      <p class="dim">어려움에서는 찾는 사람(범인, 선물을 준비한 사람, 몰래 만난 사람)의 말은 모두 거짓이고, 다른 사람의 말은 모두 참이에요. 문장은 사전의 낱말 영상을 이어 붙인 것이라 실제 수어 문법과 표정은 담지 못해요.</p></div>`);
+      <p class="dim">어려움에서는 찾는 사람(범인, 준비한 사람, 도와준 사람 등)의 말은 모두 거짓이고, 다른 사람의 말은 모두 참이에요. 문장은 사전의 낱말 영상을 이어 붙인 것이라 실제 수어 문법과 표정은 담지 못해요.</p></div>`);
   },
   /* ----- 이어지는 추리 ----- */
   /* 저장: { v, seed, ch(풀 차례 0~4), tries, by(1~4장의 답), ok(들은 단서의 뜻을 맞혔는지) } */
@@ -207,7 +207,7 @@ const Mx = {
     if (k === 'o' && OA && x[OA.key]) tags.push(OA.W[x[OA.key]]);
     const fic = k === 'p' ? 'user' : k === 'l' ? 'map-pin' : Mx.G.C.K.oIc;
     return `<button class="mx-card${m ? ' ' + m : ''}${opts && opts.sel ? ' sel' : ''}" data-k="${k}" data-i="${i}">
-      ${k === 'o' && Mx.G.C.K.meet ? `<span class="mx-pic pg-ph mx-day">${esc(x.w[0])}</span>` : playPic(x.img, 'mx-pic', fic)}<b class="one">${esc(x.w)}</b>${tags.length ? `<span class="mx-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</span>` : (k === 'p' && Mx.G.level !== 'easy' ? '<span class="mx-tags"><span>없음</span></span>' : '')}
+      ${k === 'o' && Mx.G.C.K.meet ? `<span class="mx-pic pg-ph mx-day">${esc(x.w[0])}</span>` : playPic(x.img, 'mx-pic', x.ic || fic)}<b class="one">${esc(x.w)}</b>${tags.length ? `<span class="mx-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</span>` : (k === 'p' && Mx.G.level !== 'easy' ? '<span class="mx-tags"><span>없음</span></span>' : '')}
       ${m === 'x' ? `<i class="mx-mk">${ic('x')}</i>` : m === 'q' ? '<i class="mx-mk q">?</i>' : ''}</button>`;
   },
   gridHTML(opts) {
