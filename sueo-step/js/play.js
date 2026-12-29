@@ -642,7 +642,7 @@ const Tr = {
       if (!on) return;
       const left = () => opts.map((o, k) => k).filter(k => !$$('.tr-ans', b)[k].disabled);
       Play.pane = handPane(box, {
-        join: true, paused: () => done || !!Sheet.cur,
+        join: true, paused: () => done || !!Sheet.cur || !!$('#layer .dlg'),
         onFail: why => { Play.pane = null; toast(why + ' 눌러서 골라 주세요.', 'err'); S.trHand = false; saveS(); setHand(false); },
         onLive: s => { if (s === 'rec' && sel >= 0) { clearTimeout(Play.auto); sel = -1; } },
         judge: act => {

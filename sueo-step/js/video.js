@@ -31,10 +31,10 @@ const Avatar = {
   view2: null,
   load(slot) {
     if (slot) {
-      if (!Avatar.view2) Avatar.view2 = import('../avatar/view.js?v=2' + (Avatar.tries ? '&r=' + Avatar.tries : '')).then(m => { if (typeof Master !== 'undefined') m.View.mine = Master.motion; return m.View; }).catch(e => { Avatar.view2 = null; Avatar.tries++; throw e; });
+      if (!Avatar.view2) Avatar.view2 = import('../avatar/view.js?v=2' + (Avatar.tries ? '&r=' + Avatar.tries : '')).then(m => { if (typeof Master !== 'undefined') m.View.mine = Master.motion; Shot.views.push(m.View); return m.View; }).catch(e => { Avatar.view2 = null; Avatar.tries++; throw e; });
       return Avatar.view2;
     }
-    if (!Avatar.view) Avatar.view = import('../avatar/view.js' + (Avatar.tries ? '?r=' + Avatar.tries : '')).then(m => { if (typeof Master !== 'undefined') m.View.mine = Master.motion; return m.View; }).catch(e => { Avatar.view = null; Avatar.tries++; throw e; });
+    if (!Avatar.view) Avatar.view = import('../avatar/view.js' + (Avatar.tries ? '?r=' + Avatar.tries : '')).then(m => { if (typeof Master !== 'undefined') m.View.mine = Master.motion; Shot.views.push(m.View); return m.View; }).catch(e => { Avatar.view = null; Avatar.tries++; throw e; });
     return Avatar.view;
   }
 };
@@ -63,6 +63,13 @@ function makePlayer(host, opts) {
   const kind = $('.pl-kind', host), near = $('.pl-near', host), tip = $('.pl-tip', host), ang = $('.pl-ang', host), box = $('.pl-box', host), me = {};
   if (opts.bg) { const g = document.createElement('i'); g.className = 'pl-bg'; g.style.backgroundImage = `url("${opts.bg}")`; box.append(g); }
   let av = false, view = null, avRun = 0, person = opts.person || '';
+  /* 신고할 때(js/report.js) 지금 무엇을 보고 있었는지 묻습니다. */
+  let shown = '';
+  host.plNow = () => {
+    if (dead || !list.length) return null;
+    const i = av && view ? view.info : null;
+    return { words: list.map(it => it.w), quiz: !!opts.quiz, who: av ? (shown || person || Avatar.who()) : 'video', at: i ? `${Math.round(i.t)}/${view.length}장면 ${Avatar.angle ? (Avatar.angle < 0 ? '오른쪽 45도' : '왼쪽 45도') : '앞'}` : `${vs[cur].currentTime.toFixed(1)}초`, slow };
+  };
   me.back = () => { if (av && !dead) showAvatar(); };
   let list = [], seq = false, idx = 0, cur = 0, slow = !opts.noSlow && !!S.slow, onEnd = null, dead = false, base = 1;
   const rate = () => (slow ? 0.6 : 1) * base;
@@ -126,7 +133,7 @@ function makePlayer(host, opts) {
       const close = near.classList.contains('on');
       const v = await Avatar.load(opts.slot); if (n !== avRun || dead) return;
       view = v; view.setSpeed(rate()); view.setFlip(!!S.mirrorVid);
-      const name = opts.quiz ? '수어를 하는 아바타' : `${its.map(x => x.w).join(' ')} 수어를 하는 아바타`, go = p => view.show(box, me, p, its.map(Avatar.file), name);
+      const name = opts.quiz ? '수어를 하는 아바타' : `${its.map(x => x.w).join(' ')} 수어를 하는 아바타`, go = p => { shown = p; return view.show(box, me, p, its.map(Avatar.file), name); };
       /* 새 낱말은 단발머리 동작만 만듭니다. 고른 인물의 동작이 없으면 단발머리가 대신 보여 줍니다. */
       const mine = () => go(Avatar.who()).catch(e => { if (Avatar.who() === 'mina') throw e; return n !== avRun || dead ? false : go('mina'); });
       /* 그림 인물을 열지 못하는 기기에서는 고른 아바타가 대신 나옵니다. */
@@ -174,6 +181,6 @@ function makePlayer(host, opts) {
     again() { $('.pl-again', host).click(); },
     slow(v) { slow = v; paintSlow(); },
     setRate(b) { base = b > 0 ? b : 1; paintSlow(); },
-    destroy() { dead = true; avRun++; if (view) view.hide(me); vs.forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }); host.innerHTML = ''; }
+    destroy() { dead = true; avRun++; if (view) view.hide(me); vs.forEach(v => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) {} }); host.plNow = null; host.innerHTML = ''; }
   };
 }

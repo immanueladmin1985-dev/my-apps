@@ -83,7 +83,7 @@ const Sheet = {
     Sheet.close(true);
     opts = opts || {};
     const box = document.createElement('div'); box.className = 'sheet';
-    box.innerHTML = `<div class="sheet-h"><h2>${esc(title)}</h2><button class="ibtn" data-close aria-label="닫기">${ic('x')}</button></div><div class="sheet-b">${html}</div>`;
+    box.innerHTML = `<div class="sheet-h"><h2>${esc(title)}</h2>${Report.btn()}<button class="ibtn" data-close aria-label="닫기">${ic('x')}</button></div><div class="sheet-b">${html}</div>`;
     const scrim = document.createElement('div'); scrim.className = 'scrim';
     scrim.onclick = () => Sheet.close();
     $('#layer').append(scrim, box);

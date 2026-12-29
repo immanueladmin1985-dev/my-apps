@@ -2,7 +2,7 @@
 /* 화면 바꾸기, 첫 화면(배우기·복습·놀이·카메라·낱말장), 카메라 연습, 설정 */
 let curScreen = 'home';
 function show(name) {
-  ['home', 'lesson', 'cam', 'rec', 'play', 'studio'].forEach(n => { $('#' + n).hidden = n !== name; });
+  ['home', 'lesson', 'cam', 'rec', 'play', 'studio', 'inbox'].forEach(n => { $('#' + n).hidden = n !== name; });
   if (name === 'rec') renderRecord();
   if (name !== 'home' && curScreen === 'home') { try { history.pushState({ s: name }, ''); } catch (e) {} }
   if (name === 'home' && curScreen !== 'home' && history.state && history.state.s) { curScreen = 'home'; try { history.back(); } catch (e) {} }
@@ -15,6 +15,7 @@ window.addEventListener('popstate', () => {
   else if (curScreen === 'cam') { CamPage.close(true); }
   else if (curScreen === 'play') { Play.cleanup(); $('#play').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   else if (curScreen === 'studio') { Master.cleanup(); $('#studio').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
+  else if (curScreen === 'inbox') { $('#inbox').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   else if (curScreen === 'rec') { $('#rec').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   Sheet.close();
 });
@@ -535,7 +536,8 @@ function settingsSheet() {
     ${sw('camFlip', '카메라 좌우 바꾸기', '지문자가 계속 반대로 인식되면 켜 보세요')}
     <div class="field"><span>지문자 인식 기준</span><div class="seg" id="sSens">${['엄격하게', '보통', '너그럽게'].map((t, k) => `<button class="${(S.sens == null ? 1 : S.sens) === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div></div>
     ${Master.ok ? `${sw('master', '마스터 모드', '아바타의 수어를 직접 고치거나 영상으로 만들어요')}
-    <button class="btn wide" id="sMaster"${S.master ? '' : ' hidden'}>${ic('hand')}<span class="one">고친 수어 · <span class="num">${Master.words.size}</span>개</span></button>` : ''}
+    <button class="btn wide" id="sMaster"${S.master ? '' : ' hidden'}>${ic('hand')}<span class="one">고친 수어 · <span class="num">${Master.words.size}</span>개</span></button>
+    <button class="btn wide" id="sInbox"${S.master ? '' : ' hidden'}>${ic('inbox')}<span class="one">신고함</span></button>` : ''}
     <button class="btn wide" id="sInst">${ic('download')}<span>홈 화면에 설치하기</span></button>
     <button class="btn wide" id="sCred">${ic('info')}<span>영상 출처와 저작권</span></button>
     ${Crowd.ready() ? `${sw('crowd', '내 손 견본 보태기', '맞은 동작과 못 알아본 동작의 손 위치 숫자만 보내 수어 인식을 도와요')}
@@ -548,7 +550,7 @@ function settingsSheet() {
       /* 견본 보내기는 동의 창에서 동의해야 켜집니다. */
       if (k === 'crowd' && e.target.checked) { e.target.checked = false; Crowd.consent().then(v => { e.target.checked = v; }); return; }
       S[k] = e.target.checked; saveS(); paintInstall(); paintVidFlip();
-      if (k === 'master') { $('#sMaster', box).hidden = !S.master; if (S.master) toast('낱말장에서 낱말을 열면 아바타 고치기 단추가 나와요'); }
+      if (k === 'master') { $('#sMaster', box).hidden = $('#sInbox', box).hidden = !S.master; if (S.master) toast('낱말장에서 낱말을 열면 아바타 고치기 단추가 나와요'); }
     });
     $('#sHand', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hand = b.dataset.h; saveS(); $$('#sHand button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sAv', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.avatar = b.dataset.k; saveS(); $$('#sAv button', box).forEach(x => x.classList.toggle('on', x === b)); };
@@ -558,6 +560,7 @@ function settingsSheet() {
     $('#sCmdTry', box).onclick = () => { Sheet.close(); cmdPractice(); };
     $('#sSens', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sens = +b.dataset.k; saveS(); $$('#sSens button', box).forEach(x => x.classList.toggle('on', x === b)); };
     if ($('#sMaster', box)) $('#sMaster', box).onclick = () => Master.sheet();
+    if ($('#sInbox', box)) $('#sInbox', box).onclick = () => { Sheet.close(); Inbox.open(); };
     $('#sInst', box).onclick = () => { Sheet.close(); installSheet(); };
     $('#sCred', box).onclick = creditsSheet;
     const cd = $('#sCrowdDel', box);
@@ -599,6 +602,7 @@ function creditsSheet() {
     <p><b>손 인식</b><br>MediaPipe 손 랜드마크 (Google, Apache License 2.0)</p>
     <p><b>아이콘</b><br>Lucide (ISC License)</p>
     <p><b>카메라와 기록</b><br>카메라 화면, 견본, 공부 기록은 이 기기 안에만 있고 어디로도 보내지 않아요.</p>
+    <p><b>신고</b><br>신고를 보낼 때만 그때 찍은 화면과 적은 글을 보내요. 카메라 영상은 찍힌 화면에서 가려요.</p>
     </div>`);
 }
 
@@ -618,6 +622,8 @@ $('#lesson').addEventListener('click', e => {
 $('#cBack').onclick = () => CamPage.close();
 $('#cHelp').onclick = cameraGuideSheet;
 $('#rBack').onclick = () => show('home');
+$('#iBack').onclick = () => show('home');
+$('#iRe').onclick = () => Inbox.load();
 $('#pBack').onclick = () => Play.close(true);
 $('#lHand').onclick = () => HandIn.toggle();
 $('#cHand').onclick = () => HandIn.toggle();

@@ -35,6 +35,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
   <header class="top">
     <h1 class="brand one">수어 한 걸음</h1>
     <span class="streak" id="hStreak" aria-label="연속 공부 날 수"></span>
+    <button class="ibtn" data-rp aria-label="이상한 곳 신고"></button>
     <button class="ibtn" id="hFS" hidden aria-label="전체화면"></button>
     <button class="ibtn" id="hSet" aria-label="설정"></button>
   </header>
@@ -52,6 +53,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
     <button class="ibtn" id="lClose" aria-label="레슨 그만하기"></button>
     <div class="bar"><i id="lBar"></i></div>
     <div class="hv" hidden><video id="lHv" playsinline muted></video><span id="lHt"></span></div>
+    <button class="ibtn" data-rp aria-label="이상한 곳 신고"></button>
     <button class="ibtn" id="lHand" aria-label="손으로 조작하기" aria-pressed="false"></button>
   </header>
   <div class="ls-body" id="lBody"></div>
@@ -66,6 +68,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
   <header class="ls-top">
     <button class="ibtn" id="pBack" aria-label="놀이 그만하기"></button>
     <h1 class="cp-title one" id="pTitle">놀이</h1>
+    <button class="ibtn" data-rp aria-label="이상한 곳 신고"></button>
   </header>
   <div class="ls-body" id="pBody"></div>
   <footer class="ls-foot" id="pFoot">
@@ -79,6 +82,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
   <header class="top">
     <button class="ibtn" id="rBack" aria-label="처음으로"></button>
     <h1 class="cp-title one">내 기록</h1>
+    <button class="ibtn" data-rp aria-label="이상한 곳 신고"></button>
   </header>
   <main class="main rec-main" id="rMain"></main>
 </section>
@@ -88,6 +92,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
   <header class="ls-top">
     <button class="ibtn" id="sBack" aria-label="고치기 그만하기"></button>
     <h1 class="cp-title one" id="sTitle">아바타 고치기</h1>
+    <button class="ibtn" data-rp aria-label="이상한 곳 신고"></button>
     <button class="ibtn" id="sUndo" aria-label="한 번 되돌리기" disabled></button>
     <button class="ibtn" id="sMore" aria-label="더 보기"></button>
   </header>
@@ -95,11 +100,22 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
   <footer class="ls-foot" id="sFoot" hidden></footer>
 </section>
 
+<!-- 마스터 모드: 신고함 -->
+<section id="inbox" class="rec" hidden>
+  <header class="top">
+    <button class="ibtn" id="iBack" aria-label="처음으로"></button>
+    <h1 class="cp-title one">신고함</h1>
+    <button class="ibtn" id="iRe" aria-label="새로 불러오기"></button>
+  </header>
+  <main class="main rec-main" id="iMain"></main>
+</section>
+
 <!-- 카메라 연습 -->
 <section id="cam" class="cp" hidden>
   <header class="top">
     <button class="ibtn" id="cBack" aria-label="처음으로"></button>
     <h1 class="cp-title one" id="cTitle">카메라 연습</h1>
+    <button class="ibtn" data-rp aria-label="이상한 곳 신고"></button>
     <button class="ibtn" id="cHand" aria-label="손으로 조작하기" aria-pressed="false" hidden></button>
     <button class="ibtn" id="cHelp" aria-label="카메라 맞추는 법"></button>
   </header>
@@ -119,6 +135,8 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <script src="js/center-videos.js"></script>
 <script src="js/samples-default.js"></script>
 <script src="js/util.js"></script>
+<script src="js/shot.js"></script>
+<script src="js/report.js"></script>
 <script src="js/store.js"></script>
 <script src="js/avatar-words.js"></script>
 <script src="js/video.js"></script>
@@ -137,7 +155,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <script src="js/play.js"></script>
 <script src="js/play-block.js"></script>
 <script src="js/play-near.js"></script>
-<script>document.getElementById('lClose').innerHTML = ic('x'); document.getElementById('hSet').innerHTML = ic('settings'); document.getElementById('cBack').innerHTML = ic('chevron-left'); document.getElementById('cHelp').innerHTML = ic('circle-help'); document.getElementById('lHand').innerHTML = ic('hand'); document.getElementById('cHand').innerHTML = ic('hand'); document.getElementById('rBack').innerHTML = ic('chevron-left'); document.getElementById('pBack').innerHTML = ic('x'); document.getElementById('sBack').innerHTML = ic('x'); document.getElementById('sUndo').innerHTML = ic('undo-2'); document.getElementById('sMore').innerHTML = ic('ellipsis');</script>
+<script>document.getElementById('lClose').innerHTML = ic('x'); document.getElementById('hSet').innerHTML = ic('settings'); document.getElementById('cBack').innerHTML = ic('chevron-left'); document.getElementById('cHelp').innerHTML = ic('circle-help'); document.getElementById('lHand').innerHTML = ic('hand'); document.getElementById('cHand').innerHTML = ic('hand'); document.getElementById('rBack').innerHTML = ic('chevron-left'); document.getElementById('pBack').innerHTML = ic('x'); document.getElementById('sBack').innerHTML = ic('x'); document.getElementById('sUndo').innerHTML = ic('undo-2'); document.getElementById('sMore').innerHTML = ic('ellipsis'); document.getElementById('iBack').innerHTML = ic('chevron-left'); document.getElementById('iRe').innerHTML = ic('refresh-cw'); document.querySelectorAll('[data-rp]').forEach(b => { b.innerHTML = ic('flag'); });</script>
 <script src="js/app.js"></script>
 </body>
 </html>

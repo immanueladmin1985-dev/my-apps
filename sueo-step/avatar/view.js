@@ -278,6 +278,9 @@ export const View = {
     View.owner = null; View.onTurn = null; View.onStep = null; View.onDraw = null; on = false; ro.disconnect(); canvas.remove();
     const back = waiting.pop(); if (back && back.back) back.back();
   },
+  /* 신고에 붙일 화면 찍기(js/shot.js): 지금 자세를 다시 그려 그 자리에서 그림으로 베낍니다. */
+  el: canvas,
+  shot() { if (!on || !who) return ''; renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
   get length() { return word ? word.frames : 0; },
   get info() { return { t, on, id: who && who.id, word: word && word.word, frames: renderer.info.render.frame }; },
   seek(f) { t = f; till = 0; rest = 1e9; dirty = true; }

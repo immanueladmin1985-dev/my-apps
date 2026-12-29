@@ -18,6 +18,39 @@
           }
         }
       }
+    },
+    "masters": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || newData.val() === MASTER_VALUE)"
+      }
+    },
+    "reports": {
+      ".read": "auth != null && root.child('masters/' + auth.uid).val() === MASTER_VALUE",
+      "$id": {
+        ".write": "auth != null && (root.child('masters/' + auth.uid).val() === MASTER_VALUE || (newData.child('uid').val() === auth.uid && newData.child('st').val() === 'new' && (!data.exists() || (data.child('uid').val() === auth.uid && data.child('st').val() === 'new'))))",
+        ".validate": "$id.matches(/^[0-9a-z]{9}-[0-9a-z]{8}$/) && newData.hasChildren(['uid', 'at', 'kind', 'text', 'where', 'st'])",
+        "uid": { ".validate": "newData.isString() && newData.val().length <= 128" },
+        "at": { ".validate": "newData.isNumber()" },
+        "kind": { ".validate": "newData.val() === 'sign' || newData.val() === 'bug'" },
+        "text": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+        "where": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "words": { ".validate": "newData.isString() && newData.val().length <= 1500" },
+        "size": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "ua": { ".validate": "newData.isString() && newData.val().length <= 260" },
+        "ver": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "err": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+        "pic": { ".validate": "newData.isBoolean()" },
+        "st": { ".validate": "newData.val() === 'new' || newData.val() === 'fixed'" },
+        "$other": { ".validate": false }
+      }
+    },
+    "reports_img": {
+      "$id": {
+        ".read": "auth != null && root.child('masters/' + auth.uid).val() === MASTER_VALUE",
+        ".write": "auth != null && (root.child('masters/' + auth.uid).val() === MASTER_VALUE || (newData.exists() && newData.parent().parent().child('reports').child($id).child('uid').val() === auth.uid && newData.parent().parent().child('reports').child($id).child('st').val() === 'new'))",
+        ".validate": "newData.isString() && newData.val().length <= 950000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+      }
     }
   }
 }

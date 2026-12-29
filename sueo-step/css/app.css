@@ -1041,3 +1041,44 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 /* 차례 점이 영상 출처 글씨와 겹치지 않게 */
 .pl-box.low:not(.av) .pl-steps:not([hidden]) { bottom: 40px; }
 @media (max-height: 520px) and (orientation: landscape) { .pg-wrap > .pv .pl-box { width: min(100%, calc((100dvh - 180px) * 700 / 466)); min-width: 270px; } }
+
+/* 이상한 곳 신고 창 */
+.rp-dlg { padding: 16px; }
+.rp-dlg > div { max-height: calc(100dvh - 32px); overflow-y: auto; padding: 20px; gap: 12px; }
+.rp-shot { display: grid; place-items: center; min-height: 96px; padding: 8px; border-radius: var(--r2); background: var(--s2); }
+.rp-shot img { display: block; max-width: 100%; max-height: 24dvh; border-radius: var(--r1); border: 1px solid var(--line); }
+.rp-shot.off img { opacity: .25; }
+.rp-words { display: grid; gap: 8px; }
+.rp-words .chip.on { background: var(--tint); border-color: var(--ac); color: var(--ac); }
+.rp-use { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+.rp-use input { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--ac); }
+.rp-info { word-break: keep-all; }
+.rp-dlg .acts { position: sticky; bottom: -20px; margin-bottom: -20px; padding: 8px 0 20px; background: var(--s1); }
+.rp-dlg .acts .btn { flex: 1; }
+/* 눕힌 휴대폰: 찍은 화면을 왼쪽에 둡니다. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .rp-dlg > div { width: min(720px, 100%); grid-template-columns: 200px minmax(0, 1fr); padding: 16px; }
+  .rp-dlg h2, .rp-dlg .acts { grid-column: 1 / -1; }
+  .rp-dlg .acts { bottom: -16px; margin-bottom: -16px; padding-bottom: 16px; }
+  .rp-shot { grid-column: 1; grid-row: 2 / span 5; align-self: start; }
+  .rp-dlg > div > *:not(.rp-shot):not(h2):not(.acts) { grid-column: 2; }
+}
+/* 마스터 신고함 */
+.in-set { display: grid; gap: 12px; }
+.in-set ol { margin: 0; padding-left: 20px; line-height: 1.9; }
+.in-set a.btn { text-decoration: none; }
+.in-raw { font-size: 12px; font-family: monospace; }
+.in-c { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; }
+.in-pic { width: 96px; min-height: 96px; max-height: 172px; padding: 0; border: 1px solid var(--line); border-radius: var(--r1); background: var(--s2); overflow: hidden; display: grid; place-items: center; align-self: start; cursor: pointer; }
+.in-pic.none { cursor: default; font-size: 12px; }
+.in-pic img { display: block; width: 100%; }
+.in-b { display: flex; flex-wrap: wrap; align-items: center; align-content: start; gap: 4px 8px; min-width: 0; }
+.in-b p { flex-basis: 100%; white-space: pre-wrap; }
+.in-b b, .in-b > .dim:last-child { word-break: keep-all; }
+.in-k { padding: 2px 8px; border-radius: var(--rr); font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--s2); color: var(--tx2); }
+.in-k.sign { background: var(--tint); color: var(--ac); }
+.in-e { flex-basis: 100%; font-size: 12px; color: var(--err); white-space: pre-wrap; }
+.in-a { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.in-a .btn { min-height: 44px; }
+.in-big > div { width: min(640px, 100%); max-height: calc(100dvh - 48px); padding: 16px; grid-template-rows: minmax(0, 1fr) auto; }
+.in-big img { display: block; max-width: 100%; max-height: 100%; min-height: 0; margin: 0 auto; object-fit: contain; }
