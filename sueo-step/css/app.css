@@ -1121,15 +1121,18 @@ span.sh-mi { width: 56px; height: 56px; }
 .sh-bk .sh-bit { width: 30px; height: 30px; margin: -1px; }
 .sh-has { display: flex; flex-wrap: wrap; gap: 3px; margin: 0; padding: 0; list-style: none; max-height: 82px; overflow-y: auto; scrollbar-width: none; }
 .sh-has li { padding: 2px 6px; border-radius: 6px; background: var(--s2); font-size: 12px; font-weight: 600; line-height: 1.5; }
+.sh-main:has(> .sh-pz) { width: min(100%, 17dvh, 220px); }
+.sh-main.z2:has(> .sh-pz) { transform: scale(.88); }
+.sh-main.z3 { transform: none; }
 .sh-pz { position: relative; width: 100%; height: 100%; }
-.sh-pz > i { position: absolute; width: 17%; height: 17%; transform: translate(-50%, -50%); }
+.sh-pz > i { position: absolute; width: 23%; height: 23%; transform: translate(-50%, -50%); }
 .sh-dot { width: 100%; height: 100%; object-fit: contain; }
 .sh-pz > u { position: absolute; left: 6%; top: calc(50% - 1px); width: 88%; height: 2px; background: #7a3b2a; opacity: .75; }
 .sh-pz.b1 { filter: saturate(.75) brightness(1.06); }
 .sh-pz.b3 { filter: brightness(.82) saturate(1.1); }
 .sh-say { display: grid; gap: 8px; }
 .sh-lines { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.sh-lines small { color: var(--tx2); font-weight: 600; }
+.sh-lines small { flex: none; font-size: 12px; color: var(--tx2); font-weight: 600; }
 .sh-ln { flex: 1 1 40px; max-width: 72px; min-width: 40px; min-height: 44px; border-radius: var(--r1); border: 2px solid var(--line); background: var(--s1); font-weight: 700; cursor: pointer; }
 .sh-ln.seen { background: var(--s2); }
 .sh-ln.on { border-color: var(--ac); background: var(--tint); color: var(--ac); }
@@ -1144,7 +1147,7 @@ span.sh-mi { width: 56px; height: 56px; }
 .sh-its[hidden], .sh-tabs:empty { display: none; }
 .sh-its > button { min-height: 44px; }
 .sh-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-.sh-tab { position: relative; flex: 1 1 auto; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--s1); font-size: 15px; font-weight: 600; color: var(--tx2); cursor: pointer; }
+.sh-tab { position: relative; flex: 1 1 auto; min-height: 44px; padding: 0 9px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--s1); font-size: 15px; font-weight: 600; color: var(--tx2); cursor: pointer; }
 .sh-tab.on { background: var(--ac); border-color: var(--ac); color: #fff; }
 .sh-tab.set::after { content: ""; position: absolute; right: 5px; top: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--ac); }
 .sh-tab.on.set::after { background: #fff; }
@@ -1187,3 +1190,4 @@ span.sh-mi { width: 56px; height: 56px; }
   .sh-tab { padding: 0 6px; font-size: 14px; min-height: 40px; }
 }
 @media (min-width: 700px) and (min-height: 600px) { .sh-bit, .sh-bk .sh-bit { width: 48px; height: 48px; } }
+@media (orientation: landscape) { .sh-main:has(> .sh-pz) { width: min(100%, 34dvh, 260px); } }

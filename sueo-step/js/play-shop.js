@@ -49,7 +49,7 @@ const SH_SHOPS = {
     note: { shot: '커피 뒤에 숫자가 오면 몇 샷인지 말하는 거예요.', honey: '꿀 뒤에 숫자가 오면 몇 번 넣을지 말하는 거예요.', ice: '작다 수어는 조금이라는 뜻으로도 써요. 얼음은 처음부터 보통으로 들어가요.', milk: '양을 말하지 않고 넣다라고만 하면 보통이에요.', top: '위에 꿀을 뿌리는 것과 꿀을 넣는 것은 달라요. 위 수어가 있는지 보세요.' }
   },
   bunsik: {
-    name: '분식집', img: 'sh-bunsik', cost: 300, item: '음식',
+    name: '분식집', img: 'sh-bunsik', cost: 150, item: '음식',
     parts: [
       { k: 'base', name: '음식', day: 1, kind: 'one', def: '', must: true, opts: [{ v: '라면', img: 'f-ramen' }, { v: '국수', img: 'f-noodle' }, { v: '비빔밥', img: 'f-bibimbap' }, { v: '냉면', img: 'f-naengmyeon' }] },
       { k: 'spicy', pre: 1, ws: ['맵다', '아니요', '많다'], name: '맵기', day: 1, kind: 'one', def: '1', opts: [{ v: '0', t: '안 맵게', img: 'i-chili' }, { v: '1', t: '보통', img: 'i-chili' }, { v: '2', t: '많이 맵게', img: 'i-chili' }],
@@ -67,7 +67,7 @@ const SH_SHOPS = {
     note: { leek: '파는 처음부터 보통으로 들어가요. 손님이 말하면 바꿔 주세요.', spicy: '맵다 뒤에 아니요가 오면 안 맵게 해 달라는 말이에요.' }
   },
   fruit: {
-    name: '과일 가게', img: 'sh-fruit', cost: 600, item: '바구니',
+    name: '과일 가게', img: 'sh-fruit', cost: 250, item: '바구니',
     parts: [
       { k: 'fr', name: '과일', day: 1, kind: 'tap', must: true, keys: [['사과', 'f-apple'], ['딸기', 'f-strawberry'], ['포도', 'f-grape'], ['바나나', 'f-banana'], ['수박', 'f-watermelon'], ['토마토', 'f-tomato'], ['복숭아', 'f-peach']].map(([w, img]) => ({ k: 'fr:' + w, w, img, max: 5, n: '개' })),
         pick: (r, d) => Math.min(4, 2 + Math.floor(r() * (1 + d / 3))), val: (r, d) => 1 + Math.floor(r() * (d < 2 ? 3 : 5)),
@@ -80,7 +80,7 @@ const SH_SHOPS = {
     note: { riddle: '과일 이름 대신 색이나 크기로 말하기도 해요. 진열대에 하나뿐인 것을 찾으세요.', both: '두 과일 뒤에 모두가 오면 둘 다 그 개수만큼이에요.' }
   },
   pizza: {
-    name: '피자 가게', img: 'sh-pizza', need: 'i-pizza', cost: 900, item: '피자',
+    name: '피자 가게', img: 'sh-pizza', need: 'i-pizza', cost: 300, item: '피자',
     parts: [
       { k: 'size', name: '크기', ws: ['피자', '크다', '작다', '보통'], day: 1, kind: 'one', def: '', must: true, opts: [{ v: '1', t: '작은 피자', img: 'i-pizza', z: 1 }, { v: '2', t: '보통 피자', img: 'i-pizza', z: 2 }, { v: '3', t: '큰 피자', img: 'i-pizza', z: 3 }] },
       { k: 'tp', name: '토핑', day: 1, kind: 'tap', must: true, keys: [['버섯', 'i-mushroom'], ['양파', 'i-onion'], ['고기', 'i-meat'], ['토마토', 'f-tomato'], ['새우', 'i-shrimp'], ['옥수수', 'i-corn'], ['감자', 'i-potato'], ['고추', 'i-chili']].map(([w, img]) => ({ k: 'tp:' + w, w, img, max: 3 })), labels: SH_AMT,
@@ -400,7 +400,7 @@ const Sh = {
     let n = 0; const dots = [];
     /* 해바라기 씨처럼 고르게 흩어 놓습니다. */
     const put = (im, c, side) => { for (let i = 0; i < c; i++) { n++; const r = 36 * Math.sqrt(((n * 7) % 19 + 1) / 20), a = n * 2.39996; let x = Math.cos(a) * r; const y = Math.sin(a) * r; if (side) x = side * (Math.abs(x) * 0.8 + 6); dots.push(`<i style="left:${(50 + x).toFixed(1)}%;top:${(50 + y).toFixed(1)}%">${playPic(im, 'sh-dot', 'pizza')}</i>`); } };
-    tp.forEach(x => put(x.img, [0, 3, 5, 8][s[x.k]], 0));
+    tp.forEach(x => put(x.img, [0, 3, 5, 9][s[x.k]], 0));
     if (s.h1) put(img(s.h1), 5, -1);
     if (s.h2) put(img(s.h2), 5, 1);
     const cuts = Array.from({ length: +s.cut / 2 }, (_, i) => `<u style="transform:rotate(${i * 360 / +s.cut}deg)"></u>`).join('');
