@@ -2100,6 +2100,8 @@ export class Avatar {
   _armCost(arm, S, dn, reach, p0, side, phi, hint) {
     this._armPose(arm, S, dn, reach, p0, side, phi);
     let c = ((phi - hint) / 0.7) ** 2;
+    // 영상을 따라갈 때는 영상 속 팔꿈치 자리에 가깝게
+    if (arm.eu) { const w = arm.eu[3]; c = c * (1 - 0.88 * w) + w * (9 * ((aE.x - arm.eu[0]) ** 2 + (aE.y - arm.eu[1]) ** 2) + 0.8 * (aE.z - arm.eu[2]) ** 2); }
     if (arm.have) {
       this._wristMetrics(arm, arm.qHand);
       const fe = Math.max(0, Math.abs(aW.flex) - WRIST_FLEX_SOFT);
@@ -2175,6 +2177,9 @@ export class Avatar {
     // 팔꿈치: 낱말마다 더하는 값 [오른손, 왼손] (+ = 팔꿈치를 더 든다, words.json 의 '팔꿈치')
     const hint = (globalThis.팔꿈치 ? globalThis.팔꿈치[arm.sign < 0 ? 0 : 1] : 0) + phiN;
 
+    const 영상 = !!globalThis.영상팔;
+    arm.eu = 영상 ? [E_data.x, E_data.y, E_data.z, globalThis.영상팔[arm.sign < 0 ? 0 : 1]] : null;
+    const FLEX_HARD = 영상 ? 96 * DEG : WRIST_FLEX_HARD, DEV_HARD = 영상 ? 45 * DEG : WRIST_DEV_HARD;
     // 후보 각도마다 비용(참고값과의 차이 + 손목 무리 + 몸 뚫기)을 따져 가장 편한 각도를 고른다
     const step = (PHI_MAX - PHI_MIN) / (PHI_N - 1);
     let bi = 0;
@@ -2198,6 +2203,7 @@ export class Avatar {
       arm.phiV = (arm.phiV - c * w * h) * e;
     }
     this._armPose(arm, S, dn, reach, p0, side, arm.phi);
+    if (globalThis.팔기록) globalThis.팔기록(arm.sign, S.toArray(), aE.toArray(), Wc.toArray(), S_data.toArray(), E_data.toArray(), W_data.toArray(), arm.L1, arm.L2, arm.phi);
     this._set(arm.upper, aDu);
     // 어깨 쪽 살은 비틀림을 덜 따라가게 보조 뼈를 거꾸로 돌린다
     if (arm.inn === undefined) { arm.inn = null; this.vrm.scene.traverse((o) => { if (o.name === (arm.sign > 0 ? 'L' : 'R') + '_UpperArmIn') arm.inn = o; }); }
@@ -2233,8 +2239,8 @@ export class Avatar {
       }
       aDl.premultiply(qA.setFromAxisAngle(aLo, -arm.sign * arm.sup * FOREARM_TWIST));
       // 손목 한계를 넘으면 손을 한계까지만 꺾는다
-      const flex = clamp(aW.flex, -WRIST_FLEX_HARD, WRIST_FLEX_HARD) * aW.fw;
-      const dev = clamp(aW.dev, -WRIST_DEV_HARD, WRIST_DEV_HARD);
+      const flex = clamp(aW.flex, -FLEX_HARD, FLEX_HARD) * aW.fw;
+      const dev = clamp(aW.dev, -DEV_HARD, DEV_HARD);
       if (flex !== aW.flex || dev !== aW.dev) {
         arm.clamped = true;
         const cd = Math.cos(dev);
@@ -2249,8 +2255,8 @@ export class Avatar {
       Dh.copy(arm.qHand);
       // 아래팔에서 너무 벗어나 있으면(손 좌표가 막 사라졌을 때) 한계 안으로
       this._wristMetrics(arm, Dh);
-      const flex = clamp(aW.flex, -WRIST_FLEX_HARD, WRIST_FLEX_HARD) * aW.fw;
-      const dev = clamp(aW.dev, -WRIST_DEV_HARD, WRIST_DEV_HARD);
+      const flex = clamp(aW.flex, -FLEX_HARD, FLEX_HARD) * aW.fw;
+      const dev = clamp(aW.dev, -DEV_HARD, DEV_HARD);
       if (flex !== aW.flex || dev !== aW.dev) {
         const cd = Math.cos(dev);
         tP.set(0, 0, 0).addScaledVector(arm.f0, cd * Math.cos(flex)).addScaledVector(arm.a0, Math.sin(dev))

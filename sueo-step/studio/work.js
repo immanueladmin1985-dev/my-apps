@@ -56,28 +56,32 @@ function lift(k) {
 }
 
 const r4 = x => Math.round(x * 1e4) / 1e4;
-function make(K, word, keys, plain) {
-  const base = plain ? keys : tidy(keys), up = K.raise.has(word), rows = [], quiet = console.warn; console.warn = () => {};
+function make(K, word, keys, plain, track) {
+  const base = track ? [] : plain ? keys : tidy(keys), up = !track && K.raise.has(word), rows = [], quiet = console.warn; console.warn = () => {};
   let F, ab;
   try {
     /* 장면마다 손의 방향, 자리, 손목이 꺾인 정도를 적어 둡니다(고치는 화면에 씁니다). */
     globalThis.자세기록 = (w, k, side, r) => { const n = up ? k - 1 : k; if (n >= 0) (rows[n] = rows[n] || {})[side] = { n: r.eng.n.map(r4), f: r.eng.f.map(r4), p: r.eng.p.map(r4), bend: Math.round(r.bend) }; };
+    if (track) { globalThis.WW = undefined; globalThis.팔꿈치 = track.팔꿈치; F = K.eng.follow(track, word); ab = F.marks; } else {
     globalThis.WW = undefined; const list = K.voc.동작풀기(up ? lift(base) : base, word);
-    globalThis.WW = K.words.낮게[word]; globalThis.팔꿈치 = (K.words.팔꿈치 || {})[word]; F = K.eng.animate(list, word, { blinkChance: 0 }); ab = F.marks;
+    globalThis.WW = K.words.낮게[word]; globalThis.팔꿈치 = (K.words.팔꿈치 || {})[word]; F = K.eng.animate(list, word, { blinkChance: 0 }); ab = F.marks; }
   } finally { globalThis.WW = undefined; globalThis.자세기록 = null; console.warn = quiet; }
   const b = { names: K.names, q: [], p: [], fx: [] }, { av, h } = K;
+  globalThis.영상팔 = track ? [0, 0] : null;
   av.setClip?.(); av._reset();
   for (let i = 0; i < 30; i++) av.update(F[0], 1 / 60);
   for (let f = 0; f < F.length; f++) {
+    if (track) globalThis.영상팔 = F[f].elw || [0, 0];
     if (f) av.update(lerpFrame(F[f - 1], F[f], 0.5), 1 / 60);
     av.update(F[f], 1 / 60);
     const row = []; for (const k of K.names) { const q = h.getNormalizedBoneNode(k).quaternion; row.push(r4(q.x), r4(q.y), r4(q.z), r4(q.w)); }
     b.q.push(row); b.p.push(av.container.position.toArray().map(r4)); b.fx.push(Object.fromEntries(Object.entries(av._expr).filter(([, x]) => Math.abs(x) > 0.004).map(([k, x]) => [k, Math.round(x * 1000) / 1000])));
   }
-  const o = warp(b), map = o.map ? x => Math.round(o.map[x]) : x => x, fxNames = [...new Set(o.fx.flatMap(e => Object.keys(e)))];
+  globalThis.영상팔 = null;
+  const o = track ? warp(b, 30) : warp(b), map = o.map ? x => Math.round(o.map[x]) : x => x, fxNames = [...new Set(o.fx.flatMap(e => Object.keys(e)))];
   /* 손은 용수철처럼 목표를 조금 늦게 따라가므로 두 그림 뒤를 봅니다. */
   const last = F.length - 1, at = (up ? F.때.slice(1) : F.때).map(([a, z]) => [map(Math.min(last, a + 2)), map(Math.min(last, Math.max(a + 2, z)))]);
-  return { rows, at, motion: { word, ab: ab.map(map), frames: o.q.length, p0: o.p[0], p: o.p.flatMap(v => v.map((x, i) => +(x - o.p[0][i]).toFixed(3))), q: Int16Array.from(o.q.flat().map(v => Math.round(v * 32767))), fxNames, fx: Uint8Array.from(o.fx.flatMap(e => fxNames.map(k => Math.min(255, Math.round((e[k] || 0) * 150))))) } };
+  return { rows, at, ...(track ? { map: F.map((_, i) => map(i)) } : {}), motion: { word, ab: ab.map(map), frames: o.q.length, p0: o.p[0], p: o.p.flatMap(v => v.map((x, i) => +(x - o.p[0][i]).toFixed(3))), q: Int16Array.from(o.q.flat().map(v => Math.round(v * 32767))), fxNames, fx: Uint8Array.from(o.fx.flatMap(e => fxNames.map(k => Math.min(255, Math.round((e[k] || 0) * 150))))) } };
 }
 /* 손 모양 이름마다 손 점 21개(손목 0, 손끝 위, 손바닥 앞, 손바닥 크기 1). 영상에서 본 손과 견줄 때 씁니다. */
 function shapes(K) {
@@ -89,6 +93,8 @@ const jobs = {
   async open({ id }) { await open(id); return true; },
   async read({ id, word, keys }) { const K = await open(id), src = keys || K.words.낱말[word]; return src ? { keys: spread(K, src) } : { keys: null }; },
   async make({ id, word, keys, plain }) { const K = await open(id); return make(K, word, plain ? K.words.낱말[word] : keys, plain); },
+  /* 영상에서 읽은 움직임(tools/follow.mjs)을 장면마다 그대로 옮깁니다. */
+  async follow({ id, word, track }) { const K = await open(id); return make(K, word, null, true, track); },
   async shapes({ id }) { return shapes(await open(id)); }
 };
 let last = Promise.resolve();

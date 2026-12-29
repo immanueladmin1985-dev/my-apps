@@ -618,6 +618,23 @@ function animate(keys, seed, { blinkChance = 1 } = {}) {
   return 장면;
 }
 
+// 장면마다 적힌 손을 그대로 따라간다 (영상에서 읽은 움직임을 옮길 때)
+// tr: { R: [손 자세], L: [손 자세], head: [[끄덕, 젓기, 갸웃]], fx: [표정], body: [{ x, y, yaw, roll }], marks: [첫, 끝] }
+function follow(tr, seed) {
+  const n = tr.R.length;
+  const T = { R: { p: [], q: [], h: [], m: [], pv: [] }, L: { p: [], q: [], h: [], m: [], pv: [] }, face: [], head: [], fx: [], body: tr.body, el: tr.el, omega: tr.omega || 120, loose: tr.loose || 1.4 };
+  for (let i = 0; i < n; i++) {
+    for (const side of ['R', 'L']) { const st = handState(tr[side][i] || NEUTRAL[side]); for (const k of ['p', 'q', 'h', 'm', 'pv']) T[side][k].push(st[k]); }
+    const h = tr.head ? tr.head[i] : [0, 0, 0];
+    T.face.push({ brow: 0, smile: 0, mouthOpen: 0 }); T.head.push({ nod: h[0], shake: h[1], tilt: h[2] }); T.fx.push(tr.fx ? tr.fx[i] : {});
+  }
+  const 장면 = finish(T, makeRng(seed), 0);
+  장면.marks = tr.marks; 장면.때 = [tr.marks];
+  // 팔꿈치는 영상에서 본 자리를 그대로 넘긴다 (elw: 믿는 정도 [오른, 왼])
+  if (tr.el) 장면.forEach((f, i) => { f.elw = ['R', 'L'].map((s) => { const g = tr.el[s][i]; if (!g) return 0; const w = Math.min(1, g[2] / 9), e = f.pose[s === 'R' ? 14 : 13]; e[0] += (g[0] - e[0]) * w; e[1] += (g[1] - e[1]) * w; return w; }); });
+  return 장면;
+}
+
 // 스프링-댐퍼로 목표점을 따라가게 한다: 살짝 늦게 출발하고, 도착해서 조금 지나쳤다가 자리 잡는다.
 // 방향이 바뀌는 곳(왕복 동작)도 모서리 없이 둥글게 이어진다.
 function springFollow(target, omega = 30, zeta = 0.66) {
@@ -732,6 +749,9 @@ function armAngles(side, sh, el, wrist, f, r) {
 // 사람이 할 수 있는 범위 (편한 쪽 끝, 억지로 갈 수 있는 끝)
 const PRON = [72 * DEG, 92 * DEG], SUPI = [80 * DEG, 100 * DEG];
 const RADIAL = [14 * DEG, 28 * DEG], ULNAR = [26 * DEG, 42 * DEG];
+// 영상을 따라갈 때는 실제 사람이 한 자세이므로 한계를 조금 넉넉히 본다 (1이면 그대로)
+let LOOSE = 1;
+const loose = (r) => [r[0] * LOOSE, r[1] * LOOSE];
 const TWIST_W = 3.2, DEV_W = 2;
 // 팔을 옆에 늘어뜨리고 쉴 때는 비틀림을 따지지 않는다 (거의 곧게 편 팔이라 어깨가 대신 돈다). 0이면 쉬는 손
 const raised = (wrist) => sstep(-1.25, -0.9, wrist[1]);
@@ -749,12 +769,12 @@ function elbowCost(side, sh, el, wrist, fingerDir, thumbDir) {
   if (thumbDir) {
     const a = armAngles(side, sh, el, wrist, fingerDir, thumbDir);
     const free = sstep(10 * DEG, 35 * DEG, a.bend) * raised(wrist); // 팔을 거의 폈을 때는 어깨가 대신 돈다
-    const t = overOf(a.pr, PRON[0], SUPI[0]) * free, d = overOf(a.dev, RADIAL[0], ULNAR[0]);
+    const t = overOf(a.pr, PRON[0] * LOOSE, SUPI[0] * LOOSE) * free, d = overOf(a.dev, RADIAL[0] * LOOSE, ULNAR[0] * LOOSE);
     anat = TWIST_W * Math.min(t * t, 0.3 + 0.35 * t) + DEV_W * d * d * raised(wrist);
   }
   // 손목이 지나치게 꺾이지 않는 쪽을 좋아한다
   const bend = Math.acos(clamp(dot(norm(sub(wrist, el)), fingerDir), -1, 1));
-  const over = Math.max(0, bend - 35 * DEG);
+  const over = Math.max(0, bend - 35 * DEG * LOOSE);
   const pen = Math.max(0, 0.025 - armClearance(sh, el, wrist));
   // 팔꿈치를 어깨 위로 들거나 몸 가운데 쪽으로 넣는 것은 더 힘들다
   const lift = Math.max(0, el[1] - sh[1] + 0.12);
@@ -764,7 +784,8 @@ function elbowCost(side, sh, el, wrist, fingerDir, thumbDir) {
     + (globalThis.WW ?? WRIST_W) * over * over + anat + 4000 * pen * pen + 7 * lift * lift + 22 * inward * inward;
 }
 // 프레임마다 따로 고르면 팔꿈치가 튀므로, 전체 시간에 걸쳐 가장 편하면서 매끄러운 경로를 고른다 (동적 계획법)
-function solveElbows(side, shoulders, wrists, fingerDirs, thumbDirs) {
+// aim: 영상에서 본 팔꿈치의 화면 속 자리 [x, y, 믿는 정도]. 없으면 편한 자리만 고른다
+function solveElbows(side, shoulders, wrists, fingerDirs, thumbDirs, aim) {
   const N = wrists.length;
   const circles = wrists.map((w, i) => armCircle(shoulders[i], w));
   const dirs = [], costs = [];
@@ -774,7 +795,8 @@ function solveElbows(side, shoulders, wrists, fingerDirs, thumbDirs) {
     for (let k = 0; k < SWIVEL_N; k++) {
       const e = c.dir((2 * Math.PI * k) / SWIVEL_N);
       dRow.push(e);
-      cRow.push(elbowCost(side, shoulders[i], add(c.base, mul(e, c.hgt)), wrists[i], fingerDirs[i], thumbDirs[i]));
+      const at = add(c.base, mul(e, c.hgt)), g = aim && aim[i];
+      cRow.push(elbowCost(side, shoulders[i], at, wrists[i], fingerDirs[i], thumbDirs[i]) + (g ? g[2] * ((at[0] - g[0]) ** 2 + (at[1] - g[1]) ** 2) : 0));
     }
     dirs.push(dRow);
     costs.push(cRow);
@@ -836,9 +858,10 @@ const WRIST_MAX = 78 * DEG;
 function wristTurn(pts, elbow, fingerDir) {
   const fore = norm(sub(pts[0], elbow));
   const ang = Math.acos(clamp(dot(fore, fingerDir), -1, 1));
-  if (ang <= WRIST_FREE) return [0, 0, 0];
-  const room = WRIST_MAX - WRIST_FREE;
-  const lim = WRIST_FREE + room * (1 - Math.exp(-(ang - WRIST_FREE) / room));
+  const [free, max] = LOOSE > 1 ? [78 * DEG, 97 * DEG] : [WRIST_FREE, WRIST_MAX];
+  if (ang <= free) return [0, 0, 0];
+  const room = max - free;
+  const lim = free + room * (1 - Math.exp(-(ang - free) / room));
   let axis = cross(fingerDir, fore);
   if (len(axis) < 1e-4) axis = cross(fingerDir, [0, 1, 0]);
   return mul(norm(axis), ang - lim);
@@ -846,7 +869,7 @@ function wristTurn(pts, elbow, fingerDir) {
 // 손목이 옆으로(엄지 쪽·새끼 쪽) 너무 꺾이면 그만큼 되돌리는 회전 벡터
 function sideTurn(side, sh, elbow, pts, f, r) {
   const a = armAngles(side, sh, elbow, pts[0], f, r);
-  const [free, max] = a.dev > 0 ? RADIAL : ULNAR;
+  const [free, max] = loose(a.dev > 0 ? RADIAL : ULNAR);
   const v = Math.abs(a.dev);
   if (v <= free) return [0, 0, 0];
   const room = max - free, lim = free + room * (1 - Math.exp(-(v - free) / room));
@@ -858,7 +881,7 @@ function rollTurns(side, shoulders, elbows, H, F, R) {
   const N = H.length;
   const A = H.map((pts, i) => armAngles(side, shoulders[i], elbows[i], pts[0], F[i], R[i]));
   const soft = (v) => {
-    const [free, max] = v > 0 ? PRON : SUPI, m = Math.abs(v);
+    const [free, max] = loose(v > 0 ? PRON : SUPI), m = Math.abs(v);
     if (m <= free) return v;
     const room = max - free;
     return Math.sign(v) * (free + room * (1 - Math.exp(-(m - free) / room)));
@@ -905,6 +928,7 @@ function toBody(p) {
 
 // 목표 궤적을 사람 몸의 움직임으로 마무리한다
 function finish(T, rng, blinkChance) {
+  LOOSE = globalThis.LX || T.loose || 1;
   const N = T.face.length;
   const SIDES = ['R', 'L'];
   // 처음과 끝은 정확히 중립 자세가 되도록 흔들림을 서서히 넣고 뺀다
@@ -918,7 +942,7 @@ function finish(T, rng, blinkChance) {
   const hands = {};
   for (const side of SIDES) {
     const tr = T[side];
-    let P = springFollow(tr.p);
+    let P = springFollow(tr.p, T.omega, T.omega ? 0.9 : undefined);
     const drift = [wave(71, 1), wave(53, 1), wave(89, 1), wave(23, 0.35), wave(29, 0.35), wave(19, 0.35)];
     P = P.map((p, i) => {
       // 쉬고 있는 손은 조금 더 크게, 수어 중인 손은 아주 작게 흔들린다
@@ -955,14 +979,15 @@ function finish(T, rng, blinkChance) {
     elev[side] = smoothTrack(hands[side].map((h, i) => 0.06 * sstep(-0.2, 0.65, h[0][1]) + 0.012 * act[side][i]), 3.5);
     prot[side] = smoothTrack(hands[side].map((h, i) => 0.04 * sstep(0.4, 0.85, h[0][2]) * act[side][i]), 3.5);
   }
-  const yaw = smoothTrack(act.R.map((a, i) => 0.075 * (a - act.L[i])), 5);
+  const B0 = T.body;
+  const yaw = B0 ? B0.map((b) => b.yaw) : smoothTrack(act.R.map((a, i) => 0.075 * (a - act.L[i])), 5);
   const swayX = wave(97, 0.006), swayX2 = wave(41, 0.0025), swayZ = wave(77, 0.004), breath = wave(105, 0.004);
   const body = [];
   for (let i = 0; i < N; i++) {
-    const sway = [(swayX(i) + swayX2(i)) * env[i], breath(i) * env[i], swayZ(i) * env[i]];
+    const sway = [(swayX(i) + swayX2(i)) * env[i] + (B0 ? B0[i].x : 0), breath(i) * env[i] + (B0 ? B0[i].y : 0), swayZ(i) * env[i]];
     const c = Math.cos(yaw[i]), s = Math.sin(yaw[i]);
     // y축 둘레로 돌림: yaw > 0이면 오른쪽 어깨가 앞으로 나온다
-    const sh = (x, side) => add([x * c, elev[side][i], -x * s + prot[side][i]], sway);
+    const sh = (x, side) => add([x * c, elev[side][i] + (B0 ? x * B0[i].roll : 0), -x * s + prot[side][i]], sway);
     body.push({ sway, R: sh(-0.5, 'R'), L: sh(0.5, 'L') });
   }
 
@@ -985,7 +1010,7 @@ function finish(T, rng, blinkChance) {
     const tq = T[side].q;
     let TH = tq.map((q) => mul(qRot(q, [1, 0, 0]), side === 'R' ? 1 : -1)); // 엄지 쪽
     const F0 = H.f.slice(), TH0 = TH.slice();
-    let el = solveElbows(side, shoulders, H.map((pts) => pts[0]), H.f, TH);
+    let el = solveElbows(side, shoulders, H.map((pts) => pts[0]), H.f, TH, T.el && T.el[side]);
     // 아래팔이 너무 비틀리면 손을 되돌린다 (손이 옮겨지므로 팔꿈치도 다시 고른다)
     for (let pass = 0; pass < 2; pass++) {
       const rt = rollTurns(side, shoulders, el, H, H.f, TH);
@@ -993,7 +1018,7 @@ function finish(T, rng, blinkChance) {
       const lim = H.map((pts, i) => applyTurn(pts, H.f[i], turns[i]));
       const pushed = pushHands(lim.map((l) => l.pts), T[side].m);
       for (let i = 0; i < N; i++) { const a = len(turns[i]); H[i] = pushed[i]; H.f[i] = lim[i].f; if (a > 1e-5) TH[i] = rotate(TH[i], turns[i], a); }
-      el = pass ? el.map((e, i) => armCircle(shoulders[i], H[i][0]).snap(e)) : solveElbows(side, shoulders, H.map((pts) => pts[0]), H.f, TH);
+      el = pass ? el.map((e, i) => armCircle(shoulders[i], H[i][0]).snap(e)) : solveElbows(side, shoulders, H.map((pts) => pts[0]), H.f, TH, T.el && T.el[side]);
     }
     // 손목 한계 → 돌린 손이 몸에 닿으면 다시 밀어냄 → 손목이 옮겨진 만큼 팔꿈치를 다시 맞춤
     for (let pass = 0; pass < 2; pass++) {
@@ -1088,5 +1113,5 @@ function estimateElbow(side, wrist, fingerDir, thumbDir) {
 export {
   FPS, DEG, add, sub, mul, dot, cross, len, norm, mix, clamp, rotate,
   orientOf, buildHand, solveShape, SHAPE_DEFS, SHAPES, FIST_F, HAND, HAND_MARGIN,
-  armAngles, bodyDist, sdf, frontZ, BODY, toBody, baseFace, BASE_POSE, NEUTRAL, animate, estimateElbow,
+  armAngles, bodyDist, sdf, frontZ, BODY, toBody, baseFace, BASE_POSE, NEUTRAL, animate, follow, headTransform, estimateElbow,
 };
