@@ -1,9 +1,9 @@
 'use strict';
 /* 놀이 화면: 수어 추리, 여행 이야기. 규칙과 자료는 js/play-logic.js 에 있습니다. 같은 창 안의 #play 화면에서 열립니다.
-   수어 막기는 js/play-block.js, 닮은 수어 찾기는 js/play-near.js, 손으로 답하기(카메라)는 js/play-hand.js 에 있습니다. */
+   수어 막기는 js/play-block.js, 닮은 수어 찾기는 js/play-near.js, 방 탈출은 js/play-escape.js, 손으로 답하기(카메라)는 js/play-hand.js 에 있습니다. */
 
 /* 사용자가 만든 그림이 img/ 에 들어오면 여기에 이름을 적습니다. 없는 그림은 글자 카드로 보여 줍니다. */
-const PLAY_IMGS = ['i-choco', 'i-cup', 'i-cupice', 'i-ice', 'i-honey', 'i-shot', 'i-peanut', 'i-powder', 'i-leek', 'i-pizza', 'i-mushroom', 'i-onion', 'i-shrimp', 'i-corn', 'i-meat', 'i-potato', 'i-chili', 'd-hot-coffee', 'd-hot-latte', 'd-hot-milk', 'd-hot-tea', 'd-ice-coffee', 'd-ice-latte', 'd-ice-milk', 'd-ice-tea', 'd-hot-coffee-top', 'd-hot-latte-top', 'd-hot-milk-top', 'd-hot-tea-top', 'd-ice-coffee-top', 'd-ice-latte-top', 'd-ice-milk-top', 'd-ice-tea-top', 'sh-pizza', 'f-greentea', 'f-candy', 'f-water', 'f-mandu', 'f-kimchi', 'f-noodle', 'f-bibimbap', 'f-egg', 'f-naengmyeon', 'f-grape', 'f-strawberry', 'f-watermelon', 'f-banana', 'f-tomato', 'f-peach', 'a-dog', 'a-cat', 'a-rabbit', 'a-bird', 'a-rooster', 'a-duck', 'a-squirrel', 'a-pig', 'h-piano', 'h-guitar', 'h-violin', 'h-drum', 'h-soccer', 'h-pingpong', 'h-swim', 'h-dance', 'sh-cafe', 'sh-bunsik', 'sh-fruit', 'g-shop', 'p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'p-teacher', 'p-student', 'p-doctor', 'p-cop', 'p-friend', 'p-guest', 'p-neighbor', 'p-patient', 'l-home', 'l-school', 'l-church', 'l-bank', 'o-money', 'o-phone', 'o-book', 'o-mobile', 'o-computer', 'o-photo', 'o-medicine', 'o-bag', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel', 'g-block', 'g-twins', 'c-sea', 'c-mtn', 'c-big', 'c-farm', 'c-lake', 'c-gj', 's-restaurant', 's-hospital', 's-beach', 's-hike', 's-gallery', 's-farm', 's-fishing', 's-heritage', 'f-bread', 'f-apple', 'f-milk', 'f-tteok', 'f-chips', 'f-coffee', 'f-ramen', 'f-icecream'];
+const PLAY_IMGS = ['i-choco', 'i-cup', 'i-cupice', 'i-ice', 'i-honey', 'i-shot', 'i-peanut', 'i-powder', 'i-leek', 'i-pizza', 'i-mushroom', 'i-onion', 'i-shrimp', 'i-corn', 'i-meat', 'i-potato', 'i-chili', 'd-hot-coffee', 'd-hot-latte', 'd-hot-milk', 'd-hot-tea', 'd-ice-coffee', 'd-ice-latte', 'd-ice-milk', 'd-ice-tea', 'd-hot-coffee-top', 'd-hot-latte-top', 'd-hot-milk-top', 'd-hot-tea-top', 'd-ice-coffee-top', 'd-ice-latte-top', 'd-ice-milk-top', 'd-ice-tea-top', 'sh-pizza', 'f-greentea', 'f-candy', 'f-water', 'f-mandu', 'f-kimchi', 'f-noodle', 'f-bibimbap', 'f-egg', 'f-naengmyeon', 'f-grape', 'f-strawberry', 'f-watermelon', 'f-banana', 'f-tomato', 'f-peach', 'a-dog', 'a-cat', 'a-rabbit', 'a-bird', 'a-rooster', 'a-duck', 'a-squirrel', 'a-pig', 'h-piano', 'h-guitar', 'h-violin', 'h-drum', 'h-soccer', 'h-pingpong', 'h-swim', 'h-dance', 'sh-cafe', 'sh-bunsik', 'sh-fruit', 'g-shop', 'g-escape', 'p-cook', 'p-painter', 'p-reporter', 'p-nurse', 'p-photo', 'p-hair', 'p-singer', 'p-farmer', 'l-kitchen', 'l-library', 'l-salon', 'l-theater', 'l-parking', 'l-bakery', 'l-bookstore', 'l-hotel', 'p-teacher', 'p-student', 'p-doctor', 'p-cop', 'p-friend', 'p-guest', 'p-neighbor', 'p-patient', 'l-home', 'l-school', 'l-church', 'l-bank', 'o-money', 'o-phone', 'o-book', 'o-mobile', 'o-computer', 'o-photo', 'o-medicine', 'o-bag', 'o-ring', 'o-watch', 'o-cake', 'o-painting', 'o-umbrella', 'o-camera', 'o-letter', 'o-flower', 's-terminal', 's-hotel', 's-market', 's-pharmacy', 's-police', 's-train', 'g-mystery', 'g-travel', 'g-block', 'g-twins', 'c-sea', 'c-mtn', 'c-big', 'c-farm', 'c-lake', 'c-gj', 's-restaurant', 's-hospital', 's-beach', 's-hike', 's-gallery', 's-farm', 's-fishing', 's-heritage', 'f-bread', 'f-apple', 'f-milk', 'f-tteok', 'f-chips', 'f-coffee', 'f-ramen', 'f-icecream'];
 function playPic(key, cls, fallbackIc) {
   if (key && PLAY_IMGS.includes(key)) return `<img class="${cls}" src="img/${key}.png" alt="" width="128" height="128" loading="lazy" decoding="async">`;
   return `<span class="${cls} pg-ph">${ic(fallbackIc || 'square-play')}</span>`;
@@ -34,7 +34,7 @@ function playChipClick(box) { box.addEventListener('click', e => { const c = e.t
 
 const Play = {
   kind: '', player: null, auto: 0,
-  game() { return { mx: Mx, tr: Tr, bk: Bk, nr: Nr, sh: Sh }[Play.kind]; },
+  game() { return { mx: Mx, tr: Tr, bk: Bk, nr: Nr, sh: Sh, es: Es }[Play.kind]; },
   open(kind) {
     Play.kind = kind;
     show('play'); Wake.on();
@@ -44,6 +44,9 @@ const Play = {
     if (askFirst && Play.kind === 'tr' && Tr.saved() && Play.busy()) {
       const v = await ask('<h2 class="one">여행을 쉬었다 할까요?</h2><p class="dim">여기까지 저장했어요. 여행 이야기에서 이어할 수 있어요.</p>', [{ label: '계속하기', val: 0 }, { label: '쉬기', val: 1, cls: 'pri' }]);
       if (!v) return;
+    } else if (askFirst && Play.kind === 'es' && Play.busy()) {
+      const v = await ask('<h2 class="one">방 탈출을 쉬었다 할까요?</h2><p class="dim">여기까지 저장했어요. 방 탈출에서 이어할 수 있어요.</p>', [{ label: '계속하기', val: 0 }, { label: '쉬기', val: 1, cls: 'pri' }]);
+      if (!v) return;
     } else if (askFirst && Play.busy()) {
       const v = await ask('<h2 class="one">놀이를 그만할까요?</h2><p class="dim">지금 하던 판은 기록하지 않아요. 틀린 낱말은 복습에 남아요.</p>', [{ label: '계속하기', val: 0 }, { label: '그만하기', val: 1, cls: 'pri' }]);
       if (!v) return;
@@ -51,7 +54,7 @@ const Play = {
     Play.cleanup(); show('home');
   },
   busy() { const g = Play.game(); return !!g && (g.busy ? g.busy() : g === Mx ? !!Mx.G && !Mx.G.over : !!Tr.T && !Tr.T.over); },
-  cleanup() { clearTimeout(Play.auto); Play.dropPlayer(); Play.dropPane(); Sheet.close(); Wake.off(); Bk.cleanup(); Nr.cleanup(); Sh.cleanup(); Mx.G = null; Tr.T = null; },
+  cleanup() { clearTimeout(Play.auto); Play.dropPlayer(); Play.dropPane(); Sheet.close(); Wake.off(); Bk.cleanup(); Nr.cleanup(); Sh.cleanup(); Es.cleanup(); Mx.G = null; Tr.T = null; },
   pane: null,
   dropPane() { if (Play.pane) { Play.pane.destroy(); Play.pane = null; } },
   dropPlayer() { if (Play.player) { Play.player.destroy(); Play.player = null; } },

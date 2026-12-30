@@ -16,7 +16,7 @@ const Report = {
     const one = s => { const e = $(s); return e ? e.textContent.replace(/\s+/g, ' ').trim().slice(0, 40) : ''; }, a = [];
     if (curScreen === 'home') a.push((TABS.find(t => t[0] === tab) || ['', '첫 화면'])[1]);
     else if (curScreen === 'lesson') a.push('레슨', Lesson.unit ? Lesson.unit.name : '', `${Lesson.i + 1}/${Lesson.q.length}번째`, one('#lBody .ls-kind'));
-    else if (curScreen === 'play') a.push('놀이', one('#pTitle'), one('#pBody .ls-kind'), one('#pBody .ls-q'));
+    else if (curScreen === 'play') a.push(...(Play.kind === 'es' && Es.G ? [Es.where()] : []), '놀이', one('#pTitle'), one('#pBody .ls-kind'), one('#pBody .ls-q'));
     else if (curScreen === 'cam') a.push('카메라', one('#cTitle'));
     else if (curScreen === 'studio') a.push('아바타 고치기', one('#sTitle'));
     else a.push(one(`#${curScreen} h1`));

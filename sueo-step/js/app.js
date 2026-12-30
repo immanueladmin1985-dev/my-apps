@@ -102,11 +102,12 @@ function renderLearn(m) {
   $('#goRec').onclick = () => show('rec');
   $('#goToday').onclick = () => wordSheet(todayWord());
 }
-/* 놀이 탭: 수어 막기, 닮은 수어 찾기, 수어 추리, 여행 이야기, 빨리 읽기 놀이를 한곳에 모읍니다. */
+/* 놀이 탭: 수어 가게, 방 탈출, 수어 막기, 닮은 수어 찾기, 수어 추리, 여행 이야기, 빨리 읽기 놀이를 한곳에 모읍니다. */
 function renderPlay(m) {
   const R = playRec();
   const row = (g, pic, t, d, rec) => `<button class="card act pg-go" data-g="${g}">${pic}<span class="act-t"><b class="one">${t}</b><span class="dim one">${d}</span><span class="pg-go-r one">${rec}</span></span>${ic('chevron-right')}</button>`;
   m.innerHTML = row('sh', playPic('g-shop', 'pg-go-ic', 'store'), '수어 가게', '손님이 수어로 말한 대로 만들어요', `${shRank(shRec().sum)} · ${shRec().coins}원`)
+    + row('es', playPic('g-escape', 'pg-go-ic', 'lock'), '방 탈출', '수어 단서로 자물쇠를 열고 나가요', `탈출 ${esRec().n}번 · 별 ${esRec().stars}개`)
     + row('bk', playPic('g-block', 'pg-go-ic', 'cloud'), '수어 막기', '낱말 구름을 수어로 막아요', `막은 구름 ${bkRec().hit}개 · 별 ${bkRec().stars}개`)
     + row('nr', playPic('g-twins', 'pg-go-ic', 'arrow-left-right'), '닮은 수어 찾기', '헷갈리는 수어를 구별해요', `구별한 짝 ${nrFound()}/${nrList().length} · 별 ${nrRec().stars}개`)
     + row('mx', playPic('g-mystery', 'pg-go-ic', 'search'), '수어 추리', '증언을 읽고 사건을 풀어요', `${mxRank(R.mx.stars)} · 별 ${R.mx.stars}개`)
