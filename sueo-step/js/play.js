@@ -75,6 +75,18 @@ const Play = {
     $('#pBtns').onclick = e => { const b = e.target.closest('button[data-i]'); if (b && !b.disabled) btns[+b.dataset.i].on(); };
     ft.classList.toggle('empty', !f.msg && !btns.length);
   },
+  /* 화면보다 길면 단계마다 조금씩 줄입니다. 그래도 넘치면 단서 칸만 안에서 밀어 봅니다. */
+  fit(b, sel) {
+    const w = $('.pg-wrap', b), go = () => {
+      w.classList.remove('t1', 't2');
+      const over = () => { const c = sel && $(sel, b); return b.scrollHeight > b.clientHeight + 1 || (c && c.scrollHeight > c.clientHeight + 1); };
+      if (over()) w.classList.add('t1');
+      if (over()) w.classList.add('t2');
+    };
+    go();
+    if (typeof ResizeObserver !== 'undefined') { let h = b.clientHeight, x = b.clientWidth; new ResizeObserver(() => { if (b.clientHeight !== h || b.clientWidth !== x) { h = b.clientHeight; x = b.clientWidth; go(); } }).observe(b); }
+    return go;
+  },
   /* 같은 칸에서 수어만 바뀔 때는 칸을 새로 만들지 않고 이어 씁니다(단추와 배경이 깜빡이지 않게). */
   play(host, signs, opt) {
     const its = signs.map(w => BY_W[w]).filter(Boolean), key = JSON.stringify(Object.assign({}, opt, { person: 0 }));
@@ -222,17 +234,6 @@ const Mx = {
     const row = (k, name) => `<section class="mx-sec">${Mx.catHTML(k, name)}<div class="mx-row n${C.n}">${Mx.catOf(k).map((_, i) => Mx.cardHTML(k, i, opts && opts.sel && opts.sel[k] === i ? { sel: 1 } : null)).join('')}</div></section>`;
     return `<div class="mx-all">${row('p', '인물')}${row('l', '장소')}${row('o', C.K.oName)}</div>`;
   },
-  /* 화면보다 길면 단계마다 조금씩 줄입니다. 그래도 넘치면 단서 칸만 안에서 밀어 봅니다. */
-  fit(b, sel) {
-    const w = $('.pg-wrap', b), go = () => {
-      w.classList.remove('t1', 't2');
-      const over = () => { const c = sel && $(sel, b); return b.scrollHeight > b.clientHeight + 1 || (c && c.scrollHeight > c.clientHeight + 1); };
-      if (over()) w.classList.add('t1');
-      if (over()) w.classList.add('t2');
-    };
-    go();
-    if (typeof ResizeObserver !== 'undefined') { let h = b.clientHeight, x = b.clientWidth; new ResizeObserver(() => { if (b.clientHeight !== h || b.clientWidth !== x) { h = b.clientHeight; x = b.clientWidth; go(); } }).observe(b); }
-  },
   intro() {
     const G = Mx.G, C = G.C, L = MX.LEVELS[G.level];
     const tale = G.story !== undefined, part = tale && MX_STORY.parts[G.story];
@@ -247,7 +248,7 @@ const Mx = {
     w.className = 'btn sm'; w.type = 'button'; w.innerHTML = `${ic('book-open')}<span>낱말</span>`; w.setAttribute('aria-label', '이번 사건 낱말 보기');
     w.onclick = () => Sheet.open('이번 사건 낱말', `<p class="dim pg-note">눌러서 영상을 볼 수 있어요.</p>${playChips(Mx.caseWords())}`, playChipClick);
     $('.pl-bar', b).append(w);
-    Mx.fit(b);
+    Play.fit(b);
   },
   /* 단서를 보기 전에 카드만 미리 봅니다. */
   cards() { Sheet.open('이번 사건 카드', `<div class="mx-pick">${Mx.gridHTML()}</div>`, box => $$('.mx-card', box).forEach(x => { x.disabled = true; })); },
@@ -319,7 +320,7 @@ const Mx = {
       { label: left > 0 ? `추리 제안 ${G.asks}/${MX.MAX_ASK}` : '제안을 다 썼어요', off: left <= 0, on: Mx.suggest },
       { label: G.last ? C.K.acc[1] : `${C.K.acc[1]} ${G.accuses}/${MX.MAX_ACCUSE}`, cls: 'pri', on: Mx.accuse }
     ] });
-    Mx.fit(b, '.mx-clues');
+    Play.fit(b, '.mx-clues');
     $('#mxHow2', b).onclick = Mx.how;
     $('.mx-clues', b).onclick = e => {
       const x = e.target.closest('.mx-clue'); if (!x) return;
@@ -467,27 +468,27 @@ const Tr = {
     const been = TR_CITIES.filter(c => R.cities[c.id]).length, clean = R.clean || {};
     /* 갈 곳: 고르지 않았으면 안 가 본 곳, 다 가 봤으면 적게 간 곳부터 */
     if (!Tr.dest) { const least = Math.min(...TR_CITIES.map(c => R.cities[c.id] || 0)), xs = TR_CITIES.filter(c => (R.cities[c.id] || 0) === least); Tr.dest = xs[Math.floor(Math.random() * xs.length)].id; }
-    const b = Play.frame('여행 이야기', `<div class="pg-wrap">
-      <div class="card pg-hero">${playPic('g-travel', 'pg-hero-ic', 'map-pin')}<div class="grow"><b class="pg-hero-t one">여행 이야기</b><span class="dim pg-sub">처음 가 보는 곳에서 수어로 묻고 답하며 하루를 보내요</span></div></div>
-      ${V ? `<div class="card pg-new"><b class="one">하던 여행</b><span class="dim one">${esc(TR_CITIES.find(c => c.id === V.city).name)} · 장면 ${V.si + 1}/${V.order.length} ${esc(V.log[V.log.length - 1].title)}</span>
+    const b = Play.frame('여행 이야기', `<div class="pg-wrap pm tr-menu">
+      <div class="card pg-hero mx-hero">${playPic('g-travel', 'pg-hero-ic', 'map-pin')}<div class="grow"><b class="pg-hero-t one">다녀온 여행 ${R.n}번</b><span class="dim pg-sub">${been === TR_CITIES.length ? '여섯 곳의 도장을 모두 모았어요' : `도시 도장 ${been}/${TR_CITIES.length}`}</span></div><button class="btn sm" id="trHow">${ic('circle-help')}<span class="one">방법</span></button></div>
+      ${V ? `<div class="card pg-new tr-on"><b class="one">하던 여행</b><span class="dim one">${esc(TR_CITIES.find(c => c.id === V.city).name)} · 장면 ${V.si + 1}/${V.order.length} ${esc(V.log[V.log.length - 1].title)}</span>
         <button class="btn pri wide lg" id="trOn">${ic('play')}<span class="one">이어하기</span></button></div>` : ''}
-      <div class="card pg-rank"><div class="grow"><b class="one">다녀온 여행 ${R.n}번</b><span class="dim one">${been === TR_CITIES.length ? '여섯 곳의 도장을 모두 모았어요' : `도시 도장 ${been}/${TR_CITIES.length}`}</span></div></div>
       <div class="card pg-new"><b class="one">어디로 갈까요?</b>
         <div class="tr-map" role="group" aria-label="갈 도시">${TR_CITIES.map(c => { const n = R.cities[c.id] || 0; return `<button type="button" class="tr-city${n ? ' been' : ''}" data-c="${c.id}">${playPic('c-' + c.id, 'tr-ci', c.ic)}<b class="one">${esc(c.name)}</b><small class="one">${n ? (clean[c.id] ? '실수 없이' : `${n}번`) : '아직'}</small>${n ? `<i class="tr-st">${ic(clean[c.id] ? 'star' : 'check')}</i>` : ''}</button>`; }).join('')}</div>
         <div class="tr-when"><b class="one">누구와</b><div class="seg" data-k="who" role="group" aria-label="누구와">${Object.keys(TR_WITH).map(k => `<button type="button" data-v="${k}"><span class="one">${TR_WITH[k].label}</span></button>`).join('')}</div></div>
         <div class="tr-when"><b class="one">언제</b><div class="seg" data-k="day" role="group" aria-label="언제">${Object.keys(TR_DAYS).map(k => `<button type="button" data-v="${k}"><span class="one">${TR_DAYS[k].label}</span></button>`).join('')}</div></div>
         <button class="btn wide lg${V ? '' : ' pri'}" id="trGo">${ic(V ? 'map-pin' : 'play')}<span class="one"></span></button>
         <button class="btn wide" id="trBook" type="button" hidden>${ic('book-open')}<span class="one"></span></button></div>
-      <div class="card pg-rule"><p>누구와 언제 가는지에 따라 나누는 이야기가 달라져요. 날씨와 생기는 일도 떠날 때마다 달라요. 틀려도 이야기는 이어지고, 길을 조금 돌아갈 뿐이에요.</p></div>
     </div>`);
+    $('#trHow', b).onclick = () => Sheet.open('여행 이야기 놀이 방법', '<div class="pg-how"><p>처음 가 보는 곳에서 수어로 묻고 답하며 하루를 보내요.</p><p>누구와 언제 가는지에 따라 나누는 이야기가 달라져요. 날씨와 생기는 일도 떠날 때마다 달라요.</p><p>틀려도 이야기는 이어지고, 길을 조금 돌아갈 뿐이에요.</p></div>');
     const pref = Object.assign({ who: 'friend', day: '토요일' }, R.pref);
     if (!TR_WITH[pref.who]) pref.who = 'friend';
     if (!TR_DAYS[pref.day]) pref.day = '토요일';
+    let refit = null;
     const paint = () => { $$('.tr-when .seg', b).forEach(g => $$('button', g).forEach(x => { const on = pref[g.dataset.k] === x.dataset.v; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }));
       const al = $('#trBook', b); if (al) { al.hidden = !(R.book && R.book[Tr.dest]); $('span', al).textContent = `지난 ${TR_CITIES.find(c => c.id === Tr.dest).name} 여행 다시 보기`; }
       $$('.tr-city', b).forEach(x => { const on = x.dataset.c === Tr.dest; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); $('#trGo span', b).textContent = `${jo(TR_CITIES.find(c => c.id === Tr.dest).name, '으로')} ${V ? '새로 ' : ''}떠나기`; };
-    paint();
-    $('.tr-map', b).onclick = e => { const x = e.target.closest('.tr-city'); if (x) { Tr.dest = x.dataset.c; paint(); } };
+    paint(); refit = Play.fit(b);
+    $('.tr-map', b).onclick = e => { const x = e.target.closest('.tr-city'); if (x) { Tr.dest = x.dataset.c; paint(); refit(); } };
     $$('.tr-when .seg', b).forEach(g => { g.onclick = e => { const x = e.target.closest('button'); if (x) { pref[g.dataset.k] = x.dataset.v; R.pref = pref; saveP(); paint(); } }; });
     $('#trBook', b).onclick = () => Tr.album(Tr.dest, Tr.menu);
     if (V) $('#trOn', b).onclick = Tr.resume;

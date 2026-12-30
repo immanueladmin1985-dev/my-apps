@@ -39,21 +39,22 @@ const Bk = {
     const R = bkRec(), srcs = [['mine', '배운 낱말'], ['due', '복습할 낱말'], ['easy', '쉬운 낱말']].filter(([k]) => k === 'easy' || bkSource(k).length >= BK.N);
     if (!srcs.some(([k]) => k === Bk.src)) { Bk.src = srcs[0][0]; Bk.deck = null; }
     if (!Bk.deck || Bk.deck.length < 6) Bk.deck = bkDeck(Bk.src, BK.N);
-    const b = Play.frame('수어 막기', `<div class="pg-wrap">
-      <div class="card pg-hero">${playPic('g-block', 'pg-hero-ic', 'cloud')}<div class="grow"><b class="pg-hero-t one">수어 막기</b><span class="dim pg-sub">내려오는 구름의 낱말을 수어로 해서 땅에 닿기 전에 없애요</span></div></div>
-      <div class="card pg-rank"><div class="grow"><b class="one">막은 구름 ${R.hit}개</b><span class="dim one">마친 판 ${R.n}번 · 별 ${R.stars}개</span></div></div>
+    const b = Play.frame('수어 막기', `<div class="pg-wrap pm bk-menu">
+      <div class="card pg-hero mx-hero">${playPic('g-block', 'pg-hero-ic', 'cloud')}<div class="grow"><b class="pg-hero-t one">막은 구름 ${R.hit}개</b><span class="dim pg-sub">마친 판 ${R.n}번 · 별 ${R.stars}개</span></div><button class="btn sm" id="bkHow">${ic('circle-help')}<span class="one">방법</span></button></div>
       <div class="card pg-new">
         ${srcs.length > 1 ? `<div class="seg" id="bkSrc">${srcs.map(([k, t]) => `<button class="${Bk.src === k ? 'on' : ''}" data-k="${k}">${t}</button>`).join('')}</div>` : ''}
         <div class="seg" id="bkLv">${Object.keys(BK.LEVELS).map(k => `<button class="${Bk.level === k ? 'on' : ''}" data-k="${k}">${BK.LEVELS[k].label}</button>`).join('')}</div>
         <p class="dim pg-note" id="bkNote">${BK.LEVELS[Bk.level].note}</p>
-        <button class="btn pri wide lg" id="bkCam">${ic('camera')}<span class="one">카메라로 하기</span></button>
-        <button class="btn wide lg" id="bkTap">${ic('hand')}<span class="one">눌러서 하기</span></button></div>
-      <div class="bk-dh"><h3 class="sec-h one">이번 판 낱말</h3><button class="btn sm quiet" id="bkRe">${ic('shuffle')}<span class="one">바꾸기</span></button></div>
-      <p class="dim pg-note">누르면 수어를 미리 볼 수 있어요.</p><div id="bkDeck">${playChips(Bk.deck.map(it => it.w))}</div>
-      <div class="card note">${ic('info')}<p>카메라 화면은 이 기기 안에서만 써요. 휴대폰을 세워 두고 얼굴과 두 손이 보이게 서 주세요. 두 번 못 알아들으면 눌러서 막을 수 있어요.</p></div>
+        <div class="bk-go"><button class="btn pri lg" id="bkCam">${ic('camera')}<span class="one">카메라로 하기</span></button>
+        <button class="btn lg" id="bkTap">${ic('hand')}<span class="one">눌러서 하기</span></button></div></div>
+      <div class="mx-cat"><h3 class="one">이번 판 낱말</h3><span class="dim one mx-say">누르면 수어를 미리 봐요</span><button class="btn sm quiet" id="bkRe">${ic('shuffle')}<span class="one">바꾸기</span></button></div>
+      <div id="bkDeck">${playChips(Bk.deck.map(it => it.w))}</div>
+      <p class="dim bk-note">카메라 화면은 이 기기 안에서만 써요.</p>
     </div>`);
+    const refit = Play.fit(b);
+    $('#bkHow', b).onclick = () => Sheet.open('수어 막기 놀이 방법', '<div class="pg-how"><p>내려오는 구름의 낱말을 수어로 해서 땅에 닿기 전에 없애요.</p><p><b>카메라로 하기</b>: 휴대폰을 세워 두고 얼굴과 두 손이 보이게 서 주세요. 두 번 못 알아들으면 눌러서 막을 수 있어요. 카메라 화면은 이 기기 안에서만 써요.</p><p><b>눌러서 하기</b>: 아래에 나오는 수어를 보고 같은 낱말의 구름을 눌러요.</p></div>');
     const seg = (id, f) => { const s = $(id, b); if (s) s.onclick = e => { const x = e.target.closest('button'); if (!x) return; $$('button', s).forEach(y => y.classList.toggle('on', y === x)); f(x.dataset.k); }; };
-    const redeck = () => { Bk.deck = bkDeck(Bk.src, BK.N); $('#bkDeck', b).innerHTML = playChips(Bk.deck.map(it => it.w)); };
+    const redeck = () => { Bk.deck = bkDeck(Bk.src, BK.N); $('#bkDeck', b).innerHTML = playChips(Bk.deck.map(it => it.w)); refit(); };
     seg('#bkSrc', k => { Bk.src = k; redeck(); });
     seg('#bkLv', k => { Bk.level = k; $('#bkNote', b).textContent = BK.LEVELS[k].note; });
     $('#bkRe', b).onclick = redeck;

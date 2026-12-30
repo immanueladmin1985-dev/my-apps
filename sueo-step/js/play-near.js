@@ -98,13 +98,22 @@ const Nr = {
   menu() {
     Nr.G = null;
     const R = nrRec(), all = nrList();
-    const b = Play.frame('닮은 수어 찾기', `<div class="pg-wrap">
-      <div class="card pg-hero">${playPic('g-twins', 'pg-hero-ic', 'arrow-left-right')}<div class="grow"><b class="pg-hero-t one">닮은 수어 찾기</b><span class="dim pg-sub">헷갈리는 수어 둘을 견주어 보고 어느 쪽인지 맞혀요</span></div></div>
-      <div class="card pg-rank"><div class="grow"><b class="one">구별한 짝 ${nrFound()}/${all.length}</b><span class="dim one">마친 판 ${R.n}번 · 별 ${R.stars}개</span></div></div>
+    const ks = Object.keys(NR.KINDS), of = k => all.map((p, i) => [p, i]).filter(([p]) => p[2] === k);
+    if (!ks.includes(Nr.tab)) Nr.tab = ks[0];
+    const b = Play.frame('닮은 수어 찾기', `<div class="pg-wrap pm nr-menu">
+      <div class="card pg-hero mx-hero">${playPic('g-twins', 'pg-hero-ic', 'arrow-left-right')}<div class="grow"><b class="pg-hero-t one">구별한 짝 ${nrFound()}/${all.length}</b><span class="dim pg-sub">마친 판 ${R.n}번 · 별 ${R.stars}개<br>둘을 견주어 어느 쪽인지 맞혀요</span></div></div>
       <button class="btn pri wide lg" id="nrGo">${ic('play')}<span class="one">시작하기</span></button>
-      <h3 class="sec-h one">닮은 수어 모음</h3><p class="dim pg-note">누르면 둘을 나란히 볼 수 있어요. 맞힌 짝에는 표시가 남아요.</p>
-      ${Object.keys(NR.KINDS).map(k => `<h4 class="nr-k one">${NR.KINDS[k]}</h4><div class="chips">${all.map((p, i) => (p[2] === k ? `<button class="chip nr-p" data-i="${i}">${R.ok[nrKey(p)] ? ic('check') : ''}<span class="one">${esc(p[0])} · ${esc(p[1])}</span></button>` : '')).join('')}</div>`).join('')}
+      <div class="mx-cat"><h3 class="one">닮은 수어 모음</h3><span class="dim one mx-say">누르면 둘을 나란히 봐요</span></div>
+      <div class="seg nr-tabs" id="nrTab" role="group" aria-label="무엇이 다른지">${ks.map(k => `<button type="button" data-k="${k}"><span class="one">${NR.KINDS[k]}</span></button>`).join('')}</div>
+      <div class="chips" id="nrList"></div>
     </div>`);
+    const list = () => {
+      $$('#nrTab button', b).forEach(x => { const on = x.dataset.k === Nr.tab; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      $('#nrList', b).innerHTML = of(Nr.tab).map(([p, i]) => `<button class="chip nr-p" data-i="${i}">${R.ok[nrKey(p)] ? ic('check') : ''}<span class="one">${esc(p[0])} · ${esc(p[1])}</span></button>`).join('');
+    };
+    /* 가장 많은 갈래로 맞춰서, 갈래를 바꿔도 단추 크기가 달라지지 않게 합니다. */
+    const cur = Nr.tab; Nr.tab = ks.slice().sort((x, y) => of(y).length - of(x).length)[0]; list(); Play.fit(b); Nr.tab = cur; list();
+    $('#nrTab', b).onclick = e => { const x = e.target.closest('button'); if (x) { Nr.tab = x.dataset.k; list(); } };
     $('#nrGo', b).onclick = Nr.start;
     b.addEventListener('click', e => { const x = e.target.closest('.nr-p'); if (x) Nr.compare(all[+x.dataset.i]); });
   },

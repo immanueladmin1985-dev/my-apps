@@ -1337,3 +1337,32 @@ span.sh-mi { width: 56px; height: 56px; }
   .pg:has(.mx-led) .ls-foot { min-height: 0; padding-top: 6px; padding-bottom: calc(6px + var(--sab)); }
   .mx-in.t2 .mx-lead { display: none; }
 }
+
+/* ---------- 여행 이야기, 닮은 수어 찾기, 수어 막기의 첫 화면: 한 화면에 담기 ---------- */
+.pm .pg-new { gap: 10px; }
+.pm .tr-when { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 8px; }
+.pm .tr-city { padding: 8px 4px; gap: 2px; }
+.pm .tr-on { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
+.pm .tr-on > b, .pm .tr-on > span { grid-column: 1; }
+.pm .tr-on > .btn { grid-area: 1 / 2 / 3 / 3; width: auto; }
+.nr-tabs button { padding-left: 2px; padding-right: 2px; font-size: 13px; }
+.nr-menu .chips, .bk-menu .chips { gap: 6px; }
+.nr-menu .chip { padding: 0 12px; }
+.bk-go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bk-go .btn { min-width: 0; }
+.bk-note { margin: 0; font-size: 13px; }
+.pm.t1 { gap: 8px; }
+.pm.t1 .card { padding-top: 10px; padding-bottom: 10px; }
+.pm.t1 .tr-ci { width: 44px; height: 44px; }
+.pm.t1 .pg-hero-ic { width: 48px; height: 48px; }
+.pm.t1 .pg-new { gap: 8px; }
+.pm.t1 .chip { min-height: 38px; font-size: 14px; }
+.pm.t2 .bk-note, .pm.t2 #bkNote { display: none; }
+.pm.t2 .chip { min-height: 34px; padding: 0 10px; }
+.pm.t2 .tr-city { padding: 4px 4px 5px; }
+.pm.t2 .tr-ci { width: 36px; height: 36px; }
+.pm .mx-hero { gap: 12px; }
+.pm .mx-hero .pg-hero-t { font-size: 18px; }
+.pm .mx-hero .btn { padding: 0 10px; }
+.bk-go .btn { padding: 0 6px; gap: 6px; }
+.pg:has(.pm) .ls-foot.empty { min-height: 0; padding-top: 0; padding-bottom: 0; border-top: 0; }
