@@ -428,7 +428,7 @@
   // 카페 주문 받기: 회화 단원의 "상대 말 → 알맞은 대답" 문제를 손님 말로 낸다 (6손님)
   GAMES.cafe = function (g) {
     var lang = M.P.lang, L = window.LANGS[lang], done = [], all = [];
-    L.stages.forEach(function (st) { if (st.conv) st.xf.forEach(function (x) { if (x.w && x.w.length >= 2) { all.push(x); if (M.P.prog[lang][st.id]) done.push(x); } }); });
+    L.stages.forEach(function (st) { if (st.conv) st.xf.forEach(function (x) { if (x.w && x.w.length >= 2) { if (L.units[st.unit].level !== 'CH') all.push(x); if (M.P.prog[lang][st.id]) done.push(x); } }); });
     var list = M.shuffle(done.length >= 6 ? done : all).slice(0, 6);
     if (list.length < 3) { $('mBody').innerHTML = '<p class="center">회화를 조금 더 배우고 와 주세요!</p>'; return; }
     var guests = ['🐰', '🐻', '🦊', '🐼', '🐨', '🐹', '🐸', '🦁'], n = 0;

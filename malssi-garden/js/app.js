@@ -66,7 +66,7 @@
   // ---------- 배우기 지도 ----------
   var SHIFT = [0, 1, 0, -1];
   // 문법 단원(GR)은 단어 단계와 따로 진행한다 (단어를 다 끝내지 않아도 시작할 수 있다)
-  function gr(s) { var lv = window.LANGS[s.lang].units[s.unit].level || ''; return lv === 'GR' || lv === 'CV' || lv === 'CO' || lv === 'RD' || lv === 'PR' || /^K\d$/.test(lv); }   // 아이 과목은 수준마다 따로 시작할 수 있다
+  function gr(s) { var lv = window.LANGS[s.lang].units[s.unit].level || ''; return lv === 'GR' || lv === 'CV' || lv === 'CO' || lv === 'RD' || lv === 'PR' || lv === 'CH' || /^K\d$/.test(lv); }   // 아이 과목은 수준마다 따로 시작할 수 있다
   function firstOpen(L, prog, wantGr) { var i = L.stages.findIndex(function (s) { return !prog[s.id] && gr(s) === wantGr; }); return i < 0 ? L.stages.length : i; }
   var LVNAME = { PR: '발음', RD: '읽기', CO: '첫걸음', CV: '회화', GR: '문법', base: '기초', N5: 'JLPT N5', N4: 'JLPT N4', N3: 'JLPT N3', HSK1: 'HSK 1급', HSK2: 'HSK 2급', HSK3: 'HSK 3급', A1: '생활 영어', A2: '생활 영어 2', B1: '생활 영어 3', B2: '생활 영어 4', N2: 'JLPT N2', HSK4: 'HSK 4급' };
   function lvName(lang, lv) { var L = window.LANGS[lang] || {}; return (L.lvname && L.lvname[lv]) || (lv === 'CO' && lang === 'en' ? 'A2 회화' : LVNAME[lv]) || lv; }
@@ -162,7 +162,7 @@
       h += '<button class="unit' + (udone ? ' udone' : '') + '"' + (udone ? ' data-unit="' + ukey + '"' : '') + '><b>' + (udone ? '✔ ' : '') + unum + '단원 · ' + esc(u.title) + '</b><small>★ ' + got + '/' + us.length * 3 + (udone ? (open ? ' ▲' : ' ▼') : '') + '</small></button>';
       if (!open) { n += us.length; return; }
       us.forEach(function (s) {
-        var cT = (tab === 'GR' || tab === 'CV' || tab === 'CO' || tab === 'RD' || tab === 'PR' || /^K\d$/.test(tab)) ? L.stages.findIndex(function (x) { return !prog[x.id] && lvOf(x) === tab; }) : cur; if (cT < 0) cT = L.stages.length;
+        var cT = (tab === 'GR' || tab === 'CV' || tab === 'CO' || tab === 'RD' || tab === 'PR' || tab === 'CH' || /^K\d$/.test(tab)) ? L.stages.findIndex(function (x) { return !prog[x.id] && lvOf(x) === tab; }) : cur; if (cT < 0) cT = L.stages.length;
         var st = prog[s.id] || 0, state = st ? 'done' : (s.idx === cT ? 'cur' : (s.idx < cT ? 'done' : M.testMode ? 'open' : 'lock'));
         var x = SHIFT[n % 4] * 62; n++;
         var DECO = { ja: ['🌸', '🗻', '🍡', '⛩️'], en: ['🎈', '🏰', '🌷', '☕'], zh: ['🎋', '🏮', '🐼', '🥟'], ne: ['🏔️', '🪷', '🍛', '🪁'], math: ['➕', '🔢', '✖️', '📐'], kor: ['📖', '✏️', 'ㄱ', '🌱'], ken: ['🔤', '🍎', '⭐', '🎈'] }[P.lang] || ['⭐', '🌸', '🎈', '🌱'];
