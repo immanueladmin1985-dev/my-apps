@@ -13,8 +13,8 @@ export function author(b,o,warp){const T=b.T;if(o.tl){const N=T.R.length,P=[[0,0
  else warp(b,T.R.map((_,i)=>i));
  const N=T.R.length;
  if(o.head!=null){T.head=T.head.map(h=>h.map(x=>x*o.head));}
- const place=(s,q,i)=>{const H=E.buildHand(s,[0,0,0],q.n,q.f,q.s),js=[].concat(q.j??8);let t=q.tip;if(q.face){const a=T.head[i],c=T.body[i];t=E.headTransform(t,{nod:a[0],shake:a[1],tilt:a[2]}).map((v,k)=>v+(k===0?c.x:k===1?c.y:0));}const m=[0,1,2].map(k=>js.reduce((z,j)=>z+H[j][k],0)/js.length);return t.map((v,k)=>v-m[k]);};
- for(const s of ['R','L']){const K0=o.keys&&o.keys[s];if(K0){let last={};const K=K0.map(([t,k])=>{if(t<0)t=N-1;const x=T[s][Math.round(t)];if(k.tr)last={p:x.p,n:x.n,f:x.f,s:x.s};else{const q={...last,...k};if(k.p)delete q.tip;if(k.tip)delete q.p;if(k.n)q.n=un(k.n);if(k.f){const n=q.n,f=un(k.f),d=f.reduce((a,v,e)=>a+v*n[e],0);q.f=un(f.map((v,e)=>v-n[e]*d));}if(k.sh)q.s=M.Vc.손모양(k.sh);last=q;}return{t,...last,q:M.orientOf(last.n,last.f)};});
+ const place=(s,q,i)=>{const H=E.buildHand(s,[0,0,0],q.n,q.f,q.s),js=[].concat(q.j??8);let t=q.tip;if(q.on){const y=T[s==='R'?'L':'R'][i],P=E.buildHand(s==='R'?'L':'R',y.p,y.n,y.f,y.s),[k,h=0,sx=0]=q.on;t=[0,1,2].map(c=>P[0][c]+(P[9][c]-P[0][c])*k+y.n[c]*h+(P[5][c]-P[17][c])*sx);}if(q.face){const a=T.head[i],c=T.body[i];t=E.headTransform(t,{nod:a[0],shake:a[1],tilt:a[2]}).map((v,k)=>v+(k===0?c.x:k===1?c.y:0));}const m=[0,1,2].map(k=>js.reduce((z,j)=>z+H[j][k],0)/js.length);return t.map((v,k)=>v-m[k]);};
+ for(const s of ['L','R']){const K0=o.keys&&o.keys[s];if(K0){let last={};const K=K0.map(([t,k])=>{if(t<0)t=N-1;const x=T[s][Math.round(t)];if(k.tr)last={p:x.p,n:x.n,f:x.f,s:x.s};else{const q={...last,...k};if(k.p){delete q.tip;delete q.on;}if(k.tip||k.on){delete q.p;q.tip=k.tip||[0,0,0];if(k.tip)delete q.on;}if(k.n)q.n=un(k.n);if(k.f){const n=q.n,f=un(k.f),d=f.reduce((a,v,e)=>a+v*n[e],0);q.f=un(f.map((v,e)=>v-n[e]*d));}if(k.sh)q.s=M.Vc.손모양(k.sh);last=q;}return{t,...last,q:M.orientOf(last.n,last.f)};});
    K.forEach(k=>{if(k.tip)k.P=place(s,k,Math.round(k.t));else k.P=k.p;});
    const D=c=>K.map((k,i)=>{if(!i||i===K.length-1)return 0;const a=(k.P[c]-K[i-1].P[c])/(k.t-K[i-1].t),e=(K[i+1].P[c]-k.P[c])/(K[i+1].t-k.t);return a*e<=0?0:2*a*e/(a+e);}),V=[0,1,2].map(D);
    const F=[];for(let i=Math.ceil(K[0].t);i<=K[K.length-1].t;i++){let k=0;while(k<K.length-2&&i>K[k+1].t)k++;const A=K[k],B=K[k+1],h=B.t-A.t,x=(i-A.t)/h,x2=x*x,x3=x2*x,e=ss(x);F.push([i,{p:[0,1,2].map(c=>A.P[c]*(2*x3-3*x2+1)+V[c][k]*h*(x3-2*x2+x)+B.P[c]*(3*x2-2*x3)+V[c][k+1]*h*(x3-x2)),q:u.slerp(A.q,B.q,e),s:A.s.map((v,c)=>v+(B.s[c]-v)*e)}]);}
@@ -50,11 +50,13 @@ export const WAVE={
  레몬:{v:[-.11,-.02,.07]},요일:{sh:['떨림1','떨림2'],n:3,per:12},양파:{v:[0,.055,0],sway:1,n:2},월요일:{r:[[0,0,1],-1],piv:4,n:2,per:18},
  무엇:{v:[.07,0,0],r:[[0,0,1],-.25],sway:1,n:2},파:{sh:['1·2·5지 벌림','1·2·5지 맞댐'],n:2},핀란드:{v:[-.03,-.08,.1]},듣다:{v:[-.1,0,.02],n:2},과자:{v:[-.12,-.02,.06]},
  은행:{v:[0,.12,0]},반지:{v:[-.1,.07,.03],n:2,per:16},농담:{v:[-.08,-.02,.1]},콩:{v:[0,-.06,.03],n:2},자르다:{v:[0,.12,0],sh:['1·2지 붙임','1·2지 벌림'],n:2,per:16},아프다:{v:[.07,0,0],sway:1,n:2},
- 은:{sh:['오므린손','편손벌림'],n:2},비밀:{v:[-.02,.02,-.12],n:2},계란:{sh:['약간구부린손','둥글게쥔손'],n:2},시골:{sh:['편손','꺾은손',.4],n:3,per:12},싫다:{v:[-.02,-.01,.13]},먹다:{b:[.06,.04,0],v:[-.14,-.07,.06]},
+ 은:{sh:['오므린손','편손벌림'],n:2},계란:{sh:['약간구부린손','둥글게쥔손'],n:2},시골:{sh:['편손','꺾은손',.4],n:3,per:12},싫다:{v:[-.02,-.01,.13]},먹다:{b:[.06,.04,0],v:[-.14,-.07,.06]},
  괜찮다:{v:[-.1,-.02,.05]},위험:{v:[0,0,.13]},생각:{r:[[0,1,0],.5],piv:8,sway:1,n:2},독일:{v:[0,-.11,.05]},같다:{s:'RL',sh:['1·5지','1·5지 맞댐'],n:2,per:16},연인:{s:'RL',v:[.07,0,0],anti:1,sway:1,n:2},누구:{v:[0,.07,0],sway:1,n:2},
  짜증:{v:[0,-.09,0],n:2},만들다:{v:[0,.15,0]},닭:{r:[[0,0,1],.3],piv:4,sway:1,n:2}
 };
+/* 손바닥을 손끝으로 긁어 들임: on 은 [손목(0)에서 손가락 뿌리(1) 쪽으로 간 자리, 손바닥에서 뜬 높이, 옆] */
 export const FIX={
+ 비밀:{tl:[[19,19],[48,80]],keys:{L:[[10,{tr:1}],[20,{p:[.22,-.2,.62],n:[-.88,.05,.47],f:[.2,.9,.38],sh:'편손'}],[78,{}],[92,{tr:1}]],R:[[8,{tr:1}],[22,{on:[1.45,.05],j:[8,12,16],n:[.55,-.25,-.8],f:[.72,.68,.1],sh:'약간구부린손'}],[27,{on:[1.4,.03],j:[8,12,16]}],[41,{on:[.35,.03],j:[8,12,16],sh:'구부린손'}],[44,{}],[53,{on:[1.4,.1],j:[8,12,16],sh:'약간구부린손'}],[57,{on:[1.4,.03],j:[8,12,16]}],[71,{on:[.35,.03],j:[8,12,16],sh:'구부린손'}],[78,{}],[92,{tr:1}]]}},
  토마토:{tl:[[12,12],[36,52],[57,88]],keys:{R:[...RED(),[52,{tr:1}]]}},
  딸기:{tl:[[19,19],[55,62],[77,92]],keys:{R:[...RED(),[62,{tr:1}]]}},
  고추:{tl:[[17,17],[43,58],[56,84]],keys:{R:[...RED(),[56,{tr:1}]]}},
