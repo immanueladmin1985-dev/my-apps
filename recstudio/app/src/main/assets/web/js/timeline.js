@@ -104,7 +104,8 @@ function tlDraw() {
     const st = t.clips.find((c) => c.id === app.clip);
     for (const c of t.clips) if (c !== st) drawClip(s, t, c, y, col, quiet);
     if (st) drawClip(s, t, st, y, col, quiet);
-    if (app.paste && app.paste.t === t.id) { cx.save(); cx.setLineDash([6, 5]); cx.lineWidth = 2; cx.strokeStyle = '#fff'; const w = Math.max(6, app.paste.len / TL.fpp); rr(xOf(app.paste.at) + 1, y + 5, w - 2, ROW - 11, 5); cx.stroke(); cx.restore(); }
+    if (app.paste && app.paste.t === t.id && app.paste.gap) { const a = Math.max(-4, xOf(app.paste.gap.a)), b = Math.min(TL.w + 4, xOf(app.paste.gap.b)); cx.fillStyle = 'rgba(255,210,62,.22)'; rr(a, y + 2, Math.max(3, b - a), ROW - 5, 4); cx.fill(); }
+    if (app.paste && app.paste.t === t.id && app.paste.len) { cx.save(); cx.setLineDash([6, 5]); cx.lineWidth = 2; cx.strokeStyle = '#fff'; const w = Math.max(6, app.paste.len / TL.fpp); rr(xOf(app.paste.at) + 1, y + 5, w - 2, ROW - 11, 5); cx.stroke(); cx.restore(); }
     drawName(t, y, col);
     if (app.mode === 'auto' && app.sel === t.id) drawAutos(t, y);
   };
@@ -204,6 +205,8 @@ function drawClip(s, t, c, y, col, quiet) {
   cx.fillStyle = 'rgba(0,0,0,.2)'; cx.fillRect(x0, yy, w, 20); cx.fillStyle = 'rgba(255,255,255,.18)'; cx.fillRect(x0, yy, w, 1.5);
   const pk = TL.peaks[c.src];
   if (pk) { const a = Math.max(x0, -2), b = Math.min(x1, TL.w + 2); cx.fillStyle = 'rgba(255,255,255,.92)'; wave(pk, c.off + (a - x0) * TL.fpp * z, a, b, yy + 21, hh - 23, c.gain, z); } else loadPeaks(c.src);
+  // 비울 곳을 미리 어둡게 보여 준다
+  const hs = TL.hush && TL.hush.get(c.id); if (hs) { cx.fillStyle = 'rgba(16,21,26,.78)'; let e = c.off; for (const [a, b] of hs.concat([[c.off + c.len, 0]])) { cx.fillRect(x0 + (e - c.off) / TL.fpp, yy + 20, (a - e) / TL.fpp, hh - 20); e = b; } }
   // 서서히 커지고 작아지는 곳
   cx.fillStyle = 'rgba(16,21,26,.55)'; const fy = yy + 20, fh = hh - 20;
   if (c.fi > 960) { const f = c.fi / TL.fpp; cx.beginPath(); cx.moveTo(x0, fy); cx.lineTo(x0 + f, fy); cx.lineTo(x0, fy + fh); cx.fill(); }
@@ -389,7 +392,7 @@ function tlTouch() {
     if (m.k === 'box') {
       if (m.moved) { if (!app.multi.size) { setMode(''); toast('고른 조각이 없습니다. 조각 위로 지나가게 끌어 주세요.'); } else multiBar(); redraw(); rest(); return; }
       redraw(); if (e.type === 'pointercancel') return;
-      if (app.mode === 'multi') { if (m.hit.c) { app.multi.add(m.hit.c.id); multiBar(); } } else if (m.hit.t && app.copy) openPaste(m.hit.t, m.f0, m.x, m.y); else if (m.hit.c) startMulti(m.hit.c.id); else toast('누른 채 끌면 조각을 여러 개 고릅니다.');
+      if (app.mode === 'multi') { if (m.hit.c) { app.multi.add(m.hit.c.id); multiBar(); } } else if (m.hit.t && (app.copy || !m.hit.c && gapAt(m.hit.t, m.f0))) openPaste(m.hit.t, m.f0, m.x, m.y); else if (m.hit.c) startMulti(m.hit.c.id); else toast('누른 채 끌면 조각을 여러 개 고릅니다.');
       return;
     }
     if (m.long && !m.moved && e.type !== 'pointercancel') { if (app.mode !== 'multi') startMulti(m.hit.c.id); else if (app.multi.size > 1) moreSheet(); return; }

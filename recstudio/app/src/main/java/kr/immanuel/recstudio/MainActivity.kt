@@ -128,6 +128,7 @@ class MainActivity : Activity() {
         when (rc) {
             PICK_AUDIO -> async(cb) { importAll(arg, uris) }
             PICK_IR -> async(cb) { importIr(uris) }
+            PICK_COVER -> async(cb) { runCatching { Video.takePhoto(android.graphics.ImageDecoder.createSource(contentResolver, uris[0]), songs.cover(arg)) }.getOrElse { error("이 사진은 읽지 못했습니다") }; true }
             PICK_BACKUP -> async(cb) { contentResolver.openInputStream(uris[0]).use { songs.unpack(requireNotNull(it)) } }
         }
     }
@@ -268,6 +269,10 @@ class MainActivity : Activity() {
         @JavascriptInterface fun peaks(cb: String, song: String, file: String) { Thread {
             runCatching { Base64.encodeToString(Native.peaks(songs.audio(song, file).path), Base64.NO_WRAP) }.onSuccess { done(cb, true, it) }.onFailure { done(cb, false, it.message) }
         }.start() }
+        /** 반주에서 전주와 절이 바뀌는 때(초)를 찾는다 */
+        @JavascriptInterface fun verses(cb: String, song: String, file: String) { Thread {
+            runCatching { Native.verses(songs.audio(song, file).path).toList().let { JSONObject().put("start", it[0]).put("end", it[1]).put("score", it[2]).put("bounds", JSONArray(it.drop(3))) } }.onSuccess { done(cb, true, it) }.onFailure { done(cb, false, it.message) }
+        }.start() }
         @JavascriptInterface fun pickAudio(cb: String, song: String) { pick(PICK_AUDIO, cb, song, arrayOf("audio/*", "video/*", "application/ogg"), true) }
         @JavascriptInterface fun pickBackup(cb: String) { pick(PICK_BACKUP, cb, "", arrayOf("application/zip", "application/octet-stream"), false) }
         private fun pick(code: Int, cb: String, arg: String, types: Array<String>, many: Boolean) = main.post {
@@ -286,7 +291,7 @@ class MainActivity : Activity() {
                 "stretch" -> Native.stretch(src.path, out.path, j.getLong("from"), j.getLong("len"), j.getDouble("speed").toFloat(), j.getDouble("semis").toFloat(), j.getBoolean("voice"))
                 "breath" -> Native.breath(src.path, out.path, j.getDouble("amount").toFloat())
                 // 조각 여러 개를 이펙트 없이 한 파일로 잇는다
-                "join" -> Native.render(j.getString("state"), out.path, "wav24", 0, j.getInt("track"), j.getLong("from"), j.getLong("to")).isEmpty()
+                "join" -> Native.render(j.getString("state"), out.path, "wav24", 0, j.getInt("track"), j.getLong("from"), j.getLong("to"), 0f).isEmpty()
                 "reverse" -> Native.reverse(src.path, out.path, j.getLong("from"), j.getLong("len"))
                 "drums" -> Native.drums(out.path, j.getString("pattern"), j.getInt("kit"), j.getDouble("bpm"), j.getInt("beats"), j.getInt("bars"), j.getDouble("swing").toFloat())
                 else -> false
@@ -296,8 +301,9 @@ class MainActivity : Activity() {
         }
         @JavascriptInterface fun topLevel(cb: String, song: String, file: String, from: Double, len: Double) = async(cb) { Native.topLevel(songs.audio(song, file).path, from.toLong(), len.toLong()).toDouble() }
         @JavascriptInterface fun jobProgress(): Float = Native.jobProgress()
-        @JavascriptInterface fun jobCancel() = Native.jobCancel()
+        @JavascriptInterface fun jobCancel() { Video.stop = true; Native.jobCancel() }
 
+        private fun why(e: String) = when (e) { "empty" -> "저장할 소리가 없습니다"; "cancel" -> "취소했습니다"; "missing" -> "소리 파일이 없어진 조각이 있습니다"; else -> "저장하지 못했습니다. 남은 공간을 확인해 주세요" }
         /** 완성곡 저장. tracks 가 있으면 트랙마다 따로 저장한다 */
         @JavascriptInterface fun export(cb: String, json: String) = async(cb) {
             val j = JSONObject(json); val fmt = j.getString("format"); val name = j.getString("name"); val state = j.getString("state")
@@ -306,8 +312,8 @@ class MainActivity : Activity() {
             fun one(title: String, only: Int, sub: String) {
                 val raw = File(cacheDir, "out." + if (ext == "m4a") "wav" else ext); val fin = if (ext == "m4a") File(cacheDir, "out.m4a") else raw
                 try {
-                    val e = Native.render(state, raw.path, if (ext == "m4a") "wav16" else fmt, j.optInt("kbps", 256), only, j.optLong("from", 0), j.optLong("to", -1))
-                    if (e.isNotEmpty()) error(when (e) { "empty" -> "저장할 소리가 없습니다"; "cancel" -> "취소했습니다"; "missing" -> "소리 파일이 없어진 조각이 있습니다"; else -> "저장하지 못했습니다. 남은 공간을 확인해 주세요" })
+                    val e = Native.render(state, raw.path, if (ext == "m4a") "wav16" else fmt, j.optInt("kbps", 256), only, j.optLong("from", 0), j.optLong("to", -1), j.optDouble("lufs", 0.0).toFloat())
+                    if (e.isNotEmpty()) error(why(e))
                     if (ext == "m4a") Media.toM4a(raw, fin, j.optInt("kbps", 256))
                     uris.put(Media.publish(ctx, fin, "$title.$ext", mime, sub).toString())
                 } finally { raw.delete(); fin.delete() }
@@ -316,6 +322,30 @@ class MainActivity : Activity() {
             if (t == null) one(name, -1, "") else for (i in 0 until t.length()) { js("window.onImport && onImport(${i + 1}, ${t.length()}, '')"); val o = t.getJSONObject(i); one(o.getString("name"), o.getInt("id"), name) }
             JSONObject().put("uris", uris).put("mime", mime)
         }
+        /** 썸네일 그림에 완성곡을 입혀 영상으로 묶는다. picture 는 jpg 를 base64 로 */
+        @JavascriptInterface fun video(cb: String, json: String) = async(cb) {
+            Video.stop = false; val j = JSONObject(json); val wav = File(cacheDir, "video.wav"); val m4a = File(cacheDir, "video.m4a"); val mp4 = File(cacheDir, "video.mp4")
+            try {
+                val e = Native.render(j.getString("state"), wav.path, "wav16", 0, -1, j.optLong("from", 0), j.optLong("to", -1), j.optDouble("lufs", 0.0).toFloat())
+                if (e.isNotEmpty()) error(why(e))
+                js("window.onImport && onImport(0)"); Media.toM4aBest(wav, m4a); wav.delete()
+                Video.make(Base64.decode(j.getString("picture"), Base64.DEFAULT), m4a, mp4, j.getBoolean("wide")) { p -> js("window.onImport && onImport($p)") }
+                JSONObject().put("uris", JSONArray().put(Media.publish(ctx, mp4, j.getString("name") + ".mp4", "video/mp4").toString())).put("mime", "video/mp4")
+            } finally { wav.delete(); m4a.delete(); mp4.delete() }
+        }
+        @JavascriptInterface fun savePicture(cb: String, b64: String, name: String) = async(cb) {
+            val f = File(cacheDir, "cover.jpg")
+            try { f.writeBytes(Base64.decode(b64, Base64.DEFAULT)); JSONObject().put("uris", JSONArray().put(Media.publish(ctx, f, "$name.jpg", "image/jpeg").toString())).put("mime", "image/jpeg") } finally { f.delete() }
+        }
+        @JavascriptInterface fun pickCover(cb: String, song: String) { pick(PICK_COVER, cb, song, arrayOf("image/*"), false) }
+        /** 골라 둔 사진. 없으면 빈 글자 */
+        @JavascriptInterface fun cover(cb: String, song: String) = async(cb) { songs.cover(song).takeIf { it.exists() }?.let { Base64.encodeToString(it.readBytes(), Base64.NO_WRAP) } ?: "" }
+        /** 유튜브 앱을 바로 연다. 없으면 보낼 앱을 고르게 한다 */
+        @JavascriptInterface fun toYoutube(uri: String, title: String) { main.post {
+            val u = Uri.parse(uri); val i = Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_TITLE, title).putExtra(Intent.EXTRA_SUBJECT, title).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            i.clipData = ClipData.newRawUri("", u)
+            runCatching { startActivity(Intent(i).setPackage("com.google.android.youtube")) }.onFailure { js("window.onNoYoutube && onNoYoutube()"); runCatching { startActivity(Intent.createChooser(i, null)) } }
+        } }
         @JavascriptInterface fun backup(cb: String, id: String, name: String) = async(cb) {
             val f = File(cacheDir, "backup.zip")
             try { f.outputStream().use { songs.backup(id, it) }; JSONObject().put("uris", JSONArray().put(Media.publish(ctx, f, "$name 백업.zip", "application/zip").toString())).put("mime", "application/zip") } finally { f.delete() }
@@ -352,5 +382,5 @@ class MainActivity : Activity() {
         @JavascriptInterface fun awake(on: Boolean) { main.post { if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) } }
     }
 
-    companion object { private const val PICK_AUDIO = 11; private const val PICK_BACKUP = 12; private const val PICK_IR = 13 }
+    companion object { private const val PICK_AUDIO = 11; private const val PICK_BACKUP = 12; private const val PICK_IR = 13; private const val PICK_COVER = 14 }
 }

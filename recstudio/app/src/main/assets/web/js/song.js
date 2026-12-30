@@ -140,6 +140,67 @@ function runsOf(s, ids) {
 const gapOf = (l) => l.reduce((n, c, i) => n + (i ? Math.max(0, c.start - clipEnd(l[i - 1])) : 0), 0);
 /* 묶음 안의 조각을 앞으로 당겨 틈을 없앤다 */
 function closeGaps(l) { l.forEach((c, i) => { if (i) c.start = clipEnd(l[i - 1]); }); }
+/* f 자리의 빈칸: 앞 조각의 끝(없으면 곡 처음)부터 뒤 조각까지. 뒤에 조각이 없으면 null */
+function gapAt(t, f) {
+  let a = 0, next = null;
+  for (const c of t.clips) { if (c.start <= f && clipEnd(c) > f) return null; if (clipEnd(c) <= f) a = Math.max(a, clipEnd(c)); else if (!next || c.start < next.start) next = c; }
+  return next && next.start - a > 480 ? { a, b: next.start, next } : null;
+}
+/* 빈칸을 없애고 뒤를 당긴다. how: 'one' 바로 뒤 조각만, 'track' 이 트랙의 뒤 조각 모두, 'all' 모든 트랙에서 그 시간을 잘라 낸다 */
+function closeGap(s, t, g, how) {
+  const d = g.b - g.a, back = (v) => v >= g.b ? v - d : Math.min(v, g.a);
+  if (how === 'one') { g.next.start -= d; return; }
+  for (const q of how === 'all' ? s.tracks : [t]) {
+    if (how === 'all') clearRange(s, q, g.a, g.b);
+    for (const c of q.clips) if (c.start >= g.b) c.start -= d;
+    // 골라 두지 않은 다른 녹음도 함께 당겨야 나중에 골라도 자리가 맞는다
+    for (const k of q.takes || []) for (const x of k.list) for (const c of x.clips || []) if (c.start >= g.b) c.start -= d;
+    q.autos = q.autos.filter((p) => p.t <= g.a || p.t >= g.b); for (const p of q.autos) p.t = back(p.t);
+  }
+  if (how === 'all') for (const m of s.marks) m.t = back(m.t);
+}
+/* 연주하는 곳만 [처음, 끝] 으로 찾는다. pk 는 1초에 100칸인 크기 표, level 이 클수록 작은 소리도 빈 곳으로 본다 (0, 1, 2) */
+function playedSpans(pk, off, len, level) {
+  const i0 = Math.floor(off / 480), i1 = Math.min(pk.length, Math.ceil((off + len) / 480)), v = [];
+  for (let i = i0; i < i1; i++) v.push((pk[i] / 255) * (pk[i] / 255));
+  if (v.length < 8) return null;
+  const q = v.slice().sort((x, y) => x - y), top = q[Math.floor(q.length * 0.97)], low = q[Math.floor(q.length * 0.1)];
+  if (top < 0.002) return null;
+  const th = Math.max(top * [0.025, 0.06, 0.12][level], Math.min(low * 2.5, top * 0.12)), out = [];
+  for (let i = 0; i < v.length; i++) {
+    if (v[i] <= th) continue;
+    let e = i; while (e + 1 < v.length && v[e + 1] > th) e++;
+    // 0.06초보다 짧은 것은 부딪히는 소리로 보고 넘긴다. 사이가 0.7초보다 짧으면 이어진 연주다
+    if (e - i >= 6) { const p = out[out.length - 1]; if (p && i - p[1] < 70) p[1] = e + 1; else out.push([i, e + 1]); }
+    i = e;
+  }
+  // 음이 시작하기 조금 전부터, 여운이 사라질 때까지 넉넉히 남긴다
+  const l = [];
+  for (const [x, y] of out) { const a = Math.max(off, (i0 + x) * 480 - 4800), b = Math.min(off + len, (i0 + y) * 480 + 19200), p = l[l.length - 1]; if (p && a - p[1] < 4800) p[1] = b; else l.push([a, b]); }
+  return l;
+}
+/* 연주하는 곳만 남기고 비운다. 남은 소리는 제자리에 있다. spans: 조각 id 마다 playedSpans 가 찾은 것 */
+function keepSpans(s, t, spans) {
+  let cut = 0;
+  for (const c of t.clips.slice()) {
+    const l = spans.get(c.id); if (!l || !l.length) continue;
+    const kept = l.reduce((n, [a, b]) => n + b - a, 0); if (c.len - kept < 9600) continue;
+    cut += c.len - kept;
+    const put = l.map(([a, b], i) => Object.assign({}, c, { id: i ? s.nextId++ : c.id, start: c.start + a - c.off, off: a, len: b - a, fi: a === c.off ? c.fi : 960, fo: b === c.off + c.len ? c.fo : 4800 }));
+    t.clips.splice(t.clips.indexOf(c), 1, ...put);
+  }
+  return cut;
+}
+/* 절을 찾은 결과(초)를 곡 표시로 바꾼다. c 는 그 소리를 쓰는 조각 */
+function versesToMarks(r, c) {
+  const at = (sec) => c.start + Math.round(sec * SR_) - c.off, out = [], put = (sec, name) => { const t = at(sec); if (t >= c.start - 4800 && t < clipEnd(c) - SR_) out.push({ t: Math.max(0, t), name }); };
+  if (!r || !r.bounds.length) return out;
+  const b = r.bounds, n = b.length - 1;
+  if (b[0] - r.start > 3) put(r.start, '전주');
+  for (let i = 0; i < n; i++) put(b[i], i + 1 + '절');
+  if (r.end - b[n] > 4) put(b[n], '후주');
+  return out;
+}
 /* 쓰지 않는 소리 파일 기록을 지운다 (파일은 다음에 곡을 열 때 치운다) */
 function prune(s) {
   const src = new Set(), keys = new Set();
@@ -243,4 +304,4 @@ function soundRange(pk, off, len) {
   if (a >= b) return null;
   return [Math.max(off, (i0 + a) * 480 - 3840), Math.min(off + len, (i0 + b + 1) * 480 + 14400)];
 }
-if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, freeze, pasteClip, copyOf, pasteAll, stretchFrom, stretchSpan, trimStart, trimEnd, procSteps, songNeeds, prune, keepTake, pickTake, dropTake, takeGroup, repeatClip, soundRange, stateText, placeRecording, songEnd, clipEnd };
+if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, freeze, pasteClip, copyOf, pasteAll, stretchFrom, stretchSpan, trimStart, trimEnd, procSteps, songNeeds, prune, keepTake, pickTake, dropTake, takeGroup, repeatClip, soundRange, gapAt, closeGap, playedSpans, keepSpans, versesToMarks, stateText, placeRecording, songEnd, clipEnd };

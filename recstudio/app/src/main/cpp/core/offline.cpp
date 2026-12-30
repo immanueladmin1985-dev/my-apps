@@ -354,28 +354,36 @@ bool stretch(const std::string &in, const std::string &out, int64_t from, int64_
     return !wr.failed;
 }
 
+// 사람 귀에 맞춘 거르개로 크기를 잰다 (방송과 유튜브가 쓰는 방식)
+struct Meter {
+    Biquad a, h; std::vector<double> bl; double acc = 0; int n = 0; float peak = 0;
+    Meter() { a.set(1.53512485958697, -2.69169618940638, 1.19839281085285, 1, -1.69065929318241, 0.73248077421585); h.set(1, -2, 1, 1, -1.99004745483398, 0.99007225036621); }
+    void add(const float *l, const float *r, int k) {
+        for (int i = 0; i < k; i++) { peak = std::max(peak, std::max(fabsf(l[i]), fabsf(r[i]))); float x = h.run(a.run(l[i], 0), 0), y = h.run(a.run(r[i], 1), 1); acc += x * x + y * y; if (++n >= 4800) { bl.push_back(acc / n); acc = 0; n = 0; } }
+    }
+    float lufs() const {
+        std::vector<double> w; for (size_t i = 3; i < bl.size(); i++) w.push_back((bl[i] + bl[i - 1] + bl[i - 2] + bl[i - 3]) / 4);
+        auto mean = [&](double th) { double q = 0; int c = 0; for (double v : w) if (v > th) { q += v; c++; } return c ? q / c : 0.0; };
+        double m = mean(1.17e-7); if (m <= 0) return -99;
+        m = mean(std::max(1.17e-7, m * 0.1)); return (float)(-0.691 + 10 * log10(m));
+    }
+};
+
 float loudness(const std::string &state, int only) {
     NoDenormals nd;
     Builder b; auto s = b.build(state); Mixer mx; s->master = MasterParams();
     mx.master.snapVol(s->master);
     for (auto &t : s->tracks) { t.vol = 1; t.pan = 0; t.autos.clear(); }
-    // 사람 귀에 맞춘 거르개 (방송에서 쓰는 크기 재기와 같은 방식)
-    Biquad a, h; a.set(1.53512485958697, -2.69169618940638, 1.19839281085285, 1, -1.69065929318241, 0.73248077421585); h.set(1, -2, 1, 1, -1.99004745483398, 0.99007225036621);
-    std::vector<double> bl; double acc = 0; int n = 0; float l[BLOCK], r[BLOCK];
+    Meter me; float l[BLOCK], r[BLOCK];
     // 소리가 있는 곳만 훑는다. 아주 긴 곡은 처음 6분까지만 본다
     int64_t from = s->end, to = 0;
     for (auto &t : s->tracks) if (t.id == only) for (auto &c : t.clips) { from = std::min(from, c.start); to = std::max(to, c.start + c.len); }
     to = std::min(to, from + (int64_t)SR * 360);
     for (int64_t p = from; p < to; p += BLOCK) {
         mx.render(*s, p, l, r, BLOCK, false, only);
-        for (int i = 0; i < BLOCK; i++) { float x = h.run(a.run(l[i], 0), 0), y = h.run(a.run(r[i], 1), 1); acc += x * x + y * y; }
-        if ((n += BLOCK) >= 4800) { bl.push_back(acc / n); acc = 0; n = 0; }
+        me.add(l, r, BLOCK);
     }
-    std::vector<double> w; for (size_t i = 3; i < bl.size(); i++) w.push_back((bl[i] + bl[i - 1] + bl[i - 2] + bl[i - 3]) / 4);
-    auto mean = [&](double th) { double q = 0; int c = 0; for (double v : w) if (v > th) { q += v; c++; } return c ? q / c : 0.0; };
-    double m = mean(1.17e-7); if (m <= 0) return -99;
-    m = mean(std::max(1.17e-7, m * 0.1));
-    return (float)(-0.691 + 10 * log10(m));
+    return me.lufs();
 }
 
 // ───────── 드럼 머신
@@ -454,11 +462,22 @@ bool renderMix(const std::string &state, const std::string &out, const RenderOpt
     NoDenormals nd;
     Builder b; auto s = b.build(state);
     if (!b.missing.empty()) { err = "missing"; return false; }
-    Mixer mx; mx.master.snapVol(s->master);
-    if (o.only >= 0) { MasterParams m; s->master = m; mx.master.snapVol(m); }
+    if (o.only >= 0) s->master = MasterParams();
     int64_t from = std::max<int64_t>(0, o.from), end = o.to > 0 ? o.to : s->end, tail = 0;
     if (o.to <= 0) for (auto &t : s->tracks) if (!t.clips.empty()) tail = std::max(tail, chainTail(t.fx));
     if (end <= from) { err = "empty"; return false; }
+    // 크기를 맞출 때는 먼저 한 번 끝까지 만들어 보고 잰다. 많이 키우면 제한기에 걸려 덜 커지므로 한 번 더 재서 맞춘다
+    float base = 0; const float vol0 = s->master.vol;
+    if (o.lufs < 0) for (int pass = 0; pass < 2; pass++) {
+        Builder b2; auto q = b2.build(state); q->master = s->master; Mixer m2; m2.master.snapVol(q->master); Meter me; float l[BLOCK], r[BLOCK];
+        for (int64_t p = from; p < end; p += BLOCK) { m2.render(*q, p, l, r, BLOCK, false, o.only); me.add(l, r, BLOCK); if (pg.cancel) { err = "cancel"; return false; } pg.done = (float)(.3 * pass + .3 * (double)(p - from) / (double)(end - from)); }
+        float v = me.lufs(); if (v < -70) break;
+        // 가장 큰 곳을 6dB 넘게 누르면 소리가 답답해지므로 거기까지만 키운다
+        float d = std::min(o.lufs - v, pass ? 6.f : 20 * log10f(.891f / std::max(me.peak, 1e-4f)) + 6.f);
+        s->master.vol = std::min(vol0 * db2g(24), s->master.vol * db2g(d)); base = .3f * (float)(pass + 1);
+        if (d < 1.f) break;
+    }
+    Mixer mx; mx.master.snapVol(s->master);
     int64_t total = end - from + (o.to > 0 ? 0 : tail), done = -Master::LOOK, quiet = 0;
     WavWriter wr; FILE *mp = nullptr; lame_t lm = nullptr; std::vector<unsigned char> mb(20000);
     if (o.format == "mp3") {
@@ -497,7 +516,7 @@ bool renderMix(const std::string &state, const std::string &out, const RenderOpt
         quiet = pk < 0.0002f ? quiet + m : 0;
         if (p > end && quiet > SR / 2) break;
         if (pg.cancel) ok = false;
-        pg.done = (float)std::max<int64_t>(0, done) / (float)total;
+        pg.done = base + (1 - base) * (float)std::max<int64_t>(0, done) / (float)total;
     }
     if (lm) {
         flush();

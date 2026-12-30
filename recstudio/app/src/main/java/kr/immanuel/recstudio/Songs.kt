@@ -17,6 +17,7 @@ import java.util.zip.ZipOutputStream
  *  song.json       화면(JS)이 쓰는 작업 내용
  *  song.prev.json  바로 전 저장본 (저장 도중 꺼졌을 때 쓴다)
  *  audio/x.wav     녹음과 불러온 소리 (48kHz)
+ *  cover.jpg       썸네일과 영상에 쓰는 사진
  */
 class Songs(ctx: Context) {
     private val root = File(ctx.filesDir, "songs").apply { mkdirs() }
@@ -35,6 +36,8 @@ class Songs(ctx: Context) {
     fun dir(id: String): File { require(ID.matches(id)) { "잘못된 곡 이름" }; return File(root, id) }
     fun audioDir(id: String) = File(dir(id), "audio").apply { mkdirs() }
     fun audio(id: String, name: String): File { require(AUDIO.matches(name)) { "잘못된 파일 이름" }; return File(audioDir(id), name) }
+
+    fun cover(id: String) = File(dir(id), "cover.jpg")
 
     fun load(id: String): JSONObject? = read(File(dir(id), "song.json")) ?: read(File(dir(id), "song.prev.json"))
 
@@ -93,6 +96,7 @@ class Songs(ctx: Context) {
             IR.findAll(text).map { it.value }.distinct().map { File(ir, it) }.filter { it.exists() }.forEach { f ->
                 z.putNextEntry(ZipEntry("ir/" + f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry()
             }
+            cover(id).takeIf { it.exists() }?.let { f -> z.putNextEntry(ZipEntry(f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry() }
             (File(d, "audio").listFiles() ?: emptyArray()).forEach { f ->
                 z.putNextEntry(ZipEntry("audio/" + f.name)); f.inputStream().use { it.copyTo(z) }; z.closeEntry()
             }
@@ -108,6 +112,7 @@ class Songs(ctx: Context) {
                     val n = e.name
                     when {
                         n == "song.json" -> { save(id, z.readBytes().toString(Charsets.UTF_8)); ok = true }
+                        n == "cover.jpg" -> cover(id).apply { parentFile!!.mkdirs() }.outputStream().use { z.copyTo(it) }
                         n.startsWith("ir/") && IR.matches(n.removePrefix("ir/")) -> File(ir, n.removePrefix("ir/")).let { f -> if (!f.exists()) f.outputStream().use { z.copyTo(it) } }
                         n.startsWith("audio/") && AUDIO.matches(n.removePrefix("audio/")) -> audio(id, n.removePrefix("audio/")).outputStream().use { z.copyTo(it) }
                     }

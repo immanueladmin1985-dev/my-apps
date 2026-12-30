@@ -24,10 +24,14 @@ bool reverse(const std::string &in, const std::string &out, int64_t from, int64_
 // 구간에서 가장 큰 값 (1 = 가장 큰 소리)
 float topLevel(const std::string &in, int64_t from, int64_t len);
 std::vector<uint8_t> peaks(const std::string &in);
-struct RenderOpt { std::string format = "wav16", title; int kbps = 256; int only = -1; int64_t from = 0, to = -1; };
+// lufs: 0 이 아니면 완성된 소리의 크기를 그 값에 맞춘다 (유튜브는 -14)
+struct RenderOpt { std::string format = "wav16", title; int kbps = 256; int only = -1; int64_t from = 0, to = -1; float lufs = 0; };
 bool renderMix(const std::string &state, const std::string &out, const RenderOpt &o, Progress &pg, std::string &err);
 double detectPitch(const float *x, int window);
 // 트랙 하나의 크기(LUFS). 소리가 없으면 -99
 float loudness(const std::string &state, int only);
+// 전주와 절이 바뀌는 때(초). bounds 는 1절 처음, 2절 처음, …, 마지막 절 끝. 못 찾으면 비어 있다
+struct Verses { double start = 0, end = 0, score = 0; std::vector<double> bounds; };
+Verses findVerses(const std::string &in, Progress &pg);
 bool drums(const std::string &out, const std::string &pattern, int kit, double bpm, int beats, int bars, float swing, Progress &pg);
 }

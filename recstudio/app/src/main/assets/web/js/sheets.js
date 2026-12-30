@@ -27,6 +27,7 @@ function trackSheet() {
     app.copy ? rowBtn('clipboard-paste', '흰 선에 붙여넣기', '', () => { closeSheet(); toggleMixer(false); pasteHere(); }) : null,
     rowBtn('folder-open', '이 트랙에 파일 넣기', '흰 선부터', () => { closeSheet(); toggleMixer(false); importFiles(t); }),
     rowBtn('denoise', '잡음 줄이기', t.clean && t.clean.on ? '켜짐' : '', () => { closeSheet(); FXP.cur = 'clean'; openEditor(); }),
+    t.clips.length ? rowBtn('eraser', '연주 없는 곳 비우기', '', () => { toggleMixer(false); hushSheet(t, t.clips.slice()); }) : null,
     rowBtn('spline', '구간별 음량', t.autos.length ? '점 ' + t.autos.length + '개' : '', () => { closeSheet(); toggleMixer(false); setMode('auto'); }),
     rowBtn('pencil', '이름 바꾸기', '', async () => { const n = await ask('트랙 이름', t.name); if (n) { t.name = n; commit(); trackSheet(); } }),
     rowBtn('circle', '색 바꾸기', '', () => sheet('트랙 색', h('div.colors', null, TRACK_COLORS.map((c, k) => h('button' + (t.color === k ? '.on' : ''), { style: 'background:' + c, ariaLabel: (k + 1) + '번 색', onclick: () => { t.color = k; closeSheet(); commit(); } }))))),
@@ -133,8 +134,10 @@ function calSheet() {
     app.set.cal[k] != null ? h('button.btn.quiet.wide', { onclick: () => { delete app.set.cal[k]; saveSet(); renderSetup(); calSheet(); } }, '맞춘 값 지우기') : null]);
 }
 
+/* 유튜브는 큰 소리를 -14 로 줄여서 튼다. 처음부터 맞춰 두면 다른 영상과 크기가 비슷하다 */
+const loudField = (o) => h('div.field', null, h('span', null, '소리 크기'), seg([[0, '만든 그대로'], [-14, '유튜브에 맞춤']], o.lufs || 0, (v) => { o.lufs = v; }));
 function exportSheet() {
-  const s = app.song, o = prefGet('export', { format: 'mp3', kbps: 256 });
+  const s = app.song, o = prefGet('export', { format: 'mp3', kbps: 256, lufs: 0 });
   if (!songEnd(s)) { toast('아직 저장할 소리가 없습니다.'); return; }
   const go = async (stems, share) => {
     closeSheet(); prefSet('export', o);
@@ -142,7 +145,7 @@ function exportSheet() {
     if (!(await runNeeds())) return;
     const r = await withProgress(stems ? '트랙을 저장하는 중' : '완성곡을 만드는 중', async (say) => {
       window.onImport = (i, n) => say(i + ' / ' + n);
-      const job = { format: o.format, kbps: o.kbps, name: s.name, state: stateText(s, dir, null, irDir) };
+      const job = { format: o.format, kbps: o.kbps, name: s.name, lufs: stems ? 0 : o.lufs || 0, state: stateText(s, dir, null, irDir) };
       if (o.part && app.range) { job.from = Math.round(app.range.a); job.to = Math.round(app.range.b); }
       if (stems) job.tracks = s.tracks.filter((t) => t.clips.length).map((t, i) => ({ id: t.id, name: String(i + 1).padStart(2, '0') + ' ' + t.name }));
       return call('export', JSON.stringify(job));
@@ -157,9 +160,10 @@ function exportSheet() {
   sheet('내보내기', [
     h('div.field', null, h('span', null, '형식'), seg([['mp3', 'MP3'], ['m4a', 'M4A'], ['wav', 'WAV']], o.format.slice(0, 3), (v) => { o.format = v === 'wav' ? 'wav24' : v; quality(); })),
     q,
+    loudField(o),
     app.range ? h('div.field', null, h('span', null, '저장할 곳'), seg([[false, '곡 전체'], [true, '고른 구간만']], !!o.part, (v) => { o.part = v; })) : null,
     h('div.two', null, h('button.btn.lg', { html: ic('share') + '공유', onclick: () => go(false, true) }), h('button.btn.pri.lg', { html: ic('download') + '저장', onclick: () => go(false, false) })),
-    h('div.list', null, rowBtn('layers', '트랙마다 따로 저장', '', () => go(true, false)), rowBtn('save', '작업 전체 백업', '', () => { closeSheet(); saveNow(); backup(app.id, s.name); })),
+    h('div.list', null, rowBtn('film', '유튜브 영상 만들기', '사진과 제목으로', coverSheet), rowBtn('layers', '트랙마다 따로 저장', '', () => go(true, false)), rowBtn('save', '작업 전체 백업', '', () => { closeSheet(); saveNow(); backup(app.id, s.name); })),
   ]);
 }
 async function backup(id, name) {

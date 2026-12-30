@@ -71,6 +71,11 @@ F(jfloat, loudness)(JNIEnv *e, jobject, jstring state, jint only) { return loudn
 F(jboolean, drums)(JNIEnv *e, jobject, jstring out, jstring pattern, jint kit, jdouble bpm, jint beats, jint bars, jfloat swing) {
     begin(); return drums(S(e, out), S(e, pattern), kit, bpm, beats, bars, swing, job);
 }
+// 전주와 절: [처음, 끝, 비슷한 정도, 1절 처음, 2절 처음, …, 마지막 절 끝]
+F(jdoubleArray, verses)(JNIEnv *e, jobject, jstring p) {
+    Progress pg; auto r = findVerses(S(e, p), pg); std::vector<jdouble> v{r.start, r.end, r.score}; v.insert(v.end(), r.bounds.begin(), r.bounds.end());
+    jdoubleArray a = e->NewDoubleArray((jsize)v.size()); e->SetDoubleArrayRegion(a, 0, (jsize)v.size(), v.data()); return a;
+}
 F(jint, look)(JNIEnv *, jobject) { return Master::LOOK; }
 
 F(jlong, repair)(JNIEnv *e, jobject, jstring p) { return WavWriter::repair(S(e, p)); }
@@ -93,8 +98,8 @@ F(jboolean, stretch)(JNIEnv *e, jobject, jstring a, jstring b, jlong from, jlong
 F(jboolean, breath)(JNIEnv *e, jobject, jstring a, jstring b, jfloat amount) { begin(); return breath(S(e, a), S(e, b), amount, job); }
 F(jboolean, reverse)(JNIEnv *e, jobject, jstring a, jstring b, jlong from, jlong len) { begin(); return reverse(S(e, a), S(e, b), from, len, job); }
 F(jfloat, topLevel)(JNIEnv *e, jobject, jstring a, jlong from, jlong len) { return topLevel(S(e, a), from, len); }
-F(jstring, render)(JNIEnv *e, jobject, jstring state, jstring path, jstring format, jint kbps, jint only, jlong from, jlong to) {
-    begin(); RenderOpt o; o.format = S(e, format); o.kbps = kbps; o.only = only; o.from = from; o.to = to;
+F(jstring, render)(JNIEnv *e, jobject, jstring state, jstring path, jstring format, jint kbps, jint only, jlong from, jlong to, jfloat lufs) {
+    begin(); RenderOpt o; o.format = S(e, format); o.kbps = kbps; o.only = only; o.from = from; o.to = to; o.lufs = lufs;
     std::string err;
     return e->NewStringUTF(renderMix(S(e, state), S(e, path), o, job, err) ? "" : err.c_str());
 }

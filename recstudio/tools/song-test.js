@@ -94,4 +94,19 @@ s.tracks[0].clips = []; s.tracks[1].clips = []; g('prune')(s); // 잘라내어 �
 const got = g('pasteAll')(s, cp, 1, S * 20); assert.equal(s.tracks.length, 3);
 assert.deepEqual([s.tracks[1].clips[0].start, s.tracks[1].clips[0].len, s.tracks[2].clips[0].start, s.tracks[2].clips[0].off], [S * 22, S * 2, S * 20, S * 5]);
 assert.ok(s.srcs['a.wav']); assert.equal(new Set(got.map((x) => x.id).concat(ma.id, mb.id)).size, 4);
+// 빈칸 지우기: 바로 뒤 조각만, 이 트랙만, 모든 트랙
+{ const mk = () => { const q = g('newSong')('곡'); q.srcs['a.wav'] = { frames: S * 100, ch: 1 }; q.tracks.push(g('newTrack')(q.nextId++, '반주', 1)); q.tracks[0].clips.push(g('clipFor')(q, 'a.wav', S * 2, 0, S * 3), g('clipFor')(q, 'a.wav', S * 9, S * 9, S * 2), g('clipFor')(q, 'a.wav', S * 12, S * 12, S)); q.tracks[1].clips.push(g('clipFor')(q, 'a.wav', 0, 0, S * 30)); q.marks = [{ t: 0, name: '전주' }, { t: S * 7, name: '1절' }, { t: S * 12, name: '2절' }]; q.tracks[0].autos = [{ t: S, v: 1 }, { t: S * 6, v: 0.5 }, { t: S * 12, v: 1 }]; return q; };
+  const at = (q, i) => q.tracks[i].clips.map((c) => [c.start / S, c.len / S, c.off / S]);
+  let q = mk(), t0 = q.tracks[0], G = g('gapAt'); assert.deepEqual([G(t0, S).a, G(t0, S).b], [0, S * 2]); assert.equal(G(t0, S * 3), null); assert.equal(G(t0, S * 20), null); let h = G(t0, S * 7); assert.deepEqual([h.a, h.b], [S * 5, S * 9]);
+  g('closeGap')(q, t0, h, 'one'); assert.deepEqual(at(q, 0), [[2, 3, 0], [5, 2, 9], [12, 1, 12]]);
+  q = mk(); t0 = q.tracks[0]; g('closeGap')(q, t0, G(t0, S * 7), 'track'); assert.deepEqual(at(q, 0), [[2, 3, 0], [5, 2, 9], [8, 1, 12]]); assert.deepEqual(at(q, 1), [[0, 30, 0]]); assert.deepEqual(t0.autos.map((a) => a.t / S), [1, 8]); assert.equal(q.marks[2].t, S * 12);
+  q = mk(); t0 = q.tracks[0]; g('closeGap')(q, t0, G(t0, S * 7), 'all'); assert.deepEqual(at(q, 0), [[2, 3, 0], [5, 2, 9], [8, 1, 12]]); assert.deepEqual(at(q, 1), [[0, 5, 0], [5, 21, 9]]); assert.deepEqual(q.marks.map((m) => m.t / S), [0, 5, 8]); }
+// 연주 없는 곳 비우기: 크게 분 두 곳만 남고 자리는 그대로, 작은 숨소리와 짧게 부딪힌 소리는 사라진다
+{ const q = g('newSong')('곡'), t0 = q.tracks[0], pv = new Uint8Array(2000).fill(6); pv.fill(150, 200, 600); pv.fill(120, 630, 700); pv.fill(140, 1200, 1500); pv.fill(24, 900, 960); pv.fill(200, 1000, 1003); q.srcs['a.wav'] = { frames: 960000, ch: 1 };
+  const k = g('clipFor')(q, 'a.wav', S, 0, 960000); t0.clips.push(k); const l = g('playedSpans')(pv, 0, 960000, 1); assert.deepEqual([...l].map((x) => [...x]), [[96000 - 4800, 336000 + 19200], [576000 - 4800, 720000 + 19200]]);
+  assert(g('keepSpans')(q, t0, new Map([[k.id, l]])) > 300000); assert.deepEqual(t0.clips.map((c) => [c.start - c.off, c.off]), [[S, 91200], [S, 571200]]); assert.equal(new Set(t0.clips.map((c) => c.id)).size, 2);
+  assert.equal(g('playedSpans')(new Uint8Array(500).fill(3), 0, 240000, 1), null); assert.equal(g('playedSpans')(new Uint8Array(1000).fill(150), 0, 480000, 1).length, 1); }
+// 절 표시
+{ const k = { start: S * 2, off: S, len: S * 200 }, M = (r) => g('versesToMarks')(r, k).map((m) => m.name + m.t / S);
+  assert.deepEqual(M({ start: 1, bounds: [12, 52, 92], end: 100 }), ['전주2', '1절13', '2절53', '후주93']); assert.deepEqual(M({ start: 1, bounds: [2, 42], end: 43 }), ['1절3']); assert.deepEqual(M({ start: 0, bounds: [], end: 9 }), []); }
 console.log('곡 편집 시험 통과');

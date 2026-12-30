@@ -37,7 +37,7 @@ function buildMenu() {
     r('volume-2', '음량', gainSheet, 1), r('unfold-vertical', '크기 키우기', normalize), r('key', '키 바꾸기', (a, b) => speedSheet(a, b, false, 'key'), 1), r('unfold-horizontal', '끌어서 늘리기', () => setMode('stretch')), r('gauge', '속도 바꾸기', (a, b) => speedSheet(a, b, false, 'speed'), 1),
     r('move-horizontal', '조금씩 옮기기', (a, b) => shiftSheet([[a, b]]), 1), r('blend', '서서히 커지고 작아지기', fadeSheet, 1), h('hr'),
     r('denoise', '잡음 줄이기', (a, b) => fixSheet(a, b, 'denoise'), 1), r('wind', '숨소리 줄이기', (a, b) => fixSheet(a, b, 'breath'), 1), r('flip-horizontal-2', '거꾸로', reverseClip), h('hr'),
-    r('crop', '앞뒤 자르기', cutSheet, 1), r('merge', '조각 합치기', joinSheet, 1)].filter(Boolean));
+    r('eraser', '연주 없는 곳 비우기', (a, b) => hushSheet(a, [b]), 1), r('crop', '앞뒤 자르기', cutSheet, 1), r('merge', '조각 합치기', joinSheet, 1)].filter(Boolean));
   m.hidden = false; m.scrollTop = 0;
 }
 
@@ -56,12 +56,13 @@ function putCopy(ti, f) {
 }
 /* 고른 트랙의 흰 선 자리에 바로 붙인다 */
 function pasteHere() { if (!app.song || !app.copy || app.rec) return; putCopy(app.song.tracks.indexOf(cur()), Math.round(app.pos)); }
-/* 꾹 누른 자리에 붙여넣기 단추를 띄우고, 어디에 놓일지 점선으로 보여 준다 */
+/* 꾹 누른 자리에 붙여넣기와 빈칸 지우기 단추를 띄운다. 붙여 넣을 자리는 점선으로, 지울 빈칸은 노랗게 보여 준다 */
 function openPaste(t, f, x, y) {
-  if (!app.copy) { toast('먼저 조각을 고르고 복사를 눌러 주세요.'); return; }
+  const gap = gapAt(t, f); if (!app.copy && !gap) return;
   if (app.playing) { Nat.stop(); stopped(); }
   const at = Math.max(0, snap(f)), m = $('pmenu'), hh = 48;
-  app.paste = { t: t.id, at, len: app.copy.len };
+  app.paste = { t: t.id, at, len: app.copy ? app.copy.len : 0, gap };
+  m.replaceChildren(...[app.copy ? h('button', { html: ic('clipboard-paste') + '붙여넣기', onclick: doPaste }) : null, gap ? h('button', { html: ic('arrow-left-to-line') + '빈칸 지우기', onclick: () => { closePaste(); gapSheet(t, gap); } }) : null].filter(Boolean));
   m.hidden = false; const w = m.offsetWidth, top = y - hh - 28;
   m.style.left = clamp(x - w / 2, HEAD + 4, TL.w - w - 6) + 'px'; m.style.top = (top > RULER ? top : Math.min(y + 36, TL.h - hh - 4)) + 'px';
   redraw();
@@ -69,6 +70,34 @@ function openPaste(t, f, x, y) {
 function closePaste() { if (!app.paste) return; app.paste = null; $('pmenu').hidden = true; redraw(); }
 function doPaste() {
   const p = app.paste, t = p && track(app.song, p.t); closePaste(); if (t && app.copy) putCopy(app.song.tracks.indexOf(t), p.at);
+}
+/* 빈칸을 없애고 뒤를 당긴다. 고를 것이 없으면 묻지 않고 바로 붙인다 */
+function gapSheet(t, g) {
+  const s = app.song, after = t.clips.filter((c) => c.start >= g.b).length, others = s.tracks.some((q) => q !== t && q.clips.some((c) => clipEnd(c) > g.a));
+  const go = (how) => { closeSheet(); closeGap(s, t, g, how); if (how === 'all') { app.range = null; if (app.pos > g.a) app.pos = Math.max(g.a, app.pos - (g.b - g.a)); showTime(); showButtons(); } commit(); undoToast('빈칸을 지웠습니다.'); };
+  if (after < 2 && !others) { go('one'); return; }
+  sheet('빈칸 ' + ((g.b - g.a) / SR).toFixed(1) + '초 지우기', [h('div.list', null,
+    after > 1 ? rowBtn('arrow-left-to-line', '바로 뒤 조각만', '나머지는 그대로', () => go('one')) : null,
+    rowBtn('arrow-left', after > 1 ? '뒤 조각 모두' : '뒤 조각 당기기', '이 트랙만', () => go('track')),
+    others ? rowBtn('layers', '모든 트랙 함께', '반주도 잘라 당김', () => go('all')) : null),
+  others ? h('p.note', null, '이 트랙만 당기면 뒤쪽이 다른 트랙보다 빨리 나옵니다.') : null]);
+}
+/* 쉬는 동안의 숨소리와 잡음을 한 번에 비운다. 남은 연주는 제자리에 있다 */
+async function hushSheet(t, clips) {
+  const s = app.song; let level = 1;
+  for (const c of clips) if (!TL.peaks[c.src]) try { TL.peaks[c.src] = bytesOf(await call('peaks', app.id, c.src)); } catch (e) { /* 이 조각은 건너뛴다 */ }
+  if (app.song !== s) return;
+  const info = h('b.one'), btn = h('button.btn.pri.lg.wide', { onclick: () => {
+    const m = TL.hush; closeSheet(); if (!keepSpans(s, t, m)) return; app.clip = 0; commit(); undoToast('연주 없는 곳을 비웠습니다.');
+  } }, '비우기');
+  const look = () => {
+    TL.hush = new Map(); let n = 0, len = 0;
+    for (const c of clips) { const l = TL.peaks[c.src] && playedSpans(TL.peaks[c.src], c.off, c.len, level); if (!l || !l.length) continue; const cut = c.len - l.reduce((k, [a, b]) => k + b - a, 0); if (cut < 9600) continue; TL.hush.set(c.id, l); len += cut; n += l.length - 1 + (l[0][0] > c.off) + (l[l.length - 1][1] < c.off + c.len); }
+    info.textContent = n ? n + '곳, 모두 ' + (len / SR).toFixed(1) + '초를 비웁니다' : '비울 만한 곳이 없습니다'; btn.disabled = !n; redraw();
+  };
+  look();
+  sheet('연주 없는 곳 비우기', [h('p.note', null, '쉬는 동안의 숨소리와 잡음을 지웁니다. 연주는 제자리에 그대로 있습니다.'),
+    h('div.field', null, h('span', null, '비우는 정도'), seg([[0, '조금'], [1, '보통'], [2, '많이']], level, (v) => { level = v; look(); })), info, btn], () => { TL.hush = null; redraw(); });
 }
 /* 조각 여러 개를 골라 함께 옮기고, 복사하고, 지운다 */
 function startMulti(id) { app.multi = new Set(id ? [id] : []); app.clip = 0; setMode('multi'); }
@@ -257,10 +286,27 @@ function takeSheet() {
 
 /* 곡 표시: 1절, 후렴처럼 이름을 달고 눌러서 간다 */
 function sizeRuler() { const s = app.song, n = s && s.marks.length ? RH + 24 : RH, ch = n !== RULER; RULER = n; $('headsWrap').style.top = RULER + 'px'; if (ch && s) tlResize(); }
+/* 반주에서 전주와 절을 찾아 표시를 단다. hand 는 사람이 눌렀을 때 */
+const AUTO_MARK = /^(전주|후주|\d+절)$/;
+async function findVerses(c, hand) {
+  const id = app.id; let r = null;
+  if (hand) toast('절을 찾는 중입니다.', { ms: 20000 });
+  try { r = await call('verses', id, c.src); } catch (e) { /* 못 찾은 것으로 본다 */ }
+  // 그 사이 녹음을 시작했으면 끝난 뒤에 단다
+  while (app.song && app.id === id && (app.rec || app.busy)) await new Promise((z) => setTimeout(z, 500));
+  const s = app.song, k = s && app.id === id && findClip(s, c.id)[1]; if (!k || !hand && s.marks.length) return;
+  const l = hand || r && r.bounds.length > 2 ? versesToMarks(r, k) : [];
+  if (!l.length) { if (hand) toast('되풀이되는 절을 찾지 못했습니다.'); return; }
+  s.marks = s.marks.filter((m) => !AUTO_MARK.test(m.name)).concat(l).sort((a, b) => a.t - b.t); commit();
+  undoToast(l.some((m) => m.name === '전주') ? '전주와 절을 표시했습니다.' : '절을 표시했습니다.');
+}
+/* 절을 찾을 소리: 불러온 음악 가운데 가장 긴 것 */
+function backing(s) { let b = null; for (const t of s.tracks) if (trackKind(s, t) === 'file') for (const c of t.clips) if (c.len > SR * 30 && (!b || c.len > b.len)) b = c; return b; }
 function markSheet() {
   const s = app.song, at = app.pos, put = (name) => { const o = s.marks.find((m) => Math.abs(m.t - at) < 4800); if (o) o.name = name; else s.marks.push({ t: Math.round(at), name }); s.marks.sort((a, b) => a.t - b.t); commit(); renderHint(); markSheet(); };
   sheet('곡 표시', [
     h('div.field', null, h('span', null, '지금 자리 ' + mmss(at, true) + ' 에 달 이름'), h('div.wrap', null, ['전주', '1절', '후렴', '2절', '간주', '끝'].map((n) => h('button.chip', { onclick: () => put(n) }, n)), h('button.chip', { onclick: async () => { const n = await ask('표시 이름', ''); if (n) put(n.slice(0, 12)); } }, '직접 쓰기'))),
+    backing(s) ? h('div.list', null, rowBtn('list-music', '절 자동으로 찾기', '반주를 듣고', () => { closeSheet(); findVerses(backing(s), true); })) : null,
     s.marks.length ? h('div.list', null, s.marks.map((m) => h('div.irr', null, h('button.one', { onclick: () => { closeSheet(); setPos(m.t); } }, m.name + ' · ' + mmss(m.t, true)),
       h('button.ibtn', { html: ic('pencil'), ariaLabel: m.name + ' 이름 바꾸기', onclick: async () => { const n = await ask('표시 이름', m.name); if (n) { m.name = n.slice(0, 12); commit(); markSheet(); } } }),
       h('button.ibtn', { html: ic('trash-2'), ariaLabel: m.name + ' 지우기', onclick: () => { s.marks.splice(s.marks.indexOf(m), 1); commit(); renderHint(); markSheet(); } })))) : h('p.note', null, '표시를 달면 눈금 아래에 이름이 보이고, 누르면 그 자리로 갑니다.')]);

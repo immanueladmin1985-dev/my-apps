@@ -134,10 +134,18 @@ object Media {
 
     private fun safe(name: String) = name.replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), " ").trim().trimStart('.').take(80).ifEmpty { "녹음" }
 
-    /** 완성곡은 음악 폴더, 백업은 다운로드 폴더의 "우리 녹음실"에 넣는다. */
+    /** 영상에 넣을 때는 유튜브가 권하는 만큼 곱게 묶고, 못 하는 폰에서는 조금 낮춘다 */
+    fun toM4aBest(wav: File, out: File) { runCatching { toM4a(wav, out, 384) }.onFailure { out.delete(); toM4a(wav, out, 256) } }
+
+    /** 완성곡은 음악 폴더, 영상은 동영상 폴더, 썸네일은 사진 폴더, 백업은 다운로드 폴더의 "우리 녹음실"에 넣는다. */
     fun publish(ctx: Context, src: File, name: String, mime: String, sub: String = ""): Uri {
-        val music = mime.startsWith("audio/")
-        val base = if (music) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_DOWNLOADS
+        val vol = MediaStore.VOLUME_EXTERNAL_PRIMARY
+        val (base, to) = when (mime.substringBefore('/')) {
+            "audio" -> Environment.DIRECTORY_MUSIC to MediaStore.Audio.Media.getContentUri(vol)
+            "video" -> Environment.DIRECTORY_MOVIES to MediaStore.Video.Media.getContentUri(vol)
+            "image" -> Environment.DIRECTORY_PICTURES to MediaStore.Images.Media.getContentUri(vol)
+            else -> Environment.DIRECTORY_DOWNLOADS to MediaStore.Downloads.EXTERNAL_CONTENT_URI
+        }
         val v = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, safe(name.substringBeforeLast('.')) + "." + name.substringAfterLast('.'))
             put(MediaStore.MediaColumns.MIME_TYPE, mime)
@@ -145,7 +153,7 @@ object Media {
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val r = ctx.contentResolver
-        val uri = r.insert(if (music) MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY) else MediaStore.Downloads.EXTERNAL_CONTENT_URI, v)
+        val uri = r.insert(to, v)
             ?: error("저장할 자리를 만들지 못했습니다")
         try {
             r.openOutputStream(uri).use { o -> requireNotNull(o); src.inputStream().use { it.copyTo(o) } }

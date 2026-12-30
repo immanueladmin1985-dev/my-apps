@@ -25,12 +25,12 @@ function commit(quiet) {
   saveSoon(); pushState(); showButtons();
   if (!quiet) { renderHeads(); showClipbar(); renderHint(); if (!$('mixer').hidden) renderMixer(); } redraw();
 }
-function snapText() { const p = app.song.pending, r = app.song.proc; app.song.pending = null; app.song.proc = {}; const j = JSON.stringify(app.song); app.song.pending = p; app.song.proc = r; return j; }
+function snapText() { const p = app.song.pending, r = app.song.proc; app.song.pending = null; app.song.proc = {}; const v = app.song.cover; delete app.song.cover; const j = JSON.stringify(app.song); app.song.pending = p; app.song.proc = r; if (v) app.song.cover = v; return j; }
 function travel(d) {
   if (app.rec || app.busy || !app.hist[app.hi + d]) return;
   app.hi += d;
-  const proc = app.song.proc, srcs = app.song.srcs;
-  app.song = JSON.parse(app.hist[app.hi]); app.song.proc = proc; app.song.srcs = Object.assign({}, srcs, app.song.srcs);
+  const proc = app.song.proc, srcs = app.song.srcs, cover = app.song.cover;
+  app.song = JSON.parse(app.hist[app.hi]); app.song.proc = proc; app.song.srcs = Object.assign({}, srcs, app.song.srcs); if (cover) app.song.cover = cover;
   if (!findClip(app.song, app.clip)[1]) app.clip = 0;
   if (!track(app.song, app.sel)) app.sel = app.song.tracks[0].id;
   if (app.mode === 'auto') setMode('');
@@ -143,7 +143,7 @@ async function importFiles(into) {
     const tr = newTrack(s.nextId++, f.name.slice(0, 40), s.tracks.length); s.tracks.push(tr);
     const c = clipFor(s, f.file, good.length > 1 ? 0 : app.pos, 0, f.frames); tr.clips.push(c); app.sel = tr.id;
   }
-  if (good.length) { fitView(); commit(); showTime(); toast(into ? into.name + '에 넣었습니다.' : good.length > 1 ? good.length + '개를 처음 위치에 나란히 넣었습니다.' : '불러왔습니다.'); }
+  if (good.length) { fitView(); commit(); showTime(); toast(into ? into.name + '에 넣었습니다.' : good.length > 1 ? good.length + '개를 처음 위치에 나란히 넣었습니다.' : '불러왔습니다.'); const b = !s.marks.length && good.some((f) => f.frames > SR * 40) && backing(s); if (b) findVerses(b); }
   if (bad.length) toast(bad[0].name + ': 이 파일은 읽지 못했습니다.', { err: 1, ms: 5000 });
   return good.length;
 }
@@ -186,7 +186,6 @@ function goBack() {
   put('back', ic('arrow-left'), () => { if (app.panel || !$('mixer').hidden || app.tab !== 'track') goBack(); else closeSong(); }); put('export', ic('share'), exportSheet);
   ['트랙', '가사', '설정'].forEach((t, k) => { const b = $('tabs').children[k]; b.textContent = t; b.onclick = () => { if (b.dataset.tab === 'track') { closePanel(); toggleMixer(false); } setTab(b.dataset.tab); showClipbar(); }; });
   put('undo', ic('undo-2'), () => travel(-1)); put('redo', ic('redo-2'), () => travel(1));
-  put('pmenu', ic('clipboard-paste') + '붙여넣기', doPaste);
   put('flag', ic('flag'), markSheet); put('autoBtn', ic('spline'), () => setMode(app.mode === 'auto' ? '' : 'auto')); put('range', ic('repeat'), toggleRange);
   put('snap', ic('magnet'), () => { app.set.snap = !app.set.snap; saveSet(); showButtons(); toast(app.set.snap ? '눈금에 붙입니다.' : '눈금에 붙이지 않고 자유롭게 옮깁니다.'); });
   put('recSet', ic('mic'), recSheet); $('trackFx').onclick = () => { if (app.panel === 'fx') closePanel(); else openFx(); }; $('tuneBtn').onclick = tuneSheet;

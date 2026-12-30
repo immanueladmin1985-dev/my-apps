@@ -31,6 +31,7 @@ object Native {
     external fun breath(src: String, out: String, amount: Float): Boolean
     external fun reverse(src: String, out: String, from: Long, len: Long): Boolean
     external fun topLevel(src: String, from: Long, len: Long): Float
+    external fun verses(path: String): DoubleArray
     external fun repair(path: String): Long
     external fun wavInfo(path: String): LongArray
     external fun peaks(path: String): ByteArray
@@ -40,5 +41,5 @@ object Native {
     external fun denoise(src: String, dst: String, mode: Int, amount: Float): Boolean
     external fun tune(src: String, dst: String, key: Int, scale: Int, amount: Float, robot: Boolean): Boolean
     external fun stretch(src: String, dst: String, from: Long, len: Long, speed: Float, semis: Float, voice: Boolean): Boolean
-    external fun render(state: String, path: String, format: String, kbps: Int, only: Int, from: Long, to: Long): String
+    external fun render(state: String, path: String, format: String, kbps: Int, only: Int, from: Long, to: Long, lufs: Float): String
 }
