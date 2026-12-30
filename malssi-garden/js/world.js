@@ -1205,7 +1205,7 @@
     var at = function (tx, ty) { return 'left:' + (tx * u) + 'px;top:' + (ty * u) + 'px'; };
     var tag = function (t) { return t ? '<i class="itag">' + t + '</i>' : ''; };
     var spots = BUILD.map(function (b) {
-      var src = b.id === 'home' ? homeSprite(M.houseLv ? M.houseLv() : 1) : 'b-' + b.id, t = '';
+      var src = b.id === 'home' ? homeSprite(M.houseLv ? M.houseLv() : 1) : b.id === 'arena' ? 'bb-arena' : 'b-' + b.id, t = '';
       if (b.id === 'shop' && M.gardenOrderReady && M.gardenOrderReady()) t = '📦';
       return { x: b.x + b.w / 2, y: b.y + b.h, src: src, name: b.id === 'home' && M.visitData ? M.visitData.pet + '네 집' : ({ shop: '뒷마당', gift: '선물 교환' }[b.id] || b.name), tag: t, door: b.door };
     });

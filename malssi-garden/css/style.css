@@ -1734,6 +1734,7 @@ img.photo { display: block; width: 100%; border-radius: 10px; box-shadow: 0 4px 
 .mmwrap.isl canvas { border-radius: 18px; display: block; }
 .isle, .ipin { position: absolute; transform: translate(-50%, -100%); background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; z-index: 2; }
 .isle img { position: relative; width: 58px; height: 46px; object-fit: contain; margin-bottom: -10px; z-index: 1; filter: drop-shadow(0 2px 2px rgba(0,0,0,.18)); }
+.isle img[src*="bb-arena"] { width: 66px; object-position: 50% 80%; }   /* 옆으로 긴 그림이라 섬 위에 내려앉게 */
 .isle .ibase { position: absolute; bottom: 12px; width: 66px; height: 24px; border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, #a8dc8c 0 55%, #86c46c 56% 100%); box-shadow: 0 5px 0 #b98d5a, 0 7px 6px rgba(0,0,0,.18); }
 .isle small, .ipin small { position: relative; z-index: 2; margin-top: 12px; font-size: 10px; font-weight: 800; color: #4b3a2a; background: #fff; border-radius: 8px; padding: 1px 5px; white-space: nowrap; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
 .ipin { transform: translate(-50%, -50%); }
