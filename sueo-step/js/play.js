@@ -91,15 +91,16 @@ const Play = {
     return go;
   },
   /* 같은 칸에서 수어만 바뀔 때는 칸을 새로 만들지 않고 이어 씁니다(단추와 배경이 깜빡이지 않게). */
+  /* opt 의 onStep, onDone, hold 는 js/video.js 의 play 로 넘깁니다. */
   play(host, signs, opt) {
-    const its = signs.map(w => BY_W[w]).filter(Boolean), key = JSON.stringify(Object.assign({}, opt, { person: 0 }));
+    const its = signs.map(w => BY_W[w]).filter(Boolean), key = JSON.stringify(Object.assign({}, opt, { person: 0, hold: 0 })), on = { seq: true, onStep: opt.onStep, onDone: opt.onDone, hold: opt.hold };
     if (Play.player && Play.player.host === host && Play.player.key === key && host.isConnected) {
-      Play.player.setRate(1); Play.player.play(its, { seq: true, person: opt.person || '', onStep: opt.onStep });
+      Play.player.setRate(1); Play.player.play(its, Object.assign({ person: opt.person || '' }, on));
       return Play.player;
     }
     Play.dropPlayer();
     Play.player = Object.assign(makePlayer(host, opt), { host, key });
-    Play.player.play(its, { seq: true, onStep: opt.onStep });
+    Play.player.play(its, on);
     return Play.player;
   }
 };

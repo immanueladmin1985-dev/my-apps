@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const ctx = {}; vm.createContext(ctx);
 const src = ['items.js', 'avatar-words.js', 'play-logic.js', 'play-shop.js'].map(f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8').replace("'use strict';", '')).join('\n;');
-vm.runInContext(src.split('/* ================= 화면')[0] + '\n;Object.assign(this,{ITEMS,AVATAR_WORDS,SH_SHOPS,SH_IDS,SH_TWIST,shDay,shJudge,shBlank,shNorm,shKeys,shPartOf,shSay,shNews,shPay,shCount,shCan,shBrew,shLog,shStep});', ctx);
+vm.runInContext(src.split('/* ================= 화면')[0] + '\n;Object.assign(this,{ITEMS,AVATAR_WORDS,SH_SHOPS,SH_IDS,SH_TWIST,shDay,shJudge,shBlank,shNorm,shKeys,shPartOf,shSay,shNews,shPay,shCount,shCan,shBrew,shLog,shRow});', ctx);
 const byW = new Set(ctx.ITEMS.map(i => i.w)), N = +process.argv[2] || 60, show = +process.argv[3] || 0;
 const people = ['학생', '이웃', '손님', '아저씨', '선생님', '의사', '친구', '환자'];
 let bad = 0, orders = 0, nl = 0; const miss = new Set(), kinds = {};
@@ -24,7 +24,11 @@ for (const shop of ctx.SH_IDS) for (let day = 1; day <= 16; day++) {
           L.forEach(k => { const m = ctx.shCan(log, k, day); if (m) err('넣을 수 없음', day, k, m, L); log = log.concat(k); });
           const b = ctx.shBrew(shop, log, it.st.size, it.st.pack, day);
           if (!ctx.shJudge(shop, it, b).ok) err('만들어도 주문과 다름', day, L, it.st, b);
-          if (!it.same) it.lines.reduce((a, l) => { const q = ctx.shStep(shop, l); if (q < a) err('말하는 차례가 다름', day, it.lines.map(x => x.ko)); return q; }, -2);
+          /* 말한 것을 차례로 따라가면 화면의 재료를 위에서 아래로 한 번만 지나가야 합니다. */
+          if (!it.same) it.lines.reduce((a, l) => { const q = l.keys.map(ctx.shRow); if (q.some(x => x < 0 || x !== q[0]) || q[0] <= a) err('말하는 차례가 놓인 차례와 다름', day, it.lines.map(x => x.ko)); return q[0]; }, -1);
+          /* 넣을 것은 모두 말해야 합니다(말하지 않은 것을 짐작하지 않게). */
+          if (!it.same) L.forEach(k => { const q = ctx.shRow({ ice: 'ice', hotwater: 'liq', water: 'liq', shot: 'base', tea: 'base', choco: 'base' }[k] || (/milk$/.test(k) ? (L.some(x => /water$/.test(x)) ? 'add' : 'liq') : k)); if (!it.lines.some(l => ctx.shRow(l.keys[0]) === q)) err('말하지 않은 재료', day, k, it.lines.map(x => x.ko)); });
+          it.lines.forEach(l => { if (l.s.length < 2) err('낱말이 하나뿐인 말', day, l.ko); });
           for (let c = 1; c < 6; c++) { const i = (s * 7 + c * 3) % L.length, x = L.filter((_, j) => j !== i), w = ctx.shBrew(shop, x, it.st.size, it.st.pack, day); if (w.base && ctx.shJudge(shop, it, w).ok) err('하나 빠져도 맞음', day, L, L[i]); }
         }
         if (!it.lines.length || it.lines.length > 8) err('말 수', shop, day, it.lines.length);
@@ -38,7 +42,7 @@ for (const shop of ctx.SH_IDS) for (let day = 1; day <= 16; day++) {
         const blank = ctx.shNorm(shop, ctx.shBlank(shop));
         ctx.shKeys(shop).forEach(k => {
           const p = ctx.shPartOf(shop, k), v = it.st[k];
-          if (!it.same && !seen.has(k) && v !== blank[k] && !(it.skip || []).includes(k)) err('말하지 않은 칸이 바뀜', shop, day, k, v);
+          if (!it.same && !seen.has(k) && v !== blank[k] && !(it.skip || []).includes(k) && !(k === 'base' && v === '우유')) err('말하지 않은 칸이 바뀜', shop, day, k, v);
           if (p.day > day && v !== blank[k]) err('아직 안 열린 칸', shop, day, k);
           if (p.kind === 'one' && !p.opts.some(x => x.v === v && (x.day || 1) <= day)) err('고를 수 없는 값', shop, day, k, v);
           if (p.kind === 'tap' && !(v >= 0 && v <= p.keys.find(x => x.k === k).max)) err('고를 수 없는 개수', shop, day, k, v);

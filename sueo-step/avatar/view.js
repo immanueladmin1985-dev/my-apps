@@ -74,7 +74,8 @@ function swing(p, side, move) {
   arm.quaternion.premultiply(wq.clone().invert().multiply(rq).multiply(wq)).normalize();
   p.root.updateMatrixWorld(true);
 }
-function stitch(p, ws) {
+/* hold 에 든 낱말(차례 번호)은 끝 자세로 잠깐 머문 뒤 다음으로 넘어갑니다. 여러 말을 이어 할 때 말과 말 사이를 띄웁니다. */
+function stitch(p, ws, hold) {
   const B = p.bones.length * 4, names = [...new Set(ws.flatMap(w => w.fxNames))], q = [], pos = [], fx = [], at = [0];
   const jt = JOINTS.map(n => p.bones.indexOf(p.node[n]) * 4);
   const ab = ws.map(w => { const a = w.ab || [Math.min(18, w.frames >> 2), Math.max(w.frames - 26, w.frames >> 1)]; return [Math.min(a[0], a[1]), a[1]]; });
@@ -130,10 +131,13 @@ function stitch(p, ws) {
         next = from + D;
       }
     }
+    let held = 0;
     for (let f = next; f <= to; f++) {
       for (let i = 0; i < B; i++) q.push(w.q[f * B + i]);
       for (let i = 0; i < 3; i++) pos.push(w.p0[i] + w.p[f * 3 + i]);
       names.forEach(m => fx.push(val(w, f, m)));
+      if (f === to && !held && hold && hold.includes(n)) { held = 10; }
+      if (held > 0) { held--; if (held) f--; }
     }
   });
   return { word: ws.map(w => w.word).join(' '), frames: q.length / B, p0: [0, 0, 0], p: pos, q: Int16Array.from(q), fxNames: names, fx: Uint8Array.from(fx), at };
@@ -252,7 +256,7 @@ export const View = {
   onTurn: null, onStep: null, onDraw: null, mine: null, owner: null,
   /* 인물과 동작을 불러온 뒤 box 에 붙여 재생합니다. 그사이 다른 칸이 쓰거나 그만뒀으면 false
      files 가 여럿이면 한 문장으로 이어서 한 번 보여 주고 멈춥니다. 낱말이 넘어갈 때마다 onStep(몇째), 끝나면 onStep(개수)을 부릅니다. */
-  async show(box, owner, id, files, label) {
+  async show(box, owner, id, files, label, hold) {
     /* 다른 칸이 쓰고 있었으면 기억해 두었다가, 새 칸(시트 등)이 닫히면 돌려줍니다. */
     if (View.owner && View.owner !== owner) waiting.push(View.owner);
     View.owner = owner; View.onTurn = null; View.onStep = null; View.onDraw = null;
@@ -260,7 +264,7 @@ export const View = {
     const from = id.startsWith(CASTS) ? 'mina' : id, [p, ...ws] = await Promise.all([loadPerson(id), ...[].concat(files).map(f => (typeof f === 'string' ? loadMotion(from, f) : f))]);
     if (View.owner !== owner) return false;
     if (who) scene.remove(who.root);
-    who = p; once = ws.length > 1; word = once ? stitch(p, ws) : ws[0]; scene.add(who.root);
+    who = p; once = ws.length > 1; word = once ? stitch(p, ws, hold) : ws[0]; scene.add(who.root);
     canvas.setAttribute('aria-label', label); box.prepend(canvas); ro.disconnect(); ro.observe(box);
     low = lowest(); near = false; View.front(); snap = true; resize(); View.again();
     on = true; prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame);

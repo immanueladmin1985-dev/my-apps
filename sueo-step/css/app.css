@@ -1415,6 +1415,8 @@ span.sh-mi { width: 56px; height: 56px; }
 .cf .sh-cust .pv { position: absolute; inset: 0; }
 .ls-body .cf .sh-cust .pl { width: 100%; height: 100%; margin: 0; }
 .ls-body .cf .sh-cust .pl-box { width: 100%; height: 100%; }
+/* 어디쯤인지는 아래 번호가 보여 줍니다. */
+.cf .pl-steps { display: none !important; }
 .cf .sh-bub.sh-mean { font-size: 15px; }
 .cf .sh-bub:not([hidden]):not(.sh-mean) ~ .sh-mean { display: none; }
 .sh-tray.cf-tray { position: relative; display: block; height: auto; padding: 0; overflow: hidden; container-type: size; background: linear-gradient(#fbf6ea 0 74%, #c99b6b 74% 75.6%, #e3bd8d 75.6%); }
@@ -1427,8 +1429,13 @@ span.sh-mi { width: 56px; height: 56px; }
 .cf-side { position: absolute; left: 4px; right: 4px; bottom: 3px; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; z-index: 1; }
 .cf-si { width: clamp(28px, 17cqh, 64px); height: clamp(28px, 17cqh, 64px); object-fit: contain; margin-left: -6px; }
 .cf-say { display: flex; gap: 5px; }
-.cf-say .sh-lines { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 5px; }
-.cf-say .sh-ln { flex: 1 1 0; min-width: 0; max-width: 64px; padding: 0; }
+.cf-say .sh-lines { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 3px; }
+.cf-say .sh-ln { flex: 1 1 0; min-width: 0; max-width: none; padding: 0; border-width: 1.5px; border-radius: 0; font-size: 15px; }
+.cf-say .sh-ln:first-of-type { border-radius: var(--r1) 0 0 var(--r1); }
+.cf-say .sh-ln:last-of-type { border-radius: 0 var(--r1) var(--r1) 0; }
+.cf-say .sh-ln:only-of-type { border-radius: var(--r1); }
+.cf-prevb { position: absolute; right: 5px; top: 5px; z-index: 3; min-height: 40px; margin: 0; padding: 0 10px; gap: 5px; }
+.cf > .sh-top { position: relative; }
 .cf-say > .btn { flex: none; width: 44px; min-height: 44px; padding: 0; margin: 0; }
 .cf-say > .btn[hidden] { display: inline-flex !important; visibility: hidden; }
 .cf-make { display: grid; gap: 8px; }

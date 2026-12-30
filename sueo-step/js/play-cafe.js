@@ -77,8 +77,8 @@ const Cafe = {
   html(o, back) {
     return `<div class="sh cf">
       <div class="sh-top"><div class="sh-cust"><div class="pv"></div><p class="sh-bub" id="shBub" hidden></p><p class="sh-bub sh-mean" id="shMean" hidden></p></div>
-        <div class="sh-tray cf-tray card" role="img" id="cfTray"><div class="cf-wrap" id="cfCup"></div><div id="cfPour"></div><div class="cf-side" id="cfSide"></div></div></div>
-      <div class="cf-say"><div class="sh-lines" id="shLines" role="group" aria-label="손님이 한 말"></div>${back ? `<button class="btn sm" type="button" id="shPrev" aria-label="앞 손님 주문">${ic('history')}</button>` : ''}<button class="btn sm" type="button" id="shHint" aria-label="뜻 보기">${ic('circle-help')}</button><button class="btn sm sh-slow" type="button" id="shSlow" aria-label="천천히 보기">${ic('turtle')}</button></div>
+        <div class="sh-tray cf-tray card" role="img" id="cfTray"><div class="cf-wrap" id="cfCup"></div><div id="cfPour"></div><div class="cf-side" id="cfSide"></div></div>${back ? `<button class="btn sm cf-prevb" type="button" id="shPrev">${ic('history')}<span class="one">앞 손님</span></button>` : ''}</div>
+      <div class="cf-say"><button class="btn sm" type="button" id="shAll" aria-label="처음부터 다시 보기">${ic('rotate-ccw')}</button><div class="sh-lines" id="shLines" role="group" aria-label="그 부분만 다시 보기"></div><button class="btn sm" type="button" id="shHint" aria-label="뜻 보기">${ic('circle-help')}</button><button class="btn sm sh-slow" type="button" id="shSlow" aria-label="천천히 보기">${ic('turtle')}</button></div>
       <div class="cf-make"><div class="seg sh-its" id="shIts"${o.items.length < 2 ? ' hidden' : ''}></div><div class="cf-shelf" id="cfShelf"></div></div>
     </div>`;
   },
@@ -90,6 +90,7 @@ const Cafe = {
   sync() { const G = Sh.G; G.made = G.mk.map((_, i) => Cafe.made(i)); },
   open(G) {
     G.mk = G.o.items.map(() => ({ log: [], size: 2 })); G.pack = 'no'; Cafe.sync();
+    $('#shAll', G.b).onclick = Sh.tell;
     $('#cfShelf', G.b).onclick = e => { const x = e.target.closest('button'); if (x && !G.done) Cafe.tap(x.dataset.k); };
   },
   tap(k) {
@@ -169,7 +170,7 @@ const Cafe = {
   },
   /* 말하지 않았는데 다른 칸을 알기 쉬운 말로 */
   extra(k, s) {
-    return k === 'ice' ? '시원한 음료에는 얼음을 보통으로 넣어요' : k === 'size' ? '컵은 말하지 않으면 보통이에요' : k === 'shot' ? '커피는 말하지 않으면 한 샷이에요' : k === 'liq' ? '우유로 해 달라는 말은 없었어요' : `손님이 말하지 않았어요: ${shSay(Sh.G.shop, k, s[k])}`;
+    return k === 'size' ? '컵은 말하지 않으면 보통이에요' : k === 'base' ? '커피, 녹차, 초코를 넣어 달라는 말은 없었어요' : k === 'shot' ? '커피를 넣어 달라는 말은 없었어요' : `손님이 말하지 않았어요: ${shSay(Sh.G.shop, k, s[k])}`;
   },
   answer(G) { G.mk = G.o.items.map(x => ({ log: shLog(G.shop, x.st, G.day), size: +x.st.size })); G.pack = G.o.items[0].st.pack; }
 };

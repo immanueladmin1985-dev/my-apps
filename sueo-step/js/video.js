@@ -71,7 +71,7 @@ function makePlayer(host, opts) {
     return { words: list.map(it => it.w), quiz: !!opts.quiz, who: av ? (shown || person || Avatar.who()) : 'video', at: i ? `${Math.round(i.t)}/${view.length}장면 ${Avatar.angle ? (Avatar.angle < 0 ? '오른쪽 45도' : '왼쪽 45도') : '앞'}` : `${vs[cur].currentTime.toFixed(1)}초`, slow };
   };
   me.back = () => { if (av && !dead) showAvatar(); };
-  let list = [], seq = false, idx = 0, cur = 0, slow = !opts.noSlow && !!S.slow, onEnd = null, onStep = null, dead = false, base = 1;
+  let list = [], seq = false, idx = 0, cur = 0, slow = !opts.noSlow && !!S.slow, onEnd = null, onStep = null, onDone = null, hold = null, dead = false, base = 1;
   const rate = () => (slow ? 0.6 : 1) * base;
   if (opts.noSlow) slowBtn.hidden = true;
   const paintAng = d => $$('button', ang).forEach(b => { const v = +b.dataset.d === d; b.classList.toggle('on', v); b.setAttribute('aria-pressed', String(v)); });
@@ -80,8 +80,8 @@ function makePlayer(host, opts) {
   function load(v, it) { v.classList.remove('rdy', 'old'); v.removeAttribute('poster'); v.src = Video.src(it); v.load(); }
   function paintLoad() { spin.hidden = dead || !msg.hidden || (av ? box.classList.contains('av-rdy') : vs[cur].classList.contains('rdy')); }
   function paintDots(i) { $$('i', steps).forEach((d, k) => { d.className = k < i ? 'done' : k === i ? 'cur' : ''; }); }
-  /* 지금 몇째 낱말인지. onStep 을 받으면 낱말이 넘어갈 때마다 알려 줍니다. */
-  function stepTo(i) { paintDots(i); if (onStep && i < list.length) onStep(i); }
+  /* 지금 몇째 낱말인지. onStep 을 받으면 낱말이 넘어갈 때마다, onDone 을 받으면 끝까지 다 했을 때 알려 줍니다. hold 는 끝난 뒤 잠깐 멈출 낱말들입니다. */
+  function stepTo(i) { paintDots(i); if (i < list.length) { if (onStep) onStep(i); } else if (onDone) onDone(); }
   function show(i) {
     const it = list[i]; if (!it || av) return;
     const v = vs[cur], other = vs[1 - cur];
@@ -107,7 +107,7 @@ function makePlayer(host, opts) {
     v.addEventListener('ended', () => {
       if (dead || k !== cur || !seq) return;
       if (idx < list.length - 1) { idx++; cur = 1 - cur; show(idx); }
-      else { paintDots(list.length); if (onEnd) onEnd(); }
+      else { stepTo(list.length); if (onEnd) onEnd(); }
     });
     const ready = () => { if (v.readyState >= 2) { v.classList.add('rdy'); if (k === cur && !dead) { vs[1 - k].classList.remove('on'); preloadNext(); } paintLoad(); } };
     v.addEventListener('loadeddata', ready);
@@ -135,7 +135,7 @@ function makePlayer(host, opts) {
       const close = near.classList.contains('on');
       const v = await Avatar.load(opts.slot); if (n !== avRun || dead) return;
       view = v; view.setSpeed(rate()); view.setFlip(!!S.mirrorVid);
-      const name = opts.quiz ? '수어를 하는 아바타' : `${its.map(x => x.w).join(' ')} 수어를 하는 아바타`, go = p => { shown = p; return view.show(box, me, p, its.map(Avatar.file), name); };
+      const name = opts.quiz ? '수어를 하는 아바타' : `${its.map(x => x.w).join(' ')} 수어를 하는 아바타`, go = p => { shown = p; return view.show(box, me, p, its.map(Avatar.file), name, hold); };
       const mine = () => go(Avatar.who());
       /* 그림 인물을 열지 못하는 기기에서는 단발머리가 대신 나옵니다. */
       const ok = await (person ? go(person).catch(e => { console.warn(e); person = ''; box.classList.remove('cast'); return n !== avRun || dead ? false : mine(); }) : mine());
@@ -165,7 +165,7 @@ function makePlayer(host, opts) {
   return {
     play(items, o) {
       o = o || {}; const had = list.length > 0; if (o.person !== undefined) person = o.person;
-      list = items.filter(Boolean); seq = list.length > 1 || !!o.seq; onEnd = o.onEnd || null; onStep = o.onStep || null;
+      list = items.filter(Boolean); seq = list.length > 1 || !!o.seq; onEnd = o.onEnd || null; onStep = o.onStep || null; onDone = o.onDone || null; hold = o.hold || null;
       steps.hidden = !seq || list.length < 2;
       steps.innerHTML = list.map(() => '<i></i>').join('');
       vs.forEach(v => { v.dataset.w = ''; });
