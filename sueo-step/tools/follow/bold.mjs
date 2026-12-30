@@ -1,4 +1,5 @@
 /* 배우기 좋게 또렷하게(놀이 수어에 쓴 방법). node bold.mjs <만들 폴더> 낱말|번호... 손 모양은 적힌 모양으로, 동작은 영상만큼 크게, 중요한 자세는 조금 더 머묾 */
+/* 시험: 배우기 좋게 또렷하게. 손 모양은 적힌 모양으로, 동작은 영상만큼 크게, 중요한 자세는 조금 더 머묾 */
 import fs from 'node:fs';import * as M from './mocap.mjs';import {build,make,still,calm,apart,headTouch,priorOf,load,ID,WD,WORDS} from './follow.mjs';
 const DESC=(()=>{const t=fs.readFileSync(new URL('../../js/shape-desc.js',import.meta.url),'utf8');return Object.fromEntries([...t.matchAll(/"w:([^"]+)": "([^"]*)"/g)].map(m=>[m[1],m[2]]));})();
 const {util:u,E}=M,{smooth,clamp,mix}=u,SD=['R','L'],ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -27,12 +28,22 @@ export function bare(T){const N=T.R.length,mo=[0,.335,.4];let W=null;
  if(!W)return 0;T.fx=T.fx.map((f,i)=>{const k=W.w[i];if(k<.02)return f;const r={...f};for(const q of ['AA_VI_10_aa','AU_18_LipPuckerer','AU_15_LipCornerDepressor','AU_17_ChinRaiser'])if(r[q])r[q]*=1-k;r.HB_07_MouthSmile=.85*k;r.AU_12_LipCornerPuller=(r.AU_12_LipCornerPuller||0)*(1-k)+.7*k;r.TEETH=k;return r;});return Math.max(...W.w);}
 export async function bold(b,id,o={}){const T=b.T,N=T.R.length,word=b.info.word,{keys}=await M.ask('read',{id:'mina',word,keys:WORDS[word]}),pr=priorOf(id,b.V),log={};
  const HP=()=>({R:T.R.map(x=>x&&E.buildHand('R',x.p,x.n,x.f,x.s)),L:T.L.map(x=>x&&E.buildHand('L',x.p,x.n,x.f,x.s))}),H0=HP();
- for(const [s,h] of [['R','오른'],['L','왼']]){const nm=keys.map(k=>k[h]&&k[h]!=='내림'?k[h].모양:null).filter(Boolean).filter((x,i,a)=>!i||x!==a[i-1]);if(!nm.length||!T[s].some(Boolean))continue;const H=nm.map(n=>M.Vc.손모양(n)),FN=H.map(x=>feat(E.buildHand(s,[0,0,0],[0,0,1],[0,1,0],x)));
+ const PK={};for(const [s,h,dry] of [['R','오른',1],['L','왼',1],['R','오른'],['L','왼']]){const nm=keys.map(k=>k[h]&&k[h]!=='내림'?k[h].모양:null).filter(Boolean).filter((x,i,a)=>!i||x!==a[i-1]);if(!nm.length||!T[s].some(Boolean))continue;const H=nm.map(n=>M.Vc.손모양(n)),FN=H.map(x=>feat(E.buildHand(s,[0,0,0],[0,0,1],[0,1,0],x)));
   // 예전 동작(적힌 차례대로 만든 것)에서 모양이 바뀌는 때를 찾아 영상 시간으로 옮김
   const pull=f=>f.map((x,i)=>i<4&&x<.9?x+(1-x)*.42:x),dp=(C,n,sk=1.2)=>{let A=C[0].map((c,j)=>c+j*sk);const B=[];for(let i=1;i<C.length;i++){const q=[],k=[];for(let j=0;j<n;j++){let m=A[j],e=j;if(j&&A[j-1]+.15<m){m=A[j-1]+.15;e=j-1;}if(j>1&&A[j-2]+sk+.15<m){m=A[j-2]+sk+.15;e=j-2;}q.push(m+C[i][j]);k.push(e);}A=q;B.push(k);}let j=0;A.forEach((v,e)=>{if(v+(n-1-e)*sk<A[j]+(n-1-j)*sk)j=e;});const o=new Array(C.length);for(let i=C.length-1;i>=0;i--){o[i]=j;if(i)j=B[i-1][j];}return o;};
   let pick;const vf=T[s].map(x=>x?feat(E.buildHand(s,[0,0,0],[0,0,1],[0,1,0],x.s)):null);
   if(pr&&nm.length>1){const O=dp(pr.A.map(a=>FN.map(f=>a[s].up?fd(pull(f),feat(a[s].P)):0)),nm.length),ph=T[s].map((_,i)=>O[pr.at[clamp(b.info.a+i,0,b.V.n-1)]]);pick=dp(T[s].map((x,i)=>FN.map((f,j)=>(x?fd(f,vf[i])*.8:0)+Math.min(1.2,Math.abs(j-ph[i])*.5))),nm.length);}
   else pick=nm.length>1?dp(T[s].map((x,i)=>FN.map(f=>x?fd(f,vf[i]):0)),nm.length):new Array(N).fill(0);
+  /* 적힌 모양 가운데 화면에 거의 안 나오는 것이 있으면(두 동작을 이은 낱말의 뒤 동작이 앞 모양 그대로 끝나는 일), 모양마다 꼭 보이게 나누되 손이 크게 옮겨 가는 때에 바꿈 */
+  if(nm.length>1&&o.force!==0){const hi=i=>T[s][i]&&T[s][i].p[1]>-.45;let a0=T.marks[0],a1=T.marks[1];for(let i=10;i<a0;i++)if(hi(i)&&hi(i+1)&&hi(i+2)){a0=i+2;break;}for(let i=N-8;i>a1;i--)if(hi(i)&&hi(i-1)&&hi(i-2)){a1=i-2;break;}const seen=nm.map(()=>0);pick.forEach((j,i)=>{if(i>=a0-2&&i<=a1)nm.forEach((x,e)=>{if(x===nm[j])seen[e]++;});});
+   const least=Math.min(7,Math.floor((a1-a0)*.2));if(Math.min(...seen)<(new Set(nm).size<nm.length?3:least)&&!nm.some(x=>/떨림/.test(x))){const A=Math.min(a0,T.marks[0]-3),n=nm.length,Z=Math.max(a1,T.marks[1]-1),md=Math.max(3,Math.min(8,Math.floor((Z-A)/n*.55)));
+    if(Z-A>=md*n){const c=FN.map(f=>{const v=[];for(let i=A;i<=Z;i++)v.push(vf[i]?fd(f,vf[i]):0);const m=v.reduce((x,y)=>x+y,0)/v.length;return v.map(x=>x-m);});
+     const sp=[];for(let i=A;i<=Z;i++){const x=T[s][i-2],y=T[s][i+2];sp.push(x&&y?Math.hypot(...x.p.map((v,k)=>v-y.p[k]))+.25*Math.hypot(...x.n.map((v,k)=>v-y.n[k]),...x.f.map((v,k)=>v-y.f[k])):0);}
+     const mx=Math.max(...sp,.05),L=Z-A+1,inf=1e9;let D=[c[0].reduce((q,v)=>{q.push((q.at(-1)||0)+v);return q;},[])];const S=c.map(r=>r.reduce((q,v)=>{q.push(q.at(-1)+v);return q;},[0]));const bk=[];
+     D=[Array.from({length:L+1},(_,e)=>e>=md?S[0][e]:inf)];for(let j=1;j<n;j++){const d=new Array(L+1).fill(inf),b=new Array(L+1).fill(0);for(let e=md*(j+1);e<=L;e++)for(let t=md*j;t<=e-md;t++){const v=D[j-1][t]-3.5*sp[Math.min(L-1,t)]/mx+S[j][e]-S[j][t];if(v<d[e]){d[e]=v;b[e]=t;}}D.push(d);bk.push(b);}
+     let e=L;const cut=[];for(let j=n-1;j>0;j--){e=bk[j-1][e];cut.unshift(A+e);}pick=pick.map((_,i)=>cut.filter(t=>i>=t).length);PK['f'+s]=cut.reduce((t,c)=>t+sp[c-A]/mx,0)/cut.length+.01;log['나눔'+s]=[seen,cut,cut.map(t=>+(sp[t-A]/mx).toFixed(2))];}}}
+  /* 두 손이 같은 모양 차례면 함께 바뀌어야 함: 한쪽만 억지로 나눈 때는 다른 쪽을 따름 */
+  if(dry){PK[s]={nm:nm.join('>'),pick};continue;}{const O=PK[s==='R'?'L':'R'];if(O&&O.nm===nm.join('>')&&nm.length>1&&(PK.fR||PK.fL)){const q=PK.fR&&!PK.fL?'L':PK.fR&&PK.fL?(PK.fL>PK.fR?'L':'R'):'R';pick=PK[q].pick.slice();}}
   // 설명은 "1·5지 끝을 맞대"로만 적혀 있어도 영상에서 나머지 손가락을 펴고 있으면 편 채로
   {const df=F=>{let t=0,c=0;return j=>{t=0;c=0;pick.forEach((x,i)=>{if(x===j&&vf[i]&&i>=T.marks[0]&&i<=T.marks[1]){t+=fd(F,vf[i]);c++;}});return c?t/c:0;};};let sw=0;const go=(j,n)=>{H[j]=M.Vc.손모양(n);FN[j]=feat(E.buildHand(s,[0,0,0],[0,0,1],[0,1,0],H[j]));nm[j]=n;sw=1;};
    nm.forEach((x,j)=>{const n=VAR[x];if(!n)return;const f=feat(E.buildHand(s,[0,0,0],[0,0,1],[0,1,0],M.Vc.손모양(n)));if(df(f)(j)<df(FN[j])(j)-.25)go(j,n);});
