@@ -25,10 +25,10 @@ const shSide = (day, items) => ({
   line: (x, v) => (v === 0 ? { s: [x.w, '빼다'], ko: `${jo(x.w, '은')} 빼 주세요.` } : { s: [x.w, String(v), '주세요'], ko: `${x.w} ${SH_NUM[v]} ${x.n} 주세요.` })
 });
 const SH_SHOPS = {
-  /* 카페는 재료를 컵에 직접 넣어 만듭니다(brew). 손님은 화면에 재료가 놓인 차례(SH_ROW) 그대로, 넣을 것만 말합니다. 음료 이름을 먼저 말하지 않습니다.
+  /* 카페는 재료를 컵에 직접 넣어 만듭니다. 손님은 화면에 재료가 놓인 차례(SH_ROW) 그대로, 넣을 것만 말합니다. 음료 이름을 먼저 말하지 않습니다.
      opts 의 day : 그 값이 나오기 시작하는 날. only : 처음 값은 말하지 않음. */
   cafe: {
-    name: '카페', img: 'sh-cafe', cost: 0, item: '음료', brew: true,
+    name: '카페', img: 'sh-cafe', cost: 0, item: '음료',
     parts: [
       { k: 'temp', name: '온도', day: 1, kind: 'one', def: '', must: true, opts: [{ v: 'hot', t: '뜨겁게' }, { v: 'ice', t: '시원하게', day: 2 }] },
       { k: 'base', name: '음료', day: 1, kind: 'one', def: '', must: true, opts: [{ v: '커피' }, { v: '녹차' }, { v: '우유', day: 3 }, { v: '초코', day: 4 }] },
@@ -62,53 +62,71 @@ const SH_SHOPS = {
       9: [{ t: '함께 먹을 것', words: ['빵', '케이크', '과자', '사탕'] }, { t: '포장', words: ['포장', '여기', '먹다'], note: '맨 마지막에 말해요. 아래 단추로 골라서 내줘요.' }]
     }
   },
+  /* 분식집, 과일 가게, 피자 가게도 재료를 직접 넣어 만듭니다. say : 맨 먼저 고르는 것(음식, 도우). opts 의 hid : 넣지 않은 처음 값(고르거나 말하지 않음). keys 의 day : 나오기 시작하는 날 */
   bunsik: {
     name: '분식집', img: 'sh-bunsik', cost: 150, item: '음식',
     parts: [
-      { k: 'base', name: '음식', day: 1, kind: 'one', def: '', must: true, opts: [{ v: '라면', img: 'f-ramen' }, { v: '국수', img: 'f-noodle' }, { v: '비빔밥', img: 'f-bibimbap' }, { v: '냉면', img: 'f-naengmyeon' }] },
-      { k: 'spicy', pre: 1, ws: ['맵다', '아니요', '많다'], name: '맵기', day: 1, kind: 'one', def: '1', opts: [{ v: '0', t: '안 맵게', img: 'i-chili' }, { v: '1', t: '보통', img: 'i-chili' }, { v: '2', t: '많이 맵게', img: 'i-chili' }],
-        line: v => ({ s: ['맵다', { 0: '아니요', 1: '보통', 2: '많다' }[v]], ko: { 0: '안 맵게 해 주세요.', 1: '맵기는 보통으로 해 주세요.', 2: '많이 맵게 해 주세요.' }[v] }) },
-      { k: 'egg', name: '계란', ws: ['계란', '넣다'], day: 2, kind: 'tap', keys: [{ k: 'egg', w: '계란', img: 'f-egg', max: 4, n: '개' }], val: r => 1 + Math.floor(r() * 4),
+      { k: 'base', name: '음식', day: 1, kind: 'one', def: '', must: true, opts: ['라면', '국수', '비빔밥', '냉면'].map(v => ({ v })), say: v => ({ s: [v, '주세요'], ko: `${v} 주세요.` }) },
+      { k: 'spicy', pre: 1, name: '맵기', day: 1, kind: 'one', def: '0', opts: ['안 맵게', '조금', '보통', '많이'].map((t, i) => ({ v: String(i), t })),
+        line: v => ({ s: ['맵다', ['아니요', '작다', '보통', '많다'][v]], ko: ['안 맵게 해 주세요.', '조금 맵게 해 주세요.', '맵기는 보통으로 해 주세요.', '많이 맵게 해 주세요.'][v] }) },
+      { k: 'egg', name: '계란', day: 2, kind: 'tap', keys: [{ k: 'egg', w: '계란', max: 4, n: '개' }], val: r => 1 + Math.floor(r() * 4),
         line: (x, v) => (v === 0 ? { s: ['계란', '빼다'], ko: '계란은 빼 주세요.' } : { s: ['계란', String(v), '넣다'], ko: `계란 ${SH_NUM[v]} 개 넣어 주세요.` }), fix: (x, a, z) => ({ s: ['계란', String(a), '아니요', String(z)], ko: `계란은 ${SH_NUM[a]} 개 말고 ${SH_NUM[z]} 개요.` }) },
-      { k: 'leek', pre: 1, ws: ['파', '빼다', '작다', '많다'], name: '파', day: 3, kind: 'one', def: '2', opts: SH_AMT.map((t, i) => ({ v: String(i), t, img: 'i-leek' })),
-        line: v => ({ s: shAmtS('파', +v, 1), ko: shAmtKo('파', +v, 1) }) },
-      { k: 'add', name: '더 넣기', day: 4, kind: 'tap', keys: [{ k: 'add:떡', w: '떡', img: 'f-tteok', max: 3 }, { k: 'add:김치', w: '김치', img: 'f-kimchi', max: 3 }, { k: 'add:버섯', w: '버섯', img: 'i-mushroom', max: 3 }, { k: 'add:고기', w: '고기', img: 'i-meat', max: 3 }], labels: SH_AMT,
+      { k: 'leek', name: '파', day: 3, kind: 'tap', amt: true, keys: [{ k: 'leek', w: '파', max: 3 }], labels: SH_AMT, val: r => 1 + Math.floor(r() * 3), line: (x, v) => ({ s: shAmtS(x.w, v), ko: shAmtKo(x.w, v) }) },
+      { k: 'add', name: '더 넣기', day: 4, kind: 'tap', amt: true, keys: ['떡', '김치', '버섯', '고기'].map(w => ({ k: 'add:' + w, w, max: 3 })), labels: SH_AMT,
         pick: r => (r() < 0.6 ? 1 : 2), val: r => 1 + Math.floor(r() * 3), line: (x, v) => ({ s: shAmtS(x.w, v), ko: shAmtKo(x.w, v) }) },
       shSide(6, [['만두', 'f-mandu', '접시'], ['물', 'f-water', '잔'], ['우유', 'f-milk', '개']]),
       shPack(7)
     ],
-    first: s => ({ s: [s.base, '주세요'], ko: `${s.base} 주세요.` }),
-    note: { leek: '파는 처음부터 보통으로 들어가요. 손님이 말하면 바꿔 주세요.', spicy: '맵다 뒤에 아니요가 오면 안 맵게 해 달라는 말이에요.' }
+    news: {
+      1: [{ t: '음식 고르기', words: ['라면', '국수', '비빔밥', '냉면'] }, { t: '맵기', words: ['맵다', '아니요', '작다', '보통', '많다'], note: '고추를 한 번 누르면 조금, 두 번은 보통, 세 번은 많이 매워요. 맵다 뒤에 아니요가 오면 고추를 넣지 않아요.' }],
+      2: [{ t: '계란 몇 개', words: ['계란', '넣다'], ex: ['계란', '2', '넣다'], rec: ['base:라면', 'egg'] }],
+      3: [{ t: '파', words: ['파'], ex: ['파', '넣다'], rec: ['base:라면', 'egg', 'leek'] }],
+      4: [{ t: '더 넣기', words: ['떡', '김치', '버섯', '고기'] }],
+      6: [{ t: '함께 먹을 것', words: ['만두', '물', '우유'] }],
+      7: [{ t: '포장', words: ['포장', '여기', '먹다'], note: '맨 마지막에 말해요. 아래 단추로 골라서 내줘요.' }]
+    }
   },
   fruit: {
-    name: '과일 가게', img: 'sh-fruit', cost: 250, item: '바구니',
+    name: '과일 가게', img: 'sh-fruit', cost: 250, item: '바구니', packIn: true,
     parts: [
-      { k: 'fr', name: '과일', day: 1, kind: 'tap', must: true, keys: [['사과', 'f-apple'], ['딸기', 'f-strawberry'], ['포도', 'f-grape'], ['바나나', 'f-banana'], ['수박', 'f-watermelon'], ['토마토', 'f-tomato'], ['복숭아', 'f-peach']].map(([w, img]) => ({ k: 'fr:' + w, w, img, max: 5, n: '개' })),
-        pick: (r, d) => Math.min(4, 2 + Math.floor(r() * (1 + d / 3))), val: (r, d) => 1 + Math.floor(r() * (d < 2 ? 3 : 5)),
-        line: (x, v) => (v === 0 ? { s: [x.w, '빼다'], ko: `${jo(x.w, '은')} 빼 주세요.` } : { s: [x.w, String(v), '주세요'], ko: `${x.w} ${SH_NUM[v]} 개 주세요.` }), fix: (x, a, z) => ({ s: [x.w, String(a), '아니요', String(z)], ko: `${jo(x.w, '은')} ${SH_NUM[a]} 개 말고 ${SH_NUM[z]} 개요.` }) },
-      { k: 'pack', name: '담기', ws: ['포장', '상자', '아니요'], day: 3, kind: 'one', def: 'no', opts: [{ v: 'no', t: '그냥 담기', ic: 'shopping-basket' }, { v: 'yes', t: '포장', ic: 'package' }, { v: 'box', t: '상자 포장', ic: 'gift' }],
+      { k: 'fr', name: '과일', day: 1, kind: 'tap', must: true, keys: [['사과'], ['딸기'], ['포도'], ['바나나'], ['수박'], ['토마토', 2], ['복숭아', 2]].map(([w, day]) => ({ k: 'fr:' + w, w, max: 5, n: '개', day })),
+        pick: (r, d) => Math.min(5, 2 + Math.floor(r() * (1 + d / 3))), val: (r, d) => 1 + Math.floor(r() * (d < 2 ? 3 : 5)),
+        line: (x, v) => (v === 0 ? { s: [x.w, '빼다'], ko: `${jo(x.w, '은')} 빼 주세요.` } : { s: [x.w, String(v)], ko: `${x.w} ${SH_NUM[v]} 개 담아 주세요.` }), fix: (x, a, z) => ({ s: [x.w, String(a), '아니요', String(z)], ko: `${jo(x.w, '은')} ${SH_NUM[a]} 개 말고 ${SH_NUM[z]} 개요.` }) },
+      { k: 'pack', name: '담기', day: 3, kind: 'one', def: 'no', opts: [{ v: 'no', t: '그냥 담기' }, { v: 'yes', t: '포장' }, { v: 'box', t: '상자 포장' }],
         line: v => ({ no: { s: ['포장', '아니요'], ko: '포장은 안 해도 돼요.' }, yes: { s: ['포장', '주세요'], ko: '포장해 주세요.' }, box: { s: ['상자', '포장', '주세요'], ko: '상자에 포장해 주세요.' } }[v]) }
     ],
     /* 한 가지뿐인 색이나 크기로 돌려 말합니다. */
     riddle: { 바나나: [['노랑', '과일'], '노란 과일'], 수박: [['제일', '크다', '과일'], '제일 큰 과일'], 포도: [['보라', '과일'], '보라색 과일'], 복숭아: [['분홍', '과일'], '분홍색 과일'] },
+    news: {
+      1: [{ t: '과일 몇 개', words: ['사과', '딸기', '포도', '바나나', '수박'], ex: ['사과', '3'], note: '과일 뒤에 숫자가 오면 그만큼 바구니에 담아요.' }],
+      2: [{ t: '새 과일', words: ['토마토', '복숭아'] }],
+      3: [{ t: '포장', words: ['포장', '상자', '아니요'], note: '맨 마지막에 말해요. 포장 뒤에 아니요가 오면 바구니 그대로 내줘요.' }]
+    },
     note: { riddle: '과일 이름 대신 색이나 크기로 말하기도 해요. 진열대에 하나뿐인 것을 찾으세요.', both: '두 과일 뒤에 모두가 오면 둘 다 그 개수만큼이에요.' }
   },
   pizza: {
     name: '피자 가게', img: 'sh-pizza', need: 'i-pizza', cost: 300, item: '피자',
     parts: [
-      { k: 'size', name: '크기', ws: ['피자', '크다', '작다', '보통'], day: 1, kind: 'one', def: '', must: true, opts: [{ v: '1', t: '작은 피자', img: 'i-pizza', z: 1 }, { v: '2', t: '보통 피자', img: 'i-pizza', z: 2 }, { v: '3', t: '큰 피자', img: 'i-pizza', z: 3 }] },
-      { k: 'tp', name: '토핑', day: 1, kind: 'tap', must: true, keys: [['버섯', 'i-mushroom'], ['양파', 'i-onion'], ['고기', 'i-meat'], ['토마토', 'f-tomato'], ['새우', 'i-shrimp'], ['옥수수', 'i-corn'], ['감자', 'i-potato'], ['고추', 'i-chili']].map(([w, img]) => ({ k: 'tp:' + w, w, img, max: 3 })), labels: SH_AMT,
-        pick: (r, d) => Math.min(4, 1 + Math.floor(r() * (1 + d / 2.5))), val: (r, d) => (d < 4 ? 2 : 1 + Math.floor(r() * 3)),
+      { k: 'size', name: '크기', day: 1, kind: 'one', def: '', must: true, opts: [{ v: '1', t: '작은 피자' }, { v: '2', t: '보통 피자' }, { v: '3', t: '큰 피자' }],
+        say: v => ({ s: ['피자', { 1: '작다', 2: '보통', 3: '크다' }[v]], ko: `피자는 ${{ 1: '작은 것으로', 2: '보통 크기로', 3: '큰 것으로' }[v]} 해 주세요.` }) },
+      { k: 'tp', name: '토핑', day: 1, kind: 'tap', must: true, amt: true, keys: [['버섯'], ['양파'], ['고기'], ['토마토'], ['새우', 3], ['옥수수', 3], ['감자', 3], ['고추', 3]].map(([w, day]) => ({ k: 'tp:' + w, w, max: 3, day })), labels: SH_AMT,
+        pick: (r, d) => Math.min(4, 1 + Math.floor(r() * (1.6 + d / 2.5))), val: r => 1 + Math.floor(r() * 3),
         line: (x, v) => ({ s: shAmtS(x.w, v), ko: shAmtKo(x.w, v) }) },
-      { k: 'cut', ws: ['자르다'], name: '자르기', day: 2, kind: 'one', def: '6', opts: ['4', '6', '8'].map(v => ({ v, t: `${SH_NUM[v]} 조각`, ic: 'pizza' })),
-        line: v => ({ s: ['자르다', v], ko: `${SH_NUM[v]} 조각으로 잘라 주세요.` }), fix: (a, z) => ({ s: ['자르다', a, '아니요', z], ko: `${SH_NUM[a]} 조각 말고 ${SH_NUM[z]} 조각으로 잘라 주세요.` }) },
       { k: 'half', name: '절반씩', day: 5, kind: 'half', def: '' },
-      { k: 'bake', ws: ['굽다', '작다', '많다'], name: '굽기', day: 6, kind: 'one', def: '2', opts: [{ v: '1', t: '조금 굽기', ic: 'flame' }, { v: '2', t: '보통 굽기', ic: 'flame' }, { v: '3', t: '많이 굽기', ic: 'flame' }],
+      { k: 'bake', name: '굽기', day: 6, kind: 'one', def: '0', all: true, opts: [{ v: '0', t: '안 구움', hid: true }, { v: '1', t: '조금 굽기' }, { v: '2', t: '보통 굽기' }, { v: '3', t: '많이 굽기' }],
         line: v => ({ s: ['굽다', SH_AMT_S[v]], ko: v === '2' ? '보통으로 구워 주세요.' : `${SH_AMT[v]} 구워 주세요.` }) },
+      { k: 'cut', name: '자르기', day: 2, kind: 'one', def: '0', opts: [{ v: '0', t: '안 자름' }].concat(['4', '6', '8'].map(v => ({ v, t: `${SH_NUM[v]} 조각` }))),
+        line: v => (v === '0' ? { s: ['자르다', '아니요'], ko: '자르지 마세요.' } : { s: ['자르다', v], ko: `${SH_NUM[v]} 조각으로 잘라 주세요.` }), fix: (a, z) => (a === '0' || z === '0' ? null : { s: ['자르다', a, '아니요', z], ko: `${SH_NUM[a]} 조각 말고 ${SH_NUM[z]} 조각으로 잘라 주세요.` }) },
       shPack(8)
     ],
-    first: s => ({ s: ['피자', { 1: '작다', 2: '보통', 3: '크다' }[s.size], '주세요'], ko: `${{ 1: '작은 피자', 2: '보통 크기 피자', 3: '큰 피자' }[s.size]} 주세요.` }),
-    note: { half: '절반이 두 번 나오면 피자를 반으로 나눠 서로 다른 토핑을 얹어요. 어느 쪽이든 괜찮아요.' }
+    news: {
+      1: [{ t: '피자 크기', words: ['피자', '크다', '작다', '보통'] }, { t: '토핑 얹기', words: ['버섯', '양파', '고기', '토마토'], rec: ['size:2', 'tp:버섯', 'tp:토마토'] }],
+      2: [{ t: '자르기', words: ['자르다'], ex: ['자르다', '6'], rec: ['size:2', 'tp:버섯', 'cut:6'], note: '자르다 뒤에 오는 숫자가 조각 수예요. 말하지 않으면 자르지 않아요.' }],
+      3: [{ t: '새 토핑', words: ['새우', '옥수수', '감자', '고추'] }],
+      5: [{ t: '절반씩', words: ['절반'], ex: ['절반', '버섯', '절반', '양파'], note: '절반씩을 먼저 누르고 토핑 두 가지를 누르세요. 어느 쪽이든 괜찮아요.' }],
+      6: [{ t: '굽기', words: ['굽다', '작다', '많다'], ex: ['굽다', '많다'], rec: ['size:2', 'tp:버섯', 'bake:2', 'cut:6'], note: '토핑을 다 얹고 구운 다음에 잘라요.' }],
+      8: [{ t: '포장', words: ['포장', '여기', '먹다'], note: '맨 마지막에 말해요. 아래 단추로 골라서 내줘요.' }]
+    }
   }
 };
 const SH_IDS = Object.keys(SH_SHOPS);
@@ -145,54 +163,55 @@ function shSay(shop, key, v) {
   return p.pre || !o ? `${p.name} ${t}` : t;
 }
 
-/* 메뉴 하나를 주문받습니다: 바라는 것(st)과 손님이 하는 말(lines). 말마다 그 말이 정하는 칸(keys)을 적어 둡니다. */
+/* 화면에 재료가 놓인 차례(위에서 아래, 왼쪽에서 오른쪽). 손님은 이 차례대로만 말합니다. js/play-cafe.js 와 js/play-stall.js 의 줄과 같아야 합니다. */
+const SH_POS = {
+  bunsik: ['base', 'spicy', 'egg', 'leek', 'add:떡', 'add:김치', 'add:버섯', 'add:고기', 'side:만두', 'side:물', 'side:우유', 'pack'],
+  fruit: SH_SHOPS.fruit.parts[0].keys.map(x => x.k).concat('pack'),
+  pizza: ['size'].concat(SH_SHOPS.pizza.parts[1].keys.map(x => x.k), 'h1', 'bake', 'cut', 'pack')
+};
+const shPos = (shop, k) => (shop === 'cafe' ? shRow(k) : SH_POS[shop].indexOf(k === 'h2' ? 'h1' : k));
+/* 조금, 많이를 배우는 날. 그 전에는 한 번 넣으면 보통입니다. */
+const shAmtOn = (shop, day) => day >= (SH_TWIST[shop].amt || 0);
+/* 분식, 과일, 피자 하나. 넣을 것만, 놓인 차례대로 말합니다. want 는 말의 수입니다. */
 function shMakeItem(shop, day, r, want) {
-  const K = SH_SHOPS[shop], TW = SH_TWIST[shop], st = shBlank(shop), lines = [];
-  const add = (l, keys) => lines.push({ s: l.s, ko: l.ko, keys });
-  /* 오늘 처음 나오는 값은 더 자주 고릅니다. */
-  const oneOf = p => { const xs = p.opts.filter(o => (o.day || 1) <= day), nw = xs.filter(o => o.day === day); return rPick(r, nw.length && r() < 0.6 ? nw : xs).v; };
-  if (K.first) {
-    const ks = K.parts.filter(p => p.must && p.kind === 'one');
-    ks.forEach(p => { st[p.k] = oneOf(p); });
-    add(K.first(st), ks.map(p => p.k));
-  }
-  const max = Math.min(6, 1 + Math.ceil(day * 0.7));
-  const fresh = [], rest = [];
-  K.parts.forEach(p => { if (p.day <= day && !(p.must && p.kind === 'one') && !(p.when && !p.when(st))) (p.must || (p.day === day && r() < 0.75) ? fresh : rest).push(p); });
-  const todo = fresh.concat(rShuffle(r, rest));
-  let half = false;
+  const K = SH_SHOPS[shop], TW = SH_TWIST[shop], st = shBlank(shop), lines = [], fix = day >= TW.fix;
+  const add = (l, ...keys) => lines.push({ s: l.s, ko: l.ko, keys });
+  const open = K.parts.filter(p => p.day <= day && (p.k !== 'pack' || K.packIn));
+  open.filter(p => p.say).forEach(p => { st[p.k] = rPick(r, p.opts).v; add(p.say(st[p.k]), p.k); });
+  const all = open.filter(p => p.all || p.k === 'pack'), must = open.filter(p => p.must && !p.say), rest = open.filter(p => !p.say && !all.includes(p) && !must.includes(p));
+  const nw = rest.filter(p => p.day === day && r() < 0.75), todo = all.concat(nw.length ? nw : [], must, rShuffle(r, rest.filter(p => p.day < day)));
   for (const p of todo) {
-    const left = Math.max(want || max, 1) - lines.length;
-    if (left <= 0) break;
-    if (p.when && !p.when(st)) continue;
+    /* 꼭 넣을 것(과일, 토핑)의 자리 하나는 남겨 둡니다. */
+    const left = Math.max(want - lines.length, p.must ? 1 : 0) - (nw.includes(p) && must.length ? 1 : 0);
+    if (left <= 0) continue;
     if (p.kind === 'half') {
-      const tp = K.parts.find(x => x.k === 'tp'), two = rShuffle(r, tp.keys.filter(x => !st[x.k])).slice(0, 2).map(x => x.w);
-      if (half || two.length < 2) continue;
-      st.h1 = two[0]; st.h2 = two[1]; half = true;
-      add({ s: ['절반', two[0], '절반', two[1]], ko: `절반은 ${two[0]}, 절반은 ${jo(two[1], '으로')} 해 주세요.` }, ['h1', 'h2']);
+      const two = rShuffle(r, K.parts.find(x => x.k === 'tp').keys.filter(x => !st[x.k])).slice(0, 2).map(x => x.w);
+      if (r() < 0.4 && p.day < day) continue;
+      const q = two.sort((a, b) => shPos(shop, 'tp:' + a) - shPos(shop, 'tp:' + b));
+      st.h1 = q[0]; st.h2 = q[1];
+      add({ s: ['절반', q[0], '절반', q[1]], ko: `절반은 ${q[0]}, 절반은 ${jo(q[1], '으로')} 해 주세요.` }, 'h1', 'h2');
     } else if (p.kind === 'tap') {
-      const n = Math.min(left, p.pick ? p.pick(r, day) : 1, p.keys.length), xs = rShuffle(r, p.keys.filter(x => x.w !== st.h1 && x.w !== st.h2)).slice(0, Math.max(1, n));
-      if (TW.both && day >= TW.both && xs.length > 1 && r() < 0.5) {
-        const v = 1 + Math.floor(r() * 4), [a, z] = xs.splice(0, 2);
+      const can = p.keys.filter(x => (x.day || 1) <= day && x.w !== st.h1 && x.w !== st.h2), n = Math.max(1, Math.min(left, p.pick ? p.pick(r, day) : 1));
+      const xs = rShuffle(r, can.filter(x => x.day === day)).slice(0, 1 + Math.floor(r() * 2)).concat(rShuffle(r, can)).filter((x, i, a) => a.indexOf(x) === i).slice(0, n).sort((a, b) => shPos(shop, a.k) - shPos(shop, b.k));
+      if (TW.both && day >= TW.both && xs.length > 1 && r() < (day === TW.both ? 0.7 : 0.4)) {
+        const v = 1 + Math.floor(r() * 4), [a, z] = xs.splice(Math.floor(r() * (xs.length - 1)), 2);
         st[a.k] = v; st[z.k] = v;
-        add({ s: [a.w, z.w, '모두', String(v)], ko: `${jo(a.w, '과')} ${jo(z.w, '은')} 모두 ${SH_NUM[v]} 개씩이요.` }, [a.k, z.k]);
+        add({ s: [a.w, z.w, '모두', String(v)], ko: `${jo(a.w, '과')} ${jo(z.w, '은')} 모두 ${SH_NUM[v]} 개씩이요.` }, a.k, z.k);
       }
       xs.forEach(x => {
-        const amt = p.k === 'add' && day < TW.amt, v = Math.min(x.max, amt ? 2 : p.val(r, day)), rd = K.riddle && K.riddle[x.w];
+        const one = p.amt && !shAmtOn(shop, day), v = one ? 2 : Math.min(x.max, p.val(r, day)), rd = K.riddle && K.riddle[x.w], a = 1 + (v + Math.floor(r() * (x.max - 1))) % x.max;
         st[x.k] = v;
-        if (amt) add({ s: [x.w, '넣다'], ko: `${jo(x.w, '을')} 넣어 주세요.` }, [x.k]);
-        else if (rd && day >= TW.riddle && r() < 0.6) add({ s: rd[0].concat(String(v), '주세요'), ko: `${rd[1]} ${SH_NUM[v]} 개 주세요.` }, [x.k]);
-        else if (p.fix && day >= TW.fix && r() < 0.3 && x.max > 2) { let a = 1 + Math.floor(r() * (x.max - 1)); if (a >= v) a++; add(p.fix(x, a, v), [x.k]); }
-        else add(p.line(x, v), [x.k]);
+        if (rd && day >= TW.riddle && r() < 0.6) add({ s: rd[0].concat(String(v)), ko: `${rd[1]} ${SH_NUM[v]} 개 담아 주세요.` }, x.k);
+        else if (p.fix && fix && a !== v && r() < 0.3) add(p.fix(x, a, v), x.k);
+        else add(p.line(x, v), x.k);
       });
     } else {
-      const v = rPick(r, p.opts.filter(o => o.v !== p.def || !p.only && r() < 0.12)).v;
+      const xs = p.opts.filter(o => !o.hid && (o.v !== p.def || p.k === 'pack' || r() < 0.4)), v = rPick(r, xs).v, a = rPick(r, p.opts.filter(o => !o.hid && o.v !== v)).v;
       st[p.k] = v;
-      if (p.fix && day >= TW.fix && r() < 0.3) add(p.fix(rPick(r, p.opts.filter(o => o.v !== v)).v, v), [p.k]);
-      else add(p.line(v), [p.k]);
+      add(p.fix && fix && r() < 0.3 && p.fix(a, v) || p.line(v), p.k);
     }
   }
-  return { st: shNorm(shop, st), lines };
+  return { st: shNorm(shop, st), lines: lines.sort((a, b) => shPos(shop, a.keys[0]) - shPos(shop, b.keys[0])) };
 }
 /* 카페: 화면에 놓인 차례. 컵, 얼음, 물·우유, 우유 더, 커피·녹차·초코, 꿀, 위에, 함께, 포장 */
 const SH_ROW = ['size', 'ice', 'liq', 'add', 'base', 'honey', 'top', 'side', 'pack'];
@@ -228,9 +247,11 @@ function shBrewItem(shop, day, r, want) {
   }
   return { st: shNorm(shop, st), lines: SH_ROW.filter(k => at[k]).map(k => at[k]) };
 }
-/* 카페 손님 한 명의 주문. 포장은 마지막에 한 번만 말하고, 포장을 배우기 전에는 끝에 주세요를 붙입니다. */
-function shBrewOrder(shop, day, r, two) {
-  const want = two ? 3 : [0, 2, 3, 3, 3, 4, 5, 5, 6][day] || 5, items = Array.from({ length: two ? 2 : 1 }, () => shBrewItem(shop, day, r, want)), p = SH_SHOPS[shop].parts.find(x => x.k === 'pack'), end = items[items.length - 1];
+/* 손님 한 명의 주문. 포장은 마지막에 한 번만 말하고, 포장을 배우기 전에는 끝에 주세요를 붙입니다. 과일 가게는 바구니마다 포장을 말합니다(packIn). */
+function shOrder(shop, day, r, two) {
+  const K = SH_SHOPS[shop], cafe = shop === 'cafe', p = K.parts.find(x => x.k === 'pack'), want = two ? 3 : cafe ? [0, 2, 3, 3, 3, 4, 5, 5, 6][day] || 5 : Math.min(day >= p.day && !K.packIn ? 5 : 6, 2 + Math.ceil(day / 2));
+  const items = Array.from({ length: two ? 2 : 1 }, () => (cafe ? shBrewItem : shMakeItem)(shop, day, r, want)), end = items[items.length - 1];
+  if (day >= p.day && K.packIn) return items;
   if (day >= p.day) {
     const v = rPick(r, p.opts).v, l = p.line(v);
     items.forEach(x => { x.st.pack = v; if (x !== end) x.skip = ['pack']; });
@@ -244,7 +265,7 @@ function shSameItem(shop, day, r, prev) {
   K.parts.forEach(p => {
     if (p.day > day || p.kind === 'half' || !p.line || (p.when && !p.when(st))) return;
     if (p.kind === 'tap') p.keys.forEach(x => { if (x.w !== st.h1 && x.w !== st.h2) { for (let v = 0; v <= x.max; v++) if (v !== st[x.k]) can.push([p, x, v]); } });
-    else p.opts.forEach(o => { if (o.v !== st[p.k] && !(p.only && o.v === p.def)) can.push([p, null, o.v]); });
+    else p.opts.forEach(o => { if (o.v !== st[p.k] && !o.hid && !(p.only && o.v === p.def)) can.push([p, null, o.v]); });
   });
   const lines = [{ s: ['아까', '같다', '주세요'], ko: '앞 손님과 같은 것으로 주세요.', keys: null }];
   /* 과일이나 토핑이 하나도 남지 않게 바꾸지는 않습니다. */
@@ -260,16 +281,16 @@ function shSameItem(shop, day, r, prev) {
 const shCount = day => Math.min(6, 3 + Math.floor(day / 3));
 /* 하루 손님 모두. 같은 seed 면 언제나 같은 손님이 와서, 닫았다 열어도 이어집니다. */
 function shDay(shop, day, seed, people) {
-  const r = playRng(seed), TW = SH_TWIST[shop], brew = SH_SHOPS[shop].brew, out = [], who = rShuffle(r, people);
+  const r = playRng(seed), TW = SH_TWIST[shop], out = [], who = rShuffle(r, people);
   for (let i = 0; i < shCount(day); i++) {
     const prev = out[i - 1];
     let items;
     if (prev && prev.items.length === 1 && TW.same && day >= TW.same && r() < (day === TW.same ? 0.7 : 0.3)) items = [shSameItem(shop, day, r, prev.items[0])];
     else if (TW.two && day >= TW.two && r() < (day === TW.two ? 0.6 : 0.3)) {
-      items = brew ? shBrewOrder(shop, day, r, true) : [shMakeItem(shop, day, r, 3), shMakeItem(shop, day, r, 3)];
+      items = shOrder(shop, day, r, true);
       const f = items[1].lines[0];
       f.s = ['1', '더'].concat(f.s); f.ko = `하나 더요. ${f.ko}`;
-    } else items = brew ? shBrewOrder(shop, day, r) : [shMakeItem(shop, day, r)];
+    } else items = shOrder(shop, day, r);
     out.push({ who: who[i % who.length], items });
   }
   return out;
@@ -292,12 +313,7 @@ function shPay(order, tries, hints) {
 /* 오늘 새로 열리는 것: 칸과 주문 방식 */
 function shNews(shop, day) {
   const K = SH_SHOPS[shop], out = [], TW = SH_TWIST[shop], N = K.note || {};
-  if (K.news) (K.news[day] || []).forEach((x, i) => out.push(Object.assign({ k: `n${i}`, note: '' }, x)));
-  else K.parts.forEach(p => {
-    if (p.day !== day) return;
-    const ws = p.ws ? p.ws : p.kind === 'half' ? ['절반'] : p.kind === 'tap' ? p.keys.map(x => x.w) : p.opts.map(o => o.v).filter(v => /[가-힣]/.test(v));
-    out.push({ k: p.k, t: p.name, words: ws, note: N[p.k] || '' });
-  });
+  (K.news[day] || []).forEach((x, i) => out.push(Object.assign({ k: `n${i}`, note: '' }, x)));
   Object.keys(TW).forEach(k => { if (TW[k] === day) out.push({ k, t: SH_TWIST_T[k][0], words: SH_TWIST_T[k][1].filter(w => !/^\d+$/.test(w)), ex: SH_TWIST_T[k][1], note: N[k] || '' }); });
   return out;
 }
@@ -342,6 +358,70 @@ function shLog(shop, st, day) {
     st.base === '커피' ? rep('shot', st.shot) : st.base === '녹차' ? 'tea' : st.base === '초코' ? 'choco' : [], ...shKeys(shop).filter(k => k === 'honey' || /^(top|side):/.test(k)).map(k => rep(k, st[k])));
 }
 
+/* ----- 분식, 과일, 피자 직접 만들기 -----
+   log : 넣은 차례. 분식 base:라면 spicy egg leek add:떡 side:만두 / 과일 fr:사과 pack:yes / 피자 size:2 tp:버섯 half:양파 bake:2 cut:6
+   shPut 은 k 를 눌렀을 때의 새 차례({ log })나 넣을 수 없는 까닭({ why })을 돌려줍니다. 하나만 고르는 것은 바꿔 끼우고, 끝까지 넣은 것을 또 누르면 비웁니다. */
+const shHas = (log, h) => log.find(x => x.startsWith(h));
+function shPut(shop, log, k, day) {
+  const [h, w] = k.split(':'), had = shHas(log, h + ':'), p = SH_SHOPS[shop].parts.find(x => x.k === h), n = shN(log, k), cut = () => log.filter(x => x !== k), put = { log: log.concat(k) };
+  if (shop === 'cafe') {
+    if (!/^(top|side)$/.test(h)) { const why = shCan(log, k, day); return why ? { why } : put; }
+    const why = shCan(log, k, day); return why ? { why } : n >= p.keys.find(x => x.k === k).max ? { log: cut() } : put;
+  }
+  if (h === 'size' || h === 'base') return had === k ? { log } : { log: had ? log.map(x => (x === had ? k : x)) : [k].concat(log) };
+  if (shop === 'fruit') {
+    if (h === 'pack') return !shHas(log, 'fr:') ? { why: '과일을 먼저 담아 주세요' } : had === k ? { log: cut() } : { log: log.filter(x => x !== had).concat(k) };
+    if (shHas(log, 'pack:')) return { why: '과일을 다 담은 다음에 포장해요' };
+  }
+  if (shop === 'bunsik' && h !== 'side' && !shHas(log, 'base:')) return { why: '음식을 먼저 골라 주세요' };
+  if (shop === 'pizza') {
+    if (!shHas(log, 'size:')) return { why: '피자 크기를 먼저 골라 주세요' };
+    if (h === 'bake' || h === 'cut') {
+      if (!shHas(log, 'tp:') && !shHas(log, 'half:')) return { why: '토핑을 먼저 얹어 주세요' };
+      if (h === 'cut' && day >= 6 && !shHas(log, 'bake:')) return { why: '구운 다음에 잘라요' };
+      return had === k ? { log } : { log: had ? log.map(x => (x === had ? k : x)) : log.concat(k) };
+    }
+    if (shHas(log, 'bake:') || shHas(log, 'cut:')) return { why: day >= 6 ? '토핑은 굽기 전에 얹어요' : '토핑은 자르기 전에 얹어요' };
+    if (h === 'half') return shN(log, k) || shN(log, 'tp:' + w) ? { why: `${jo(w, '은')} 벌써 얹었어요` } : put;
+    if (shN(log, 'half:' + w)) return { why: `${jo(w, '은')} 절반에 얹었어요` };
+  }
+  const max = h === 'spicy' ? 3 : (p.amt && !shAmtOn(shop, day)) ? 1 : p.keys.find(x => x.k === k).max;
+  return n >= max ? { log: cut() } : put;
+}
+/* 넣은 차례 → 칸의 값 */
+function shRead(shop, log, day, o) {
+  if (shop === 'cafe') return shBrew(shop, log, o.size, o.pack, day);
+  const s = shBlank(shop), get = (h, d) => { const x = shHas(log, h + ':'); return x ? x.slice(h.length + 1) : d; };
+  SH_SHOPS[shop].parts.forEach(p => {
+    if (p.kind === 'tap') p.keys.forEach(x => { const n = shN(log, x.k); s[x.k] = p.amt && n && !shAmtOn(shop, day) ? 2 : n; });
+    else if (p.kind === 'half') { const h = log.filter(x => x.startsWith('half:')).map(x => x.slice(5)); s.h1 = h[0] || ''; s.h2 = h[1] || ''; }
+    else if (p.k === 'spicy') s.spicy = String(shN(log, 'spicy'));
+    else if (p.k === 'pack' && !SH_SHOPS[shop].packIn) s.pack = o.pack;
+    else s[p.k] = get(p.k, p.def);
+  });
+  return shNorm(shop, s);
+}
+/* 바라는 값 → 넣는 차례 */
+function shWant(shop, st, day) {
+  if (shop === 'cafe') return shLog(shop, st, day);
+  const out = [], rep = (k, n) => { for (let i = 0; i < n; i++) out.push(k); };
+  SH_POS[shop].forEach(k => {
+    const p = shPartOf(shop, k), v = st[k];
+    if (p.kind === 'tap') rep(k, p.amt && v && !shAmtOn(shop, day) ? 1 : v);
+    else if (p.kind === 'half') { if (st.h1) out.push('half:' + st.h1); if (st.h2) out.push('half:' + st.h2); }
+    else if (k === 'spicy') rep(k, +v);
+    else if (v && v !== p.def && (k !== 'pack' || SH_SHOPS[shop].packIn)) out.push(`${k}:${v}`);
+  });
+  return out;
+}
+/* 아직 내줄 수 없으면 무엇이 빠졌는지 */
+function shLack(shop, log, s, day) {
+  if (shop === 'cafe') return !log.length ? '컵이 비었어요' : !s.temp ? '물이나 우유를 부어 주세요' : !s.base ? '커피나 녹차처럼 맛을 내는 것을 넣어 주세요' : '';
+  if (shop === 'fruit') return shHas(log, 'fr:') ? '' : '바구니가 비었어요';
+  if (shop === 'bunsik') return s.base ? '' : '음식을 먼저 골라 주세요';
+  return !s.size ? '피자 크기를 먼저 골라 주세요' : !shHas(log, 'tp:') && !shHas(log, 'half:') ? '토핑을 얹어 주세요' : day >= 6 && s.bake === '0' ? '아직 굽지 않았어요' : '';
+}
+
 /* ================= 화면 ================= */
 const SH_RANKS = [[0, '새내기 사장'], [500, '동네 사장'], [1500, '소문난 사장'], [3500, '이름난 사장'], [7000, '수어 사장']];
 function shRec() {
@@ -352,8 +432,7 @@ function shRec() {
   s.open.cafe = 1;
   return s;
 }
-/* 그림이 아직 없는 재료는 아이콘으로 보여 줍니다. 피자 가게는 그림(i-pizza)이 있어야 목록에 나옵니다. */
-const SH_FB = { 'i-cup': 'cup-soda', 'i-cupice': 'cup-soda', 'i-ice': 'snowflake', 'i-shot': 'droplets', 'i-honey': 'droplets', 'i-peanut': 'nut', 'i-powder': 'wheat', 'i-chili': 'flame', 'i-leek': 'soup', 'i-mushroom': 'soup', 'i-meat': 'soup' };
+/* 피자 가게는 그림(i-pizza)이 있어야 목록에 나옵니다. */
 const shOpen = () => SH_IDS.filter(id => !SH_SHOPS[id].need || PLAY_IMGS.includes(SH_SHOPS[id].need));
 const shRank = sum => SH_RANKS.filter(([n]) => sum >= n).pop()[1];
 const shPeople = () => Object.keys(Avatar.CAST).filter(w => w !== '조수' && w !== '경찰');
@@ -387,11 +466,11 @@ const Sh = {
   news(shop, day) {
     const R = shRec(), K = SH_SHOPS[shop], top = R.day[shop] || 1, nw = shNews(shop, day);
     const words = day === 1 ? ['주세요'] : [];
-    const b = Play.frame(K.name, `<div class="pg-wrap${K.brew ? ' cf-news' : ''}">
+    const b = Play.frame(K.name, `<div class="pg-wrap cf-news">
       <div class="card pg-hero">${playPic(K.img, 'sh-hero-ic', 'store')}<div class="grow"><b class="pg-hero-t one">${K.name} ${day}일째</b><span class="dim pg-sub">손님 ${shCount(day)}명이 와요</span></div></div>
       <h3 class="sec-h one">오늘 새로 나오는 주문</h3>
-      ${nw.length ? nw.map(x => `<div class="card sh-new"><b>${esc(x.t)}</b>${x.rec ? Cafe.rec(x.rec) : ''}${x.note ? `<p class="dim pg-note">${esc(x.note)}</p>` : ''}${playChips(x.words.concat(words.splice(0)))}</div>`).join('') : '<p class="dim pg-note">새 주문은 없어요. 지금까지 나온 주문이 섞여서 나와요.</p>'}
-      <p class="dim pg-note">낱말을 누르면 수어를 볼 수 있어요. ${K.brew ? '손님은 재료가 놓인 차례대로, 넣을 것만 쭉 이어서 말해요.' : '손님이 말하지 않은 것은 그대로 두면 돼요.'}</p>
+      ${nw.length ? nw.map(x => `<div class="card sh-new"><b>${esc(x.t)}</b>${x.rec ? Cafe.rec(x.rec, shop) : ''}${x.note ? `<p class="dim pg-note">${esc(x.note)}</p>` : ''}${playChips(x.words.concat(words.splice(0)))}</div>`).join('') : '<p class="dim pg-note">새 주문은 없어요. 지금까지 나온 주문이 섞여서 나와요.</p>'}
+      <p class="dim pg-note">낱말을 누르면 수어를 볼 수 있어요. 손님은 재료가 놓인 차례대로, 넣을 것만 쭉 이어서 말해요.</p>
       ${top > 1 ? `<h3 class="sec-h one">다른 날 다시 하기</h3><div class="chips">${Array.from({ length: Math.min(top, 16) }, (_, i) => top - i).reverse().map(d => `<button class="chip sh-day${d === day ? ' on' : ''}" data-d="${d}"><span class="one">${d}일</span>${((R.star[shop] || {})[d] || 0) === 3 ? ic('star') : ''}</button>`).join('')}</div>` : ''}
     </div>`, { btns: [{ label: '가게 고르기', on: Sh.menu }, { label: '가게 열기', cls: 'pri', on: () => Sh.start(shop, day) }] });
     playChipClick(b);
@@ -407,40 +486,24 @@ const Sh = {
   /* 손님 한 명 */
   guest() {
     const G = Sh.G, K = SH_SHOPS[G.shop], o = G.list[G.cur.i];
-    Object.assign(G, { o, made: o.items.map(() => shBlank(G.shop)), it: 0, part: 0, tries: 0, hints: new Set(), seen: new Set([0]), bad: new Set(), line: 0, done: false });
+    Object.assign(G, { o, made: o.items.map(() => shBlank(G.shop)), it: 0, tries: 0, hints: new Set(), seen: new Set([0]), bad: new Set(), line: 0, done: false });
     G.lines = o.items.flatMap((x, n) => x.lines.map(l => ({ l, n })));
-    G.parts = K.parts.filter(p => p.day <= G.day);
     const back = SH_TWIST[G.shop].same <= G.day && G.cur.i > 0;
-    const b = Play.frame(`${K.name} ${G.day}일째`, K.brew ? Cafe.html(o, back) : `<div class="sh">
-      <div class="sh-top"><div class="sh-cust"><div class="pv"></div><p class="sh-bub" id="shBub" hidden></p></div>
-        <div class="sh-tray card"><div id="shPic"></div><ul class="sh-has" id="shHas"></ul></div></div>
-      <div class="sh-say"><div class="sh-lines" id="shLines" role="group" aria-label="손님이 한 말"></div>
-        <div class="sh-help"><button class="btn sm" type="button" id="shHint">${ic('circle-help')}<span class="one">뜻 보기</span></button><p class="sh-mean" id="shMean" hidden></p>${back ? '<button class="btn sm" type="button" id="shPrev"><span class="one">앞 손님 주문</span></button>' : ''}<button class="btn sm sh-slow" type="button" id="shSlow" aria-label="천천히 보기">${ic('turtle')}</button></div></div>
-      <div class="sh-make"><div class="seg sh-its" id="shIts"${o.items.length < 2 ? ' hidden' : ''}></div><div class="sh-tabs" id="shTabs" role="tablist" aria-label="고를 것"></div><div class="sh-opts" id="shOpts"></div></div>
-    </div>`, {});
+    const b = Play.frame(`${K.name} ${G.day}일째`, Cafe.html(o, back, G.shop), {});
     G.b = b;
     $('#shLines', b).onclick = e => { const x = e.target.closest('button'); if (x) Sh.say(+x.dataset.i); };
     $('#shHint', b).onclick = Sh.hint;
     $('#shSlow', b).onclick = () => { Sh.slow = !Sh.slow; Play.player.slow(Sh.slow); $('#shSlow', b).classList.toggle('on', Sh.slow); $('#shSlow', b).setAttribute('aria-pressed', String(Sh.slow)); };
     if (back) $('#shPrev', b).onclick = Sh.prev;
     $('#shIts', b).onclick = e => { const x = e.target.closest('button'); if (x) { G.it = +x.dataset.i; Sh.paint(); } };
-    if (K.brew) Cafe.open(G);
-    else {
-      $('#shTabs', b).onclick = e => { const x = e.target.closest('button'); if (x) { G.part = +x.dataset.i; Sh.paint(); } };
-      $('#shOpts', b).onclick = Sh.tap;
-    }
-    Sh.foot();
-    if (K.brew) Sh.tell(); else Sh.say(0);
+    Cafe.open(G);
+    Cafe.foot();
+    Sh.tell();
     Sh.paint();
     $('#shSlow', b).classList.toggle('on', Sh.slow);
     if (Sh.slow) Play.player.slow(true);
   },
-  foot() {
-    const G = Sh.G;
-    if (SH_SHOPS[G.shop].brew) { Cafe.foot(); return; }
-    Play.foot({ msg: '', btns: [{ label: '비우기', on: () => { if (G.done) return; G.made[G.it] = shBlank(G.shop); Sh.paint(); } }, { label: '내주기', cls: 'pri', on: Sh.give }] });
-  },
-  /* 카페: 주문을 처음부터 끝까지 이어서 말합니다. 말하는 동안에도 재료를 넣을 수 있고, 번호는 지금 어디쯤인지 보여 줍니다. */
+  /* 주문을 처음부터 끝까지 이어서 말합니다. 말하는 동안에도 재료를 넣을 수 있고, 번호는 지금 어디쯤인지 보여 줍니다. */
   tell() {
     const G = Sh.G, words = G.lines.flatMap(x => x.l.s), of = G.lines.flatMap((x, i) => x.l.s.map(() => i)), hold = of.map((x, k) => (k < of.length - 1 && of[k + 1] !== x ? k : -1)).filter(k => k >= 0);
     G.telling = true; G.pin = null; G.line = 0; $('#shBub', G.b).hidden = true;
@@ -460,8 +523,8 @@ const Sh = {
     const G = Sh.G; G.line = i; G.seen.add(i); G.telling = false; G.pin = null;
     $('#shBub', G.b).hidden = true;
     Sh.watch(G.lines[i].l.s);
-    /* 카페에서 두 잔을 주문하면, 듣는 말에 맞는 잔을 보여 줍니다. */
-    if (SH_SHOPS[G.shop].brew && !G.done && G.it !== G.lines[i].n) { G.it = G.lines[i].n; Sh.paint(); }
+    /* 두 가지를 주문하면, 듣는 말에 맞는 것을 보여 줍니다. */
+    if (!G.done && G.it !== G.lines[i].n) { G.it = G.lines[i].n; Sh.paint(); }
     Sh.paintLines();
   },
   hint() {
@@ -473,7 +536,7 @@ const Sh = {
   missAdd(ws) { const m = Sh.G.cur.miss; ws.forEach(w => { if (!/^\d+$/.test(w) && BY_W[w] && !m.includes(w)) m.push(w); }); saveP(); },
   prev() {
     const G = Sh.G, o = G.list[G.cur.i - 1];
-    Sheet.open('앞 손님이 받은 것', o.items.map((x, n) => `<div class="card sh-new">${o.items.length > 1 ? `<b class="one">${n + 1}번 ${SH_SHOPS[G.shop].item}</b>` : ''}${SH_SHOPS[G.shop].brew ? `<div class="cf-prev">${Cup.draw(shLog(G.shop, x.st, G.day))}</div>` : ''}<ul class="sh-ul">${Sh.has(x.st).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('') + '<p class="dim pg-note">여기에 없는 것은 처음 그대로예요.</p>');
+    Sheet.open('앞 손님이 받은 것', o.items.map((x, n) => `<div class="card sh-new">${o.items.length > 1 ? `<b class="one">${n + 1}번 ${SH_SHOPS[G.shop].item}</b>` : ''}<div class="cf-prev">${Cafe.still(G.shop, x.st, G.day)}</div><ul class="sh-ul">${Sh.has(x.st).map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('') + '<p class="dim pg-note">여기에 없는 것은 처음 그대로예요.</p>');
   },
   /* 처음 값과 다른 칸만 말로 */
   has(st) {
@@ -484,79 +547,29 @@ const Sh = {
     const G = Sh.G, b = G.b, two = G.o.items.length > 1;
     $('#shLines', b).innerHTML = G.lines.map((x, i) => `${two && (!i || G.lines[i - 1].n !== x.n) ? `<small class="one">${x.n + 1}번</small>` : ''}<button type="button" class="sh-ln num${i === G.line ? ' on' : ''}${G.seen.has(i) ? ' seen' : ''}${G.bad.has(i) ? ' bad' : ''}" data-i="${i}" aria-label="${i + 1}번째 말">${i + 1}</button>`).join('');
     /* 이어 말하는 동안 뜻을 보면, 다음 말로 넘어가도 그 뜻을 그대로 둡니다. */
-    const at = G.telling && G.pin != null ? G.pin : G.line, open = G.hints.has(at) || G.done && !G.telling, m = $('#shMean', b), no = SH_SHOPS[G.shop].brew && G.lines.length > 1 ? `${at + 1}. ` : '';
+    const at = G.telling && G.pin != null ? G.pin : G.line, open = G.hints.has(at) || G.done && !G.telling, m = $('#shMean', b), no = G.lines.length > 1 ? `${at + 1}. ` : '';
     m.hidden = !open; m.textContent = no + G.lines[at].l.ko; $('#shHint', b).hidden = G.hints.has(G.line) || G.done;
   },
   paint() {
-    const G = Sh.G, b = G.b, s = G.made[G.it], K = SH_SHOPS[G.shop], bl = shBlank(G.shop);
+    const G = Sh.G, b = G.b, K = SH_SHOPS[G.shop];
     if (G.o.items.length > 1) $('#shIts', b).innerHTML = G.o.items.map((_, i) => `<button type="button" data-i="${i}" class="${i === G.it ? 'on' : ''}" aria-pressed="${i === G.it}">${i + 1}번 ${K.item}</button>`).join('');
-    if (K.brew) { Cafe.paint(); return; }
-    const set = p => (p.kind === 'tap' ? p.keys.some(x => s[x.k]) : p.kind === 'half' ? !!(s.h1 || s.h2) : s[p.k] !== bl[p.k]);
-    $('#shTabs', b).innerHTML = G.parts.length < 2 ? '' : G.parts.map((p, i) => `<button type="button" role="tab" data-i="${i}" class="sh-tab one${i === G.part ? ' on' : ''}${set(p) ? ' set' : ''}" aria-selected="${i === G.part}">${esc(p.tab || p.name)}</button>`).join('');
-    const p = G.parts[G.part], off = p.when && !p.when(s);
-    const face = (o, w) => (o.ic ? `<span class="sh-oi pg-ph">${ic(o.ic)}</span>` : playPic(o.img, `sh-oi${o.z ? ' z' + o.z : ''}`, SH_FB[o.img] || 'package')) + `<span class="one">${esc(w)}</span>`;
-    let h = '';
-    if (off) h = `<p class="dim sh-off">${esc(p.off)}</p>`;
-    else if (p.kind === 'one') h = p.opts.map(o => `<button type="button" class="opt sh-o${s[p.k] === o.v ? ' sel' : ''}" data-v="${o.v}" aria-pressed="${s[p.k] === o.v}">${face(o, o.t || o.v)}</button>`).join('');
-    else if (p.kind === 'tap') h = p.keys.map(x => { const v = s[x.k], lab = G.shop === 'bunsik' && p.k === 'add' && G.day < SH_TWIST.bunsik.amt ? (v ? '넣음' : '') : p.labels ? (v ? p.labels[v] : '') : v ? `${v}${x.n}` : ''; return `<button type="button" class="opt sh-o tap${v ? ' sel' : ''}" data-x="${esc(x.k)}">${face(x, x.w)}${lab ? `<b class="sh-n one">${lab}</b>` : ''}</button>`; }).join('');
-    else { const tp = K.parts.find(x => x.k === 'tp'); h = ['h1', 'h2'].map((k, i) => `<p class="sh-hh one">${i ? '다른 쪽 절반' : '한쪽 절반'}</p>${tp.keys.map(x => `<button type="button" class="opt sh-o sm${s[k] === x.w ? ' sel' : ''}" data-h="${k}" data-v="${x.w}" aria-pressed="${s[k] === x.w}">${face(x, x.w)}</button>`).join('')}`).join(''); }
-    const ob = $('#shOpts', b); ob.className = `sh-opts k-${p.kind} n${p.kind === 'one' ? p.opts.length : p.kind === 'tap' ? p.keys.length : 8}`; ob.innerHTML = h;
-    $('#shPic', b).innerHTML = Sh.pic(s);
-    $('#shHas', b).innerHTML = Sh.has(s).map(t => `<li class="one">${esc(t)}</li>`).join('') || '<li class="one dim">아직 비었어요</li>';
-  },
-  /* 지금 만든 모습 */
-  pic(s) {
-    const G = Sh.G, small = (img, n) => Array.from({ length: n }, () => playPic(img, 'sh-bit', SH_FB[img] || 'package')).join('');
-    if (G.shop === 'fruit') return `<div class="sh-bk">${SH_SHOPS.fruit.parts[0].keys.map(x => small(x.img, s[x.k])).join('') || `<span class="sh-mi pg-ph">${ic('shopping-basket')}</span>`}</div>`;
-    if (G.shop === 'bunsik') {
-      const m = SH_SHOPS.bunsik.parts[0].opts.find(o => o.v === s.base);
-      return `<div class="sh-main z2">${playPic(m ? m.img : '', 'sh-mi', 'utensils')}</div><div class="sh-bits">${small('f-egg', s.egg)}${SH_SHOPS.bunsik.parts.find(p => p.k === 'add').keys.map(x => (s[x.k] ? small(x.img, 1) : '')).join('')}</div>`;
-    }
-    const tp = SH_SHOPS.pizza.parts.find(p => p.k === 'tp').keys, img = w => tp.find(x => x.w === w).img;
-    let n = 0; const dots = [];
-    /* 해바라기 씨처럼 고르게 흩어 놓습니다. */
-    const put = (im, c, side) => { for (let i = 0; i < c; i++) { n++; const r = 36 * Math.sqrt(((n * 7) % 19 + 1) / 20), a = n * 2.39996; let x = Math.cos(a) * r; const y = Math.sin(a) * r; if (side) x = side * (Math.abs(x) * 0.8 + 6); dots.push(`<i style="left:${(50 + x).toFixed(1)}%;top:${(50 + y).toFixed(1)}%">${playPic(im, 'sh-dot', 'pizza')}</i>`); } };
-    tp.forEach(x => put(x.img, [0, 3, 5, 9][s[x.k]], 0));
-    if (s.h1) put(img(s.h1), 5, -1);
-    if (s.h2) put(img(s.h2), 5, 1);
-    const cuts = Array.from({ length: +s.cut / 2 }, (_, i) => `<u style="transform:rotate(${i * 360 / +s.cut}deg)"></u>`).join('');
-    return `<div class="sh-main z${s.size || 2}"><div class="sh-pz b${s.bake}">${playPic('i-pizza', 'sh-mi', 'pizza')}${dots.join('')}${s.size && G.day >= 2 ? cuts : ''}</div></div>`;
-  },
-  tap(e) {
-    const G = Sh.G, x = e.target.closest('button'); if (!x || G.done) return;
-    const s = G.made[G.it], p = G.parts[G.part], ob = $('#shOpts', G.b), top = ob.scrollTop;
-    if (x.dataset.x) {
-      const k = p.keys.find(y => y.k === x.dataset.x), once = p.k === 'add' && G.day < SH_TWIST.bunsik.amt || p.k === 'tp' && G.day < SH_TWIST.pizza.amt;
-      s[k.k] = once ? (s[k.k] ? 0 : 2) : s[k.k] >= k.max ? 0 : s[k.k] + 1;
-    } else if (x.dataset.h) {
-      const o = x.dataset.h === 'h1' ? 'h2' : 'h1';
-      s[x.dataset.h] = s[x.dataset.h] === x.dataset.v ? '' : x.dataset.v;
-      if (s[o] === s[x.dataset.h]) s[o] = '';
-    } else s[p.k] = x.dataset.v;
-    Sh.paint(); ob.scrollTop = top;
+    Cafe.paint();
   },
   give() {
     const G = Sh.G, K = SH_SHOPS[G.shop]; if (G.done) return;
-    if (K.brew) {
-      const i = G.made.findIndex((_, n) => Cafe.lack(n));
-      if (i >= 0) { const why = Cafe.lack(i); if (G.it !== i) { G.it = i; Sh.paint(); } toast(`${G.made.length > 1 ? `${i + 1}번 음료: ` : ''}${why}`); return; }
-    } else for (let i = 0; i < G.made.length; i++) {
-      const j = G.parts.findIndex(p => p.must && (p.kind === 'one' ? !G.made[i][p.k] : !p.keys.some(x => G.made[i][x.k]) && !G.made[i].h1 && !G.made[i].h2));
-      if (j >= 0) { G.it = i; G.part = j; Sh.paint(); toast(`${G.made.length > 1 ? `${i + 1}번 ` : ''}${jo(G.parts[j].name, '을')} 먼저 골라 주세요`); return; }
-    }
+    const at = G.made.findIndex((_, n) => Cafe.lack(n));
+    if (at >= 0) { const why = Cafe.lack(at); if (G.it !== at) { G.it = at; Sh.paint(); } toast(`${G.made.length > 1 ? `${at + 1}번 ${K.item}: ` : ''}${why}`); return; }
     const J = G.o.items.map((x, i) => shJudge(G.shop, x, G.made[i])), ok = J.every(x => x.ok), res = J.flatMap(x => x.lines);
     G.bad = new Set(res.map((x, i) => (x.ok ? -1 : i)).filter(i => i >= 0));
     if (ok) { Sh.finish(true); return; }
     buzz(false);
-    const extra = J.flatMap((x, i) => x.extra.map(k => shSay(G.shop, k, shNorm(G.shop, G.made[i])[k])));
     G.tries++;
     if (G.tries >= 3) { Sh.finish(false); return; }
     const nums = [...G.bad];
     if (nums.length) { G.line = nums[0]; G.it = G.lines[nums[0]].n; }
     Sh.say(G.line); Sh.paint();
     const head = `<b>${nums.length ? `${nums.map(i => i + 1).join('·')}번째 말이 달라요` : '말하지 않은 것이 바뀌었어요'}</b>`;
-    if (K.brew) { const ex = J.flatMap((x, i) => x.extra.map(k => Cafe.extra(k, shNorm(G.shop, G.made[i])))); Cafe.foot({ state: 'bad', msg: `${head}<span>${esc(ex[0] || '손님의 수어를 다시 보고 고쳐 주세요.')}</span>` }); return; }
-    Play.foot({ state: 'bad', msg: `${head}<span>${extra.length ? `손님이 말하지 않았어요: ${esc(extra.join(', '))}` : '다시 보고 고쳐 보세요.'}</span>`, btns: [{ label: '정답 보기', on: () => Sh.finish(false) }, { label: '고쳐서 내주기', cls: 'pri', on: Sh.give }] });
+    const ex = J.flatMap((x, i) => x.extra.map(k => Cafe.extra(k, shNorm(G.shop, G.made[i])))); Cafe.foot({ state: 'bad', msg: `${head}<span>${esc(ex[0] || '손님의 수어를 다시 보고 고쳐 주세요.')}</span>` });
   },
   finish(ok) {
     const G = Sh.G, cur = G.cur, R = shRec(); if (G.done) return;
@@ -567,7 +580,7 @@ const Sh = {
     cur.i++; cur.got += pay; cur.ok += ok ? 1 : 0; cur.best += first ? 1 : 0;
     R.n++; R.coins += pay; R.sum += pay; saveP(); studiedToday();
     buzz(ok);
-    if (!ok) { G.made = G.o.items.map(x => Object.assign({}, x.st)); if (SH_SHOPS[G.shop].brew) Cafe.answer(G); Sh.paint(); }
+    if (!ok) { G.made = G.o.items.map(x => Object.assign({}, x.st)); Cafe.answer(G); Sh.paint(); }
     Sh.paintLines();
     const bub = $('#shBub', G.b), happy = G.shop === 'fruit' ? [['좋다', '감사합니다'], '좋아요. 고맙습니다.'] : [['맛있다', '감사합니다'], '맛있어요. 고맙습니다.'];
     const say = ok ? happy : [['괜찮다', '감사합니다'], '괜찮아요. 고맙습니다.'];

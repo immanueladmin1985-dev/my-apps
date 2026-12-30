@@ -1,5 +1,5 @@
 'use strict';
-/* 카페: 재료를 누르면 컵에 그대로 들어가는 화면입니다. 주문과 채점 규칙은 play-shop.js 에 있습니다.
+/* 수어 가게: 재료를 누르면 그대로 들어가는 화면입니다(네 가게가 같이 씀). 주문과 채점 규칙은 play-shop.js, 분식·과일·피자의 재료와 그림은 play-stall.js 에 있습니다.
    컵은 넣은 차례(log)만 보고 그립니다. 재료 그림은 img 폴더의 그림이고, 컵과 얼음, 티백은 여기에서 선으로 그립니다. */
 const CUP_INK = '#12302f';
 const CUP_TEA = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 22h24l5 7v28H15V29z" fill="#eef0da" stroke="${CUP_INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M19 38h26v15H19z" fill="#5f9a55"/><path d="M32 22C30 12 40 14 46 9" fill="none" stroke="${CUP_INK}" stroke-width="2"/><path d="M44 3h14v14H44z" fill="#7fae66" stroke="${CUP_INK}" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
@@ -68,14 +68,15 @@ const CF_ROWS = [
   ['위에', 8, [{ k: 'top:꿀', im: 'i-honey', n: '꿀', a: '위에 꿀' }, { k: 'top:땅콩', im: 'i-peanut', n: '땅콩', a: '위에 땅콩' }, { k: 'top:가루', im: 'i-powder', n: '가루', a: '위에 가루' }]],
   ['함께', 9, [['빵', 'f-bread'], ['케이크', 'o-cake'], ['과자', 'f-chips'], ['사탕', 'f-candy'], ['물', 'f-water']].map(([n, im]) => ({ k: `side:${n}`, im, n, a: `함께 ${n}` }))]
 ];
-const CF_ITEM = Object.fromEntries(CF_ROWS.flatMap(r => r[2]).map(x => [x.k, x]));
+const cfRows = shop => (shop === 'cafe' ? CF_ROWS : ST_ROWS[shop]);
+const cfItem = (shop, k) => cfRows(shop).flatMap(r => r[2]).find(x => x.k === k);
 const Cafe = {
   raf: 0,
-  pic(x) { return (x.k === 'tea' ? `<span class="cf-mi">${CUP_TEA}</span>` : playPic(x.im, `cf-mi${x.z ? ' z' + x.z : ''}`, 'package')) + (x.t ? `<i class="cf-t ${x.t}">${mark1(x.t)}</i>` : ''); },
+  pic(x) { return (x.sv ? `<span class="cf-mi">${x.sv()}</span>` : x.ic ? `<span class="cf-mi cf-ic">${ic(x.ic)}</span>` : x.k === 'tea' ? `<span class="cf-mi">${CUP_TEA}</span>` : playPic(x.im, `cf-mi${x.z ? ' z' + x.z : ''}`, 'package')) + (x.t ? `<i class="cf-t ${x.t}">${mark1(x.t)}</i>` : ''); },
   /* 만드는 차례를 작은 그림으로 */
-  rec(ks) { return `<div class="cf-rec">${ks.map(k => { const x = CF_ITEM[k]; return `<span class="cf-ri">${Cafe.pic(x)}<small class="one">${x.a || x.n}</small></span>`; }).join(ic('chevron-right'))}</div>`; },
-  html(o, back) {
-    return `<div class="sh cf">
+  rec(ks, shop) { return `<div class="cf-rec">${ks.map(k => { const x = cfItem(shop, k); return `<span class="cf-ri">${Cafe.pic(x)}<small class="one">${x.a || x.n}</small></span>`; }).join(ic('chevron-right'))}</div>`; },
+  html(o, back, shop) {
+    return `<div class="sh cf cf-${shop}">
       <div class="sh-top"><div class="sh-cust"><div class="pv"></div><p class="sh-bub" id="shBub" hidden></p><p class="sh-bub sh-mean" id="shMean" hidden></p></div>
         <div class="sh-tray cf-tray card" role="img" id="cfTray"><div class="cf-wrap" id="cfCup"></div><div id="cfPour"></div><div class="cf-side" id="cfSide"></div></div>${back ? `<button class="btn sm cf-prevb" type="button" id="shPrev">${ic('history')}<span class="one">앞 손님</span></button>` : ''}</div>
       <div class="cf-say"><button class="btn sm" type="button" id="shAll" aria-label="처음부터 다시 보기">${ic('rotate-ccw')}</button><div class="sh-lines" id="shLines" role="group" aria-label="그 부분만 다시 보기"></div><button class="btn sm" type="button" id="shHint" aria-label="뜻 보기">${ic('circle-help')}</button><button class="btn sm sh-slow" type="button" id="shSlow" aria-label="천천히 보기">${ic('turtle')}</button></div>
@@ -86,7 +87,7 @@ const Cafe = {
   vis: log => (Sh.G.day < SH_AMT_DAY && log.includes('ice') ? log.concat('ice') : log),
   /* 지금 만들고 있는 음료 */
   cur() { const G = Sh.G; return G.mk[G.it]; },
-  made(i, pack) { const G = Sh.G, m = G.mk[i]; return shBrew(G.shop, m.log, m.size, pack || G.pack, G.day); },
+  made(i, pack) { const G = Sh.G, m = G.mk[i]; return shRead(G.shop, m.log, G.day, { size: m.size, pack: pack || G.pack }); },
   sync() { const G = Sh.G; G.made = G.mk.map((_, i) => Cafe.made(i)); },
   open(G) {
     G.mk = G.o.items.map(() => ({ log: [], size: 2 })); G.pack = 'no'; Cafe.sync();
@@ -94,21 +95,33 @@ const Cafe = {
     $('#cfShelf', G.b).onclick = e => { const x = e.target.closest('button'); if (x && !G.done) Cafe.tap(x.dataset.k); };
   },
   tap(k) {
-    const G = Sh.G, m = Cafe.cur();
-    if (k === 'undo') { if (!m.log.length) return; m.log = m.log.slice(0, -1); }
-    else if (k === 'clear') m.log = [];
+    const G = Sh.G, m = Cafe.cur(), from = m.log;
+    if (k === 'halves') { Cafe.halves(m); return; }
+    if (k === 'undo') { if (!from.length) return; m.log = from.slice(0, -1); m.half = 0; }
+    else if (k === 'clear') { m.log = []; m.half = 0; }
     else if (k.startsWith('cup:')) m.size = +k.slice(4);
-    else if (/^(top|side):/.test(k)) {
-      const p = shPartOf(G.shop, k), max = p.keys.find(x => x.k === k).max, why = shCan(m.log, k, G.day);
-      if (why) { toast(why); return; }
-      m.log = shN(m.log, k) >= max ? m.log.filter(x => x !== k) : m.log.concat(k);
-    } else {
-      const why = shCan(m.log, k, G.day);
-      if (why) { toast(why); return; }
-      const from = m.log; m.log = from.concat(k); Cafe.sync(); Cafe.shelf(); Cafe.side();
-      if (k.startsWith('hot') && from.includes('ice') && !shN(from, 'water', 'hotwater', 'milk', 'hotmilk')) toast('뜨거워서 얼음이 녹았어요');
-      Cafe.pour(from, m.log, CF_ITEM[k]);
-      return;
+    else {
+      /* 절반씩을 누른 다음의 토핑 두 가지는 한쪽씩 얹습니다. */
+      const key = m.half && k.startsWith('tp:') ? 'half:' + k.slice(3) : k, x = shPut(G.shop, from, key, G.day);
+      if (x.why) { toast(x.why); return; }
+      m.log = x.log;
+      if (key !== k) m.half = m.half === 1 ? 2 : 0; else if (!k.startsWith('tp:')) m.half = 0;
+      if (G.shop === 'cafe' && !/^(top|side):/.test(k)) {
+        Cafe.sync(); Cafe.shelf(); Cafe.side();
+        if (k.startsWith('hot') && from.includes('ice') && !shN(from, 'water', 'hotwater', 'milk', 'hotmilk')) toast('뜨거워서 얼음이 녹았어요');
+        Cafe.pour(from, m.log, cfItem('cafe', k));
+        return;
+      }
+    }
+    Cafe.sync(); Sh.paint();
+  },
+  halves(m) {
+    const G = Sh.G, had = m.log.some(x => x.startsWith('half:'));
+    if (m.half || had) { m.half = 0; if (had) m.log = m.log.filter(x => !x.startsWith('half:')); }
+    else {
+      const x = shPut(G.shop, m.log, 'half:', G.day);
+      if (x.why && !/벌써/.test(x.why)) { toast(x.why); return; }
+      m.half = 1; toast('절반에 얹을 토핑 두 가지를 차례로 누르세요');
     }
     Cafe.sync(); Sh.paint();
   },
@@ -134,43 +147,56 @@ const Cafe = {
   cup() {
     cancelAnimationFrame(Cafe.raf);
     const G = Sh.G, m = Cafe.cur(), c = $('#cfCup', G.b);
+    if (G.shop !== 'cafe') {
+      /* 다른 그릇으로 넘겨 볼 때는 떨어지는 모습 없이 바로 보입니다. */
+      const size = +(shHas(m.log, 'size:') || 'size:2').slice(5), fall = Cafe.shown === m; Cafe.shown = m;
+      c.className = `cf-wrap st-wrap c${size}`; Stall.put(c, G.shop, m.log, G.day, fall);
+      return;
+    }
     $('#cfPour', G.b).innerHTML = ''; c.className = `cf-wrap c${m.size}`; c.innerHTML = Cup.draw(Cafe.vis(m.log));
   },
   side() {
-    const G = Sh.G, m = Cafe.cur(), xs = m.log.filter(k => k.startsWith('side:')).sort();
-    $('#cfSide', G.b).innerHTML = xs.map(k => playPic(CF_ITEM[k].im, 'cf-si', 'package')).join('');
-    $('#cfTray', G.b).setAttribute('aria-label', `만드는 음료. ${m.log.length ? m.log.map(k => CF_ITEM[k].a || CF_ITEM[k].n).join(', ') : '아직 비었어요'}`);
+    const G = Sh.G, m = Cafe.cur(), xs = m.log.filter(k => k.startsWith('side:')).sort(), name = k => { const x = cfItem(G.shop, k.replace('half:', 'tp:')); return (k.startsWith('half:') ? '절반 ' : '') + (x.a || x.n); };
+    $('#cfSide', G.b).innerHTML = xs.map(k => playPic(cfItem(G.shop, k).im, 'cf-si', 'package')).join('');
+    $('#cfTray', G.b).setAttribute('aria-label', `만드는 ${SH_SHOPS[G.shop].item}. ${m.log.length ? m.log.map(name).join(', ') : '아직 비었어요'}`);
   },
   badge(k, n) {
-    const day = Sh.G.day;
+    const G = Sh.G, day = G.day, log = Cafe.cur().log;
+    if (G.shop !== 'cafe') {
+      if (k.startsWith('tp:') && log.includes('half:' + k.slice(3))) return '절반';
+      if (!n) return '';
+      if (/^(base|size|bake|cut|pack):/.test(k)) return ic('check');
+      const p = shPartOf(G.shop, k); return k === 'spicy' ? SH_AMT[n] : p.amt ? (shAmtOn(G.shop, day) ? SH_AMT[n] : ic('check')) : String(n);
+    }
     if (!n) return '';
     if (k === 'ice') return day < SH_AMT_DAY ? ic('check') : SH_AMT[n];
-    if (/milk$/.test(k)) return shN(Cafe.cur().log, 'water', 'hotwater') ? SH_AMT[shN(Cafe.cur().log, 'milk', 'hotmilk')] : ic('check');
+    if (/milk$/.test(k)) return shN(log, 'water', 'hotwater') ? SH_AMT[shN(log, 'milk', 'hotmilk')] : ic('check');
     return /^(water|hotwater|tea|choco|top:.*)$/.test(k) || k === 'shot' && day < SH_SHOT_DAY ? ic('check') : String(n);
   },
   shelf() {
-    const G = Sh.G, m = Cafe.cur(), rows = CF_ROWS.filter(r => r[1] <= G.day).map(([t, , xs]) => [t, xs.filter(x => (x.day || 1) <= G.day)]);
-    const at = rows.findIndex(r => r[1].length <= 3), tool = `<button type="button" class="cf-b tl" data-k="undo" style="grid-column:5"${m.log.length ? '' : ' disabled'}>${ic('undo-2')}<span class="one">하나 빼기</span></button><button type="button" class="cf-b tl" data-k="clear" style="grid-column:6"${m.log.length ? '' : ' disabled'}>${ic('trash-2')}<span class="one">비우기</span></button>`;
-    const box = $('#cfShelf', G.b); box.className = `cf-shelf r${rows.length}`;
-    box.innerHTML = rows.map(([t, xs], i) => `<div class="cf-row" role="group" aria-label="${t}"><em class="one">${t}</em>${xs.map(x => {
-      const cup = x.k.startsWith('cup:'), n = cup ? 0 : shN(m.log, x.k), on = cup ? m.size === x.z : n > 0, bd = Cafe.badge(x.k, n);
-      return `<button type="button" class="cf-b${on ? ' on' : ''}" data-k="${x.k}" aria-label="${x.a || x.n}${n ? `, ${n}번 넣음` : ''}"${cup ? ` aria-pressed="${on}"` : ''}>${Cafe.pic(x)}<span class="one">${x.n}</span>${bd ? `<b class="cf-n">${bd}</b>` : ''}</button>`;
-    }).join('')}${i === at ? tool : ''}</div>`).join('');
+    const G = Sh.G, m = Cafe.cur(), rows = cfRows(G.shop).filter(r => r[1] <= G.day).map(([t, , xs]) => [t, xs.filter(x => (x.day || 1) <= G.day)]).filter(r => r[1].length);
+    /* 한 줄에 다섯 개까지. 하나 빼기와 비우기는 오른쪽 두 칸이 비는 첫 줄에 둡니다. */
+    const gap = r => { const n = r[1].length % 5; return n > 0 && n <= 3; }, at = rows.findIndex(gap), lines = rows.reduce((a, r) => a + Math.ceil(r[1].length / 5), 0) + (at < 0 ? 1 : 0);
+    const tool = `<button type="button" class="cf-b tl" data-k="undo" style="grid-column:5"${m.log.length ? '' : ' disabled'}>${ic('undo-2')}<span class="one">하나 빼기</span></button><button type="button" class="cf-b tl" data-k="clear" style="grid-column:6"${m.log.length ? '' : ' disabled'}>${ic('trash-2')}<span class="one">비우기</span></button>`;
+    const box = $('#cfShelf', G.b); box.className = `cf-shelf r${lines}`;
+    box.innerHTML = rows.map(([t, xs], i) => `<div class="cf-row" role="group" aria-label="${t}"><em class="one"${xs.length > 5 ? ' style="grid-row:span 2"' : ''}>${t}</em>${xs.map(x => {
+      const cup = x.k.startsWith('cup:'), n = cup ? 0 : shN(m.log, x.k), on = cup ? m.size === x.z : x.k === 'halves' ? !!m.half || m.log.some(k => k.startsWith('half:')) : n > 0 || m.log.includes('half:' + x.k.slice(3)), bd = Cafe.badge(x.k, n);
+      return `<button type="button" class="cf-b${on ? ' on' : ''}${x.k === 'halves' && m.half ? ' wait' : ''}" data-k="${x.k}" aria-label="${x.a || x.n}${n ? `, ${n}번 넣음` : ''}"${cup || x.k === 'halves' ? ` aria-pressed="${on}"` : ''}>${Cafe.pic(x)}<span class="one">${x.n}</span>${bd ? `<b class="cf-n">${bd}</b>` : ''}</button>`;
+    }).join('')}${i === at ? tool : ''}</div>`).join('') + (at < 0 ? `<div class="cf-row">${tool}</div>` : '');
   },
   paint() { Cafe.shelf(); Cafe.cup(); Cafe.side(); },
   foot(o = {}) {
     const G = Sh.G, bad = !!o.state, go = p => () => { G.pack = p; Cafe.sync(); Sh.give(); };
-    const give = G.day >= 9 ? [{ label: '여기서 주기', cls: 'pri', on: go('no') }, { label: '포장해 주기', cls: 'pri', on: go('yes') }] : [{ label: bad ? '고쳐서 내주기' : '내주기', cls: 'pri', on: go('no') }];
-    Play.foot({ state: o.state, msg: o.msg || '', btns: (bad ? [{ label: G.day >= 9 ? '정답' : '정답 보기', on: () => Sh.finish(false) }] : []).concat(give) });
+    const pack = !SH_SHOPS[G.shop].packIn && G.day >= SH_SHOPS[G.shop].parts.find(p => p.k === 'pack').day, give = pack ? [{ label: '여기서 주기', cls: 'pri', on: go('no') }, { label: '포장해 주기', cls: 'pri', on: go('yes') }] : [{ label: bad ? '고쳐서 내주기' : '내주기', cls: 'pri', on: go('no') }];
+    Play.foot({ state: o.state, msg: o.msg || '', btns: (bad ? [{ label: pack ? '정답' : '정답 보기', on: () => Sh.finish(false) }] : []).concat(give) });
   },
-  /* 아직 음료가 아니면 무엇이 빠졌는지 */
-  lack(i) {
-    const m = Sh.G.mk[i], s = Sh.G.made[i];
-    return !m.log.length ? '컵이 비었어요' : !s.temp ? '물이나 우유를 부어 주세요' : !s.base ? '커피나 녹차처럼 맛을 내는 것을 넣어 주세요' : '';
-  },
+  lack(i) { const G = Sh.G; return shLack(G.shop, G.mk[i].log, G.made[i], G.day); },
   /* 말하지 않았는데 다른 칸을 알기 쉬운 말로 */
   extra(k, s) {
+    if (Sh.G.shop !== 'cafe') return `손님이 말하지 않았어요: ${shSay(Sh.G.shop, k, s[k])}`;
     return k === 'size' ? '컵은 말하지 않으면 보통이에요' : k === 'base' ? '커피, 녹차, 초코를 넣어 달라는 말은 없었어요' : k === 'shot' ? '커피를 넣어 달라는 말은 없었어요' : `손님이 말하지 않았어요: ${shSay(Sh.G.shop, k, s[k])}`;
   },
-  answer(G) { G.mk = G.o.items.map(x => ({ log: shLog(G.shop, x.st, G.day), size: +x.st.size })); G.pack = G.o.items[0].st.pack; }
+  /* 앞 손님이 받은 것 그림 */
+  still(shop, st, day) { const L = shWant(shop, st, day); return shop === 'cafe' ? Cup.draw(L) : Stall.svg(shop, Stall[shop](L, day)); },
+  answer(G) { G.mk = G.o.items.map(x => ({ log: shWant(G.shop, x.st, G.day), size: +x.st.size })); G.pack = G.o.items[0].st.pack; }
 };
