@@ -52,7 +52,7 @@
   function nyPool() {
     var L = M.P.lang;
     if (L === 'math') return [[1, 1], [2, 2], [3, 1], [1, 3], [4, 1], [5, 1], [2, 4], [1, 2]].map(function (x) { return { t: '💵 1000원 ' + x[0] + '장 + 🪙 500원 ' + x[1] + '개', r: '', k: M.fmt(x[0] * 1000 + x[1] * 500) + '원', say: '', lang: 'math', math: 1 }; });
-    var list = NY[L];
+    var list = L === 'ne' ? (window.NE || {}).sebae : NY[L];   // 네팔어 인사는 data-ne.js 에 있다
     if (!list) return X.words(16);
     return list.map(function (x) { return { t: x[0], r: x[1], k: x[2], say: L === 'ja' ? x[1] : x[0], lang: L }; });
   }
