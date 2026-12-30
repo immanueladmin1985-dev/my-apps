@@ -115,7 +115,22 @@ function stitch(p, ws) {
         if (k === N >> 1) at.push(q.length / B);
       }
     }
-    for (let f = from; f <= to; f++) {
+    /* 첫 자세에서 바로 빠르게 움직이는 낱말(다시, 닫다)은 이어서 하면 첫 자세가 안 보입니다. 첫 자세에 잠깐 머물렀다가 서서히 움직입니다. */
+    let next = from;
+    if (n && to - from > 12) {
+      const go = [from, from + 7].map(f => { put(p, w.q, f * B, [0, 1, 2].map(i => w.p0[i] + w.p[f * 3 + i])); return hands(p); });
+      if (Math.max(go[0][0].distanceTo(go[1][0]), go[0][1].distanceTo(go[1][1])) > 0.28) {
+        const D = 7, M = 15;
+        for (let k = 1; k < M; k++) {
+          const f = from + D * Math.pow(Math.max(0, k - 3) / (M - 3), 1.7), f0 = Math.floor(f), f1 = Math.min(to, f0 + 1), r = f - f0;
+          for (let b = 0; b < B; b += 4) { quat(qa, w, f0 * B + b).slerp(quat(qb, w, f1 * B + b), r); q.push(...[qa.x, qa.y, qa.z, qa.w].map(v => Math.round(v * 32767))); }
+          for (let i = 0; i < 3; i++) pos.push(w.p0[i] + w.p[f0 * 3 + i] * (1 - r) + w.p[f1 * 3 + i] * r);
+          names.forEach(m => fx.push(Math.round(val(w, f0, m) * (1 - r) + val(w, f1, m) * r)));
+        }
+        next = from + D;
+      }
+    }
+    for (let f = next; f <= to; f++) {
       for (let i = 0; i < B; i++) q.push(w.q[f * B + i]);
       for (let i = 0; i < 3; i++) pos.push(w.p0[i] + w.p[f * 3 + i]);
       names.forEach(m => fx.push(val(w, f, m)));
