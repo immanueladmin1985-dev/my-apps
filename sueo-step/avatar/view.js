@@ -3,7 +3,7 @@
    3D 화면은 하나만 만들어 두고, 쓰는 영상 칸으로 옮겨 붙입니다. */
 import * as THREE from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
-import { toon } from './toon.js';
+import { toon, teeth } from './toon.js';
 
 const DIR = new URL('./', import.meta.url).href;
 const TOP = { mina: 1.24 }; // 머리 위 여백을 맞추는 높이
@@ -42,7 +42,7 @@ const loadPerson = id => keep(people, id, async () => {
     node[o.name] = o;
     if (!o.isMesh) return;
     o.frustumCulled = false;
-    if (o.morphTargetDictionary) morph.push(o);
+    if (o.morphTargetDictionary) { teeth(o, THREE); morph.push(o); }
     if (o.material.map) o.material.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   });
   return { id, fps: meta.fps, root, node, morph, bones: meta.bones.map(n => node[n]) };

@@ -9,6 +9,7 @@ import * as THREE from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 
 const ff = (args, input) => { const r = spawnSync('ffmpeg', ['-v', 'error', ...args], { input, maxBuffer: 1 << 28 }); if (r.status) throw new Error(String(r.stderr)); return r.stdout; };
+const { teeth } = await import(new URL('../avatar/toon.js', import.meta.url));
 export const png = (rgb, W, H, file) => ff(['-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', `${W}x${H}`, '-i', '-', '-frames:v', '1', file], Buffer.from(rgb.buffer, rgb.byteOffset, rgb.byteLength));
 
 export async function person(id) {
@@ -22,7 +23,7 @@ export async function person(id) {
   const gltf = await loader.parseAsync(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), ''); Math.random = still;
   const root = new THREE.Group(); root.scale.setScalar(meta.scale); root.add(gltf.scene);
   const node = {}, mesh = [];
-  gltf.scene.traverse(o => { node[o.name] = o; if (!o.isMesh) return; const m = o.material, tint = Object.entries(meta.tint || {}).find(([k]) => (m.name || '').includes(k)), c = new THREE.Color(tint ? tint[1] : m.color); if (!tint) c.copy(m.color); c.convertLinearToSRGB(); mesh.push({ o, tex: m.map && m.map.image.data, c: [c.r, c.g, c.b], flat: /EYE|FACE$/.test(m.name) && !/SKIN/.test(m.name), cut: m.transparent ? 0.35 : m.alphaTest || 0, two: m.side === THREE.DoubleSide, skin: /SKIN/.test(m.name), clear: m.transparent }); });
+  gltf.scene.traverse(o => { node[o.name] = o; if (!o.isMesh) return; teeth(o, THREE); const m = o.material, tint = Object.entries(meta.tint || {}).find(([k]) => (m.name || '').includes(k)), c = new THREE.Color(tint ? tint[1] : m.color); if (!tint) c.copy(m.color); c.convertLinearToSRGB(); mesh.push({ o, tex: m.map && m.map.image.data, c: [c.r, c.g, c.b], flat: /EYE|FACE$/.test(m.name) && !/SKIN/.test(m.name), cut: m.transparent ? 0.35 : m.alphaTest || 0, two: m.side === THREE.DoubleSide, skin: /SKIN/.test(m.name), clear: m.transparent }); });
   mesh.sort((a, b) => a.clear - b.clear);
   return { id, meta, root, node, mesh, bones: meta.bones.map(b => node[b]) };
 }

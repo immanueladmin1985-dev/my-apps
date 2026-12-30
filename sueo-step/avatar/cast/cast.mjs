@@ -54,11 +54,22 @@ function longer(d, info, k) {
 }
 
 /* ---------- 표정 ---------- */
+/* 웃는 입 그림에 이가 없는 인물: 입 안의 윗자리에 윗니를 그려 넣습니다. 값은 384칸 그림에서 입이 있는 네모입니다. */
+const GUM = { 'cook-2': [154, 283, 235, 336], 'nurse-2': [154, 269, 240, 324], 'painter-2': [158, 259, 237, 309], 'photo-2': [149, 283, 243, 336], 'reporter-2': [149, 280, 245, 338] };
+function grin(map, [x0, y0, x1, y1]) {
+  const c = map.getContext('2d'), S = map.width / 3, k = S / 384, X = Math.round(S * 2 + x0 * k), Y = Math.round(y0 * k), W = Math.round((x1 - x0) * k), H = Math.round((y1 - y0) * k), p = c.getImageData(X, Y, W, H).data, top = [], low = [];
+  for (let x = 0; x < W; x++) { let a = -1, b = -1; for (let y = 0; y < H; y++) if (p[(y * W + x) * 4 + 1] < 135 && (a < 0 || y - b < 14 * k)) { if (a < 0) a = y; b = y; } top.push(a); low.push(b); }
+  const deep = Math.max(...low.map((v, i) => v - top[i])), tall = deep * 0.27, on = top.map((v, i) => v >= 0 && low[i] - v > tall * 1.5 ? i : -1).filter(i => i >= 0), l = on[0] + 2 * k, r = on[on.length - 1] - 2 * k, edge = x => { let s = 0, n = 0; for (let i = Math.round(x) - 3; i <= x + 3; i++) if (top[i] >= 0) { s += top[i]; n++; } return s / n + 2.2 * k; }, N = 24, q = 5 * k;
+  if (on.length < 20) return;
+  c.save(); c.beginPath(); for (let i = 0; i <= N; i++) { const x = l + (r - l) * i / N; c.lineTo(X + x, Y + edge(x)); }
+  for (let i = N; i >= 0; i--) { const x = l + (r - l) * i / N, e = Math.min(1, Math.min(x - l, r - x) / q); c.lineTo(X + x, Y + edge(x) + tall * (0.45 + 0.55 * Math.sqrt(e))); }
+  c.closePath(); c.fillStyle = '#f8f4ef'; c.fill(); c.restore();
+}
 /* 칸: 0 기본, 1 눈 감기, 2 웃음, 3 놀람, 4 슬픔, 5 화남 */
 function mood(v, blink) {
   const n = k => v[k] || 0, shut = Math.max(blink, n('AK_09_EyeBlinkLeft'), n('AK_10_EyeBlinkRight')), mad = Math.max(n('SX_BrowAngry'), n('SX_EyeAngry'), n('AU_04_BrowLowerer')), up = n('AU_01_InnerBrowRaiser'), sad = Math.max(n('AU_15_LipCornerDepressor'), n('AU_17_ChinRaiser') * 0.7), wide = n('SX_EyeWide'), joy = Math.max(n('HB_07_MouthSmile'), (n('AU_12_LipCornerPuller') - 0.25) * 1.2), open = Math.max(n('AA_VI_10_aa'), n('AA_VI_13_O'));
   const eyes = shut > 0.5 ? 1 : mad > 0.45 && mad > up ? 5 : wide > 0.35 && up < 0.8 ? 3 : up > 0.4 ? (open > 0.3 ? 3 : 4) : joy > 0.45 ? 2 : 0;
-  const lips = joy > 0.45 ? 2 : open > 0.28 ? 3 : Math.max(sad, n('SX_MouthAngry')) > 0.3 ? (mad > up ? 5 : 4) : 0;
+  const lips = n('TEETH') > 0.4 || joy > 0.45 ? 2 : open > 0.28 ? 3 : Math.max(sad, n('SX_MouthAngry')) > 0.3 ? (mad > up ? 5 : 4) : 0;
   return [eyes, lips];
 }
 
@@ -74,7 +85,7 @@ export async function castPerson(id) {
   if (info) { d.hands = true; d.flat = true; d.pull = !EAR.includes(id); d.info = info; info.was = { pos: d.front.pos.slice(), left: { ...info.left }, right: { ...info.right } }; longer(d, info, clamp((d.marks.eye - at0('leftUpperArm').a[1]) * LONG / arm, 1, 1.5)); }
   /* 수어가 잘 보이게 손을 그림보다 조금 크게 */
   if (info) for (const s of ['left', 'right']) Object.assign(info[s], { big: Math.max(1.2, Math.min(HAND, (d.marks.eye - at0('head').a[1]) * 1.5) / (handScale(info[s]) * 0.162)), edge: EDGE });
-  const doll = makeDoll('cast-' + id, d); root.add(doll.root); if (doll.face && JAW.includes(id)) doll.face.jaw.value = 1;
+  if (d.face && GUM[id]) grin(d.face.map, GUM[id]); const doll = makeDoll('cast-' + id, d); root.add(doll.root); if (doll.face && JAW.includes(id)) doll.face.jaw.value = 1;
   /* 얼굴 앞에서도 손이 구별되게 테두리를 진하게 */
   for (const o of doll.hands) {
     const line = o.h.root.children.filter(x => x.isSkinnedMesh)[1], was = line.material.onBeforeCompile;
