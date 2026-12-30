@@ -134,8 +134,9 @@ export async function castPerson(id) {
     const G = {};
     for (const [side, s] of Object.entries(sides)) {
       const w = at(s + '_Hand'), c = at(s + '_Finger2').lerp(at(s + '_Finger12'), 0.85).sub(w);
-      /* 얼굴 가까이에서는 검지 끝(과 엄지)이 닿는 자리를 맞춥니다. */
-      const tip = at(s + '_Finger12').addScaledVector(at(s + '_Finger12').sub(at(s + '_Finger11')), 0.9).lerp(at(s + '_Finger02'), 0.2).sub(w), up = slide((tip.y + w.y - R.marks.mouth + 0.11) / 0.12); c.lerp(tip, up * 0.9); G[side] = { s, q: W(s + '_Hand'), c, up, w, mid: w.clone().add(c) };
+      /* 얼굴 가까이에서는 얼굴에 가장 가까운 손끝이 닿는 자리를 맞춥니다. 있다는 엄지, 괜찮다는 새끼손가락이 닿습니다. */
+      const ends = [0, 1, 2, 3, 4].map(i => { const e = at(`${s}_Finger${i}2`); return e.addScaledVector(e.clone().sub(at(`${s}_Finger${i}1`)), 0.9); }), off = ends.map((e, i) => Math.abs(e.z - Fv(e.x, e.y)) + (i === 1 ? 0 : 0.006) + Math.max(0, R.marks.mouth - 0.05 - e.y)), least = Math.min(...off), pull = off.map(v => Math.exp((least - v) / 0.008)), all = pull.reduce((x, y) => x + y, 0);
+      const tip = ends.reduce((v, e, i) => v.addScaledVector(e, pull[i] / all), V()), up = slide((tip.y - R.marks.mouth + 0.11) / 0.12); tip.sub(w); c.lerp(tip, up * 0.9); G[side] = { s, q: W(s + '_Hand'), c, up, w, ends, mid: w.clone().add(c) };
       if (!pose) continue;
       set(side + 'Shoulder', L(s + '_Clavicle')); set(side + 'UpperArm', L(s + '_UpperArm')); set(side + 'LowerArm', L(s + '_Forearm')); set(side + 'Hand', L(s + '_Hand'));
       FING.forEach(([f, ps], i) => ps.forEach((p, k) => set(side + f + p, L(`${s}_Finger${i}${k || ''}`))));
@@ -145,6 +146,8 @@ export async function castPerson(id) {
     for (const g of [a, b]) g.want = map(g.mid).lerp(m1.clone().add(g.mid.clone().sub(m0).multiplyScalar(size)), k).sub(g.c.clone().multiplyScalar(size));
     /* 손목이 배나 앞치마 속에 묻히면 팔과 손이 끊겨 보입니다. 묻힌 만큼 앞으로 꺼냅니다. 두 손이 맞닿아 있으면 같이 꺼냅니다. */
     const sunk = [a, b].map(g => { const w = g.want, z = Math.max(...[1, 1.25, 1.5].map(v => Fd(w.x * v, w.y))) + THICK - w.z; return clamp(z, 0, 0.16) * (1 - g.up); }), most = Math.max(...sunk); [a, b].forEach((g, i) => { g.want.z += sunk[i] + (most - sunk[i]) * k; });
+    /* 얼굴이 단발머리보다 둥글고 커서 손끝이 살 속에 묻히면, 단발머리에서 떠 있던 만큼이 되게 앞으로 꺼냅니다. */
+    [a, b].forEach(g => { let out = 0; for (const e of g.ends) { const lift = e.z - Fv(e.x, e.y); if (lift > 0.05) continue; const p = e.clone().sub(g.w).multiplyScalar(size).add(g.want); out = Math.max(out, Fd(p.x, p.y) + Math.max(lift, 0.004) - p.z); } g.want.z += clamp(out, 0, 0.07) * g.up; });
     return G;
   }
   /* 동작 하나의 모든 장면에서 미리 셈해 앞뒤 장면과 고르게 섞습니다. 손이 턱이나 가슴 앞을 빠르게 지날 때 덜컥거리지 않습니다.
