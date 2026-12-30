@@ -1,4 +1,4 @@
-const CACHE = 'sueo-step-v495';
+const CACHE = 'sueo-step-v496';
 const MP = 'sueo-step-hands-1';
 const AV = 'sueo-step-avatar-4'; /* 아바타 인물(glb)이나 three 파일을 바꾸면 번호를 올립니다 */
 const BG = 'sueo-step-bg-1'; /* 넓은 배경 그림(img/bg)을 같은 이름으로 바꾸면 번호를 올립니다 */
