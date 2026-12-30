@@ -1337,3 +1337,71 @@ span.sh-mi { width: 56px; height: 56px; }
   .pg:has(.mx-led) .ls-foot { min-height: 0; padding-top: 6px; padding-bottom: calc(6px + var(--sab)); }
   .mx-in.t2 .mx-lead { display: none; }
 }
+
+/* ---------- 여행 이야기, 닮은 수어 찾기, 수어 막기의 첫 화면: 한 화면에 담기 ---------- */
+.pm .pg-new { gap: 10px; }
+.pm .tr-when { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 8px; }
+.pm .tr-city { padding: 8px 4px; gap: 2px; }
+.pm .tr-on { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
+.pm .tr-on > b, .pm .tr-on > span { grid-column: 1; }
+.pm .tr-on > .btn { grid-area: 1 / 2 / 3 / 3; width: auto; }
+.nr-tabs button { padding-left: 2px; padding-right: 2px; font-size: 13px; }
+.nr-menu .chips, .bk-menu .chips { gap: 6px; }
+.nr-menu .chip { padding: 0 12px; }
+.bk-go { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bk-go .btn { min-width: 0; }
+.bk-note { margin: 0; font-size: 13px; }
+.pm.t1 { gap: 8px; }
+.pm.t1 .card { padding-top: 10px; padding-bottom: 10px; }
+.pm.t1 .tr-ci { width: 44px; height: 44px; }
+.pm.t1 .pg-hero-ic { width: 48px; height: 48px; }
+.pm.t1 .pg-new { gap: 8px; }
+.pm.t1 .chip { min-height: 38px; font-size: 14px; }
+.pm.t2 .bk-note, .pm.t2 #bkNote { display: none; }
+.pm.t2 .chip { min-height: 34px; padding: 0 10px; }
+.pm.t2 .tr-city { padding: 4px 4px 5px; }
+.pm.t2 .tr-ci { width: 36px; height: 36px; }
+.pm .mx-hero { gap: 10px; padding-left: 12px; padding-right: 12px; }
+.pm .mx-hero .pg-hero-ic { width: 52px; height: 52px; }
+.pm .mx-hero .pg-hero-t { font-size: 18px; }
+.pm .mx-hero .btn { padding: 0 10px; }
+.bk-go .btn { padding: 0 6px; gap: 6px; }
+.pg:has(.pm) .ls-foot.empty { min-height: 0; padding-top: 0; padding-bottom: 0; border-top: 0; }
+/* 눕힌 휴대폰: 왼쪽에 기록과 시작, 오른쪽에 고르기 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .pg-wrap.pm { max-width: 1040px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); align-items: start; align-content: start; gap: 8px 12px; }
+  .ls-body:has(> .pm) { padding-top: 0; padding-bottom: 6px; }
+  .pm .card { padding: 8px 12px; }
+  .pm .mx-hero .pg-hero-ic { width: 36px; height: 36px; }
+  .pm .mx-hero .pg-hero-t { font-size: 16px; }
+  .pm .mx-hero .btn .ic, .nr-sub { display: none; }
+  .bk-menu:has(#bkSrc) .bk-go { grid-template-columns: 1fr 1fr; }
+  .bk-menu:has(#bkSrc) .bk-go .btn { font-size: 14px; }
+  .tr-menu > .pg-new:not(.tr-on) { grid-area: 1 / 2 / 5 / 3; }
+  .tr-menu:not(:has(> .tr-on)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); }
+  .tr-menu > .pg-new:not(.tr-on) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .tr-menu > .pg-new:not(.tr-on) > :not(#trGo):not(#trBook) { grid-column: 1 / -1; }
+  .tr-menu #trGo:has(+ #trBook[hidden]) { grid-column: 1 / -1; }
+  .tr-menu .pg-new .btn.wide { padding: 0 6px; }
+  .tr-menu #trGo:has(+ #trBook:not([hidden])), .tr-menu #trBook { font-size: 14px; letter-spacing: -.02em; }
+  .tr-menu #trGo:has(+ #trBook:not([hidden])) .ic, .tr-menu #trBook .ic { display: none; }
+  .pm .tr-map { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  .pm .tr-city { padding: 4px 2px; }
+  .pm .tr-city b { font-size: 12px; }
+  .pm .tr-ci, .pm.t1 .tr-ci, .pm.t2 .tr-ci { width: 34px; height: 34px; }
+  .pm .pg-new { gap: 6px; }
+  .pm .tr-when .seg > button { min-height: 38px; }
+  .pm .btn.lg, .pm .btn.wide { min-height: 44px; }
+  .nr-menu > .mx-hero, .bk-menu > .mx-hero { grid-area: 1 / 1 / 3 / 2; }
+  .nr-menu > #nrGo { grid-area: 3 / 1; }
+  .nr-menu > .mx-cat, .bk-menu > .mx-cat { grid-area: 1 / 2; }
+  .nr-menu > .nr-tabs { grid-area: 2 / 2; }
+  .nr-menu > .chips { grid-area: 3 / 2 / 6 / 3; }
+  .nr-menu.pm { gap: 5px 12px; }
+  .nr-menu .chips { gap: 5px; }
+  .nr-menu.t2 .chip { min-height: 32px; padding: 0 8px; font-size: 13px; }
+  .bk-menu > .pg-new { grid-area: 3 / 1 / 6 / 2; }
+  .bk-menu > #bkDeck { grid-area: 2 / 2 / 5 / 3; }
+  .bk-menu > .bk-note { grid-area: 5 / 2; }
+  .bk-menu:not(:has(#bkSrc)) .bk-go { grid-template-columns: 1fr; }
+}
