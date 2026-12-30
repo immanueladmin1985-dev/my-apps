@@ -15,8 +15,10 @@ import java.nio.ByteBuffer
 /** 그림 한 장과 소리로 유튜브에 올릴 영상을 만든다. */
 object Video {
     private const val FPS = 30
-    /** 그림은 움직이지 않으므로 3초만 만들어 소리가 끝날 때까지 되풀이해 붙인다 */
-    private const val FRAMES = 90
+    /** 그림은 움직이지 않으므로 3초짜리 묶음 하나를 소리가 끝날 때까지 되풀이해 붙인다 */
+    private const val GOP = 90
+    /** 처음에는 그림이 덜 또렷하다. 세 묶음을 만들어 마지막 것만 쓰면 이어 붙인 자리에서 색이 흔들리지 않는다 */
+    private const val FRAMES = GOP * 3
     private const val AVC = MediaFormat.MIMETYPE_VIDEO_AVC
     @Volatile var stop = false
 
@@ -48,18 +50,18 @@ object Video {
     private fun encode(b: Bitmap): Still {
         val yuv = Yuv(b); var r = Still(MediaFormat(), emptyList())
         // 멈춘 그림은 대개 아주 작게 나온다. 비트를 꽉 채워 내보내는 폰이면 낮춰서 다시 만든다
-        for (rate in intArrayOf(12_000_000, 5_000_000)) { r = encode(yuv, rate); if (r.data.sumOf { it.size } * 8L * FPS / FRAMES < 6_000_000) break }
+        for (rate in intArrayOf(12_000_000, 5_000_000)) { r = encode(yuv, rate); if (r.data.sumOf { it.size } * 8L * FPS / r.data.size < 6_000_000) break }
         return r
     }
 
     private fun encode(yuv: Yuv, rate: Int): Still {
-        val c = MediaCodec.createEncoderByType(AVC); val data = ArrayList<ByteArray>(); var fmt: MediaFormat? = null
+        val c = MediaCodec.createEncoderByType(AVC); val data = ArrayList<ByteArray>(); val keys = ArrayList<Int>(); var fmt: MediaFormat? = null
         try {
             val cap = c.codecInfo.getCapabilitiesForType(AVC)
             check(cap.videoCapabilities.isSizeSupported(yuv.w, yuv.h)) { "이 크기는 만들지 못합니다" }
             val f = MediaFormat.createVideoFormat(AVC, yuv.w, yuv.h).apply {
                 setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
-                setInteger(MediaFormat.KEY_BIT_RATE, minOf(rate, cap.videoCapabilities.bitrateRange.upper)); setInteger(MediaFormat.KEY_FRAME_RATE, FPS); setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 60)
+                setInteger(MediaFormat.KEY_BIT_RATE, minOf(rate, cap.videoCapabilities.bitrateRange.upper)); setInteger(MediaFormat.KEY_FRAME_RATE, FPS); setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, GOP / FPS)
                 setInteger(MediaFormat.KEY_COLOR_STANDARD, MediaFormat.COLOR_STANDARD_BT709); setInteger(MediaFormat.KEY_COLOR_RANGE, MediaFormat.COLOR_RANGE_LIMITED); setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
                 if (cap.encoderCapabilities.isBitrateModeSupported(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)) setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_VBR)
             }
@@ -73,7 +75,10 @@ object Video {
                     if (i >= 0) {
                         val us = n * 1_000_000L / FPS
                         if (n == FRAMES) c.queueInputBuffer(i, 0, 0, us, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
-                        else { val size = c.getInputBuffer(i)!!.capacity(); yuv.fill(requireNotNull(c.getInputImage(i)) { "그림을 넣지 못했습니다" }); c.queueInputBuffer(i, 0, minOf(size, yuv.w * yuv.h * 3 / 2), us, 0) }
+                        else {
+                            if (n == GOP * 2) c.setParameters(android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) })
+                            val size = c.getInputBuffer(i)!!.capacity(); yuv.fill(requireNotNull(c.getInputImage(i)) { "그림을 넣지 못했습니다" }); c.queueInputBuffer(i, 0, minOf(size, yuv.w * yuv.h * 3 / 2), us, 0)
+                        }
                         n++
                     }
                 }
@@ -81,6 +86,7 @@ object Video {
                 if (k == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) fmt = c.outputFormat
                 else if (k >= 0) {
                     if (info.size > 0 && info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                        if (info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0) keys.add(data.size)
                         val o = c.getOutputBuffer(k)!!; o.position(info.offset); o.limit(info.offset + info.size); data.add(ByteArray(info.size).also { o.get(it) })
                     }
                     if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) end = true
@@ -88,7 +94,8 @@ object Video {
                 }
             }
             check(data.size >= FRAMES / 2) { "영상을 만들지 못했습니다" }
-            return Still(requireNotNull(fmt), data)
+            val from = keys.lastOrNull { data.size - it >= GOP / 2 } ?: 0
+            return Still(requireNotNull(fmt), data.subList(from, data.size))
         } finally { runCatching { c.stop() }; c.release() }
     }
 

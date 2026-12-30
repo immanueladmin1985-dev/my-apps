@@ -8,7 +8,11 @@ const newCover = (s) => ({ shape: 'wide', photo: false, bg: COVER_BG[0], wide: {
 function fitTitle(g, text, size, w) {
   const wide = (t, n) => { g.font = '700 ' + n + 'px "LINE Seed KR", sans-serif'; return g.measureText(t).width; };
   let best = { lines: [text], n: Math.min(size, size * w / wide(text, size)) }; const q = text.split(' ');
-  if (best.n < size * 0.8) for (let i = 1; i < q.length; i++) { const l = [q.slice(0, i).join(' '), q.slice(i).join(' ')], n = Math.min(size, size * w / Math.max(...l.map((t) => wide(t, size)))); if (n > best.n * 1.15) best = { lines: l, n }; }
+  if (best.n < size * 0.8 && q.length > 1) {
+    // 두 줄의 길이가 가장 비슷해지는 곳에서 나눈다
+    const cut = q.slice(1).map((_, i) => { const l = [q.slice(0, i + 1).join(' '), q.slice(i + 1).join(' ')]; return [Math.max(...l.map((t) => wide(t, size))), l]; }).sort((a, b) => a[0] - b[0])[0], n = Math.min(size, size * w / cut[0]);
+    if (n > best.n * 1.15) best = { lines: cut[1], n };
+  }
   return best;
 }
 function drawCover(cv2, c, img) {
@@ -17,7 +21,7 @@ function drawCover(cv2, c, img) {
   g.fillStyle = c.bg; g.fillRect(0, 0, W, H);
   if (c.photo && img) { const v = c[c.shape], k = Math.max(W / img.naturalWidth, H / img.naturalHeight) * v.z, w = img.naturalWidth * k, hh = img.naturalHeight * k; g.imageSmoothingQuality = 'high'; g.drawImage(img, (W - w) * (0.5 + v.x / 2), (H - hh) * (0.5 + v.y / 2), w, hh); }
   if (!c.title && !c.sub) return;
-  const [ink, shade] = COVER_INK[c.ink], m = wide ? 110 : 90, mid = c.at === 'mid', f = fitTitle(g, c.title || ' ', (wide ? 170 : 132) * c.size, W - m * 2), lh = f.n * 1.18, sn = Math.min((wide ? 68 : 58) * Math.sqrt(c.size), f.n * 0.62);
+  const [ink, shade] = COVER_INK[c.ink], m = wide ? 110 : 90, mid = c.at === 'mid', f = fitTitle(g, c.title || ' ', (wide ? 190 : 140) * c.size, W - m * 2), lh = f.n * 1.18, sn = Math.min((wide ? 68 : 58) * Math.sqrt(c.size), f.n * 0.62);
   const th = (c.title ? lh * f.lines.length : 0) + (c.sub ? sn * 1.9 : 0);
   // 쇼츠는 아래쪽과 맨 위를 유튜브 단추가 가리므로 그만큼 안쪽에 쓴다
   const top = mid ? (H - th) / 2 : c.at === 'high' ? (wide ? m * 0.85 : 230) : H - th - (wide ? m * 0.8 : 480);
@@ -51,7 +55,7 @@ async function coverSheet() {
   const show = () => {
     const v = c[c.shape], end = o.part && app.range ? app.range.b - app.range.a : songEnd(s);
     low.replaceChildren(...[
-      h('div.two', null, h('button.btn' + (c.photo ? '' : '.pri'), { html: ic('image') + (c.photo ? '사진 바꾸기' : '사진 고르기'), onclick: photo }), h('button.btn', { html: ic('type') + '제목 쓰기', onclick: () => words('title') })),
+      h('button.btn.wide' + (c.photo ? '' : '.pri'), { html: ic('image') + (c.photo ? '사진 바꾸기' : '사진 고르기'), onclick: photo }),
       c.photo ? slider('사진 크기', { min: 1, max: 3, step: 0.02, value: v.z, fmt: (q) => Math.round(q * 100) + '%', input: (q) => { v.z = q; draw(); } })
         : h('div.field', null, h('span', null, '바탕색'), h('div.colors.small', null, COVER_BG.map((b, i) => h('button' + (c.bg === b ? '.on' : ''), { style: 'background:' + b, ariaLabel: '바탕 ' + (i + 1), onclick: () => { c.bg = b; if (c.ink !== 'yellow') c.ink = i === 1 ? 'black' : 'white'; show(); } })))),
       h('div.list', null, rowBtn('pencil', '제목', c.title || '없음', () => words('title')), rowBtn('pencil', '작은 글씨', c.sub || '없음', () => words('sub'))),

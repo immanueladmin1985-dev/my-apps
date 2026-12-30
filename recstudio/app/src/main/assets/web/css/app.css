@@ -318,3 +318,4 @@ small { font-size: 14px; letter-spacing: 0; }
 /* 유튜브 영상과 썸네일 */
 .cover { display: block; margin: 0 auto; width: 100%; background: var(--well); border-radius: 4px; touch-action: none; } .cover.tall { width: auto; height: min(44vh, 400px); }
 .colors.small { grid-template-columns: repeat(9, 1fr); gap: 6px; } .colors.small button { height: 44px; }
+@media (orientation: landscape) and (max-height: 520px) { .cover, .cover.tall { width: auto; height: 46vh; } }

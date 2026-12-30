@@ -80,7 +80,7 @@ function gapSheet(t, g) {
     after > 1 ? rowBtn('arrow-left-to-line', '바로 뒤 조각만', '나머지는 그대로', () => go('one')) : null,
     rowBtn('arrow-left', after > 1 ? '뒤 조각 모두' : '뒤 조각 당기기', '이 트랙만', () => go('track')),
     others ? rowBtn('layers', '모든 트랙 함께', '반주도 잘라 당김', () => go('all')) : null),
-  others ? h('p.note', null, '이 트랙만 당기면 뒤쪽이 다른 트랙보다 빨리 나옵니다.') : null]);
+  others ? h('p.note', null, '이 트랙만 당기면 반주와 어긋날 수 있습니다.') : null]);
 }
 /* 쉬는 동안의 숨소리와 잡음을 한 번에 비운다. 남은 연주는 제자리에 있다 */
 async function hushSheet(t, clips) {
@@ -96,7 +96,7 @@ async function hushSheet(t, clips) {
     info.textContent = n ? n + '곳, 모두 ' + (len / SR).toFixed(1) + '초를 비웁니다' : '비울 만한 곳이 없습니다'; btn.disabled = !n; redraw();
   };
   look();
-  sheet('연주 없는 곳 비우기', [h('p.note', null, '쉬는 동안의 숨소리와 잡음을 지웁니다. 연주는 제자리에 그대로 있습니다.'),
+  sheet('연주 없는 곳 비우기', [h('p.note', null, '쉬는 동안의 숨소리와 잡음을 지웁니다.'),
     h('div.field', null, h('span', null, '비우는 정도'), seg([[0, '조금'], [1, '보통'], [2, '많이']], level, (v) => { level = v; look(); })), info, btn], () => { TL.hush = null; redraw(); });
 }
 /* 조각 여러 개를 골라 함께 옮기고, 복사하고, 지운다 */
