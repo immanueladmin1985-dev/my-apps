@@ -16,7 +16,7 @@
   function stageOf(it) {
     var L = window.LANGS[it.lang];
     for (var i = 0; i < L.stages.length; i++) if (L.stages[i].id === it.sid) return L.stages[i];
-    return null;
+    return M.topicStage ? M.topicStage(it.sid) : null;   // 이번 주 주제(weektopic.js)의 단계는 강의 지도에 없다
   }
   // 정답 하나와 보기 셋. 보기는 문제가 나오는 순간에 "이미 배운 것"(이 단계에서 방금 배운 것 포함,
   // 지금 단계보다 뒤 단계는 제외)으로만 만든다. 같은 단계 것을 먼저 쓴다.
@@ -238,7 +238,7 @@
   M.wrongItems = function (lang) { return M.learnedItems(lang).filter(function (it) { var r = M.P.srs[M.itemKey(it)]; return r && r[0] === 0; }); };
   M.startLesson = function (lang, stage, wrong) {
     M.wrongMode = !!wrong;
-    if (stage) { M.P.last = M.P.last || {}; M.P.last[lang] = stage.id; M.P.ui.lv = M.P.ui.lv || {}; M.P.ui.lv[lang] = window.LANGS[lang].units[stage.unit].level || 'base'; M.save(); }
+    if (stage && !stage.topic) { M.P.last = M.P.last || {}; M.P.last[lang] = stage.id; M.P.ui.lv = M.P.ui.lv || {}; M.P.ui.lv[lang] = window.LANGS[lang].units[stage.unit].level || 'base'; M.save(); }
     var qs = M.buildLesson(lang, stage);
     S = { lang: lang, stage: stage, review: !stage, qs: qs, total: qs.length, i: 0, done: 0, mistakes: 0, combo: 0, best: 0, listenOK: 0, speakOK: 0, correct: 0, answered: false, t0: Date.now() };
     $('lesson').classList.remove('hidden');
@@ -607,7 +607,7 @@
   function finish() {
     var P = M.P, st = S.stage, lang = S.lang;
     var stars = S.mistakes === 0 ? 3 : S.mistakes <= 2 ? 2 : 1;
-    var first = st && !P.prog[lang][st.id];
+    var first = st && !st.topic && !P.prog[lang][st.id];
     var prevStars = st ? (P.prog[lang][st.id] || 0) : 0;
     var water = (S.review ? 25 : 20) + stars * 5 + (first ? 15 : 0) + Math.floor(S.best / 5) * 3;
     var bonus = Math.round(water * M.petBonus() / 100);
@@ -617,7 +617,8 @@
       if (pw) o.water += Math.ceil(water * pw / 100);
       if (pcn) o.coins += Math.ceil(o.coins * pcn / 100);
     }
-    if (st) P.prog[lang][st.id] = Math.max(prevStars, stars);
+    if (st && !st.topic) P.prog[lang][st.id] = Math.max(prevStars, stars);
+    var tp = st && st.topic ? M.topicDone(st) : null;   // 이번 주 주제: 진도 대신 주제 기록에 적고, 둘 다 끝내면 코인
     if (M.digReward) M.digReward();
     P.xp += 10 + stars * 2;
     P.stats.lessons++; P.stats.correct += S.correct; if (stars === 3) P.stats.perfect++;
@@ -645,18 +646,19 @@
     $('lBar').style.width = '100%'; $('lCombo').textContent = '';
     $('lBody').innerHTML = '<div class="result">' +
       '<img class="rpet popin" src="' + M.petImg('happy') + '" alt="">' +
-      '<h2>' + (S.review ? '복습 완료!' : first ? '새 단계 완료!' : '레슨 완료!') + '</h2>' +
+      '<h2>' + (S.review ? '복습 완료!' : tp ? '주제 레슨 완료!' : first ? '새 단계 완료!' : '레슨 완료!') + '</h2>' +
       '<div class="stars">' + [1, 2, 3].map(function (i) { return '<span class="st' + (i <= stars ? ' on' : '') + '" style="animation-delay:' + (i * 0.18) + 's">★</span>'; }).join('') + '</div>' +
       '<div class="rstats"><div><b>' + acc + '%</b><small>정확도</small></div><div><b>' + S.best + '</b><small>최고 연속</small></div><div><b>' + mins + '분</b><small>걸린 시간</small></div></div>' +
       '<div class="rws big">' + M.rewardHtml(o) + '</div>' +
       (bonus ? '<p class="hint">' + esc(M.j(P.petName, '이', '')) + ' 보너스로 물방울 +' + bonus + '</p>' : '') +
       (grew ? '<p class="streakMsg">🔥 연속 ' + P.streak + '일째 공부했어요!</p>' : '') +
       (goalHit ? '<p class="streakMsg">🎯 오늘 목표를 달성했어요!</p>' : '') +
+      (tp ? '<p class="streakMsg">' + (tp.coins ? '🎁 이번 주 주제 완료! 코인 +' + tp.coins : tp.next && !tp.paid ? '하나 더 끝내면 코인 ' + tp.max : '이번 주 코인은 받았어요') + '</p>' : '') +
       (perk.length ? '<p class="perk">🏡 마을 선물: ' + perk.join(' · ') + '</p>' : '') +
       '</div>';
-    var nextSt = st ? window.LANGS[lang].stages[st.idx + 1] : null;
+    var nextSt = tp ? tp.next : st ? window.LANGS[lang].stages[st.idx + 1] : null;
     // 다시 하기: 같은 단계(복습이면 같은 복습)를 처음부터
-    foot(nextSt ? '<div class="row3 fin"><button class="btn" id="lDone">지도로</button><button class="btn" id="lAgain">🔁 다시 하기</button><button class="btn primary" id="lGo">다음 단계 ▶<br><small>' + esc(nextSt.title) + '</small></button></div>'
+    foot(nextSt ? '<div class="row3 fin"><button class="btn" id="lDone">' + (tp ? '마을로' : '지도로') + '</button><button class="btn" id="lAgain">🔁 다시 하기</button><button class="btn primary" id="lGo">다음 단계 ▶<br><small>' + esc(nextSt.title) + '</small></button></div>'
       : '<div class="row2 fin"><button class="btn" id="lAgain">🔁 다시 하기</button><button class="btn primary" id="lDone">계속하기</button></div>');
     var done = S; S = null;
     var after = function () {

@@ -3252,6 +3252,16 @@ body.mtest #bFsTop { display: none !important; }
 .calr em { font-style: normal; font-size: .8rem; font-weight: 700; color: #6b4e3d; }
 .calr i { font-style: normal; font-size: .74rem; font-weight: 800; color: var(--mint-d, #2b9c72); }
 
+/* 이번 주 주제: 광장 게시판 칸 (weektopic.js) */
+.wtpc { padding: 10px; margin-bottom: 6px; background: #fff; border: 2px solid var(--line); border-radius: 14px; box-shadow: 0 2px 0 var(--line); }
+.wtph { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 8px; }
+.wtph img { width: 44px; height: 44px; object-fit: contain; }
+.wtph small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wtpb { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 46px; margin-top: 8px; padding: 6px 12px; background: #f2fcf8; border: 2px solid var(--mint); border-radius: 12px; text-align: left; font-weight: 800; }
+.wtpb span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wtpb em { flex: none; font-style: normal; font-size: .85rem; color: var(--mint-d, #2b9c72); white-space: nowrap; }
+.wtpb.done { background: #faf8fb; border-color: var(--line); }
+
 /* 💡 헷갈리는 표현 해설 */
 .gl.tipw { position: relative; border-color: #f2c94c; }
 .gl .gtipm { position: absolute; top: -9px; right: -7px; font-style: normal; font-size: .8rem; line-height: 1; }
