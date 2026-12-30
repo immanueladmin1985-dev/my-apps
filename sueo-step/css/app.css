@@ -1405,3 +1405,112 @@ span.sh-mi { width: 56px; height: 56px; }
   .bk-menu > .bk-note { grid-area: 5 / 2; }
   .bk-menu:not(:has(#bkSrc)) .bk-go { grid-template-columns: 1fr; }
 }
+
+/* ---------- 카페: 재료를 컵에 직접 넣기 ---------- */
+.pg:has(.cf) .ls-foot.bad .btn { padding-left: 6px; padding-right: 6px; }
+.ls-body:has(> .cf) { padding-top: 4px; padding-bottom: 10px; }
+.sh.cf { height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.cf > .sh-top { flex: 1 1 auto; min-height: 150px; max-height: 560px; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.cf > .cf-say, .cf > .cf-make { flex: none; }
+.cf .sh-cust .pv { position: absolute; inset: 0; }
+.ls-body .cf .sh-cust .pl { width: 100%; height: 100%; margin: 0; }
+.ls-body .cf .sh-cust .pl-box { width: 100%; height: 100%; }
+.cf .sh-bub.sh-mean { font-size: 15px; }
+.cf .sh-bub:not([hidden]):not(.sh-mean) ~ .sh-mean { display: none; }
+.sh-tray.cf-tray { position: relative; display: block; height: auto; padding: 0; overflow: hidden; container-type: size; background: linear-gradient(#fbf6ea 0 74%, #c99b6b 74% 75.6%, #e3bd8d 75.6%); }
+.cf-wrap { position: absolute; left: 50%; bottom: 9%; width: 96%; width: min(114cqw, 66cqh); transform: translateX(-50%); }
+.cf-wrap.c2 { width: 82%; width: min(98cqw, 57cqh); }
+.cf-wrap.c1 { width: 68%; width: min(80cqw, 47cqh); }
+.cf-cup { display: block; width: 100%; overflow: visible; pointer-events: none; }
+.cf-pour { position: absolute; left: calc(50% - 6px); top: -2px; z-index: 2; transform: rotate(-68deg); }
+.cf-pour .cf-mi { width: 60px; height: 60px; }
+.cf-side { position: absolute; left: 4px; right: 4px; bottom: 3px; display: flex; flex-wrap: wrap-reverse; justify-content: flex-end; z-index: 1; }
+.cf-si { width: clamp(28px, 17cqh, 64px); height: clamp(28px, 17cqh, 64px); object-fit: contain; margin-left: -6px; }
+.cf-say { display: flex; gap: 5px; }
+.cf-say .sh-lines { flex: 1; min-width: 0; flex-wrap: nowrap; gap: 5px; }
+.cf-say .sh-ln { flex: 1 1 0; min-width: 0; max-width: 64px; padding: 0; }
+.cf-say > .btn { flex: none; width: 44px; min-height: 44px; padding: 0; margin: 0; }
+.cf-say > .btn[hidden] { display: inline-flex !important; visibility: hidden; }
+.cf-make { display: grid; gap: 8px; }
+.cf-shelf { display: grid; gap: 5px; }
+.cf-row { display: grid; grid-template-columns: 28px repeat(5, minmax(0, 1fr)); gap: 5px; }
+.cf-row > em { align-self: center; font-style: normal; font-size: 12px; font-weight: 600; color: var(--tx2); }
+.cf-b { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; min-height: 59px; padding: 2px 0; border: 1.5px solid var(--line); border-radius: 10px; background: var(--s1); color: var(--tx); font-size: 12px; font-weight: 600; line-height: 1.25; cursor: pointer; touch-action: manipulation; }
+.cf-b:active { background: var(--s2); }
+.cf-b.on { border-color: var(--ac); background: var(--tint); }
+.cf-b.tl { background: var(--s2); gap: 3px; }
+.cf-b.tl:disabled { opacity: .4; }
+.cf-b.tl .ic { width: 22px; height: 22px; }
+.cf-mi { display: block; width: 36px; height: 36px; flex: none; object-fit: contain; }
+.cf-mi svg { display: block; width: 100%; height: 100%; }
+.cf-mi.z1 { transform: scale(.62); }
+.cf-mi.z2 { transform: scale(.8); }
+.cf-t { position: absolute; left: 4px; top: 4px; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; }
+.cf-t .mk { width: 12px; height: 12px; color: #fff; }
+.cf-t.hot { background: #c2410c; }
+.cf-t.cold { background: #1d6fa8; }
+.cf-n { position: absolute; right: 3px; top: 3px; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--ac); color: #fff; font-size: 11px; line-height: 1; }
+.cf-n .ic { width: 12px; height: 12px; stroke-width: 3.4; }
+.cf-shelf.r2 .cf-b { min-height: 100px; font-size: 14px; }
+.cf-shelf.r2 .cf-mi { width: 54px; height: 54px; }
+.cf-shelf.r3 .cf-b { min-height: 88px; font-size: 13px; }
+.cf-shelf.r3 .cf-mi { width: 50px; height: 50px; }
+.cf-shelf .cf-b.tl { font-size: 12px; }
+.cf-rec { display: flex; align-items: center; gap: 4px; }
+.cf-rec > .ic { width: 16px; height: 16px; flex: none; color: var(--tx2); }
+.cf-ri { position: relative; display: grid; justify-items: center; gap: 2px; width: 74px; }
+.cf-ri .cf-mi { width: 44px; height: 44px; }
+.cf-ri small { font-size: 12px; font-weight: 600; }
+.cf-ri .cf-t { left: 10px; top: 0; }
+.cf-news { gap: 8px; }
+.cf-news .pg-hero { padding: 8px 14px; }
+.cf-news .sh-hero-ic { width: 48px; height: 48px; }
+.cf-news .sh-new { padding: 8px 14px; gap: 6px; }
+.cf-news .sec-h { margin-top: 2px; margin-bottom: 0; }
+@media (max-height: 760px) and (orientation: portrait) { .cf-news .pg-note { font-size: 13px; line-height: 1.35; } .cf-news .chip { min-height: 38px; } .cf-news .cf-ri .cf-mi { width: 36px; height: 36px; } }
+@media (orientation: landscape) { .pg-wrap.cf-news { max-width: 1040px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .cf-news > .pg-hero, .cf-news > h3, .cf-news > .pg-note { grid-column: 1 / -1; } .cf-news > .chips { grid-column: 1 / -1; } }
+.cf-prev { width: 96px; padding-top: 8px; }
+@media (max-height: 760px) and (orientation: portrait) { .cf-shelf.r3 .cf-b { min-height: 70px; } .cf-shelf.r3 .cf-mi { width: 42px; height: 42px; } .cf-shelf.r5 .cf-b, .cf-shelf.r4 .cf-b { min-height: 50px; } .cf-shelf.r5 .cf-mi, .cf-shelf.r4 .cf-mi { width: 29px; height: 29px; } .cf-shelf.r5 { gap: 4px; } .cf-t { width: 16px; height: 16px; } }
+@media (min-width: 700px) and (min-height: 600px) {
+  .sh.cf { gap: 14px; }
+  .cf-shelf, .cf-make { gap: 8px; }
+  .cf-row { grid-template-columns: 40px repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .cf-row > em { font-size: 15px; }
+  .cf-shelf .cf-b { min-height: 88px; font-size: 16px; }
+  .cf-shelf .cf-mi { width: 54px; height: 54px; }
+  .cf-shelf .cf-b.tl { font-size: 14px; }
+  .cf-t { width: 26px; height: 26px; }
+  .cf-t .mk { width: 18px; height: 18px; }
+  .cf-n { min-width: 26px; height: 26px; border-radius: 13px; font-size: 15px; }
+  .cf-n .ic { width: 16px; height: 16px; }
+}
+@media (orientation: landscape) {
+  .sh.cf { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-items: stretch; gap: 8px 16px; }
+  .cf > .cf-make { align-content: start; }
+  .cf > .sh-top { grid-area: 1 / 1 / 3 / 2; max-height: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .ls-body:has(> .cf) { padding-top: 0; padding-bottom: 6px; }
+  .sh.cf { grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); gap: 6px 12px; }
+  .cf > .sh-top { min-height: 0; }
+  /* 두 잔이면 잔 고르기를 손님 아래로 옮깁니다. */
+  .sh.cf { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .cf > .cf-make { display: contents; }
+  .cf .sh-its { grid-area: 3 / 1; }
+  .cf-shelf { grid-area: 2 / 2 / 4 / 3; align-content: start; }
+  .cf-say .sh-ln, .cf-say > .btn { min-height: 38px; }
+  .cf .sh-its > button { min-height: 34px; }
+  .cf-shelf, .cf-shelf.r5 { display: flex; flex-wrap: wrap; gap: 4px; }
+  .cf-row { display: contents; }
+  .cf-row > em { flex: none; width: 24px; font-size: 11px; }
+  .cf-row:not(:first-child) > em { margin-left: 2px; }
+  .cf-shelf[class] .cf-b { flex: none; width: 44px; min-height: 44px; font-size: 11px; line-height: 1.1; }
+  .cf-shelf[class] .cf-mi { width: 27px; height: 27px; }
+  .cf-shelf.r2 .cf-b { width: 60px; min-height: 60px; font-size: 12px; }
+  .cf-shelf.r2 .cf-mi { width: 38px; height: 38px; }
+  .cf-shelf .cf-b.tl .one { display: none; }
+  .cf-t { left: 1px; top: 1px; width: 15px; height: 15px; }
+  .cf-t .mk { width: 10px; height: 10px; }
+  .cf-n { right: 1px; top: 1px; min-width: 15px; height: 15px; padding: 0 2px; font-size: 11px; }
+  .cf .sh-bub { padding: 4px 6px; font-size: 13px; }
+}
