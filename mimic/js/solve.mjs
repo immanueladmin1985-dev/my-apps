@@ -97,17 +97,24 @@ const DEEP = 0.5;
 
 /* 읽은 점은 골반에 둘뿐이라 엉덩이를 옆으로 뺀 것을 적게 봅니다. 몸 테두리에서 엉덩이 한가운데가 점보다 얼마나 옆에 있는지 재어 보탭니다. (몸통 길이 대비, 화면 오른쪽이 +) */
 function lean(frames, pic, aspect, fps) {
-  const n = pic.length, v = new Float64Array(n), k = new Float64Array(n);
+  const n = pic.length, v = new Float64Array(n), k = new Float64Array(n), row = new Array(n).fill(null);
   for (let i = 0; i < n; i++) {
     const m = frames[i].m, p = pic[i]; if (!m || m.length < 48) continue;
     const at = j => [p[j][0] * aspect, p[j][1]], mid = (a, b) => [(at(a)[0] + at(b)[0]) / 2, (at(a)[1] + at(b)[1]) / 2], S = mid(11, 12), H = mid(23, 24), T = Math.hypot(H[0] - S[0], H[1] - S[1]) || 1; if (H[1] - S[1] < T * 0.8) continue;
+    const face = Math.min(1, Math.max(0, (Math.abs(at(11)[0] - at(12)[0]) / T - 0.3) / 0.2));
+    /* 허리: 팔이 옆구리에 붙어 있지 않을 때만, 갈비뼈 아래에서 골반 위까지 몸 가운데가 어디인지 봅니다. */
+    if (![13, 14, 15, 16].some(j => { const q = at(j), dy = (q[1] - S[1]) / T; return p[j][3] > 0.3 && dy > 0.4 && dy < 1 && Math.abs(q[0] - S[0]) / T < 0.75; })) row[i] = { c: [5, 6, 7, 8].map(j => (m[j * 2] - m[j * 2 + 1]) / 2), k: face };
     /* 손이나 팔이 엉덩이 옆에 있으면 테두리가 팔까지 재므로 셈에서 뺍니다. */
     if ([13, 14, 15, 16].some(j => { const q = at(j), dx = Math.abs(q[0] - H[0]) / T, dy = (q[1] - H[1]) / T; return p[j][3] > 0.3 && dy > -0.35 && dy < 0.4 && dx > 0.22 && dx < 0.9; })) continue;
     const l = []; for (let j = 10; j < 15; j++) l.push((m[j * 2] - m[j * 2 + 1]) / 2);
-    v[i] = Math.max(-0.16, Math.min(0.16, pick(l, 0.5) * 0.7)); k[i] = Math.min(1, Math.max(0, (Math.abs(at(11)[0] - at(12)[0]) / T - 0.3) / 0.2)); /* 옆모습에서는 배와 엉덩이가 원래 치우쳐 있어 쓰지 않습니다. */
+    v[i] = Math.max(-0.16, Math.min(0.16, pick(l, 0.5) * 0.7)); k[i] = face; /* 옆모습에서는 배와 엉덩이가 원래 치우쳐 있어 쓰지 않습니다. */
   }
   const w = Math.max(1, fps * 0.07), R = Math.ceil(w * 3), out = new Float64Array(n);
   for (let i = 0; i < n; i++) { let a = 0, b = 0.25; for (let j = Math.max(0, i - R); j <= Math.min(n - 1, i + R); j++) { const g = Math.exp(-(((j - i) / w) ** 2) / 2) * k[j]; a += v[j] * g; b += g; } out[i] = a / b; }
+  /* 엉덩이를 옆으로 빼도 허리는 어깨 아래에 남습니다. 어깨와 (빠진) 엉덩이를 잇는 줄에서 허리가 얼마나 옆에 있는지 */
+  const bow = row.map((r, i) => { if (!r) return null; let a = 0, b = 0; r.c.forEach((c, e) => { const t = (e + 5) / 11, u = 1 - t, h = u < 0.45 ? u / 0.45 : (1 - u) / 0.55; a += (c - out[i] * t) * h; b += h * h; }); return Math.max(-0.14, Math.min(0.14, a / b)); });
+  out.bow = Float64Array.from(bow, (_, i) => { let a = 0, b = 0.25; for (let j = Math.max(0, i - R); j <= Math.min(n - 1, i + R); j++) if (row[j]) { const g = Math.exp(-(((j - i) / w) ** 2) / 2) * row[j].k; a += bow[j] * g; b += g; } return a / b; });
+  out.sure = Float64Array.from(row, (_, i) => { let a = 0; for (let j = Math.max(0, i - R); j <= Math.min(n - 1, i + R); j++) if (row[j]) a = Math.max(a, Math.exp(-(((j - i) / w) ** 2) / 2) * row[j].k); return a; });
   return out;
 }
 /* 골반과 어깨의 좌우 기울기는 화면에서 또렷이 보이지만, 입체로 읽은 점에서는 절반도 안 남습니다. 화면에서 읽은 기울기로 맞추고, 내려간 쪽 무릎을 그만큼 굽혀 두 발을 바닥에 둡니다. */
@@ -218,7 +225,7 @@ export function solve(raw, power = 1) {
   for (let i = 0; i < n; i++) {
     const f = frames[i].f; if (f) lastFace = lastFace.map((v, k) => v + ((f[k] || 0) - v) * (k < 2 ? 0.8 : 0.6));
     face.set(lastFace, i * F);
-    const got = one(body[i], L[i], R[i], legs, mem, way.back[i], way.turn[i], dip[i]);
+    const got = one(body[i], L[i], R[i], legs, mem, way.back[i], way.turn[i], dip[i], near.bow[i] * power, near.sure[i] * (1 - way.back[i]) * Math.min(1, power));
     BONES.forEach((b, k) => { const r = got[b]; q.set(r ? [r.x, r.y, r.z, r.w] : [0, 0, 0, 1], (i * BONES.length + k) * 4); });
   }
   /* 손이 갑자기 보이거나 사라질 때 튀지 않게, 손목과 손가락은 앞뒤 장면과 조금 섞습니다. */
@@ -247,7 +254,8 @@ function flow(q, n, fps) {
   });
 }
 
-function one(w, lh, rh, legs, mem, back, turned, dip = 0) {
+const BOW = 1;
+function one(w, lh, rh, legs, mem, back, turned, dip = 0, bow = 0, sure = 0) {
   const p = w.map(vec), W = {}, out = {};
   const set = (n, r, par) => { W[n] = r; out[n] = (par ? W[par].clone().invert() : new THREE.Quaternion()).multiply(r); };
   const trunk = (l, r, u) => { const a = sub(l, r).normalize(), b = flat(u, a).normalize(); return quat(a, b, a.clone().cross(b)); };
@@ -265,7 +273,10 @@ function one(w, lh, rh, legs, mem, back, turned, dip = 0) {
   waist.premultiply(spin(front, Math.max(-0.35, Math.min(0.35, -miss / 0.28))));
   /* 골반을 앞뒤로 기울이면 허리가 뒤나 앞으로 휘어, 어깨는 제자리에 남습니다. */
   if (dip) waist.multiply(spin(X, Math.max(-0.6, Math.min(0.6, (up.clone().sub(along).dot(front) / 0.28) * Math.min(1, Math.abs(dip) / 0.1)))));
-  set('hips', hips); set('spine', waist, 'hips'); set('chest', chest, 'spine');
+  /* 영상에서 허리가 있던 자리로 허리를 옮깁니다. 어깨는 제자리에 남고, 골반과 가슴 사이가 휩니다. */
+  const ribs = chest.clone();
+  if (sure > 0) { const x = r => Y.clone().applyQuaternion(r).x, at = x(hips) * 0.17 + x(waist) * 0.28, now = at - (at + x(chest) * 0.55) * 0.45, d = Math.max(-0.12, Math.min(0.12, (bow - now) * sure * BOW)); waist.premultiply(spin(Z, -Math.asin(d / 0.28))); ribs.premultiply(spin(Z, Math.asin(d / 0.55))); }
+  set('hips', hips); set('spine', waist, 'hips'); set('chest', ribs, 'spine');
   const hx = sub(p[7], p[8]).normalize(), fw = flat(sub(p[0], mid(p[7], p[8])), hx).normalize();
   const head = spin(hx, -0.22).multiply(quat(hx, fw.clone().cross(hx), fw));
   /* 뒤에서는 얼굴이 안 보여 머리 방향이 짐작이므로, 몸을 따라가게 합니다. */

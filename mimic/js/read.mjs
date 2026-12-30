@@ -89,6 +89,20 @@ export function edge(m, p, aspect) {
     for (const g of [-1, 1]) { let far = 0, gap = 0; for (let d = 0; d < T * 1.1; d += step) { if (see(c[0] + n[0] * d * g, c[1] + n[1] * d * g)) { far = d; gap = 0; } else if ((gap += step) > (t <= 1 ? T * 0.04 : T * 0.12)) break; } out.push(Math.round((far / T) * 1000) / 1000); } }
   return out;
 }
+/* 골반 둘레의 점: 허리, 골반 양쪽, 엉덩이 바깥 양쪽 (화면 자리 0~1). m 은 edge 의 값, mem 은 앞 장면의 폭.
+   팔이 옆에 붙었거나 옆모습이거나 테두리가 없으면 앞 장면의 폭으로 어림하고 sure 를 false 로 둡니다. */
+export function girdle(p, m, aspect, mem = {}) {
+  if (!p || Math.min(p[23][3], p[24][3]) < 0.3) return null;
+  const at = j => [p[j][0] * aspect, p[j][1]], mid = (a, b) => [(at(a)[0] + at(b)[0]) / 2, (at(a)[1] + at(b)[1]) / 2], S = mid(11, 12), H = mid(23, 24), T = Math.hypot(H[0] - S[0], H[1] - S[1]); if (T < 0.02) return null;
+  const n = [(H[1] - S[1]) / T, -(H[0] - S[0]) / T], a = at(23), b = at(24), l = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1e-6; let u = [(a[0] - b[0]) / l, (a[1] - b[1]) / l]; if (u[0] * n[0] + u[1] * n[1] < 0) u = [-u[0], -u[1]];
+  /* 옆모습에서는 두 골반 점이 겹쳐 줄의 기울기를 믿을 수 없으므로 몸통에 직각으로 둡니다. */
+  const front = Math.abs(at(11)[0] - at(12)[0]) / T > 0.4; if (!front || u[0] * n[0] + u[1] * n[1] < 0.5) u = n;
+  const half = (l / T) / 2, near = (lo, hi, wide) => [13, 14, 15, 16].some(j => { const q = at(j), dx = q[0] - H[0], dy = q[1] - H[1], v = -(dx * n[1] - dy * n[0]) / T, h = Math.abs(dx * n[0] + dy * n[1]) / T; return p[j][3] > 0.3 && v > lo && v < hi && h > 0.22 && h < wide; }), med = v => v.sort((x, y) => x - y)[v.length >> 1], keep = (k, v, ok) => (mem[k] = ok && v != null ? (mem[k] == null ? v : mem[k] + (v - mem[k]) * 0.6) : mem[k] ?? null);
+  const clear = !!m && !near(-0.35, 0.4, 0.9), trim = !!m && front && !near(-0.6, 0, 0.75), side = e => med((front ? [10, 11, 12, 13, 14] : [9, 10, 11]).map(j => m[j * 2 + e]));
+  const R = keep('r', m && side(0), clear) ?? half * 1.9, L = keep('l', m && side(1), clear) ?? half * 1.9; let w = 7; if (m) for (let j = 6; j < 10; j++) if (m[j * 2] + m[j * 2 + 1] < m[w * 2] + m[w * 2 + 1]) w = j;
+  const c = keep('c', m && (m[w * 2] - m[w * 2 + 1]) / 2, trim) ?? 0, out = q => [q[0] / aspect, q[1]], go = (e, k) => [H[0] + e[0] * k * T, H[1] + e[1] * k * T];
+  return { waist: out([S[0] + ((H[0] - S[0]) * w) / 11 + n[0] * c * T, S[1] + ((H[1] - S[1]) * w) / 11 + n[1] * c * T]), hips: [p[23].slice(0, 2), p[24].slice(0, 2)], rims: [out(go(u, Math.max(half * 1.15, R))), out(go(u, -Math.max(half * 1.15, L)))], mid: out(H), sure: clear && front, trim, size: T };
+}
 const pts = (a, d) => (a && a.length ? a.map(p => [p.x, p.y, p.z, p.visibility == null ? 1 : p.visibility].slice(0, d)) : null);
 
 /* 화면이 다른 장면으로 바뀌었는지 봅니다. 사람이 빨리 움직여도 그림 전체와 색이 한꺼번에 바뀌지는 않습니다. */
@@ -127,7 +141,7 @@ function widen(s, W, h) {
   };
 }
 
-/* step(지금 몇 번째, 모두 몇 개, 장면 그림, 몸의 점) 을 장면마다 부릅니다. stop.now 가 참이 되면 그만둡니다.
+/* step(지금 몇 번째, 모두 몇 개, 장면 그림, 몸의 점, 몸의 테두리) 를 장면마다 부릅니다. stop.now 가 참이 되면 그만둡니다.
    spot(장면 그림) 을 주면 첫 장면과 화면이 바뀐 장면마다 불러, 사람이 잡아 준 자리(widen 의 s)와 짚은 관절(s.mark)을 받습니다. 없으면 그대로 읽습니다. */
 export async function read(blob, from, to, fps, step, stop, spot) {
   const n = Math.max(2, Math.round((to - from) * fps)), times = Array.from({ length: n }, (_, i) => from + i / fps);
@@ -156,7 +170,7 @@ export async function read(blob, from, to, fps, step, stop, spot) {
       if (wide) { wide.follow(o.p); o.yaw = yaw; }
       frames.push(o);
       if (!thumb && o.p && i >= n * 0.3) thumb = shrink(pic);
-      step(++i, n, pic, o.p);
+      step(++i, n, pic, o.p, o.m);
       await new Promise(ok => setTimeout(ok, 0));
     }
   } finally { end(); }

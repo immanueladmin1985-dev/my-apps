@@ -1,5 +1,5 @@
 /* 따라쟁이 화면 흐름: 첫 화면 → 구간 고르기 → 읽기 → 보기. 모두 같은 창에서 바뀝니다. */
-import { read, FILES } from './read.mjs';
+import { read, girdle, FILES } from './read.mjs';
 import { solve, hips, swing } from './solve.mjs';
 import { Stage, CHARS } from './stage.mjs';
 import { Make } from './make.mjs';
@@ -125,12 +125,20 @@ $('#cBack').onclick = leave;
 
 /* ---------- 읽기 ---------- */
 const LINES = [[11, 13], [13, 15], [12, 14], [14, 16], [11, 12], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
-function sketch(pic, p) {
+/* 골반 둘레는 다른 색 점 다섯 개로 보여 줍니다. 팔에 가려지거나 옆모습이라 어림한 점은 흐리게 그립니다. */
+function waistline(g, o, w, h) {
+  const xy = q => [q[0] * w, q[1] * h], r = Math.max(3, Math.min(w / 85, o.size * h * 0.05)), hue = '#ffd400', edge = 'rgba(0,0,0,.75)', [a, b] = o.rims.map(xy), m = xy(o.mid), t = xy(o.waist);
+  const line = (p, q, sure) => { g.globalAlpha = sure ? 1 : 0.4; for (const [c, k] of [[edge, r * 1.05], [hue, r * 0.55]]) { g.strokeStyle = c; g.lineWidth = k; g.beginPath(); g.moveTo(...p); g.lineTo(...q); g.stroke(); } };
+  const dot = (q, sure) => { g.globalAlpha = sure ? 1 : 0.4; g.beginPath(); g.arc(q[0], q[1], r, 0, 7); g.fillStyle = hue; g.fill(); g.strokeStyle = edge; g.lineWidth = r * 0.33; g.stroke(); };
+  line(t, m, o.trim); line(a, b, o.sure); dot(t, o.trim); dot(a, o.sure); dot(b, o.sure); o.hips.forEach(q => dot(xy(q), true)); g.globalAlpha = 1;
+}
+function sketch(pic, p, o) {
   const c = $('#bC'), s = Math.min(1, 640 / Math.max(pic.width, pic.height)), w = Math.round(pic.width * s), h = Math.round(pic.height * s);
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   const g = c.getContext('2d'); g.drawImage(pic, 0, 0, w, h); if (!p) return;
   g.lineWidth = Math.max(3, w / 110); g.lineCap = 'round'; g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--ac').trim() || '#b8432f';
   for (const [a, b] of LINES) { if (p[a][3] < 0.4 || p[b][3] < 0.4) continue; g.beginPath(); g.moveTo(p[a][0] * w, p[a][1] * h); g.lineTo(p[b][0] * w, p[b][1] * h); g.stroke(); }
+  if (o) waistline(g, o, w, h);
 }
 $('#cGo').onclick = async () => {
   const s = src, stop = { now: false }; s.bye();
@@ -142,11 +150,11 @@ $('#cGo').onclick = async () => {
   /* 첫 장면과 화면이 바뀐 장면에서 자리를 잡아 줄 때까지 기다렸다가 이어 읽습니다. */
   const spot = async pic => { const w = performance.now(); go('spot'); const r = await Spot.ask(pic, spots++ > 0); if (stop.now) return null; go('busy'); if (t0) t0 += performance.now() - w; else $('#bMsg').textContent = (await ready()) ? '준비하는 중' : '처음 한 번만 필요한 파일을 받는 중'; return r; };
   try {
-    const raw = await read(s.file, s.a, s.b, s.fps, (i, n, pic, p) => {
+    const wide = {}, raw = await read(s.file, s.a, s.b, s.fps, (i, n, pic, p, m) => {
       if (stop.now) return;
       if (i === 1) t0 = performance.now();
       const left = i > 5 ? ((performance.now() - t0) / (i - 1)) * (n - i) / 1000 : 0;
-      $('#bBar').style.width = `${(i / n) * 100}%`; sketch(pic, p);
+      $('#bBar').style.width = `${(i / n) * 100}%`; sketch(pic, p, girdle(p, m, pic.width / pic.height, wide));
       $('#bMsg').textContent = `${Math.round((i / n) * 100)}%` + (left > 1 ? ` · ${left > 90 ? Math.round(left / 60) + '분' : Math.ceil(left / 5) * 5 + '초'}쯤 남았습니다` : '');
     }, stop, s.part ? spot : null);
     if (!raw || stop.now) return;
