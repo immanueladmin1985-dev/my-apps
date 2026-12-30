@@ -114,13 +114,14 @@
   }
   function boardSheet() {
     var res = residents(), asks = res.filter(function (c) { return M.miniAvail && M.miniAvail(c.id); }), nm = nextMover();
-    var d = M.modal('<h3>📋 광장 게시판</h3>' + (M.calBoardHtml ? M.calBoardHtml() : '') +
+    var d = M.modal('<h3>📋 광장 게시판</h3>' + (M.topicBoardHtml ? M.topicBoardHtml() : '') + (M.calBoardHtml ? M.calBoardHtml() : '') +
       '<h4>오늘의 부탁</h4>' + (asks.length ? '<div class="list">' + asks.map(function (c) { var m = M.miniFor(c.id); return '<button class="reqc" data-ask="' + m.id + '"><span class="rqwho">' + resImg(c) + '<small>' + esc(c.name) + '</small></span><span class="rqtxt"><b>' + m.icon + ' ' + esc(m.name.replace(c.name + '의 ', '').replace(c.name + '와 ', '')) + '</b><small>도와주면 코인 · 친밀도 ♥</small></span><span class="rqgo">가기</span></button>'; }).join('') + '</div>' : '<p class="hint">오늘 부탁은 다 들어줬어요! 주민과 더 친해지면 새 부탁이 생겨요.</p>') +
       (M.dishOrderHtml ? M.dishOrderHtml() : '') +
       '<h4>마을 소식</h4><ul class="unl">' + (nm ? '<li>가게 레벨 <b>' + nm.lv + '</b>부터 <b>새로운 친구</b>가 이사 와요.</li>' : '<li>모든 주민이 이사 왔어요!</li>') +
       '<li>지금 주민 ' + res.length + '명이 살고 있어요.</li></ul>' +
       '<button class="btn wide" data-quests>⭐ 오늘의 퀘스트 보기</button><button class="btn primary wide" data-close>닫기</button>');
     d.addEventListener('click', function (e) {
+      var tp = e.target.closest('[data-wtopic]'); if (tp) { d.close(); M.topicStart(tp.dataset.wtopic); return; }
       var a = e.target.closest('[data-ask]'); if (a) { d.close(); M.miniIntro(a.dataset.ask, 'village'); return; }
       var od = e.target.closest('[data-order]'); if (od && !od.disabled) { if (M.dishOrderDeliver(+od.dataset.order)) d.close(); return; }
       if (e.target.closest('[data-quests]')) { d.close(); M.openQuests(); }
@@ -136,7 +137,7 @@
       sec('🍳 요리와 배틀', ['모은 재료로 집에서 <b>요리</b>하고, 먹으면 잠깐 힘이 나는 효과(버프)가 붙어요.', '🪲 잡은 곤충으로 <b>곤충 배틀</b>을 해요. 이기면 곤충이 강해져요.']) +
       sec('🏆 행사', ['주말에는 <b>대회</b>가 열려요. 토요일은 가장 큰 물고기를 겨루는 낚시 대회, 일요일은 곤충 점수를 모으는 곤충 대회예요. 다음 날 상을 받아요.', '가을(9~11월)·크리스마스(12월)·새해(1~2월)에는 <b>계절 장식</b>이 놓이고, 누르면 계절 인사를 배워요. 행사 기간은 광장 게시판의 <b>행사 공지</b>와 <b>1년 행사표</b>에서 볼 수 있어요. 맑은 밤에는 별똥별이 지나가요.', '⭐ 정해진 일을 해내면 <b>스티커</b>를 모아요.']) +
       sec('📷 사진과 가족', ['오른쪽 위 📷 단추로 마을을, 집에서는 방 왼쪽 위 📷 단추로 방을 찍어요. 사진첩에 모으거나 기기에 저장해요.', '💕 <b>가족 연결</b>(설정)을 하면 서로의 토끼가 마을에 보이고, 선물·사진을 보내고, 같이 놀이를 할 수 있어요.']) +
-      sec('📖 공부와 이어지기', ['레슨을 하면 하루 처음 세 번은 <b>낚시 미끼</b>를 받고, 오늘 목표를 채우면 <b>행운의 향수</b>를 받아요.']) +
+      sec('📖 공부와 이어지기', ['레슨을 하면 하루 처음 세 번은 <b>낚시 미끼</b>를 받고, 오늘 목표를 채우면 <b>행운의 향수</b>를 받아요.', '📋 광장 게시판의 <b>이번 주 주제</b>에서 낱말과 회화를 모두 끝내면 한 주에 한 번 코인을 받아요. 주제는 월요일마다 바뀌어요.']) +
       '</div><button class="btn primary wide" data-close>닫기</button>', { cls: 'bagsheet' });
   }
   function resImg(c) { var s = M.custImg(c.id); return s ? '<img src="' + s + '" alt="">' : c.em; }
