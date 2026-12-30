@@ -1,6 +1,6 @@
 'use strict';
 /* 분식집, 과일 가게, 피자 가게: 넣은 재료를 그릇, 바구니, 도우 위에 그대로 그립니다. 누르는 화면은 play-cafe.js, 규칙은 play-shop.js 에 있습니다.
-   그림을 바꾸려면 img/k-이름.png 를 넣고 js/play.js 의 PLAY_IMGS 에 'k-이름'을 더하면 아래 선 그림 대신 그 그림이 나옵니다. 이름은 ST_ART 의 이름과 같고, [가로, 세로, 가운데 높이]가 놓이는 자리입니다. */
+   그림을 바꾸려면 img/k-이름.webp 를 넣고 js/play.js 의 PLAY_IMGS 에 'k-이름'을 더하면 아래 선 그림 대신 그 그림이 나옵니다. 이름은 ST_ART 의 이름과 같고, [가로, 세로, 가운데 높이]가 놓이는 자리입니다. */
 const ST_L = `stroke="${CUP_INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
 const stRep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
 const stAt = (n, r, k = 2.39996) => i => { const d = r * Math.sqrt((i + 0.5) / n), a = i * k; return [Math.cos(a) * d, Math.sin(a) * d]; };
@@ -43,7 +43,7 @@ const ST_ART = {
 };
 /* 그림 하나. x y 자리에 s 배로, 새 그림이 있으면 그 그림을 씁니다. */
 function stArt(name, x, y, s = 1, rot = 0) {
-  const a = ST_ART[name], im = PLAY_IMGS.includes('k-' + name) ? `<image href="img/k-${name}.png" x="${-a[0] / 2}" y="${a[2] - a[1] / 2}" width="${a[0]}" height="${a[1]}"/>` : a[3]();
+  const a = ST_ART[name], im = PLAY_IMGS.includes('k-' + name) ? `<image href="img/k-${name}.webp" x="${-a[0] / 2}" y="${a[2] - a[1] / 2}" width="${a[0]}" height="${a[1]}"/>` : a[3]();
   return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot}) scale(${s})">${im}</g>`;
 }
 const ST_W = { 버섯: 'mushroom', 양파: 'onion', 고기: 'meat', 토마토: 'tomato', 새우: 'shrimp', 옥수수: 'corn', 감자: 'potato', 고추: 'chili', 떡: 'tteok', 김치: 'kimchi' };
@@ -93,7 +93,7 @@ const Stall = {
     let n = 0;
     cap.forEach((c, row) => {
       const m = Math.min(c, fr.length - n), y = 4 - row * 27, one = [];
-      for (let i = 0; i < m; i++) { const w = fr[n++].slice(3), x = (i - (Math.max(m, c - 1) - 1) / 2) * (row > 3 ? 40 : 38), id = (seen[w] = (seen[w] || 0) + 1); one.push([`${w}${id}@${n}`, `<image href="img/${img[w]}.png" x="${(x - 27).toFixed(1)}" y="${y - 40}" width="54" height="54"/>`]); }
+      for (let i = 0; i < m; i++) { const w = fr[n++].slice(3), x = (i - (Math.max(m, c - 1) - 1) / 2) * (row > 3 ? 40 : 38), id = (seen[w] = (seen[w] || 0) + 1); one.push([`${w}${id}@${n}`, `<image href="img/${img[w]}.webp" x="${(x - 27).toFixed(1)}" y="${y - 40}" width="54" height="54"/>`]); }
       up.unshift(...one);
     });
     out.push(...up, ['front' + (box ? 1 : 0), stArt(box ? 'box-front' : 'basket-front', 0, 0)]);
@@ -133,7 +133,7 @@ const ST_ROWS = {
   ],
   fruit: [
     ['과일', 1, CF_FRUIT.map(([n, im], i) => ({ k: 'fr:' + n, im, n, day: i > 4 ? 2 : 1 }))],
-    ['담기', 3, [{ k: 'pack:yes', ic: 'package', n: '포장' }, { k: 'pack:box', ic: 'gift', n: '상자' }]]
+    ['담기', 3, [{ k: 'pack:yes', im: 'k-pack-yes', n: '포장' }, { k: 'pack:box', im: 'k-pack-box', n: '상자' }]]
   ],
   pizza: [
     ['크기', 1, [1, 2, 3].map(z => ({ k: `size:${z}`, im: 'i-pizza', n: ['작은 것', '보통', '큰 것'][z - 1], a: ['작은 피자', '보통 피자', '큰 피자'][z - 1], z }))],

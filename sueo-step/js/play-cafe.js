@@ -1,8 +1,7 @@
 'use strict';
 /* 수어 가게: 재료를 누르면 그대로 들어가는 화면입니다(네 가게가 같이 씀). 주문과 채점 규칙은 play-shop.js, 분식·과일·피자의 재료와 그림은 play-stall.js 에 있습니다.
    컵은 넣은 차례(log)만 보고 그립니다. 재료 그림은 img 폴더의 그림이고, 컵과 얼음, 티백은 여기에서 선으로 그립니다. */
-const CUP_INK = '#12302f';
-const CUP_TEA = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 22h24l5 7v28H15V29z" fill="#eef0da" stroke="${CUP_INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M19 38h26v15H19z" fill="#5f9a55"/><path d="M32 22C30 12 40 14 46 9" fill="none" stroke="${CUP_INK}" stroke-width="2"/><path d="M44 3h14v14H44z" fill="#7fae66" stroke="${CUP_INK}" stroke-width="2.4" stroke-linejoin="round"/></svg>`;
+const CUP_INK = '#5d6f66';
 const Cup = {
   n: 0,
   mix(a, b, t) { const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), y = h(b); return '#' + h(a).map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join(''); },
@@ -30,16 +29,17 @@ const Cup = {
     const ice = Math.max(F.ice, S.ice), had = F.ice * 3, cubes = ice * 3, melt = S.ice < F.ice ? 1 - k : 1;
     const cube = (x, y, s, r, op) => `<use href="#${id}i" transform="translate(${x} ${y.toFixed(1)}) rotate(${r}) scale(${(s / 47).toFixed(2)})" opacity="${(op * melt).toFixed(2)}"/>`;
     let g = `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${top}"/><stop offset=".45" stop-color="${mix(top, bot, 0.55)}"/><stop offset="1" stop-color="${bot}"/></linearGradient>
+      <linearGradient id="cupsh"><stop offset=".1" stop-color="#3a1f0c" stop-opacity=".22"/><stop offset=".3" stop-color="#fff4d8" stop-opacity=".2"/><stop offset=".55" stop-color="#fff4d8" stop-opacity="0"/><stop offset=".92" stop-color="#3a1f0c" stop-opacity=".3"/></linearGradient>
       <clipPath id="${id}c"><path d="M${lx(20)} 20 L${lx(B)} ${B} Q${C} ${B + 22} ${rx(B)} ${B} L${rx(20)} 20Z"/></clipPath>
       <g id="${id}i" stroke="#6b95a0" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M0 -23 20 -14 20 11 0 22 -20 11 -20 -14Z" fill="#cfe7ec"/><path d="M-20 -14 0 -23 20 -14 0 -4Z" fill="#e9f6f8" stroke="none"/><path d="M0 -4 20 -14 20 11 0 22Z" fill="#b5d8e0" stroke="none"/><path d="M0 -23 20 -14 20 11 0 22 -20 11 -20 -14Z" fill="none"/><path d="M-19 -13 0 -4 19 -13M0 -4V20" fill="none" stroke-width="1.6"/><path d="M-14 -5V5" stroke="#fff" stroke-width="3.4"/></g></defs>`;
     if (S.hot && k > 0.4) g += '<g fill="none" stroke="#d9b48a" stroke-width="5" stroke-linecap="round" opacity=".9"><path d="M96 8c-9-9 8-15 0-26"/><path d="M127 4c-10-11 9-18 0-31"/><path d="M158 8c-9-9 8-15 0-26"/></g>';
-    g += `<path d="M37 47 L60 226 Q${C} 254 195 226 L218 47Z" fill="#cfe3dd"/><path d="M${lx(47)} 47 L${lx(B)} ${B} Q${C} ${B + 22} ${rx(B)} ${B} L${rx(47)} 47Z" fill="#eef6f3"/><ellipse cx="${C}" cy="47" rx="82" ry="29" fill="#e3f0ec"/><g clip-path="url(#${id}c)">`;
+    g += `<path d="M37 47 L60 226 Q${C} 254 195 226 L218 47Z" fill="#c3d8d2" opacity=".6"/><path d="M${lx(47)} 47 L${lx(B)} ${B} Q${C} ${B + 22} ${rx(B)} ${B} L${rx(47)} 47Z" fill="#f1f3e6" opacity=".55"/><ellipse cx="${C}" cy="47" rx="82" ry="29" fill="#e8efe2" opacity=".6"/><g clip-path="url(#${id}c)">`;
     if (fill) g += `<path d="M20 ${y0} H236 V256 H20Z" fill="url(#${id}g)"/>`;
     if (honey > 0.05) { const h = 6 + honey * 7; g += `<path d="M20 ${B - h + 6} Q${C} ${B - h + 20} 236 ${B - h + 6} V256 H20Z" fill="#e59a1f" opacity=".88"/>`; }
     [[88, 194, 6], [128, 200, -10], [166, 193, 12], [106, 166, -14], [148, 168, 8], [86, 140, 10], [128, 136, -6], [168, 141, 14], [108, 112, 8]].slice(0, cubes).forEach(([x, y, r], i) => {
       g += cube(x, (fill ? Math.max(y0 + 20, y - 26 - (9 - cubes) * 5) : y) - (i >= had ? (1 - k) * 170 : 0), 47, r, fill ? 0.5 : 1);
     });
-    if (fill) g += `<path d="M166 ${y0 + 8} H236 V256 H158Z" fill="#000" opacity=".06"/>`;
+    if (fill) g += `<path d="M20 ${y0} H236 V256 H20Z" fill="url(#cupsh)"/>`;
     if (o.stream) g += `<ellipse cx="127" cy="${y0 + 4}" rx="20" ry="6" fill="${o.stream}" opacity=".8"/>`;
     g += '</g>';
     if (fill) {
@@ -54,7 +54,7 @@ const Cup = {
     }
     const str = 'C124 90 150 70 186 34 C200 24 214 34 220 60';
     if (S.tea) { const y = Math.max(y0 + 34, 120) - (F.tea ? 0 : (1 - k) * 130); g += `<g opacity=".8"><path d="M104 ${y} h42 l4 8 v40 h-50 v-40z" fill="${mix('#b9d39f', '#dfe5c6', shN(log, 'milk', 'hotmilk') ? 1 : 0)}" stroke="#4c6b45" stroke-width="3" stroke-linejoin="round"/><path d="M106 ${y + 24} h38 v18 h-38z" fill="#4f7d3f"/></g><path d="M125 ${y} ${str}" fill="none" stroke="#f7f1df" stroke-width="5"/><path d="M125 ${y} ${str}" fill="none" stroke="#6d7f74" stroke-width="2"/>`; }
-    g += `<path d="M58 78 L74 206" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".55"/><path d="M37 47 L60 226 Q${C} 254 195 226 L218 47" fill="none" stroke="${CUP_INK}" stroke-width="5.5" stroke-linejoin="round"/><ellipse cx="${C}" cy="47" rx="90.5" ry="36" fill="none" stroke="${CUP_INK}" stroke-width="5.5"/><ellipse cx="${C}" cy="47" rx="85" ry="31.5" fill="none" stroke="#dcebe6" stroke-width="5"/><ellipse cx="${C}" cy="47" rx="80.5" ry="28" fill="none" stroke="${CUP_INK}" stroke-width="2.5"/>`;
+    g += `<path d="M58 78 L74 206" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".55"/><path d="M37 47 L60 226 Q${C} 254 195 226 L218 47" fill="none" stroke="${CUP_INK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="${C}" cy="47" rx="90.5" ry="36" fill="none" stroke="${CUP_INK}" stroke-width="3"/><ellipse cx="${C}" cy="47" rx="85" ry="31.5" fill="none" stroke="#f2f6ea" stroke-width="7" opacity=".8"/><ellipse cx="${C}" cy="47" rx="80.5" ry="28" fill="none" stroke="${CUP_INK}" stroke-width="1.6"/>`;
     if (S.tea) g += `<path d="M206 58 h28 v36 h-28z" fill="#7fae66" stroke="${CUP_INK}" stroke-width="4" stroke-linejoin="round"/><path d="M220 66c8 6 6 16 0 20c-7-5-7-14 0-20z" fill="#eaf3dc"/>`;
     if (o.stream) { const y = Math.min(-10, o.y || -34); g += `<path d="M121 ${y} h13 l-1 ${y0 - y + 4} h-11z" fill="${o.stream}" stroke="${CUP_INK}" stroke-opacity=".25" stroke-width="2"/>`; }
     return `<svg class="cf-cup" viewBox="0 -34 256 290" aria-hidden="true">${g}</svg>`;
@@ -64,20 +64,23 @@ const Cup = {
 const CF_ROWS = [
   ['컵', 5, [1, 2, 3].map(z => ({ k: `cup:${z}`, im: 'i-cupice', n: ['작은 컵', '보통 컵', '큰 컵'][z - 1], z }))],
   ['붓기', 1, [{ k: 'ice', im: 'i-ice', n: '얼음', day: 2 }, { k: 'hotwater', im: 'f-water', n: '물', a: '뜨거운 물', t: 'hot', s: '#cfe8ee' }, { k: 'water', im: 'f-water', n: '물', a: '찬물', t: 'cold', s: '#cfe8ee', day: 2 }, { k: 'hotmilk', im: 'f-milk', n: '우유', a: '뜨거운 우유', t: 'hot', s: '#fbf7ea', day: 3 }, { k: 'milk', im: 'f-milk', n: '우유', a: '찬 우유', t: 'cold', s: '#fbf7ea', day: 3 }]],
-  ['넣기', 1, [{ k: 'shot', im: 'i-shot', n: '커피', s: '#3a2016' }, { k: 'tea', n: '녹차', a: '녹차 티백' }, { k: 'choco', im: 'i-choco', n: '초코', a: '초코 가루', s: '#7a4630', day: 4 }, { k: 'honey', im: 'i-honey', n: '꿀', s: '#e59a1f', day: 7 }]],
+  ['넣기', 1, [{ k: 'shot', im: 'i-shot', n: '커피', s: '#3a2016' }, { k: 'tea', im: 'i-tea', n: '녹차', a: '녹차 티백' }, { k: 'choco', im: 'i-choco', n: '초코', a: '초코 가루', s: '#7a4630', day: 4 }, { k: 'honey', im: 'i-honey', n: '꿀', s: '#e59a1f', day: 7 }]],
   ['위에', 8, [{ k: 'top:꿀', im: 'i-honey', n: '꿀', a: '위에 꿀' }, { k: 'top:땅콩', im: 'i-peanut', n: '땅콩', a: '위에 땅콩' }, { k: 'top:가루', im: 'i-powder', n: '가루', a: '위에 가루' }]],
   ['함께', 9, [['빵', 'f-bread'], ['케이크', 'o-cake'], ['과자', 'f-chips'], ['사탕', 'f-candy'], ['물', 'f-water']].map(([n, im]) => ({ k: `side:${n}`, im, n, a: `함께 ${n}` }))]
 ];
+/* 손님과 만드는 자리를 한 그림에 놓는 가게. 배경 그림 아래쪽의 계산대(그림 높이의 85%부터)가 손님 앞을 가립니다. */
+const CF_ONE = ['cafe', 'bunsik', 'fruit'];
 const cfRows = shop => (shop === 'cafe' ? CF_ROWS : ST_ROWS[shop]);
 const cfItem = (shop, k) => cfRows(shop).flatMap(r => r[2]).find(x => x.k === k);
 const Cafe = {
   raf: 0,
-  pic(x) { return (x.sv ? `<span class="cf-mi">${x.sv()}</span>` : x.ic ? `<span class="cf-mi cf-ic">${ic(x.ic)}</span>` : x.k === 'tea' ? `<span class="cf-mi">${CUP_TEA}</span>` : playPic(x.im, `cf-mi${x.z ? ' z' + x.z : ''}`, 'package')) + (x.t ? `<i class="cf-t ${x.t}">${mark1(x.t)}</i>` : ''); },
+  pic(x) { return (x.sv ? `<span class="cf-mi">${x.sv()}</span>` : x.ic ? `<span class="cf-mi cf-ic">${ic(x.ic)}</span>` : playPic(x.im, `cf-mi${x.z ? ' z' + x.z : ''}`, 'package')) + (x.t ? `<i class="cf-t ${x.t}">${mark1(x.t)}</i>` : ''); },
   /* 만드는 차례를 작은 그림으로 */
   rec(ks, shop) { return `<div class="cf-rec">${ks.map(k => { const x = cfItem(shop, k); return `<span class="cf-ri">${Cafe.pic(x)}<small class="one">${x.a || x.n}</small></span>`; }).join(ic('chevron-right'))}</div>`; },
   html(o, back, shop) {
-    return `<div class="sh cf cf-${shop}">
-      <div class="sh-top"><div class="sh-cust"><div class="pv"></div><p class="sh-bub" id="shBub" hidden></p><p class="sh-bub sh-mean" id="shMean" hidden></p></div>
+    const one = CF_ONE.includes(shop), st = one ? `style="background-image:url('${playBg(SH_SHOPS[shop].img)}')"` : '';
+    return `<div class="sh cf cf-${shop}${one ? ' cf-one' : ''}">
+      <div class="sh-top">${one ? `<i class="cf-bg" ${st}></i><i class="cf-fg"><b ${st}></b></i>` : ''}<div class="sh-cust"><div class="pv"></div><p class="sh-bub" id="shBub" hidden></p><p class="sh-bub sh-mean" id="shMean" hidden></p></div>
         <div class="sh-tray cf-tray card" role="img" id="cfTray"><div class="cf-wrap" id="cfCup"></div><div id="cfPour"></div><div class="cf-side" id="cfSide"></div></div>${back ? `<button class="btn sm cf-prevb" type="button" id="shPrev">${ic('history')}<span class="one">앞 손님</span></button>` : ''}</div>
       <div class="cf-say"><button class="btn sm" type="button" id="shAll" aria-label="처음부터 다시 보기">${ic('rotate-ccw')}</button><div class="sh-lines" id="shLines" role="group" aria-label="그 부분만 다시 보기"></div><button class="btn sm" type="button" id="shHint" aria-label="뜻 보기">${ic('circle-help')}</button><button class="btn sm sh-slow" type="button" id="shSlow" aria-label="천천히 보기">${ic('turtle')}</button></div>
       <div class="cf-make"><div class="seg sh-its" id="shIts"${o.items.length < 2 ? ' hidden' : ''}></div><div class="cf-shelf" id="cfShelf"></div></div>

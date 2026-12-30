@@ -517,7 +517,7 @@ const Sh = {
   },
   watch(words, on) {
     const G = Sh.G, K = SH_SHOPS[G.shop];
-    Play.play($('.pv', G.b), words, Object.assign({ avatar: true, quiz: true, person: Avatar.cast(G.o.who), bg: PLAY_IMGS.includes(K.img) ? `img/${K.img}.png` : '' }, on));
+    Play.play($('.pv', G.b), words, Object.assign({ avatar: true, quiz: true, person: Avatar.cast(G.o.who), bg: CF_ONE.includes(G.shop) ? '' : playBg(K.img) }, on));
   },
   say(i) {
     const G = Sh.G; G.line = i; G.seen.add(i); G.telling = false; G.pin = null;

@@ -322,7 +322,7 @@ function dlgOptions(line, reply) {
 function dlgItems(line) { return line.signs.map(w => BY_W[w]).filter(Boolean); }
 /* 짝수 줄(0, 2, …)은 상대가, 홀수 줄은 내가 하는 말입니다. */
 function dlgWho(D, i) { return i % 2 ? '' : Avatar.cast(D.by); }
-function dlgPlayer(host, D, quiz) { return makePlayer(host, { avatar: true, first: true, quiz, bg: D.bg ? `img/${D.bg}.png` : '' }); }
+function dlgPlayer(host, D, quiz) { return makePlayer(host, { avatar: true, first: true, quiz, bg: playBg(D.bg) }); }
 function dlgPlay(pl, D, i, onEnd) { pl.play(dlgItems(D.lines[i]), { seq: true, person: dlgWho(D, i), onEnd }); }
 function dlgOpts(s, body, onPick) {
   const box = body.querySelector('.opts');

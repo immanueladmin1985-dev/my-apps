@@ -143,11 +143,10 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 /* 그림으로 만든 증인: 손이 잘 보이게 어두운 배경 */
 .pl-box.av.cast { background: #1b2630; }
 .pl-box.av.cast .pl-load { border-color: rgba(255,255,255,.22); border-top-color: rgba(255,255,255,.85); }
-/* 여행 장면의 배경: 흐리고 옅게 깔아 손과 얼굴이 먼저 보이게 합니다. */
-.pl-bg { display: none; position: absolute; inset: -20px; z-index: -1; background: center / cover no-repeat; filter: blur(7px) saturate(.7); opacity: .34; pointer-events: none; }
+/* 장면의 배경: 살짝만 흐리게 깔아 손과 얼굴이 먼저 보이게 합니다. */
+.pl-bg { display: none; position: absolute; inset: -6px; z-index: -1; background: center 40% / cover no-repeat; filter: blur(2px); pointer-events: none; }
 .pl-box.av:has(> .pl-bg) { isolation: isolate; }
 .pl-box.av > .pl-bg { display: block; }
-.pl-box.av.cast > .pl-bg { opacity: .55; filter: blur(5px) saturate(.9); }
 .pl-box.av .pl-v { visibility: hidden; }
 .pl-box.av .pl-load { border-color: rgba(16,32,27,.2); border-top-color: rgba(16,32,27,.8); }
 .pl-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; outline-offset: -3px; }
@@ -1478,11 +1477,25 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .cf .sh-bub { padding: 4px 6px; font-size: 13px; }
 }
 
+/* ---------- 손님과 만드는 자리를 한 그림에: 배경, 손님, 계산대 앞면, 만드는 것 차례로 겹칩니다 ---------- */
+.cf-one > .sh-top { display: block; overflow: hidden; border-radius: 14px; isolation: isolate; background: #8a6a4a; }
+.cf-bg, .cf-fg, .cf-fg > b { position: absolute; inset: 0; background: 46% 100% / cover no-repeat; pointer-events: none; }
+.cf-fg { z-index: 2; container-type: size; }
+/* 계산대는 그림 높이의 85% 아래. 그림은 5:4 이고 칸을 꽉 채우므로 칸 높이의 15%와 칸 너비의 12% 가운데 큰 쪽입니다. */
+.cf-fg > b { clip-path: inset(calc(100% - max(15cqh, 12cqw)) 0 0 0); }
+.cf-one .sh-cust { position: absolute; left: 0; top: 0; bottom: 0; width: 66%; }
+.cf-one .sh-cust .pv { z-index: 1; }
+.cf-one .sh-cust .pl-box.av { background: none; overflow: visible; }
+/* 보는 각도 단추는 그림 오른쪽 끝으로 */
+.cf-one > .sh-top:not(:has(.cf-prevb)) .pl-ang { right: calc(-51.5% + 5px); }
+.cf-one .sh-bub { z-index: 5; right: 16%; }
+.cf-one .cf-prevb { z-index: 6; }
+.cf-one .sh-tray.cf-tray { position: absolute; right: 4px; bottom: 0; width: 46%; height: 56%; z-index: 4; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.cf-one .cf-wrap { bottom: 14%; filter: drop-shadow(0 6px 5px rgba(40,20,5,.45)); }
 /* ---------- 분식집, 과일 가게, 피자 가게: 그릇, 바구니, 도우 ---------- */
 .st-pic { display: block; width: 100%; overflow: visible; pointer-events: none; }
 .cf-wrap.st-wrap { transition: width .25s; }
-.cf-pizza .cf-tray { background: #dcb381; }
-.cf-bunsik .cf-tray, .cf-fruit .cf-tray { background: linear-gradient(#fbf6ea 0 64%, #c99b6b 64% 65.6%, #e3bd8d 65.6%); }
+.cf-pizza .cf-tray { background: #c4915f url(../img/board.webp) center / cover; }
 .cf-pizza .st-wrap { bottom: auto; top: 50%; transform: translate(-50%, -50%); }
 .cf-pizza .st-wrap.c3 { width: min(97cqw, 97cqh); }
 .cf-pizza .st-wrap.c2 { width: min(82cqw, 82cqh); }
