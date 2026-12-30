@@ -13,6 +13,11 @@
 - 캐릭터·탈것 합성 그림 이름은 `rd-<탈것>-<캐릭터>-<방향>` 규칙을 따른다.
 - 단추·상태 아이콘은 `img/ui/`의 그림을 쓴다(이름 목록은 `tools/icon-sheets.json`). 코드에서는 `M.ic('ic-…')`로 넣고, 화면 글자 속 이모지는 `core.js`의 `IC_ALL` 표에 있으면 자동으로 그림으로 바뀐다. 배우는 낱말 그림이 나오는 곳(`IC_LEARN`: 레슨·미니게임·배틀)은 단추 아이콘만 바꾸고, 바꾸면 안 되는 곳은 `data-noicon`을 붙인다. 마을 캔버스의 `emoji()`도 같은 표로 그림을 그린다.
 
+## 마을 바닥과 나무 (`js/ground.js`, 2026-12-30)
+- 바닥(풀밭·길·광장·물·모래·꽃밭)은 `M.paintGround`가 한 번에 그리고 world.js `drawGround()`가 부른다. 길을 깔 때마다 다시 그리므로, 배치와 상관없는 모양은 `keep()`으로 한 번만 계산한다. 예전 `tile-*.png`는 쓰지 않는다.
+- 나무·과일나무·덤불은 world.js `seasonArt()`가 철마다 `img/w/n/` 그림을 고른다(`-w`는 눈 덮인 것, 과일나무는 겨울에도 열매가 보인다). 꽃 포기는 `fl-<이름>0·1`.
+- 나무 그림은 원래 나무(`t-*`·`ft-*`·`d-bush*`)의 외곽선·색을 동물 캐릭터에 맞춘 것이다. 새 나무도 굵은 진갈색 외곽선, 큰 덩어리, 서너 단계 명암으로 맞춘다(잎을 한 장씩 그린 것과 하트·소용돌이 모양은 사용자가 싫어함). 바닥에는 둥근 알갱이가 빽빽한 무늬를 쓰지 않는다. 만드는 도구는 프로젝트 폴더 `malssi-garden/village-redraw/v4/src/`.
+
 ## 효과음
 - 기본 분위기는 `garden`(정원, `sfx/garden/`, Stable Audio 3 로 만든 소리, 2026-12-22). 정원에는 ok·bad·win·coin·tap 만 있고(core.js `GARDEN_HAS`), 나머지 소리는 `sfx/cute/` 것을 쓴다. 예전 기본은 `cute`(아기자기, fastmotion SFX Kit CC0). `M.sfx(이름, 크기)`. 기본 이름(ok·bad·pop·merge·coin·win·tap) 말고 cast·splash·reel·catch·sparkle·whoosh·poof·bell·page·boing·step 은 cute 에만 있고, 다른 분위기에서는 core.js `SFX_MORE`의 대신할 소리로 난다. 새 소리 파일을 넣으면 sw.js 목록에도 넣는다.
 - 배경음악: `sfx/garden/bgm.mp3`(끝과 처음이 이어지는 50초). core.js 배경음악 부분이 배우기 지도(`learn`)와 마을(`garden`) 탭에서만 Web Audio 로 반복 재생하고(`M.curTab()`), `in-lesson`·`in-mini`·`#fishing`·`#digGame`·`#bbattle` 중에는 끈다. 주민이 말할 때(speechSynthesis)는 줄인다. 설정 `P.set.bgm`(기본 켬), `P.set.bgmVol`(0.1·0.2·0.35). 새 전체 화면 놀이를 만들면 그 조건(`bgmWanted`)에 넣는다.

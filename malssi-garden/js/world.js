@@ -15,7 +15,6 @@
   function rideOf(a) { return a.kind === 'mate' ? (a.rv || 'bike') : (M.rideNow ? M.rideNow() || 'bike' : 'bike'); }
   function rideSize(a) { var r = M.rideInfo ? M.rideInfo(rideOf(a)) : null; return r && r.size ? r.size : 0.85; }
   M.charSize = function (id) { return SIZE[id] || 0.8; };
-  var TILES = ['lawn', 'grass1', 'grass3', 'path', 'water', 'sand', 'plaza', 'plankh', 'flowers', 'fl-daisy', 'fl-dandelion', 'fl-lavender', 'fl-tulip', 'gr-clover', 'gr-tall', 'gr-moss', 'gr-leaves', 'pa-stone', 'pa-gravel', 'pa-wood', 'pa-brick', 'se-snow', 'se-petal', 'se-sand', 'se-puddle'];
   var TREES = ['t-green', 't-autumn', 't-cherry', 't-pine', 't-green2', 't-cherry2', 't-pine2', 't-green3', 't-cherry3'];
   var FLOWERS = ['d-flower1', 'd-flower2', 'd-tulip', 'd-grass1', 'd-grass2'];
   var DECO = ['d-bush1', 'd-bush2', 'd-bush3', 'd-bush4', 'd-bush5', 'd-bush6', 'd-bush7', 'd-flowerbush', 'd-rock', 'd-rock2', 'd-rock3', 'd-rock4', 'd-rocks', 'd-stump'];
@@ -585,91 +584,17 @@
 
   // ---------- 바닥 그리기 (한 번만 그려 둔다) ----------
   var ground = null, groundScale = 1;
-  // 바닥 그림(이음매 없이 이어지게 만든 64px 타일)을 먼저 불러온다
-  var tileImg = {}, tilesReady = false;
-  function loadTiles(done) {
-    var left = TILES.length;
-    TILES.forEach(function (n) { var im = new Image(); im.onload = im.onerror = function () { if (--left === 0) done(); }; im.src = WI + 'tile-' + n + '.png'; tileImg[n] = im; });
-  }
+  var artReady = false;   // 꽃 포기 그림을 다 받으면 바닥을 한 번 더 그린다
   function drawGround() {
     var sc = Math.min(2, window.devicePixelRatio || 1, Math.sqrt(16e6 / (W * T * H * T))); groundScale = sc;   // 휴대폰 그림판 크기 한도를 넘지 않게
     var c = document.createElement('canvas'); c.width = W * T * sc; c.height = H * T * sc;
     var g = c.getContext('2d'); g.scale(sc, sc);
-    var pat = {};
-    TILES.forEach(function (n) {
-      var im = tileImg[n]; if (!im || !im.naturalWidth) return;
-      var p = g.createPattern(im, 'repeat'); if (p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix().scale(T / im.naturalWidth));
-      pat[n] = p;
-    });
-    var P = function (n, fb) { return pat[n] || fb; };
-    var r = rnd(11), x, y;
-    // 풀밭 전체
-    g.fillStyle = P('lawn', '#96d06e'); g.fillRect(0, 0, W * T, H * T);
-    // 물·모래: 이웃이 같으면 이어서, 가장자리는 둥글게
-    function rect(x0, y0, w, h, l, rr, u, d) {
-      var rad = 9; g.beginPath();
-      g.moveTo(x0 + (u || l ? 0 : rad), y0); g.lineTo(x0 + w - (u || rr ? 0 : rad), y0);
-      g.quadraticCurveTo(x0 + w, y0, x0 + w, y0 + (u || rr ? 0 : rad)); g.lineTo(x0 + w, y0 + h - (d || rr ? 0 : rad));
-      g.quadraticCurveTo(x0 + w, y0 + h, x0 + w - (d || rr ? 0 : rad), y0 + h); g.lineTo(x0 + (d || l ? 0 : rad), y0 + h);
-      g.quadraticCurveTo(x0, y0 + h, x0, y0 + h - (d || l ? 0 : rad)); g.lineTo(x0, y0 + (u || l ? 0 : rad));
-      g.quadraticCurveTo(x0, y0, x0 + (u || l ? 0 : rad), y0); g.fill();
-    }
-    function blob(type, fill, edge, inset, pred) {
-      function same(a, b) { if (pred) return a >= 0 && b >= 0 && a < W && b < H && pred(b * W + a); if (a < 0 || b < 0 || a >= W || b >= H) return type.indexOf(G[Math.max(0, Math.min(H - 1, b)) * W + Math.max(0, Math.min(W - 1, a))]) >= 0; return type.indexOf(G[b * W + a]) >= 0; }
-      [0, 1].forEach(function (pass) {   // 테두리를 먼저 다 그리고, 안쪽을 나중에 칠해서 칸 사이 줄이 안 보이게
-        for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
-          if (!same(x, y)) continue;
-          var l = same(x - 1, y), rr = same(x + 1, y), u = same(x, y - 1), d = same(x, y + 1);
-          var x0 = x * T + (l ? 0 : inset), x1 = x * T + T - (rr ? 0 : inset), y0 = y * T + (u ? 0 : inset), y1 = y * T + T - (d ? 0 : inset);
-          if (!pass) { g.fillStyle = edge; rect(x0 - 3, y0 - 3, x1 - x0 + 6, y1 - y0 + 6, l, rr, u, d); }
-          else { g.fillStyle = fill; rect(x0 - (l ? 1 : 0), y0 - (u ? 1 : 0), x1 - x0 + (l ? 1 : 0) + (rr ? 1 : 0), y1 - y0 + (u ? 1 : 0) + (d ? 1 : 0), l, rr, u, d); }
-        }
-      });
-    }
-    // 무늬 얼룩: 따로 그린 뒤 가장자리를 투명하게 녹여서(알파 마스크) 잔디와 이음매 없이 섞는다
-    function soft(name, cx, cy, rx, ry, rot, alpha) {
-      var im = tileImg[name]; if (!im || !im.naturalWidth) return;
-      var R = Math.ceil(Math.max(rx, ry)) + 2, c2 = document.createElement('canvas'); c2.width = c2.height = R * 2;
-      var q = c2.getContext('2d'), pt = q.createPattern(im, 'repeat');
-      if (pt.setTransform && window.DOMMatrix) pt.setTransform(new DOMMatrix().translate(-(cx - R), -(cy - R)).scale(T / im.naturalWidth));
-      q.fillStyle = pt; q.fillRect(0, 0, R * 2, R * 2);
-      q.globalCompositeOperation = 'destination-in';
-      q.translate(R, R); q.rotate(rot); q.scale(rx / R, ry / R);
-      var mg = q.createRadialGradient(0, 0, 0, 0, 0, R); mg.addColorStop(0, 'rgba(0,0,0,1)'); mg.addColorStop(0.55, 'rgba(0,0,0,.95)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
-      q.fillStyle = mg; q.fillRect(-R * 2, -R * 2, R * 4, R * 4);
-      g.save(); g.globalAlpha = alpha; g.drawImage(c2, cx - R, cy - R); g.restore();
-    }
-    PATCH.filter(function (pc) { return !pc[2] || (pc[0] < W && extList().length); }).forEach(function (pc) { soft(['fl-daisy', 'fl-dandelion', 'fl-lavender', 'fl-tulip'][(pc[0] + pc[1]) % 4], (pc[0] + 0.5) * T, (pc[1] + 0.6) * T, T * 2.3, T * 1.6, 0, 1); });
-    // 풀밭 얼룩 (클로버·이끼) + 계절 얼룩 (봄 꽃잎·가을 낙엽·겨울 눈)
-    var se = season(), rp = rnd(41), spots = { sp: 'se-petal', au: 'gr-leaves', wi: 'se-snow' }[se];
-    for (var sp = 0; sp < 50; sp++) {
-      var sx = 2 + Math.floor(rp() * (W - 4)), sy = 3 + Math.floor(rp() * (RIVER_Y - 5)), r1 = rp(), r2 = rp(), r3 = rp(); if (G[sy * W + sx] !== 0) continue;
-      soft(sp % 3 === 0 && spots ? spots : sp % 2 ? 'gr-clover' : 'gr-moss', (sx + 0.5) * T, (sy + 0.5) * T, T * (1.3 + r1 * 1.3), T * (0.9 + r2 * 0.8), r3 * 3, 0.75);
-    }
-    if (se === 'wi' && pat['se-snow']) { g.save(); g.globalAlpha = 0.35; g.fillStyle = pat['se-snow']; g.fillRect(0, 0, W * T, RIVER_Y * T); g.restore(); }
-    blob([3], P('se-sand', P('sand', '#f4e3b5')), '#e6cf95', 0);
-    blob([2, 4], P('water', '#79c4ea'), '#eaf7ff', 2);
-    // 다리와 선착장: 가로 판자, 양옆 난간
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++) if (G[y * W + x] === 4) {
-      g.fillStyle = P('plankh', '#c99a5b'); g.fillRect(x * T, y * T - 2, T, T + 4);
-      var lw = G[y * W + x - 1] === 4, rw = G[y * W + x + 1] === 4;
-      g.fillStyle = '#8a5a2b';
-      if (!lw) { g.fillRect(x * T - 3, y * T - 4, 6, T + 8); g.beginPath(); g.arc(x * T, y * T + 2, 5, 0, 7); g.fill(); }
-      if (!rw) { g.fillRect(x * T + T - 3, y * T - 4, 6, T + 8); g.beginPath(); g.arc(x * T + T, y * T + 2, 5, 0, 7); g.fill(); }
-    }
+    groundRes = M.V ? M.V.residents().length : 0; groundWx = M.weather ? M.weather() : 'clear';
     // 아직 집이 없는 집터로 가는 짧은 길은 그리지 않는다 (막다른 길 정리)
-    var nres = M.V ? M.V.residents().length : 0, hidden = []; groundRes = nres;
-    LOTOBJ.forEach(function (lot, k) { if (k > nres && lot.stub) lot.stub.forEach(function (i) { if (G[i] === 1) { hidden.push(i); G[i] = 0; } }); });
-    blob([1], P('pa-gravel', P('path', '#ead1a0')), '#d2b07a', 3);
+    var hidden = [];
+    LOTOBJ.forEach(function (lot, k) { if (k > groundRes && lot.stub) lot.stub.forEach(function (i) { if (G[i] === 1) { hidden.push(i); G[i] = 0; } }); });
+    M.paintGround(g, { W: W, H: H, G: G, PAVE: PAVE, PATCH: PATCH, rain: groundWx === 'rain', season: season(), occ: occ, RIVER_Y: RIVER_Y, SAND_Y: SAND_Y, SEA_Y: SEA_Y });
     hidden.forEach(function (i) { G[i] = 1; });
-    blob([5], P('plaza', '#e4dccd'), '#c9b99c', 2);
-    blob(null, P('pa-brick', '#d9774f'), '#a9573a', 3, function (i) { return PAVE[i] === 'brick'; });
-    blob(null, P('pa-wood', '#c99a5b'), '#8a5a2b', 3, function (i) { return PAVE[i] === 'wood'; });
-    // 디딤돌: 길 대신 돌 무늬를 가장자리만 녹여서 풀밭 위에 얹는다
-    PAVE.forEach(function (k, i) { if (k === 'stone') { var px = i % W, py = (i - px) / W; g.save(); g.fillStyle = P('lawn', '#96d06e'); g.fillRect(px * T - 4, py * T - 1, T + 8, T + 2); g.restore(); soft('pa-stone', (px + 0.5) * T, (py + 0.5) * T, T * 0.95, T * 0.8, 0, 1); } });
-    // 비 오는 동안에는 풀밭 곳곳에 물웅덩이가 생긴다
-    groundWx = M.weather ? M.weather() : 'clear';
-    if (groundWx === 'rain') { var rw = rnd(57); for (var pd = 0; pd < 40; pd++) { var wx = 2 + Math.floor(rw() * (W - 4)), wy = 3 + Math.floor(rw() * (RIVER_Y - 5)); if (G[wy * W + wx] !== 0 || SOLID[wy * W + wx]) continue; soft('se-puddle', (wx + 0.5) * T, (wy + 0.5) * T, T * 0.62, T * 0.55, 0, 1); } }
     ground = c;
   }
 
@@ -680,47 +605,22 @@
   var me = null, npcs = [], cam = { x: 0, y: 0 }, cv = null, ctx = null, raf = 0, imgs = {}, lastT = 0, mounted = null;
   function img(src) {
     if (!src) return null;
-    var at = src.indexOf('@'); if (at > 0) return tinted(src.slice(0, at) + '.png', src.slice(at + 1, -4));
     if (!imgs[src]) { var i = new Image(); i.src = src; imgs[src] = i; } return imgs[src].complete && imgs[src].naturalWidth ? imgs[src] : null;
-  }
-  // 계절 색: 잎(초록·분홍)만 골라 색을 바꾼다. 줄기(갈색)와 외곽선은 그대로 둔다
-  var tints = {};
-  function tinted(base, mode) {
-    var key = base + '@' + mode; if (tints[key]) return tints[key];
-    var im = img(base); if (!im) return null;
-    var c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
-    var g = c.getContext('2d'); g.drawImage(im, 0, 0);
-    try {
-      var d = g.getImageData(0, 0, c.width, c.height), a = d.data, target = { or: 30, yl: 44, rd: 14, gr: 105 }[mode];
-      for (var i = 0; i < a.length; i += 4) {
-        if (a[i + 3] < 10) continue;
-        var r = a[i] / 255, gg = a[i + 1] / 255, b = a[i + 2] / 255, mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), l = (mx + mn) / 2, s = mx === mn ? 0 : (l > 0.5 ? (mx - mn) / (2 - mx - mn) : (mx - mn) / (mx + mn)), h = 0;
-        if (mx !== mn) { h = mx === r ? (gg - b) / (mx - mn) + (gg < b ? 6 : 0) : mx === gg ? (b - r) / (mx - mn) + 2 : (r - gg) / (mx - mn) + 4; h *= 60; }
-        var leaf = s > 0.18 && l > 0.18 && ((h > 65 && h < 175) || h > 290 || (h < 12 && l > 0.6));   // 초록 잎 또는 분홍 꽃잎
-        if (!leaf) continue;
-        var nh, ns = s, nl = l;
-        if (mode === 'wn') { nh = 30; ns = s * 0.25; nl = Math.min(0.92, l * 1.05 + 0.08); }   // 겨울: 빛바랜 가지 색
-        else { nh = target + (h > 290 || h < 12 ? 0 : (h - 110) * 0.15); if (mode !== 'gr') { ns = Math.min(1, s * 1.05); nl = l * (mode === 'rd' ? 0.9 : 1); } }
-        var q = nl < 0.5 ? nl * (1 + ns) : nl + ns - nl * ns, p = 2 * nl - q, hk = ((nh % 360) + 360) % 360 / 360;
-        var f = function (t) { t = t < 0 ? t + 1 : t > 1 ? t - 1 : t; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 0.5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
-        a[i] = f(hk + 1 / 3) * 255; a[i + 1] = f(hk) * 255; a[i + 2] = f(hk - 1 / 3) * 255;
-      }
-      g.putImageData(d, 0, 0);
-    } catch (e) {}
-    c.naturalWidth = c.width; c.naturalHeight = c.height; tints[key] = c; return c;
   }
   function season() { return M.calOn('spring') ? 'sp' : M.calOn('summer') ? 'su' : M.calOn('autumn') ? 'au' : 'wi'; }   // 기간은 calendar.js 에서 정한다
   M.seasonNow = season;
-  // 계절에 맞는 나무 그림 이름 (분홍 벚꽃은 봄에만)
-  function treeSrc(src, key) {
-    var se = season(); if (src.indexOf('pine') >= 0) return src;
-    var hs = 0; for (var i = 0; i < key.length; i++) hs = (hs * 31 + key.charCodeAt(i)) % 997;
-    var cherry = src.indexOf('cherry') >= 0;
-    if (cherry && se !== 'sp') src = src.replace('cherry', 'green');   // 벚꽃은 봄에만. 다른 철에는 같은 모양의 초록 나무로
-    if (se === 'sp') return src.indexOf('autumn') >= 0 ? 't-green' : src;
-    if (se === 'su') return src.indexOf('autumn') >= 0 ? 't-green' : src;
-    if (se === 'au') { if (src.indexOf('autumn') >= 0) return src; return src + '@' + ['or', 'yl', 'rd', 'or', 'yl'][hs % 5]; }
-    return src.indexOf('autumn') >= 0 ? 't-green@wn' : src + '@wn';
+  // 나무·과일나무·덤불은 철마다 다른 그림(img/w/n/)을 쓴다. 분홍 벚꽃은 봄에만, 단풍·눈 덮인 나무는 자리마다 섞는다
+  function seasonArt(n, key) {
+    if (!/^(t|ft)-|^d-(bush\d|flowerbush)$/.test(n)) return n;
+    var se = season(), wi = se === 'wi', hs = 0; key = key || '';
+    if (n.indexOf('d-') === 0) return 'n/' + (n === 'd-flowerbush' ? 'bush8' : n.slice(2)) + (wi ? '-w' : '');
+    if (n.indexOf('ft-') === 0) return 'n/' + n + (wi ? '-w' : '');
+    if (n.indexOf('t-pine') === 0) return 'n/' + n.slice(2) + (wi ? '-w' : '');
+    for (var i = 0; i < key.length; i++) hs = (hs * 31 + key.charCodeAt(i)) % 997;
+    if (wi) return 'n/wi-' + hs % 3;
+    if (se === 'au') return 'n/au-' + hs % 5;
+    if (n.indexOf('autumn') >= 0) return 'n/green3-sp';
+    return 'n/' + (n.indexOf('cherry') >= 0 && se === 'sp' ? 'cherry' : 'green') + (/[23]$/.test(n) ? n.slice(-1) : '') + '-sp';
   }
   function Wst() { var P = M.P; P.world = P.world || { x: 22, y: 24, d: 'down' }; return P.world; }
   function mkActor(x, y, kind, id) { return { x: x, y: y, px: x, py: y, tx: x, ty: y, t: 1, d: 'down', path: [], kind: kind, id: id, wait: 0 }; }
@@ -966,8 +866,8 @@
   var bbObj = null, lampList = null, lampAt = 0;
   function drawObjBB(o) { bbObj = o; o._bb = null; drawObj(o); bbObj = null; }
   function bbAdd(X, Y, w, h) { if (!bbObj) return; var b = bbObj._bb; if (!b) bbObj._bb = [X, Y, X + w, Y + h]; else { if (X < b[0]) b[0] = X; if (Y < b[1]) b[1] = Y; if (X + w > b[2]) b[2] = X + w; if (Y + h > b[3]) b[3] = Y + h; } }
-  function sprite(name, x, y, w, flip, h) {
-    var im = img(WI + name + '.png'); if (!im) return false;
+  function sprite(name, x, y, w, flip, h, key) {
+    var im = img(WI + seasonArt(name, key) + '.png'); if (!im) return false;
     var ar = im.naturalHeight / im.naturalWidth, dw, dh;
     if (w && h) { dw = Math.min(w * T, h * T / ar); dh = dw * ar; }   // 상자 안에 맞춘다
     else if (h) { dh = h * T; dw = dh / ar; }
@@ -980,10 +880,11 @@
   // 뒷마당 정원: 갈아 둔 흙에 작물이 자라고 나무 울타리로 둘렀다
   // 내 집 그림: 단계 그림(home-1~4)이 오면 그것을, 없으면 지금 그림을 크게 쓴다
   function homeSprite(hl) { var n = M.homeImg ? M.homeImg(hl) : 'h-pink'; return img(WI + n + '.png') ? n : 'h-pink'; }
+  var soilC = null;
   function drawYard(b) {
-    var X = b.x * T, Y = b.y * T, WW = b.w * T, HH = b.h * T;
-    ctx.fillStyle = '#b07b4a'; roundRect(X + 2, Y + 4, WW - 4, HH - 6, 10); ctx.fill();
-    ctx.fillStyle = '#9a6a3c'; for (var rr = 0; rr < 3; rr++) { roundRect(X + 8, Y + 10 + rr * (HH - 14) / 3, WW - 16, 6, 3); ctx.fill(); }
+    var WW = b.w * T, HH = b.h * T;
+    if (!soilC || soilC.w !== WW) { soilC = document.createElement('canvas'); soilC.width = WW * 2; soilC.height = HH * 2 + 4; soilC.w = WW; var sg = soilC.getContext('2d'); sg.scale(2, 2); M.gSoil(sg, 0, 0, WW, HH); }
+    ctx.drawImage(soilC, b.x * T, b.y * T, WW, HH + 2);
     ['plant-strawberry-5', 'plant-tomato-5', 'plant-corn-5', 'plant-pumpkin-5', 'plant-carrot-5', 'plant-sunflower-5'].forEach(function (n, k) {
       sprite(n, b.x + 0.7 + (k % 3) * (b.w - 1.4) / 2, b.y + 1.15 + Math.floor(k / 3) * 1.25, 0, false, 1.1);
     });
@@ -1012,11 +913,16 @@
       if (o.kind === 'mailbox' && M.mailUnread && M.mailUnread()) emoji('✉️', o.x * T + T * 0.5, (sr ? sr.top : o.y * T - 40) + 4, 16);
       return;
     }
-    if (o.kind === 'img') { sprite(o.src, o.x, o.y + (o.flat ? -0.1 : 0.05), o.w, false, o.h); }
+    if (o.flat) return;   // 꽃밭의 꽃은 바닥 그림(ground.js)에 들어 있다
+    if (o.kind === 'tree' || o.kind === 'ftree' || o.kind === 'rock') {   // 나무·바위 밑 그림자
+      ctx.fillStyle = season() === 'wi' ? 'rgba(70,100,140,.18)' : 'rgba(30,70,20,.2)'; ctx.beginPath();
+      ctx.ellipse(o.x * T + 2, o.y * T - 1, T * (o.kind === 'rock' ? 0.52 : 0.62) * (o.h ? Math.min(1.25, o.h / 2.3 + 0.1) : 1), T * 0.2, 0, 0, 7); ctx.fill();
+    }
+    if (o.kind === 'img') { sprite(o.src, o.x, o.y + 0.05, o.w, false, o.h); }
     else if (o.kind === 'tree' || o.kind === 'ftree' || o.kind === 'rock') {
       var sh = o.shake ? performance.now() - o.shake : 1e9, dx = sh < 600 ? Math.sin(sh / 35) * (1 - sh / 600) * (o.kind === 'rock' ? 3 : 6) : 0;
       ctx.save(); ctx.translate(dx, 0);
-      sprite(o.kind === 'ftree' ? (M.fruitReady && M.fruitReady(o.key) ? 'ft-' + o.fk : 'ft-none') : o.kind === 'tree' ? treeSrc(o.src, o.key || '') : o.src, o.x, o.y + 0.05, 0, false, o.h);
+      sprite(o.kind === 'ftree' ? (M.fruitReady && M.fruitReady(o.key) ? 'ft-' + o.fk : 'ft-none') : o.src, o.x, o.y + 0.05, 0, false, o.kind === 'rock' ? o.h : o.h * 1.1, o.key);
       ctx.restore();
       if (sh < 700 && o.kind !== 'rock') sprite('fx-leaves', o.x + 0.2, o.y - o.h * 0.35 + sh / 500, 0, false, 0.8);
       if (sh < 500 && o.kind === 'rock') sprite('fx-dust', o.x, o.y + 0.1, 0, false, 0.6);
@@ -1428,7 +1334,7 @@
   M.World = {
     mount: function (root) {
       if (build()) { ground = null; npcs = []; fixActors(); } if (ground && M.V && (groundRes !== M.V.residents().length || (M.weather && (groundWx === 'rain') !== (M.weather() === 'rain')))) ground = null;
-      if (!ground) { if (!tilesReady) { loadTiles(function () { tilesReady = true; ground = null; drawGround(); }); } drawGround(); }
+      if (!ground) { if (!artReady) { artReady = true; M.groundArt(function () { ground = null; }); } drawGround(); }
       decoApply();
       var w = Wst();
       if (!me) { me = mkActor(w.x, w.y, 'me'); me.d = w.d || 'down'; if (!walkable(me.x, me.y)) { me.x = me.px = me.tx = 22; me.y = me.py = me.ty = 24; } }
