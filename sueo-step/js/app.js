@@ -599,7 +599,7 @@ function creditsSheet() {
     <p><b>수어 아바타</b><br>pixiv VRoid Project의 AvatarSample_A를 고쳐서 썼어요. 무료로 쓰고 고칠 수 있지만, 파일을 돈 받고 나누어 줄 수는 없어요. 놀이에 나오는 인물의 손은 HairSample_Male(CC0)에서 가져왔어요.</p>
     <p>동작은 한국수어사전의 글 설명을 읽고 새로 만들었어요. 사전 영상에서 뽑은 것은 없어요. 동작을 만드는 도구는 sign-dictionary(MIT License)와 three-vrm(MIT License), 3D 화면은 three.js(MIT License)를 바탕으로 해요.</p>
     <p><b>손 인식</b><br>MediaPipe 손 랜드마크 (Google, Apache License 2.0)</p>
-    <p><b>아이콘</b><br>Lucide (ISC License)</p>
+    <p><b>아이콘</b><br>Lucide (ISC License), 추리 카드의 작은 표시는 Phosphor Icons와 Tabler Icons (MIT License)</p>
     <p><b>카메라와 기록</b><br>카메라 화면, 견본, 공부 기록은 이 기기 안에만 있고 어디로도 보내지 않아요.</p>
     <p><b>신고</b><br>신고를 보낼 때만 그때 찍은 화면과 적은 글을 보내요. 카메라 영상은 찍힌 화면에서 가려요.</p>
     </div>`);

@@ -35,7 +35,7 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - 손 견본 모으기: 동의한 사람의 손 점 숫자를 Firebase에 모으고, 매일 새벽 자동 작업(`.github/workflows/sueo-crowd.yml`)이 기기 3대 이상에서 비슷한 것만 골라 `js/words-crowd.js`에 넣습니다. 비밀값 `SUEO_FIREBASE_SA`(sueo-step 프로젝트의 서비스 계정 키)가 있어야 돕니다.
 - 멀리서 쓰기: 얼굴이 작게 보이면 사람 둘레만 잘라 키워서 손을 찾습니다(`js/hands.js`의 `Zoom`). 손으로 조작하기를 켜면 번호와 글씨가 커집니다.
 - 저장: 공부 기록 localStorage `sueo.progress`, 설정 `sueo.settings`, 견본 `sueo.samples`. 카메라 화면은 기기 밖으로 보내지 않습니다.
-- 아이콘: Lucide (ISC), `js/icons.js`. 앱 아이콘은 임시 글자 아이콘입니다.
+- 아이콘: Lucide (ISC), `js/icons.js`. 추리 카드의 작은 표시(모자, 안경, 가방, 맛, 크기 등)는 Phosphor와 Tabler(둘 다 MIT), `js/play-marks.js`. 앱 아이콘은 임시 글자 아이콘입니다.
 
 ## 모아컷 (`moacut/`)
 예배나 특송을 여러 사람이 각자 찍은 영상을 소리로 시간을 맞춰 한 영상으로 만드는 편집기입니다. 서버 없이 브라우저 안에서만 돌아갑니다.

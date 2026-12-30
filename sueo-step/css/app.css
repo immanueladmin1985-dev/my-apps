@@ -668,9 +668,6 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .pg-stars i.on { color: var(--warn); }
 .pg-stars i.on .ic { fill: currentColor; }
 /* 탐정 수첩 */
-.mx-stat { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.mx-stat .chip { cursor: default; }
-.mx-stat .btn { margin-left: auto; }
 .mx-clues { display: grid; gap: 8px; }
 .mx-clue { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 12px; border-radius: var(--r2); background: var(--s1); border: 1px solid var(--line); text-align: left; cursor: pointer; }
 .mx-clue > i { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); color: var(--ac); font-style: normal; font-size: 14px; font-weight: 700; }
@@ -703,17 +700,10 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .dlg > div:has(.mx-clash) { width: min(720px, 100%); max-height: calc(100dvh - 20px); padding: 14px 18px; gap: 8px; }
   .mx-clash { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin: 0; }
 }
-.mx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.mx-grid.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.mx-grid.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (min-width: 600px) { .mx-grid.n6 { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .mx-card { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 8px 4px; border-radius: var(--r2); background: var(--s1); border: 2px solid var(--line); cursor: pointer; text-align: center; }
 .mx-card b { font-size: 14px; max-width: 100%; }
 .mx-card:disabled { cursor: default; opacity: 1; }
 .mx-pic { width: 48px; height: 48px; object-fit: contain; }
-.mx-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 4px; font-size: 12px; line-height: 1.4; color: var(--tx3); max-width: 100%; }
-.mx-tags > span { white-space: nowrap; }
-.mx-card[data-k="p"] .mx-tags { color: var(--tx); }
 .mx-card.x { opacity: .45; }
 .mx-card.x b { text-decoration: line-through; }
 .mx-card.q { border-color: var(--warn); }
@@ -1191,3 +1181,159 @@ span.sh-mi { width: 56px; height: 56px; }
 }
 @media (min-width: 700px) and (min-height: 600px) { .sh-bit, .sh-bk .sh-bit { width: 48px; height: 48px; } }
 @media (orientation: landscape) { .sh-main:has(> .sh-pz) { width: min(100%, 34dvh, 260px); } }
+
+/* ---------- 수어 추리: 한 화면에 담기 ---------- */
+.pg-wrap.mx-bd { height: 100%; display: flex; flex-direction: column; gap: 8px; }
+.ls-body:has(> .mx-bd) { padding-top: 0; padding-bottom: 8px; }
+.mx-bd > * { flex: none; }
+.mx-cat { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 22px; }
+.mx-cat h3 { margin: 0; flex: none; font-size: 14px; font-weight: 700; color: var(--tx); }
+.mx-cat .btn { margin-left: auto; flex: none; min-height: 36px; padding: 0 8px; }
+.mx-say { font-size: 13px; }
+/* 표시 그림의 뜻 */
+.mx-leg { display: flex; align-items: center; gap: 10px; margin-left: auto; font-size: 13px; color: var(--tx2); white-space: nowrap; }
+.mx-leg > span { display: inline-flex; align-items: center; gap: 3px; }
+.mk { width: 16px; height: 16px; flex: none; display: block; }
+.mk .ln { fill: currentColor; fill-opacity: .2; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mk-hat { color: #1565c0; } .mk-gl { color: #7b1fa2; } .mk-bag { color: #b45309; }
+.mk-hot { color: #dd4b0f; } .mk-cold { color: #0277bd; } .mk-spicy { color: #b3132b; } .mk-salty { color: #46586a; } .mk-sweet { color: #c2257f; }
+.mk-small, .mk-big, .mk-long { color: #46586a; }
+.mk-loud { color: #dd4b0f; } .mk-quiet { color: #0277bd; }
+.mk-hard { color: #7b1fa2; } .mk-easy { color: #1b7f3b; } .mk-tough { color: #b45309; }
+/* 카드 한 줄 */
+.mx-all { display: grid; gap: 8px; }
+.mx-sec { display: grid; gap: 4px; min-width: 0; }
+.mx-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.mx-row.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.mx-row.n6 { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+.mx-row .mx-card { align-content: center; gap: 2px; padding: 4px 1px 5px; border-width: 1.5px; }
+.mx-row .mx-pic { width: 44px; height: 44px; }
+.mx-row .mx-day { height: 34px; width: 34px; }
+.mx-row .mx-card b { font-size: 13px; line-height: 1.3; white-space: nowrap; }
+.mx-row.n5 .mx-card b.w5 { font-size: 12px; letter-spacing: -.04em; }
+.mx-row.n6 .mx-card b.w4 { font-size: 12px; }
+.mx-row.n6 .mx-card b.w5 { font-size: 11px; letter-spacing: -.05em; }
+/* 모자, 안경, 가방은 늘 같은 자리에 놓아서 위아래로 견주지 않아도 됩니다 */
+.mx-mks { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 62px; height: 19px; place-items: center; }
+.mx-mks i { display: block; width: 19px; height: 19px; }
+.mx-row.n6 .mx-mks i { width: 16px; height: 16px; }
+.mx-mks.one1 { display: grid; grid-template-columns: 1fr; }
+.mx-mks .mk { width: 100%; height: 100%; }
+.mx-mks.one1 .mk { width: 19px; height: 19px; }
+.mx-row .mx-mk { top: 2px; right: 2px; width: 18px; height: 18px; }
+/* 단서 목록 */
+.mx-bd .mx-clues { flex: 0 1 auto; min-height: 60px; overflow-y: auto; gap: 0; align-content: start; border: 1px solid var(--line); border-radius: var(--r2); background: var(--s1); }
+.mx-bd .mx-clue { align-items: center; gap: 8px; min-height: 40px; padding: 5px 10px 5px 8px; border: 0; border-radius: 0; background: none; font-size: 15px; }
+.mx-bd .mx-clue + .mx-clue { border-top: 1px solid var(--line); }
+.mx-bd .mx-clue > i { width: 22px; height: 22px; font-size: 13px; }
+.mx-bd .mx-clue > i .ic { width: 14px; height: 14px; }
+.mx-bd .mx-clue .grow { line-height: 1.3; min-width: 0; }
+.mx-who { flex: none; display: inline-flex; align-items: center; gap: 2px; color: var(--ac); font-size: 13px; }
+.mx-face { width: 26px; height: 26px; object-fit: contain; }
+.mx-face.pg-ph .ic { width: 16px; height: 16px; }
+.mx-miss { margin-top: 0; }
+.mx-foot { margin: 0; font-size: 13px; text-align: center; }
+.t1 .mx-clue { min-height: 32px; padding-top: 3px; padding-bottom: 3px; font-size: 14px; }
+.t2 .mx-foot { display: none; }
+.t2 .mx-clue { min-height: 28px; padding-top: 2px; padding-bottom: 2px; letter-spacing: -.02em; }
+.t2 .mx-face { width: 22px; height: 22px; }
+.t2 .mx-row .mx-pic { width: 34px; height: 34px; }
+.t2.mx-bd, .t2 .mx-all { gap: 5px; }
+.t2 .mx-sec { gap: 2px; }
+/* 답을 고른 뒤, 사건 소개, 메뉴 */
+.pg-opts.mx-done .opt { min-height: 44px; padding: 5px 12px; }
+.mx-in.t1 { gap: 8px; } .mx-in .mx-trace { gap: 6px; } .mx-in.t1 .mx-trace { gap: 2px; font-size: 14px; } .mx-in.t1 .sec-h { margin-top: 0; } .mx-in.t2:has(.mx-trace) .pg-rule { display: none; } .mx-in.t1 .pg-rule { padding: 10px 12px; font-size: 14px; }
+.mx-hero { padding-top: 12px; padding-bottom: 12px; }
+.mx-hero .btn { flex: none; align-self: center; }
+.mx-tale { grid-template-columns: minmax(0, 1fr) auto; }
+.mx-tale > b, .mx-tale > .pg-note { grid-column: 1 / -1; }
+.mx-tale .mx-steps { gap: 4px; } .mx-tale .mx-steps i { width: 28px; height: 28px; }
+.mx-tale .btn { width: auto; }
+.mx-mks.dim { font-size: 12px; line-height: 19px; }
+.mx-cat .mx-say { min-width: 0; font-size: 12px; }
+/* 작은 휴대폰(세로) */
+@media (max-height: 790px) and (orientation: portrait) {
+  .pg-wrap:has(> .mx-hero) { gap: 8px; }
+  .pg-wrap:has(> .mx-hero) .card { padding-top: 10px; padding-bottom: 10px; }
+  .mx-hero .pg-hero-ic { width: 48px; height: 48px; }
+  .mx-tale, .pg-wrap:has(> .mx-hero) .pg-new { gap: 8px; }
+  .mx-tale > .pg-note, .pg-wrap:has(> .mx-hero) .pg-new > b + .pg-note { display: none; }
+  .pg-wrap:has(.mx-hint) { gap: 8px; }
+  .pg-wrap:has(.mx-hint) .ls-q { font-size: 18px; }
+  .pg-wrap:has(.mx-hint) .pg-stage { gap: 10px; }
+  .pg-wrap:has(.mx-hint) .opt { min-height: 46px; padding: 5px 12px; }
+  .pg-opts.mx-done .opt:not(.ok):not(.bad), .pg-stage:has(.mx-done) .pl-bar { display: none; }
+  .mx-hint .pg-note { display: none; }
+  .mx-hw { min-height: 46px; padding: 3px 4px; }
+}
+/* 눕힌 휴대폰: 수첩은 단서와 카드를, 사건 소개는 수어와 설명을 나란히 놓습니다. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .pg-wrap.mx-bd { max-width: 1040px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto minmax(0, 1fr); gap: 4px 12px; }
+  .mx-bd > .mx-cat { grid-area: 1 / 1; min-height: 32px; }
+  .mx-bd > .mx-cat .btn { min-height: 32px; }
+  .mx-bd > .mx-clues { grid-area: 2 / 1; align-self: start; max-height: 100%; min-height: 0; }
+  .mx-bd > .mx-all { grid-area: 1 / 2 / 3 / 2; align-content: start; }
+  .mx-bd > .mx-foot { display: none; }
+  .mx-all { gap: 4px; }
+  .mx-sec { gap: 1px; }
+  .mx-sec .mx-cat { min-height: 18px; }
+  .mx-sec .mx-cat h3, .mx-leg { font-size: 12px; }
+  .mx-row .mx-card { grid-template-columns: auto auto; column-gap: 4px; row-gap: 0; justify-content: center; align-items: center; padding: 2px; min-height: 44px; }
+  .mx-row .mx-pic, .t2 .mx-row .mx-pic { width: 26px; height: 26px; }
+  .mx-row .mx-day { font-size: 14px; }
+  .mx-row .mx-card b, .mx-row.n6 .mx-card b.w4 { font-size: 12px; }
+  .mx-row .mx-mks { grid-column: 1 / -1; height: 14px; line-height: 14px; }
+  .mx-row .mx-mks i, .mx-row.n6 .mx-mks i, .mx-row .mx-mks.one1 .mk { width: 14px; height: 14px; }
+  .mx-pick .mx-sec { gap: 2px; }
+  .pg-wrap.mx-in { max-width: 1040px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; align-content: start; gap: 6px 14px; }
+  .mx-in > .ls-kind { grid-area: 1 / 2; }
+  .mx-in > .pv { grid-column: 1; grid-row: 1 / span 6; }
+  .mx-in > :not(.pv) { grid-column: 2; }
+  .mx-in > .ls-q { font-size: 17px; }
+  .mx-in > .pv .pl-box { aspect-ratio: auto; width: 100%; height: clamp(150px, calc(100dvh - 200px), 300px); }
+  .mx-in > .pv .pl-bar { flex-wrap: nowrap; }
+  .mx-in > .pv .pl-box { height: clamp(150px, calc(100dvh - 188px), 300px); }
+  .mx-in .pl-near { min-height: 36px; }
+  .mx-in .pl-ang { top: 48px; }
+  .mx-in .pl-ang button { min-height: 27px; font-size: 12px; }
+  .ls-body:has(> .mx-in) { padding-top: 0; padding-bottom: 4px; }
+  .pg:has(.mx-bd, .mx-in, .mx-end) .ls-foot { min-height: 0; padding-top: 6px; padding-bottom: calc(6px + var(--sab)); }
+  .pg:has(.mx-bd, .mx-in, .mx-end) .ls-foot .btn { min-height: 44px; }
+  .mx-row .mx-mk { right: auto; left: 2px; }
+  .mx-in .pg-rule { padding: 8px 12px; font-size: 14px; }
+  .mx-in .pg-rule p + p { margin-top: 4px; }
+  .sheet:has(.mx-pick) { max-height: 100dvh; padding-top: 4px; padding-bottom: calc(8px + var(--sab)); }
+  .sheet:has(.mx-pick) .sheet-h { min-height: 44px; top: -4px; }
+  .mx-pick .btn { margin-top: 0; min-height: 44px; }
+  /* 단서: 힌트는 한 줄로, 답한 뒤에는 뜻과 단추를 나란히 */
+  .pg:has(.mx-hint) .ls-body { padding-top: 4px; padding-bottom: 6px; }
+  .mx-hint { margin-bottom: 0; }
+  .mx-hint .pg-note { display: none; }
+  .mx-hint .mx-hws { display: flex; gap: 6px; }
+  .mx-hw { flex: 1 1 0; min-height: 44px; padding: 2px; }
+  .mx-hw small { font-size: 11px; }
+  .mx-hw b { font-size: 13px; }
+  .pg-wrap:has(.mx-hint) .pg-opts { gap: 6px; }
+  .pg-wrap:has(.mx-hint) .opt { min-height: 44px; padding: 4px 10px; }
+  .pg-opts.mx-done .opt:not(.ok):not(.bad), .pg-stage:has(.mx-done) .pl-bar { display: none; }
+  .pg-stage:has(.mx-done) .pl-box { height: clamp(120px, calc(100dvh - 222px), 300px); }
+  .pg-stage:has(.mx-done) .pl-ang { top: 44px; }
+  .pg-stage:has(.mx-done) .pl-ang button { min-height: 25px; }
+  .pg:has(.mx-done) .ls-foot { grid-template-columns: minmax(0, 1fr) 170px; align-items: center; padding-top: 8px; padding-bottom: calc(8px + var(--sab)); max-width: none; }
+  .pg:has(.mx-done) .ls-foot > * { max-width: none; }
+  /* 메뉴와 결과: 두 칸 */
+  .mx-menu, .mx-end { max-width: 1040px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 8px 12px; }
+  .ls-body:has(> .mx-menu) { padding-top: 0; padding-bottom: 6px; }
+  .mx-menu .card { padding: 10px 14px; }
+  .mx-menu .pg-hero-ic { width: 44px; height: 44px; }
+  .mx-menu > .mx-tale { grid-area: 2 / 1 / 4 / 2; }
+  .mx-menu > .pg-new:not(.mx-tale) { grid-area: 2 / 2 / 4 / 3; }
+  .mx-menu .pg-new { gap: 6px; }
+  .mx-menu .pg-new > b + .pg-note { display: none; }
+  .mx-end > .pg-fin { grid-area: 1 / 1 / 4 / 2; padding: 0; gap: 4px; }
+  .mx-end .fin-ic { display: none; }
+  .mx-end > :not(.pg-fin) { grid-column: 2; margin-top: 0; }
+  .mx-led { gap: 6px; } .mx-led .ls-q { font-size: 17px; } .mx-led .mx-trace { gap: 4px; }
+  .pg:has(.mx-led) .ls-foot { min-height: 0; padding-top: 6px; padding-bottom: calc(6px + var(--sab)); }
+  .mx-in.t2 .mx-lead { display: none; }
+}
