@@ -1,7 +1,6 @@
 'use strict';
-/* 수어 방 탈출의 방 그림. 그림 파일 없이 선 그림을 코드로 그립니다(viewBox 360 x 344).
+/* 수어 방 탈출의 선 그림 방. 둘러보는 방(js/play-room3.js)을 쓸 수 없는 기기에서만 나옵니다(viewBox 360 x 344).
    문제 규칙(js/play-escape-logic.js)과 나눠 두었습니다. 규칙은 물건 이름만 알고, 물건의 자리와 모습은 모두 여기에 있습니다.
-   나중에 그림 파일로 바꿀 때는 ROOM_ART 의 그 방에서 물건마다 s 자리에 <image> 를 넣으면 됩니다(hit 은 누르는 자리, 그대로 씀).
    o: { room, n: {물건: 개수}, hour, pose, tint, tone, dark, open: {이름: 1}, lock: {이름: 1}, plain }
    plain 을 켜면 누르는 자리와 이름표를 빼고 그림만 그립니다(첫 화면의 방 고르기). */
 const ROOM_INK = '#21504a';

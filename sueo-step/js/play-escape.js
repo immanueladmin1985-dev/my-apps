@@ -1,5 +1,5 @@
 'use strict';
-/* 놀이: 수어 방 탈출. 규칙과 자료는 js/play-escape-logic.js, 방 그림은 js/play-room.js.
+/* 놀이: 수어 방 탈출. 규칙과 자료는 js/play-escape-logic.js, 둘러보는 방은 js/play-room3.js, 그 그림을 쓸 수 없는 기기의 선 그림은 js/play-room.js.
    화면은 둘입니다. 방(방 그림, 조수의 단서, 가방)과 자물쇠. 하던 판은 자물쇠를 열 때마다 저장해서 이어 할 수 있습니다. */
 function esRec() {
   const R = playRec();
@@ -28,7 +28,7 @@ const Es = {
   slowHTML() { return `<button class="btn sm es-ib es-slow${Es.slow() ? ' on' : ''}" type="button" aria-label="느리게 보기" aria-pressed="${Es.slow()}">${ic('turtle')}</button>`; },
   slowBind(b) { const x = $('.es-slow', b); if (x) x.onclick = () => { Es.slowOn = !Es.slow(); if (Play.player) Play.player.slow(Es.slowOn); x.classList.toggle('on', Es.slowOn); x.setAttribute('aria-pressed', String(Es.slowOn)); }; },
   busy() { return !!Es.G && !Es.G.over; },
-  cleanup() { const G = Es.G; if (G) clearTimeout(G.capT); Es.G = null; },
+  cleanup() { const G = Es.G; if (G) clearTimeout(G.capT); Es.G = null; R3.close(); },
   /* 신고에 적을 말: 같은 판을 다시 만들 수 있게 씨앗을 함께 적습니다. */
   where() { const G = Es.G; return G ? `${G.at ? esPlace(G.at) + ' 자물쇠' : '방'} (${G.C.room.room} ${G.C.level} ${G.C.start}${G.avoid.length ? ' ' + G.avoid.join('.') : ''}, 연 것 ${[...G.done].join('.') || '없음'})` : ''; },
 
@@ -41,13 +41,13 @@ const Es = {
     return C && V.done.every(i => C.stages[i]) ? { V, C } : null;
   },
   menu() {
-    Es.G = null;
+    Es.G = null; R3.close();
     const R = esRec(), sv = Es.saved();
     if (ES.LEVELS[R.level]) Es.level = R.level;
     if (R.room === 'today' || ES.ROOMS[R.room]) Es.pick0 = R.room;
     const day = dayStr(), today = esToday(day, 'easy').id, out = R.rooms || {};
     /* 방 여섯 칸: 방 다섯과 오늘의 방. 나와 본 방에는 표시가 붙습니다. */
-    const tile = (k, id, name, ok) => `<button type="button" data-r="${k}" aria-label="${name}${ok ? ', 나와 본 방' : ''}"><span class="es-th">${roomSVG({ plain: true, room: id, tone: k === 'today' ? 1 : 0, hour: 4 })}${ok ? `<i class="es-ok">${ic('check')}</i>` : ''}${k === 'today' ? `<i class="es-day num">${+day.slice(8)}</i>` : ''}</span><b class="one">${name}</b></button>`;
+    const tile = (k, id, name, ok) => `<button type="button" data-r="${k}" aria-label="${name}${ok ? ', 나와 본 방' : ''}"><span class="es-th"><img class="es-svg" src="img/room/${id}/th.webp" alt="" width="360" height="344" decoding="async">${ok ? `<i class="es-ok">${ic('check')}</i>` : ''}${k === 'today' ? `<i class="es-day num">${+day.slice(8)}</i>` : ''}</span><b class="one">${name}</b></button>`;
     const b = Play.frame('방 탈출', `<div class="pg-wrap pm es-menu">
       <div class="card pg-hero mx-hero">${playPic('g-escape', 'pg-hero-ic', 'lock')}<div class="grow"><b class="pg-hero-t one">탈출 ${R.n}번</b><span class="dim pg-sub">별 ${R.stars}개</span></div><button class="btn sm" id="esHow">${ic('circle-help')}<span class="one">방법</span></button></div>
       <div class="es-pick" role="group" aria-label="방 고르기">${Object.keys(ES.ROOMS).map(k => tile(k, k, ES.ROOMS[k].label, out[k])).join('')}${tile('today', today, '오늘의 방', R.day === day)}</div>
@@ -75,7 +75,8 @@ const Es = {
   },
   how() {
     Sheet.open('방 탈출 놀이 방법', `<div class="pg-how"><ol>
-      <li>조수가 수어로 단서를 알려 줘요. 말한 곳을 방에서 눌러 보세요.</li>
+      <li>방을 옆으로 밀어서 둘러봐요. 물건을 누르면 다가가고, 다시 밀면 물러나요.</li>
+      <li>조수가 수어로 단서를 알려 줘요. 말한 곳을 방에서 찾아 눌러 보세요.</li>
       <li>자물쇠가 달린 물건은 누르면 문제가 나와요. 맞히면 열리고, 안에 든 것은 가방으로 들어가요.</li>
       <li>편지에는 문 번호가 한 자리씩 수어로 들어 있어요. 가방의 편지를 누르면 다시 볼 수 있어요.</li>
       <li>편지를 다 모으면 문을 눌러요. 편지의 수어가 이어서 나오고, 편지 색을 누르면 그 편지만 다시 볼 수 있어요. 번호를 맞추면 나가요.</li></ol>
@@ -93,6 +94,7 @@ const Es = {
     Es.save();
   },
   enter(C, V) {
+    R3.close();
     Es.G = { C, day: V.day || '', avoid: V.avoid || [], done: new Set(V.done), miss: new Set(V.miss), seen: new Set(V.seen || []), spot: V.spot || 0, dark: !!V.dark, at: '', sel: null, tap: [], over: false, dial: {}, capT: 0 };
     Es.room();
   },
@@ -143,7 +145,13 @@ const Es = {
     $('#esBig', b).onclick = () => Es.hint(false);
     $('#esAgain', b).onclick = () => { if (Play.player) Play.player.again(); };
     Es.slowBind(b);
-    const hit = e => { const x = e.target.closest('.es-o'); if (x) Es.touch(x.dataset.o); };
+    /* 둘러보는 방에서는 물건 앞으로 다가간 뒤에 눌립니다. 차례대로 누를 때는 바로 눌립니다. */
+    const hit = e => {
+      const x = e.target.closest('.es-o'), w = x && x.dataset.o; if (!x) return;
+      const s = G.sel && G.sel.c !== undefined ? G.C.stages[G.sel.c] : null;
+      if (!Es.r3 || (s && s.k === 'order' && !G.done.has(s.i) && w !== '문')) { Es.touch(w); return; }
+      R3.step(w, () => { if (Es.G === G && !G.at) Es.touch(w); });
+    };
     $('.es-pic', b).addEventListener('click', hit);
     $('.es-pic', b).addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.es-o')) { e.preventDefault(); hit(e); } });
     $('.es-tabs', b).onclick = e => { const x = e.target.closest('button'); if (x) { G.sel = { c: +x.dataset.i }; G.tap = []; Es.paint(); Es.sign(); } };
@@ -153,6 +161,8 @@ const Es = {
       G.tap = []; Es.paint(); Es.sign();
     };
     Es.paint();
+    if (Es.r3) R3.onFail = () => { if (Es.G === G && !G.at && $('.es-pic', b)) Es.paint(); };
+    if (!G.came) { G.came = 1; Es.come(); }
     if (after) after(); else Es.sign();
   },
   /* 방 그림, 자물쇠 수, 단서 글, 가방을 지금 상태로 그립니다(아바타 칸은 그대로 둡니다). */
@@ -161,7 +171,9 @@ const Es = {
     const lock = {}, open = {};
     C.stages.forEach(x => { if (esIs(x.k)) { if (G.done.has(x.i)) open[x.obj] = 1; else if (x.k !== 'key') lock[x.obj] = 1; } });
     if (G.out) open['문'] = 1;
-    $('.es-pic', b).innerHTML = roomSVG(Object.assign({ dark: G.dark, lock, open }, C.room));
+    Es.r3 = R3.use(C.room.room);
+    if (Es.r3) { R3.mount($('.es-pic', b)); R3.set(Object.assign({ dark: G.dark, lock: Object.assign({ 문: 1 }, lock), open }, C.room)); }
+    else $('.es-pic', b).innerHTML = roomSVG(Object.assign({ dark: G.dark, lock, open }, C.room));
     const pr = $('.es-prog', b); pr.setAttribute('aria-label', `자물쇠 ${n}개 가운데 ${dn}개 열었어요`);
     pr.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < dn ? 'on' : ''}">${ic(i < dn ? 'check' : 'lock')}</i>`).join('');
     const tabs = $('.es-tabs', b); tabs.hidden = op.length < 2;
@@ -173,8 +185,19 @@ const Es = {
     if (Es.hasKey()) got.push(`<button type="button" data-k="1" class="${q.x && q.x.k === 'key' ? 'sel' : ''}" aria-label="열쇠">${ES_KEY}</button>`);
     $('.es-bag', b).innerHTML = got.length ? got.join('') + '<i></i>'.repeat(Math.max(0, 6 - got.length)) : '<span class="dim one">찾은 편지와 열쇠가 여기 들어와요</span>' + '<i class="z"></i>';
     /* 차례대로 누르기: 누른 물건에 번호 */
+    if (Es.r3) {
+      $$('.r3-n', b).forEach(e => e.remove());
+      G.tap.forEach((w, i) => { const h = $(`.es-o[data-o="${w}"]`, b); if (h) h.insertAdjacentHTML('beforeend', `<b class="r3-n num">${i + 1}</b>`); });
+      return;
+    }
     const svg = $('.es-svg', b);
     G.tap.forEach((w, i) => { const h = $(`.es-o[data-o="${w}"] .es-hit`, svg); if (!h) return; const x = +h.getAttribute('x') + h.getAttribute('width') / 2, y = +h.getAttribute('y') + h.getAttribute('height') / 2; svg.insertAdjacentHTML('beforeend', `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="13" fill="#0d7a63" stroke="#fff" stroke-width="2.500"/><text x="${x}" y="${y + 5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" stroke="none">${i + 1}</text></g>`); });
+  },
+  /* 처음 들어왔을 때: 고개를 조금 돌려, 둘러볼 수 있는 방이라는 것을 보여 줍니다. */
+  come() {
+    if (!Es.r3) return;
+    if (!R3.still()) { R3.yaw = -.9; R3.pit = -.09; R3.size(); R3.look(0, -.09, 1900); }
+    if (!esRec().turn) Es.cap('방을 옆으로 밀어서 둘러보세요', 5000);
   },
   sign() { const q = Es.now(); Es.show($('#pBody .es-say .pv'), q.s, q.who); },
   /* 방 아래쪽에 잠깐 보이는 말 */
@@ -190,7 +213,7 @@ const Es = {
       if (op.includes(own)) { G.sel = { c: own.i }; Es.lock(own); } else { Es.shake(w); Es.cap(`${esPlace(w)}의 단서가 아직 없어요`); }
       return;
     }
-    if (w === '등' && lampDone) { G.dark = !G.dark; Es.paint(); Es.save(); Es.cap(G.dark ? '불을 껐어요' : '불을 켰어요'); return; }
+    if (w === '등' && lampDone) { G.dark = !G.dark; Es.paint(); if (Es.r3 && G.dark) R3.sky(); Es.save(); Es.cap(G.dark ? '불을 껐어요' : '불을 켰어요'); return; }
     /* 차례대로 누르기. 받은 열쇠가 맞는 곳이나 끄라고 한 등을 누르면 그 단서를 먼저 풉니다. */
     const other = op.find(y => ['key', 'lamp'].includes(y.k) && y.obj === w);
     if (sel && sel.k === 'order' && !other) {
@@ -224,6 +247,7 @@ const Es = {
     G.sel = nx.length ? { c: nx[0].i } : Es.open().length ? { c: Es.open()[0].i } : x.letter !== undefined ? { l: x.letter } : x.plan ? { p: 1 } : null;
     G.tap = [];
     Es.save(); Es.paint(); Es.sign();
+    if (Es.r3 && x.k === 'lamp') R3.sky();
     const it = [x.letter !== undefined ? `${C.letters[x.letter].ink} 편지` : '', x.plan ? '차례 편지' : '', nx.some(y => y.k === 'key') ? '열쇠' : '', nx.some(y => y.k !== 'key') ? '새 단서' : ''].filter(Boolean);
     const head = x.k === 'find' ? '찾았어요' : x.k === 'order' ? '차례가 맞았어요' : `${jo(esPlace(x.obj), '이')} ${x.obj === '컴퓨터' ? '켜졌어요' : '열렸어요'}`;
     Es.cap(x.k === 'lamp' ? '벽에 별이 보여요. 등불을 누르면 다시 켜져요.' : `${head}. ${it.join(', ')}`, x.k === 'lamp' ? 5000 : 3600);
@@ -279,7 +303,7 @@ const Es = {
       if (q0) { if (q0.back) q0.back(); return; }
       if (!$('#pBody .es-say')) return;
       Es.sign();
-      if (G.glow) { const x = $(`#pBody .es-o[data-o="${G.glow}"]`); if (x) x.classList.add('glow'); G.glow = ''; }
+      if (G.glow) { const x = $(`#pBody .es-o[data-o="${G.glow}"]`); if (x) x.classList.add('glow'); if (Es.r3) R3.face(G.glow); G.glow = ''; }
     } });
   },
 
@@ -440,7 +464,7 @@ const Es = {
     const R = esRec(), stars = Math.max(1, 3 - G.spot);
     R.n++; R.stars += stars; R.rooms = R.rooms || {}; R.rooms[G.C.room.room] = (R.rooms[G.C.room.room] || 0) + 1; if (G.day) R.day = G.day; saveP(); studiedToday(); buzz(true);
     playMarkOk([...new Set([].concat(...Es.letters().map(i => G.C.letters[i].s)))].filter(w => !G.seen.has(w) && !(BY_W[w] && G.miss.has(BY_W[w].id))));
-    Es.room(() => { Es.cap('문이 열렸어요', 4000); Es.sign(); });
+    Es.room(() => { if (Es.r3) R3.step('문'); Es.cap('문이 열렸어요', 4000); Es.sign(); });
     Play.auto = setTimeout(() => { if (Es.G === G) Es.end(stars); }, 1900);
   },
   end(stars) {

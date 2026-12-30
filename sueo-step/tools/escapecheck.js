@@ -5,8 +5,8 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..'), N = +process.argv[2] || 3000;
 const src = f => fs.readFileSync(path.join(root, 'js', f), 'utf8').replace("'use strict';", '');
 const c = { console, localStorage: { getItem: () => null, setItem() {} }, window: {}, performance, document: { addEventListener() {} }, setTimeout }; vm.createContext(c);
-vm.runInContext(['items.js', 'words-default.js', 'words-crowd.js', 'shape-desc.js', 'avatar-words.js', 'grade.js', 'play-hand.js', 'play-logic.js', 'play-escape-logic.js', 'play-room.js', 'play-near.js'].map(src).join('\n;')
-  + '\n;var BY_W = {}, BY_ID = {}; ITEMS.forEach(i => { if (!BY_W[i.w]) BY_W[i.w] = i; BY_ID[i.id] = i; }); Object.assign(this, { ITEMS, BY_W, ES, NR, AVATAR_WORDS, esMake, esToday, roomSVG, esCheck, esWords, hdDist, HD_FAR });', c);
+vm.runInContext(['items.js', 'words-default.js', 'words-crowd.js', 'shape-desc.js', 'avatar-words.js', 'grade.js', 'play-hand.js', 'play-logic.js', 'play-escape-logic.js', 'play-room.js', 'play-room3-data.js', 'play-near.js'].map(src).join('\n;')
+  + '\n;var BY_W = {}, BY_ID = {}; ITEMS.forEach(i => { if (!BY_W[i.w]) BY_W[i.w] = i; BY_ID[i.id] = i; }); Object.assign(this, { ITEMS, BY_W, ES, NR, AVATAR_WORDS, esMake, esToday, roomSVG, R3_DATA, esCheck, esWords, hdDist, HD_FAR });', c);
 let bad = 0; const oops = (...x) => { bad++; if (bad < 20) console.log('문제:', ...x); };
 const has = w => { const it = c.BY_W[w]; return it && c.AVATAR_WORDS.has(w) && fs.existsSync(path.join(root, 'avatar/motions/mina', it.v.split('/').pop() + '.json')); };
 const words = new Set();
@@ -29,6 +29,14 @@ for (const id of Object.keys(c.ES.ROOMS)) {
   const K = c.ES.ROOMS[id], svg = c.roomSVG({ room: id }), have = [...svg.matchAll(/data-o="([^"]+)"/g)].map(m => m[1]);
   [...new Set(Object.keys(K.hide).concat(K.box, K.cnt, '등', '문'))].forEach(w => { if (have.filter(h => h === w).length !== 1) oops(id, '그림에 없거나 겹치는 물건', w); });
   K.cnt.forEach(w => { const l = new Set(); for (let n = c.ES.CNT[w][1]; n <= c.ES.CNT[w][2]; n++) l.add(c.roomSVG({ room: id, n: { [w]: n } })); if (l.size !== c.ES.CNT[w][2] - c.ES.CNT[w][1] + 1) oops(id, '개수대로 그려지지 않음', w); });
+}
+/* 둘러보는 방: 규칙에 있는 물건의 자리와, 잠김·열림·개수·시각 조각이 모두 있어야 합니다. */
+for (const id of Object.keys(c.ES.ROOMS)) {
+  const K = c.ES.ROOMS[id], T = c.R3_DATA[id], file = n => fs.existsSync(path.join(root, 'img/room', id, n + '.webp')); if (!T) { oops(id, '둘러보는 방 자리표가 없음'); continue; }
+  const need = ['pano', 'dark', 'th'], ob = w => (T.o[w] ? T.o[w][0] : (oops(id, '둘러보는 방에 없는 물건', w), '?'));
+  Object.keys(K.hide).concat(K.box, K.cnt, '등', '문').forEach(w => need.push('c_' + ob(w)));
+  const st = K.box.concat('문').flatMap(w => [ob(w) + '_l', ob(w) + '_o']).concat(K.cnt.flatMap(w => Array.from({ length: c.ES.CNT[w][2] - c.ES.CNT[w][1] + 1 }, (_, i) => ob(w) + '_' + (c.ES.CNT[w][1] + i))), Array.from({ length: 9 }, (_, i) => ob('시계') + '_' + (i + 1)));
+  st.forEach(n => { if (!T.p[n]) oops(id, '조각 자리가 없음', n); }); [...new Set(need.concat(st))].forEach(n => { if (!file(n)) oops(id, '그림 파일이 없음', n); });
 }
 /* 오늘의 방: 앞으로 1년 동안 방마다 고르게 나오는지 */
 const days = {}; for (let i = 0; i < 365; i++) { const d = new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10); for (const lv of Object.keys(c.ES.LEVELS)) { const t = c.esToday(d, lv); if (!c.esMake(lv, t.seed, [], t.id)) oops('오늘의 방을 못 만듦', d, lv); if (lv === 'easy') days[t.id] = (days[t.id] || 0) + 1; } }

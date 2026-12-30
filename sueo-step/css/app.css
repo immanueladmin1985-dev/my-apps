@@ -1528,13 +1528,37 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .es-room { position: relative; background: var(--s2); min-height: 0; }
 .es-pic { display: grid; justify-items: center; }
 /* 방은 화면 너비에 맞추되, 아래 단서와 가방 자리가 늘 남게 합니다. */
-.es-svg { display: block; width: 100%; height: min(calc(100vw * 344 / 360), calc(100dvh - 366px)); overflow: hidden; }
+.r3, .es-svg { display: block; width: 100%; height: min(calc(100vw * 344 / 360), calc(100dvh - 366px)); overflow: hidden; }
 .es-o { cursor: pointer; outline: none; }
 .es-o:focus-visible .es-hit { stroke: var(--ac); stroke-width: 3; }
 .es-o.no { animation: es-no .4s; }
 @keyframes es-no { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } 75% { transform: translateX(-3px); } }
 .es-o.glow .es-hit { fill: rgba(255, 226, 92, .38); stroke: #f2b84b; stroke-width: 4; animation: es-glow 1s ease-in-out 5; }
 @keyframes es-glow { 50% { opacity: .15; } }
+/* 둘러보는 방(js/play-room3.js) */
+.r3 { position: relative; background: #2b1a14; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.r3:active { cursor: grabbing; }
+.r3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.r3-os { position: absolute; inset: 0; overflow: hidden; }
+.r3-p { position: absolute; left: 0; top: 0; pointer-events: none; }
+.r3-p[hidden] { display: none; }
+.r3 .es-o { position: absolute; inset: 0; pointer-events: auto; }
+.r3 .es-hit { position: absolute; inset: 0; border-radius: 16px; border: 3px solid transparent; }
+.r3 .es-hit::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 13px; height: 13px; margin: 0 0 0 -6.5px; border-radius: 50%; border: 2px solid #fff6e0; background: rgba(255,240,205,.35); box-shadow: 0 1px 5px rgba(40,20,10,.55); }
+.r3-p.me .es-hit::after { display: none; }
+.r3 .es-o:focus-visible .es-hit { border-color: #ffd27a; }
+.r3 .es-o.glow .es-hit { border-color: #ffd257; background: rgba(255,226,92,.32); animation: es-glow 1s ease-in-out 5; }
+.r3-n { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px; border-radius: 50%; display: grid; place-items: center; background: #0d7a63; border: 2.5px solid #fff; color: #fff; font-size: 17px; line-height: 1; pointer-events: none; }
+.r3-turn { position: absolute; bottom: 8px; width: 48px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 14px; background: rgba(30,16,8,.42); color: #fff6e0; cursor: pointer; touch-action: manipulation; }
+.r3-turn.l { left: 8px; }
+.r3-turn.r { right: 8px; }
+.r3-turn .ic { width: 26px; height: 26px; }
+.r3-back { position: absolute; left: 8px; top: 8px; min-height: 44px; padding: 0 14px 0 8px; display: flex; align-items: center; gap: 2px; border: 0; border-radius: 14px; background: rgba(30,16,8,.62); color: #fff6e0; font-size: 15px; font-weight: 700; cursor: pointer; touch-action: manipulation; }
+.r3-back[hidden], .r3-load[hidden] { display: none; }
+.r3:has(.r3-back:not([hidden])) .r3-turn { display: none; }
+.r3-back .ic { width: 20px; height: 20px; }
+.r3-load { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; background: #2b1a14; color: #fff3dd; font-weight: 600; }
+.es-room:has(.r3) .es-cap { bottom: 60px; }
 .es-stars { filter: drop-shadow(0 0 5px #fff3a6); }
 .es-cap { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); margin: 0; max-width: calc(100% - 16px); padding: 8px 14px; border-radius: 12px; background: rgba(14, 26, 24, .88); color: #fff; font-size: 14px; font-weight: 600; pointer-events: none; }
 .es-cap[hidden] { display: none; }
@@ -1617,6 +1641,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .es-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .es-pick button { min-width: 0; padding: 0 0 5px; display: grid; gap: 4px; border: 2px solid var(--line); border-radius: var(--r2); background: var(--s1); color: var(--tx); font-size: 14px; font-weight: 700; overflow: hidden; cursor: pointer; }
 .es-pick button.on { border-color: var(--ac); background: var(--tint); color: var(--ac); }
+.es-th > img { object-fit: cover; }
 .es-th { position: relative; display: block; pointer-events: none; }
 .es-menu .es-svg { height: min(calc((100vw - 60px) / 3 * 344 / 360), 17dvh); }
 .es-menu.t1 .es-svg { height: 13.500dvh; }
@@ -1627,7 +1652,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .es-day { left: 5px; background: #fff; color: #b23a22; border-color: #21504a; border-top: 5px solid #dd6b4d; font-size: 12px; font-weight: 700; line-height: 1; }
 @media (min-width: 700px) and (orientation: portrait) {
   .es-say { width: 100%; max-width: 760px; margin: 0 auto; }
-  .es-svg { height: min(calc(100vw * 344 / 360), calc(100dvh - 480px)); }
+  .r3, .es-svg { height: min(calc(100vw * 344 / 360), calc(100dvh - 480px)); }
   .es-bag > * { height: 60px; }
   .ek-st { max-height: 460px; }
   .es-t { font-size: 20px; } .es-d { font-size: 16px; }
@@ -1637,7 +1662,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .es:not(.ek) { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: 6px 12px; }
   .es:not(.ek) .es-top { grid-area: 1 / 2; padding-left: 0; min-height: 40px; }
   .es-room { grid-area: 1 / 1 / 4 / 2; padding-left: var(--sal); }
-  .es-room .es-svg { width: calc((100dvh - 56px - var(--sat)) * 360 / 344); max-width: 58vw; height: calc(100dvh - 56px - var(--sat)); }
+  .es-room .r3, .es-room .es-svg { width: calc((100dvh - 56px - var(--sat)) * 360 / 344); max-width: 58vw; height: calc(100dvh - 56px - var(--sat)); }
   .es-say { grid-area: 2 / 2; padding-left: 0; }
   .es-bag { grid-area: 3 / 2; border-top: 0; padding: 4px calc(12px + var(--sar)) calc(8px + var(--sab)) 0; background: none; }
   .es.ek { max-width: 1040px; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); gap: 6px 16px; padding-bottom: 6px; padding-left: calc(16px + var(--sal)); padding-right: calc(16px + var(--sar)); }
