@@ -94,12 +94,12 @@ const Play = {
   play(host, signs, opt) {
     const its = signs.map(w => BY_W[w]).filter(Boolean), key = JSON.stringify(Object.assign({}, opt, { person: 0 }));
     if (Play.player && Play.player.host === host && Play.player.key === key && host.isConnected) {
-      Play.player.setRate(1); Play.player.play(its, { seq: true, person: opt.person || '' });
+      Play.player.setRate(1); Play.player.play(its, { seq: true, person: opt.person || '', onStep: opt.onStep });
       return Play.player;
     }
     Play.dropPlayer();
     Play.player = Object.assign(makePlayer(host, opt), { host, key });
-    Play.player.play(its, { seq: true });
+    Play.player.play(its, { seq: true, onStep: opt.onStep });
     return Play.player;
   }
 };

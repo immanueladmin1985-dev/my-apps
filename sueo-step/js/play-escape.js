@@ -18,6 +18,15 @@ const esPlace = w => ES_PLACE[w] || w;
 
 const Es = {
   G: null, level: 'easy', pick0: 'granny',
+  /* 느리게 보기: 한 번 켜면 방과 자물쇠에서 이어집니다. 안 눌렀으면 앱 설정을 따릅니다. */
+  slowOn: null,
+  slow() { return Es.slowOn === null ? !!S.slow : Es.slowOn; },
+  show(host, words, who, onStep, quiz) {
+    Play.play(host, words, { avatar: true, quiz: quiz !== false, first: true, person: Avatar.cast(who || '조수'), onStep });
+    Play.player.slow(Es.slow());
+  },
+  slowHTML() { return `<button class="btn sm es-ib es-slow${Es.slow() ? ' on' : ''}" type="button" aria-label="느리게 보기" aria-pressed="${Es.slow()}">${ic('turtle')}</button>`; },
+  slowBind(b) { const x = $('.es-slow', b); if (x) x.onclick = () => { Es.slowOn = !Es.slow(); if (Play.player) Play.player.slow(Es.slowOn); x.classList.toggle('on', Es.slowOn); x.setAttribute('aria-pressed', String(Es.slowOn)); }; },
   busy() { return !!Es.G && !Es.G.over; },
   cleanup() { const G = Es.G; if (G) clearTimeout(G.capT); Es.G = null; },
   /* 신고에 적을 말: 같은 판을 다시 만들 수 있게 씨앗을 함께 적습니다. */
@@ -69,7 +78,7 @@ const Es = {
       <li>조수가 수어로 단서를 알려 줘요. 말한 곳을 방에서 눌러 보세요.</li>
       <li>자물쇠가 달린 물건은 누르면 문제가 나와요. 맞히면 열리고, 안에 든 것은 가방으로 들어가요.</li>
       <li>편지에는 문 번호가 한 자리씩 수어로 들어 있어요. 가방의 편지를 누르면 다시 볼 수 있어요.</li>
-      <li>편지를 다 모으면 문을 눌러 번호를 맞추고 나가요.</li></ol>
+      <li>편지를 다 모으면 문을 눌러요. 편지의 수어가 이어서 나오고, 편지 색을 누르면 그 편지만 다시 볼 수 있어요. 번호를 맞추면 나가요.</li></ol>
       <p><b>힌트</b>를 누르면 수어마다 뜻을 볼 수 있어요. 별은 그대로이고, 본 낱말은 복습에 들어가요. 그래도 모르겠으면 답을 볼 수 있는데, 볼 때마다 별이 하나 줄어요.</p>
       <p><b>오늘의 방</b>은 날마다 하나씩 바뀌고, 같은 날 같은 난이도라면 누구에게나 똑같은 방이 나와요.</p>
       <p class="dim">시간 제한은 없고, 틀려도 다시 할 수 있어요. 하던 방은 저장돼요. 방과 문제는 할 때마다 달라요. 문장은 사전의 낱말을 이어 붙인 것이라 실제 수어 문법과 표정은 담지 못해요.</p></div>`);
@@ -127,12 +136,13 @@ const Es = {
       <div class="es-top"><span class="es-prog" role="img"></span><span class="sp"></span><button class="btn sm" id="esHint" type="button">${ic('circle-help')}<span class="one">힌트</span></button></div>
       <div class="es-room"><div class="es-pic"></div><p class="es-cap one" role="status" hidden></p></div>
       <div class="es-say"><div class="pv"></div><div class="es-r"><div class="seg es-tabs" role="group" aria-label="단서 고르기" hidden></div><b class="one es-t"></b><p class="es-d"></p>
-        <div class="es-acts"><button class="btn" id="esAgain" type="button" aria-label="다시 보기">${ic('rotate-ccw')}</button><button class="btn" id="esBig" type="button" aria-label="크게 보기">${ic('maximize')}</button></div></div></div>
+        <div class="es-acts"><button class="btn" id="esAgain" type="button" aria-label="다시 보기">${ic('rotate-ccw')}</button>${Es.slowHTML()}<button class="btn" id="esBig" type="button" aria-label="크게 보기">${ic('maximize')}</button></div></div></div>
       <div class="es-bag" role="group" aria-label="가방"></div>
     </div>`);
     $('#esHint', b).onclick = () => Es.hint(true);
     $('#esBig', b).onclick = () => Es.hint(false);
     $('#esAgain', b).onclick = () => { if (Play.player) Play.player.again(); };
+    Es.slowBind(b);
     const hit = e => { const x = e.target.closest('.es-o'); if (x) Es.touch(x.dataset.o); };
     $('.es-pic', b).addEventListener('click', hit);
     $('.es-pic', b).addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.es-o')) { e.preventDefault(); hit(e); } });
@@ -166,7 +176,7 @@ const Es = {
     const svg = $('.es-svg', b);
     G.tap.forEach((w, i) => { const h = $(`.es-o[data-o="${w}"] .es-hit`, svg); if (!h) return; const x = +h.getAttribute('x') + h.getAttribute('width') / 2, y = +h.getAttribute('y') + h.getAttribute('height') / 2; svg.insertAdjacentHTML('beforeend', `<g pointer-events="none"><circle cx="${x}" cy="${y}" r="13" fill="#0d7a63" stroke="#fff" stroke-width="2.500"/><text x="${x}" y="${y + 5.5}" text-anchor="middle" font-size="16" font-weight="700" fill="#fff" stroke="none">${i + 1}</text></g>`); });
   },
-  sign() { const q = Es.now(); Play.play($('#pBody .es-say .pv'), q.s, { avatar: true, quiz: true, first: true, person: Avatar.cast(q.who) }); },
+  sign() { const q = Es.now(); Es.show($('#pBody .es-say .pv'), q.s, q.who); },
   /* 방 아래쪽에 잠깐 보이는 말 */
   cap(t, ms) { const G = Es.G, c = $('#pBody .es-cap'); if (!c) return; clearTimeout(G.capT); c.textContent = t; c.hidden = false; G.capT = setTimeout(() => { c.hidden = true; }, ms || 2600); },
   shake(w) { const x = $(`#pBody .es-o[data-o="${w}"]`); if (x) { x.classList.remove('no'); void x.getBoundingClientRect(); x.classList.add('no'); } },
@@ -274,9 +284,11 @@ const Es = {
   },
 
   /* ----- 자물쇠 화면의 틀 ----- */
-  /* o: { t 이름, d 할 일, body, foot } */
+  /* o: { t 이름, d 할 일, body, foot, again 처음부터 다시 보기 } */
   sheet(o) {
-    return Play.frame(o.title, `<div class="es ek ${o.cls || ''}"><div class="es-top"><b class="one es-lk">${esc(o.t)}</b><span class="sp"></span><button class="btn sm" id="esHint" type="button">${ic('circle-help')}<span class="one">힌트</span></button></div><p class="ek-h">${esc(o.d)}</p>${o.body}</div>`, { btns: o.btns });
+    const b = Play.frame(o.title, `<div class="es ek ${o.cls || ''}"><div class="es-top"><b class="one es-lk">${esc(o.t)}</b><span class="sp"></span>${o.again ? `<button class="btn sm es-ib es-re" type="button" aria-label="처음부터 다시 보기">${ic('rotate-ccw')}</button>${Es.slowHTML()}` : ''}<button class="btn sm" id="esHint" type="button">${ic('circle-help')}<span class="one">힌트</span></button></div><p class="ek-h">${esc(o.d)}</p>${o.body}</div>`, { btns: o.btns });
+    if (o.again) { $('.es-re', b).onclick = () => o.again(); Es.slowBind(b); }
+    return b;
   },
   back() { return { label: '방 보기', on: () => Es.room() }; },
   win(x, msg) {
@@ -295,13 +307,13 @@ const Es = {
     Es.pick(x);
   },
   /* 번호판: 번호 자물쇠와 문이 같이 씁니다.
-     tabs: [{ s, ko, t, ink, off }] 물음, dials: [{ ink, tab }] 번호판 */
+     tabs: [{ s, ko, t, ink, off }] 물음, dials: [{ ink, tab }] 번호판
+     열면 받은 물음을 처음부터 끝까지 이어서 보여 주고, 지금 나오는 물음의 단추에 표시가 옮겨 갑니다. 단추를 누르면 그 물음만 다시 나옵니다. */
   panel(o) {
-    const G = Es.G, val = G.dial[o.id] = G.dial[o.id] || o.dials.map(() => 0); let tab = o.tab || 0;
-    if (o.tabs[tab].off) tab = Math.max(0, o.tabs.findIndex(t => !t.off));
+    const G = Es.G, val = G.dial[o.id] = G.dial[o.id] || o.dials.map(() => 0); let tab = Math.max(0, o.tabs.findIndex(t => !t.off));
     const dot = ink => ink ? `<i class="es-ink" style="background:${ES.COLORS[ink]}"></i>` : '';
     const btns = () => [Es.back(), { label: '열기', cls: 'pri', off: val.some(v => !v), on: () => check() }];
-    const b = Es.sheet({ title: o.title, t: o.t, d: o.d, cls: 'code', btns: btns(), body: `
+    const b = Es.sheet({ title: o.title, t: o.t, d: o.d, cls: 'code', again: () => all(), btns: btns(), body: `
       ${o.tabs.length > 1 ? `<div class="ek-t n${o.tabs.length}" role="group" aria-label="물음">${o.tabs.map((t, i) => `<button type="button" data-i="${i}"${t.off ? ' disabled' : ''}>${dot(t.ink)}<span class="one">${esc(t.t)}</span></button>`).join('')}</div>` : ''}
       <div class="ek-st"><div class="pv"></div></div>
       <div class="ek-in ek-lock n${o.dials.length}"><i class="ek-hook" aria-hidden="true"></i><div class="ek-ds">${o.dials.map((d, i) => `<div class="ek-d" data-i="${i}">${d.ink ? `<span class="ek-dn one">${dot(d.ink)}${d.ink}</span>` : ''}<button type="button" data-v="1" aria-label="${i + 1}번째 번호 올리기">${ic('chevron-left')}</button><b class="num" aria-live="polite"></b><button type="button" data-v="-1" aria-label="${i + 1}번째 번호 내리기">${ic('chevron-left')}</button></div>`).join('')}</div></div>` });
@@ -309,7 +321,12 @@ const Es = {
       $$('.ek-t button', b).forEach((x, i) => { x.classList.toggle('on', i === tab); x.setAttribute('aria-pressed', String(i === tab)); });
       $$('.ek-d', b).forEach((x, i) => { $('b', x).textContent = val[i] || '–'; x.classList.toggle('z', !val[i]); x.classList.toggle('on', o.tabs.length > 1 && o.dials[i].tab === tab); });
     };
-    const sign = () => { const t = o.tabs[tab]; Play.play($('.pv', b), t.s, { avatar: true, quiz: true, first: true, person: Avatar.cast(o.who || '조수') }); };
+    const sign = () => Es.show($('.pv', b), o.tabs[tab].s, o.who);
+    const all = () => {
+      /* 낱말마다 몇째 물음의 것인지 */
+      const at = [], ws = []; o.tabs.forEach((t, i) => { if (!t.off) t.s.forEach(w => { if (BY_W[w]) { ws.push(w); at.push(i); } }); });
+      Es.show($('.pv', b), ws, o.who, k => { if (b.isConnected && at[k] !== tab) { tab = at[k]; paint(); } });
+    };
     const check = () => {
       const ok = o.ans.map((v, i) => v === val[i]), n = ok.filter(Boolean).length;
       if (n === ok.length) { o.win(); return; }
@@ -321,11 +338,10 @@ const Es = {
       const x = e.target.closest('button'), d = e.target.closest('.ek-d'); if (!d) return;
       const i = +d.dataset.i, v = x ? +x.dataset.v : 0;
       if (v) val[i] = val[i] ? (val[i] - 1 + v + 9) % 9 + 1 : v > 0 ? 1 : 9;
-      const t = o.dials[i].tab; if (o.tabs.length > 1 && t !== undefined && t !== tab && !o.tabs[t].off) { tab = t; sign(); }
       paint(); Play.foot({ btns: btns() });
     };
     $('#esHint', b).onclick = () => { const t = o.tabs[tab]; Es.hint(true, { s: t.s, who: o.who || '조수', t: t.name || t.t, a: t.a, back: sign }); };
-    paint(); sign();
+    paint(); all();
   },
   code(x) {
     const nm = ES.LOCKS[x.k], place = esPlace(x.obj);
@@ -341,10 +357,11 @@ const Es = {
     /* 어려움이 아니면 번호판마다 편지 색이 적혀 있습니다. */
     const list = plan ? C.letters.map((_, i) => i) : ds;
     const tabs = list.map(i => { const q = C.letters[i]; return { s: q.s, t: q.ink, name: `${q.ink} 편지`, ink: q.ink, off: !got.has(i), a: esTell(q) }; });
-    if (plan) tabs.push({ s: plan.s, t: '차례', name: '차례 편지', off: !Es.plan(), a: plan.ko });
+    /* 차례 편지를 먼저 보여 줍니다. */
+    if (plan) tabs.unshift({ s: plan.s, t: '차례', name: '차례 편지', off: !Es.plan(), a: plan.ko });
     const left = list.length - got.size + (plan && !Es.plan() ? 1 : 0);
     Es.panel({ id: 'door', title: '나가는 문', t: '문 자물쇠', who: esRoom(C).who, d: left ? `아직 못 찾은 편지가 ${left}장 있어요.` : plan ? '차례 편지의 색 차례대로 번호를 맞춰 주세요.' : '편지의 수어를 읽고 번호를 맞춰 주세요.',
-      tabs, tab: plan && Es.plan() ? tabs.length - 1 : 0, dials: ds.map((i, k) => plan ? { ink: '' } : { ink: C.letters[i].ink, tab: k }), ans: C.door.ans,
+      tabs, dials: ds.map((i, k) => plan ? { ink: '' } : { ink: C.letters[i].ink, tab: k }), ans: C.door.ans,
       words: k => C.letters[ds[k]].s.concat(plan ? [C.letters[ds[k]].ink] : []), win: Es.out });
   },
   /* 단추를 차례로 누르는 자물쇠: 색, 글자, 요일, 수수께끼 */
@@ -352,10 +369,10 @@ const Es = {
     const nm = ES.LOCKS[x.k], many = Array.isArray(x.ans), opts = x.k === 'day' ? ES.DAYS : x.opts; let got = [];
     const face = w => x.k === 'color' ? `<i class="es-ink" style="background:${ES.COLORS[w]}"></i><span class="one">${w}</span>` : `<span class="one">${esc(w)}</span>`;
     const btns = () => many ? [Es.back(), { label: '지우기', off: !got.length, on: () => { got.pop(); paint(); } }] : [Es.back()];
-    const b = Es.sheet({ title: esPlace(x.obj), t: nm[0], d: nm[1], cls: 'pick ' + x.k, btns: btns(), body: `<div class="ek-st"><div class="pv"></div></div>
+    const b = Es.sheet({ title: esPlace(x.obj), t: nm[0], d: nm[1], cls: 'pick ' + x.k, again: () => sign(), btns: btns(), body: `<div class="ek-st"><div class="pv"></div></div>
       <div class="ek-in">${many ? '<div class="ek-s" aria-live="polite"></div>' : ''}<div class="ek-o">${opts.map(w => `<button type="button" data-w="${esc(w)}">${face(w)}</button>`).join('')}</div></div>` });
     const paint = () => { if (many) $('.ek-s', b).innerHTML = x.ans.map((_, i) => `<span class="${got[i] ? 'on' : ''}">${got[i] ? face(got[i]) : ''}</span>`).join(''); Play.foot({ btns: btns() }); };
-    const sign = () => Play.play($('.pv', b), x.s, { avatar: true, quiz: true, first: true, person: Avatar.cast('조수') });
+    const sign = () => Es.show($('.pv', b), x.s);
     $('.ek-o', b).onclick = e => {
       const y = e.target.closest('button'); if (!y || y.disabled) return;
       const w = y.dataset.w;
@@ -393,7 +410,7 @@ const Es = {
     const tap = () => Es.twin(x, x.word, pick(x.far), true);
     const b = Es.sheet({ title: esPlace(x.obj), t: ES.LOCKS.hand[0], d: easy ? '조수를 따라 이 수어를 하면 열려요.' : '카메라 앞에서 이 수어를 하면 열려요.', cls: 'hand', body: `<p class="ek-w">${esc(x.word)}</p><div class="ek-st"${easy ? '' : ' hidden'}><div class="pv"></div></div><div class="ek-cam" hidden></div>${easy ? '' : `<p class="dim pg-note ek-n">수어가 생각나지 않으면 힌트를 눌러 보세요. 카메라 화면은 이 기기 안에서만 써요.</p>`}`,
       btns: [Es.back(), { label: '눌러 풀기', on: tap }, { label: '카메라', cls: 'pri', ic: 'camera', on: () => cam() }] });
-    const sign = () => { if (easy && $('.ek-cam', b).hidden) Play.play($('.pv', b), [x.word], { avatar: true, first: true, person: Avatar.cast('조수') }); };
+    const sign = () => { if (easy && $('.ek-cam', b).hidden) Es.show($('.pv', b), [x.word], '조수', null, false); };
     $('#esHint', b).onclick = () => { Play.dropPlayer(); const on = !$('.ek-cam', b).hidden; if (on) Play.dropPane(); Es.hint(true, { s: [x.word], who: '조수', t: `‘${x.word}’ 수어`, a: '‘눌러 풀기’를 누르면 둘 가운데 골라서 열 수 있어요.', back: () => { if (on) cam(); else sign(); } }); };
     sign();
     const cam = () => {
