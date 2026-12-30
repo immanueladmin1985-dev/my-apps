@@ -225,7 +225,7 @@ export function makeDoll(id, d) {
   function follow(clip, self) {
     const m = clip.n, at = SOFT.map(() => new Float32Array(m * 3)), turn = SOFT.map(() => []), g = new THREE.Vector3(), r = new THREE.Quaternion(); still = true;
     for (let f = 0; f < m; f++) { self.pose(clip, f, f, 0); SOFT.forEach((o, e) => { if (!o) return; g.copy(o.p); bones[o.c].localToWorld(g); root.worldToLocal(g); g.toArray(at[e], f * 3); turn[e].push(bones[o.c].getWorldQuaternion(new THREE.Quaternion())); }); } still = false;
-    return { clip, out: SOFT.map((o, i) => {
+    return { clip: clip.root || clip, out: SOFT.map((o, i) => {
       if (!o) return null; const P = at[i];
       /* 영상에서 읽은 떨림에 반응하지 않게 먼저 고르고, 용수철처럼 따라오게 합니다. */
       for (let t = 0; t < 2; t++) { const c = P.slice(); for (let f = 1; f < m - 1; f++) for (let e = 0; e < 3; e++) P[f * 3 + e] = (c[f * 3 - 3 + e] + c[f * 3 + e] * 2 + c[f * 3 + 3 + e]) / 4; }
@@ -236,9 +236,9 @@ export function makeDoll(id, d) {
     }) };
   }
   return {
-    id, root, top, node, moving, bust: !!d.bust, flat: !!(d.bust && d.bust.flat), form: !!form, shape(o) { Object.assign(shape, o); if (PARTS.some(([k]) => k in o)) mold(); },
+    id, root, top, arm: (() => { const g = k => d.bones.find(b => b.name === k).a, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), l = ['left', 'right'].map(s => [far(g(s + 'UpperArm'), g(s + 'LowerArm')), far(g(s + 'LowerArm'), g(s + 'Hand'))]); return [far(g('leftUpperArm'), g('rightUpperArm')) / 2, (l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2]; })(), node, moving, bust: !!d.bust, flat: !!(d.bust && d.bust.flat), form: !!form, shape(o) { Object.assign(shape, o); if (PARTS.some(([k]) => k in o)) mold(); },
     pose(clip, i, j, k) {
-      if (form && !still) { const on = SOFT.some(o => o && shape[o.on + 'Sway'] > 0); if (on && (!track || track.clip !== clip)) track = follow(clip, this); SOFT.forEach((o, e) => { const s = o ? shape[o.on + 'Sway'] * Math.min(1.5, 0.4 + 0.6 * shape[o.on]) : 0; if (!s) { sway[e].set(0, 0, 0); return; } const t = track.out[e], at = q => (t[i * 3 + q] * (1 - k) + t[j * 3 + q] * k) * s; sway[e].set(at(0), at(1), at(2)); }); }
+      if (form && !still) { const on = SOFT.some(o => o && shape[o.on + 'Sway'] > 0); if (on && (!track || track.clip !== (clip.root || clip))) track = follow(clip, this); SOFT.forEach((o, e) => { const s = o ? shape[o.on + 'Sway'] * Math.min(1.5, 0.4 + 0.6 * shape[o.on]) : 0; if (!s) { sway[e].set(0, 0, 0); return; } const t = track.out[e], at = q => (t[i * 3 + q] * (1 - k) + t[j * 3 + q] * k) * s; sway[e].set(at(0), at(1), at(2)); }); }
       const B = BONES.length, local = name => q.fromArray(clip.q, (i * B + AT[name]) * 4).slerp(q2.fromArray(clip.q, (j * B + AT[name]) * 4), k);
       W.hips.copy(local('hips')); for (const c of CHAIN) W[c].copy(W[PARENT[c]]).multiply(local(c));
       d.bones.forEach((b, m) => {

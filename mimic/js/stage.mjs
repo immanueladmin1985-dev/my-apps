@@ -2,7 +2,7 @@
 import * as THREE from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
 import { VRMLoaderPlugin, VRMUtils } from '../vendor/three-vrm/three-vrm.module.min.js';
-import { BONES } from './solve.mjs';
+import { BONES, fit, patch } from './solve.mjs';
 import { makeDoll } from './dollview.mjs';
 import { open, make } from './model.mjs';
 import { TALL, PAD } from './cutout.mjs';
@@ -58,9 +58,10 @@ function vrmPerson(id, vrm, tint) {
   vrm.scene.updateMatrixWorld(true);
   const low = LOW.map(n => [n, h.getRawBoneNode(n)]).filter(x => x[1]);
   const rest = Math.min(...low.map(x => x[1].getWorldPosition(box).y)), top = h.getRawBoneNode('head').getWorldPosition(box).y + 0.24;
+  const far = (a, b) => h.getRawBoneNode(a).getWorldPosition(new THREE.Vector3()).distanceTo(h.getRawBoneNode(b).getWorldPosition(box)), arm = [far('leftUpperArm', 'rightUpperArm') / 2, far('leftUpperArm', 'leftLowerArm'), far('leftLowerArm', 'leftHand')];
   const node = BONES.map(b => h.getNormalizedBoneNode(b)), hip = node[0], hipY = hip.position.y, tall = top / 1.6, e = vrm.expressionManager;
   return {
-    id, root: vrm.scene, top, node: { hips: hip, ...Object.fromEntries(JOINT.map(([, b]) => [b, h.getRawBoneNode(b)])) },
+    id, root: vrm.scene, top, arm, tall, node: { hips: hip, neck: h.getRawBoneNode('neck') || h.getRawBoneNode('head'), ...Object.fromEntries(JOINT.map(([, b]) => [b, h.getRawBoneNode(b)])) },
     pose(clip, i, j, k) {
       const B = BONES.length, mix = (a, s, c) => a[i * s + c] * (1 - k) + a[j * s + c] * k;
       node.forEach((b, m) => { if (!b) return; qa.fromArray(clip.q, (i * B + m) * 4).slerp(qb.fromArray(clip.q, (j * B + m) * 4), k); b.quaternion.set(old * qa.x, qa.y, old * qa.z, qa.w); });
@@ -77,27 +78,29 @@ function vrmPerson(id, vrm, tint) {
 }
 
 /* ---------- 자세 ---------- */
-let who = null, clip = null, dirty = true;
+let who = null, clip = null, dirty = true, worn = {};
+/* 지금 인물의 팔 길이에 맞춘 동작. 동작이나 인물이 바뀔 때만 다시 셈합니다. */
+const wear = () => { if (worn.clip !== clip || worn.who !== who) { const plain = fit(clip, who.arm); worn = { clip, who, plain, made: patch(plain, clip.fix) }; } return worn.made; };
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), v = new THREE.Vector3();
 function pose(t, dt) {
   const f = Math.max(0, Math.min(clip.n - 1, t * clip.fps)), i = Math.floor(f), j = Math.min(clip.n - 1, i + 1);
-  who.pose(clip, i, j, f - i); who.update(dt);
+  who.pose(wear(), i, j, f - i); who.update(dt);
   who.node.hips.getWorldPosition(v); const hx = v.x; shade[0].position.x = hx; shade[0].position.z = v.z;
   ['leftFoot', 'rightFoot'].forEach((n, m) => { who.node[n].getWorldPosition(v); const s = shade[m + 1]; s.position.x = v.x; s.position.z = v.z + 0.04; s.material.opacity = Math.max(0.1, 1 - (v.y - 0.08) * 3); });
   follow = hx;
 }
 
 /* ---------- 보는 곳 ---------- */
-let follow = 0, zoom = 1, snap = true;
+let follow = 0, zoom = 1, snap = true, pan = [0, 0];
 const cam = { yaw: 0, pitch: 0.04, dist: 5, x: 0 }, goal = { yaw: 0, pitch: 0.04 };
 function look(dt) {
-  const h = who.top + 0.5, w = 1.5, dist = Math.max(h / (2 * tan), w / (2 * tan * camera.aspect)) / zoom + 0.2;
+  const h = who.top + 0.5, w = Stage.tight ? 1.25 : 1.5, dist = Math.max(h / (2 * tan), w / (2 * tan * camera.aspect)) / zoom + 0.2;
   const s = snap ? 1 : 1 - Math.exp(-dt * 6), r = snap ? 1 : 1 - Math.exp(-dt * 12);
-  cam.yaw += (goal.yaw - cam.yaw) * r; cam.pitch += (goal.pitch - cam.pitch) * r; cam.dist += (dist - cam.dist) * s; cam.x += (follow * 0.7 - cam.x) * (snap ? 1 : 1 - Math.exp(-dt * 2.5)); snap = false;
+  cam.yaw += (goal.yaw - cam.yaw) * r; cam.pitch += (goal.pitch - cam.pitch) * r; cam.dist += (dist - cam.dist) * s; if (!Stage.steady) cam.x += (follow * 0.7 - cam.x) * (snap ? 1 : 1 - Math.exp(-dt * 2.5)); snap = false;
   const y = who.top * (zoom > 1 ? 0.5 + 0.25 * Math.min(1, zoom - 1) : 0.5), c = Math.cos(cam.pitch);
-  camera.position.set(cam.x + Math.sin(cam.yaw) * c * cam.dist, Math.max(0.05, y + Math.sin(cam.pitch) * cam.dist), Math.cos(cam.yaw) * c * cam.dist); camera.lookAt(cam.x, y, 0);
+  camera.position.set(cam.x + Math.sin(cam.yaw) * c * cam.dist, Math.max(0.05, y + Math.sin(cam.pitch) * cam.dist), Math.cos(cam.yaw) * c * cam.dist); camera.lookAt(cam.x, y, 0); if (pan[0] || pan[1]) { camera.translateX(pan[0]); camera.translateY(pan[1]); }
   key.position.copy(camera.position).add(v.set(-1.5, 2.5, 0).applyQuaternion(camera.quaternion)); key.target.position.set(cam.x, y, 0);
-  return Math.abs(goal.yaw - cam.yaw) + Math.abs(goal.pitch - cam.pitch) + Math.abs(dist - cam.dist) + Math.abs(follow * 0.7 - cam.x) > 0.003;
+  return Math.abs(goal.yaw - cam.yaw) + Math.abs(goal.pitch - cam.pitch) + Math.abs(dist - cam.dist) + (Stage.steady ? 0 : Math.abs(follow * 0.7 - cam.x)) > 0.003;
 }
 function bind() {
   const ptr = new Map(); let pinch = 0;
@@ -107,10 +110,13 @@ function bind() {
   canvas.addEventListener('pointermove', e => {
     const p = ptr.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p[0], dy = e.clientY - p[1]; p[0] = e.clientX; p[1] = e.clientY;
-    if (ptr.size === 1) turn(-dx * 0.011, dy * 0.007);
-    else { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) big((zoom * d) / pinch); pinch = d; }
+    /* 직접 고칠 때는 두 손가락(PC 는 오른쪽 단추)으로 화면을 옮길 수 있습니다. */
+    const slide = k => { if (!Stage.tight) return; const s = (2 * tan * cam.dist) / canvas.clientHeight * k, on = (v, a) => Math.max(-1, Math.min(1, v + a)); pan = [on(pan[0], -dx * s), on(pan[1], dy * s)]; dirty = true; };
+    if (ptr.size === 1 && e.buttons & 2) slide(1); else if (ptr.size === 1) turn(-dx * 0.011, dy * 0.007);
+    else { slide(0.5); const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) big((zoom * d) / pinch); pinch = d; }
   });
   for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { ptr.delete(e.pointerId); pinch = 0; });
+  canvas.addEventListener('contextmenu', e => { if (Stage.tight) e.preventDefault(); });
   canvas.addEventListener('wheel', e => { e.preventDefault(); big(zoom * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   canvas.addEventListener('keydown', e => { const k = { ArrowLeft: [-0.2, 0], ArrowRight: [0.2, 0], ArrowUp: [0, 0.15], ArrowDown: [0, -0.15] }[e.key]; if (k) { e.preventDefault(); e.stopPropagation(); turn(...k); } });
 }
@@ -129,7 +135,7 @@ function frame(now) {
   const dt = Math.min(0.1, Math.max(0, (now - prev) / 1000)); prev = now;
   const t = Stage.clock(dt);
   if (t === last && !dirty) return;
-  const jump = Math.abs(t - last) > 0.5; pose(t, jump ? 0 : dt); if (jump && who.wake) who.wake(); last = t; dirty = look(dt); if (who.seen && who.seen(camera, jump ? 0 : dt)) dirty = true; renderer.render(scene, camera);
+  const jump = Math.abs(t - last) > 0.5; pose(t, jump ? 0 : dt); if (jump && who.wake) who.wake(); last = t; dirty = look(dt); if (who.seen && who.seen(camera, jump ? 0 : dt)) dirty = true; renderer.render(scene, camera); if (Stage.after) Stage.after();
 }
 export const Stage = {
   /* 직접 만든 캐릭터의 자료를 돌려주는 함수(app.mjs 가 정합니다) */
@@ -140,10 +146,13 @@ export const Stage = {
   /* 왼쪽 위 원본 영상에 캐릭터가 가리지 않게 오른쪽으로 조금 비켜 섭니다. */
   aside(px) { Stage.push = px; if (on) size(); },
   async use(id) { start(); const p = await person(id); if (who !== p) { if (who) scene.remove(who.root); who = p; scene.add(p.root); if (p.wake) p.wake(); } last = -1; snap = dirty = true; },
-  show(box, c) { clip = c; box.prepend(canvas); ro.disconnect(); ro.observe(box); size(); Stage.view(0); cam.yaw = 0; zoom = 1; last = -1; on = true; prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame); },
+  show(box, c) { clip = c; box.prepend(canvas); ro.disconnect(); ro.observe(box); size(); Stage.view(0); cam.yaw = 0; zoom = 1; pan = [0, 0]; last = -1; on = true; prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame); },
   /* 보는 각도는 그대로 두고 동작만 바꿉니다. */
   motion(c) { clip = c; last = -1; dirty = true; },
-  view(y) { const d = Math.atan2(Math.sin(y - goal.yaw), Math.cos(y - goal.yaw)); goal.yaw += d; goal.pitch = 0.04; zoom = 1; dirty = true; },
+  /* 직접 고치기에서 씁니다. plain: 고치기 전, made: 고친 뒤의 동작 */
+  get yaw() { return goal.yaw; }, after: null, tight: false, steady: false, get who() { return who; }, get camera() { return camera; }, get made() { return wear(); }, get plain() { wear(); return worn.plain; },
+  refit(fix, root) { wear(); clip.fix = fix; worn.made = patch(worn.plain, fix, root); dirty = true; }, still(t) { pose(t, 0); }, touch() { dirty = true; },
+  view(y) { const d = Math.atan2(Math.sin(y - goal.yaw), Math.cos(y - goal.yaw)); goal.yaw += d; goal.pitch = 0.04; zoom = 1; pan = [0, 0]; dirty = true; },
   /* 3D 모양을 앞에서 똑바로 본 그림. 관절 점을 찍는 데 씁니다. */
   photo(obj) {
     start(); const b = new THREE.Box3().setFromObject(obj), k = 1.6 / TALL, hw = Math.min(1.6, Math.max(Math.abs(b.min.x), b.max.x)), w = Math.round((hw * 2) / k) + PAD * 2, h = TALL + PAD * 2;

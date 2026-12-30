@@ -104,17 +104,23 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 
 <!-- 보기 -->
 <section id="view" class="scr" hidden>
-  <header class="top"><button class="ibtn" id="vBack" aria-label="처음으로"></button><h1 class="brand one" id="vName"></h1><button class="ibtn" id="vPip" aria-label="원본 영상 보기"></button><button class="ibtn" id="vSnd" aria-label="소리"></button></header>
-  <div class="stage" id="stage"><div class="pip" id="pip"><video id="vV" playsinline></video></div></div>
+  <header class="top"><button class="ibtn" id="vBack" aria-label="뒤로"></button><h1 class="brand one" id="vName"></h1><button class="ibtn" id="vPip" aria-label="원본 영상 보기"></button><button class="ibtn" id="vSnd" aria-label="소리"></button><button class="ibtn" id="fUndo" aria-label="되돌리기"></button><button class="ibtn" id="fReset" aria-label="원래대로"></button></header>
+  <div class="stage" id="stage"><div class="pip" id="pip"><video id="vV" playsinline></video></div><div class="s-box" id="sBox"><canvas id="fC" aria-hidden="true"></canvas></div></div>
   <div class="ctl">
-    <div class="ctl-r"><button class="ibtn play" id="vPlay" aria-label="재생"></button><input type="range" class="range" id="vPos" min="0" step="0.01" aria-label="위치"><span class="num dim" id="vT"></span></div>
+    <div class="ctl-r"><button class="ibtn play" id="vPlay" aria-label="재생"></button><div class="pos"><div class="marks" id="fMarks" aria-hidden="true"></div><input type="range" class="range" id="vPos" min="0" step="0.01" aria-label="위치"></div><span class="num dim" id="vT"></span></div>
+    <div class="fix-r"><button class="ibtn" id="fPrev" aria-label="앞 장면"></button><button class="btn" id="fNext"></button><button class="ibtn" id="fFwd" aria-label="다음 장면"></button></div>
     <div class="ctl-g">
       <div class="seg" id="vRate" aria-label="빠르기"><button data-v="0.25">0.25배</button><button data-v="0.5">0.5배</button><button data-v="1">1배</button></div>
       <div class="seg" id="vYaw" aria-label="보는 쪽"><button data-v="0">앞</button><button data-v="1.5708">옆</button><button data-v="3.1416">뒤</button></div>
       <div class="seg" id="vWho" aria-label="캐릭터"></div>
     </div>
     <label class="bar-l" id="vHipL" hidden><span>골반</span><input type="range" class="range fill" id="vHip" min="0" max="2" step="0.01" aria-label="골반 움직임 크기"><b class="num" id="vHipN"></b></label>
-    <button class="btn wide" id="vFilm"></button>
+    <div class="fix-c">
+      <p class="dim" id="fHint">점을 끌어서 고쳐 보세요.</p>
+      <label class="bar-l" id="fTurnL" hidden><span id="fTurnT"></span><input type="range" class="range fill" id="fTurn" step="1"><b class="num" id="fTurnN"></b></label>
+      <div class="bar-l"><span>앞뒤로</span><div class="seg" id="fSpan" aria-label="앞뒤 장면으로 이어지는 길이"><button data-v="0.15">짧게</button><button data-v="0.4">보통</button><button data-v="1">길게</button></div></div>
+    </div>
+    <div class="ctl-2"><button class="btn" id="vFix">고치기</button><button class="btn" id="vFilm"></button></div>
   </div>
 </section>
 

@@ -61,6 +61,30 @@ html, body { height: 100%; }
 .ctl-g #vWho { grid-column: 1 / -1; }
 .info { display: grid; gap: 4px; }
 
+/* 직접 고치기: 왼쪽에 영상, 오른쪽에 캐릭터 */
+.s-box { position: absolute; inset: 0; }
+#fC { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.pos { position: relative; flex: 1; min-width: 0; }
+.pos .range { position: relative; display: block; }
+.marks { position: absolute; left: 12px; right: 12px; top: 0; bottom: 0; }
+.marks i, .marks b { position: absolute; border-radius: 4px; }
+.marks i { top: 8px; height: 16px; min-width: 6px; background: #e8a13a; }
+.marks i.ok { background: var(--s3); }
+.marks b { top: 2px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--ac); }
+#view:not(.fixing) :is(#fUndo, #fReset, #fMarks, .fix-r, .fix-c, #fC) { display: none; }
+#view.fixing :is(#vPip, #vSnd, #vRate, #vWho, #vHipL, #vFix, #vFilm) { display: none; }
+#view.fixing .ctl-g { grid-template-columns: 1fr; }
+#view.fixing .ctl-2 { display: none; }
+.fix-r { display: flex; align-items: center; gap: 8px; }
+.fix-r .btn { flex: 1; min-width: 0; white-space: nowrap; padding-inline: 8px; }
+.fix-c { display: grid; gap: 8px; }
+.fix-c > p { display: grid; place-content: center; min-height: 40px; }
+.fix-c .seg > button { flex: 1 1 0; }
+#fUndo:disabled, #fReset:disabled { opacity: .35; }
+#view.fixing.pair .pip { left: 0; top: 0; bottom: 0; width: 45%; border-radius: 0; display: grid; }
+#view.fixing.pair .pip video { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: contain; min-height: 0; }
+#view.fixing.pair .s-box { left: 45%; }
+
 /* 캐릭터 고르기: 많아지면 옆으로 밉니다 */
 #vWho { overflow-x: auto; scrollbar-width: none; }
 #vWho::-webkit-scrollbar { display: none; }
@@ -133,6 +157,7 @@ html, body { height: 100%; }
   .ctl-g #vWho { grid-column: auto; }
   .fixh > .ctl { width: min(640px, 100%); margin: 0 auto; border-top: 0; background: none; }
   .ctl-g.two { grid-template-columns: 1fr 1fr; }
+  #view.fixing .ctl { padding-inline: max(16px, calc(50% - 320px)); }
 }
 /* 눕힌 화면: 조절 칸을 오른쪽으로 */
 @media (orientation: landscape) and (max-height: 560px) {

@@ -64,7 +64,7 @@ export async function fitFaces(front, neck, list) {
 /* 영상에서 읽은 얼굴 값으로 눈과 입을 고릅니다. 장면마다 [눈 앞것, 눈 지금, 눈 바뀐 장면, 입 앞것, 입 지금, 입 바뀐 장면] */
 const seen = new WeakMap();
 export function faceTrack(clip) {
-  if (seen.has(clip)) return seen.get(clip);
+  if (seen.has(clip.face)) return seen.get(clip.face);
   const n = clip.n, F = Math.round(clip.face.length / n), at = (i, c) => { if (c >= F) return 0; let s = 0, k = 0; for (let j = Math.max(0, i - 1); j <= Math.min(n - 1, i + 1); j++) { s += clip.face[j * F + c]; k++; } return s / k; };
   let some = 0; for (let i = 0; i < n; i++) some = Math.max(some, clip.face[i * F], clip.face[i * F + 1]);
   const eyes = [], lips = [];
@@ -76,5 +76,5 @@ export function faceTrack(clip) {
   }
   /* 한 장면만 스치는 표정은 버립니다. */
   const calm = v => { for (let i = 1; i < n - 1; i++) if (v[i] !== v[i - 1] && v[i] !== v[i + 1]) v[i] = v[i - 1]; const out = []; let was = v[0], now = v[0], from = -99; for (let i = 0; i < n; i++) { if (v[i] !== now) { was = now; now = v[i]; from = i; } out.push([was, now, from]); } return out; };
-  const r = { eyes: calm(eyes), lips: calm(lips) }; seen.set(clip, r); return r;
+  const r = { eyes: calm(eyes), lips: calm(lips) }; seen.set(clip.face, r); return r;
 }

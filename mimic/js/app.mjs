@@ -5,6 +5,7 @@ import { Stage, CHARS } from './stage.mjs';
 import { Make } from './make.mjs';
 import { film } from './film.mjs';
 import { Spot } from './spot.mjs';
+import { Fix } from './fix.mjs';
 
 const MAX = 60, START = 30;
 const go = id => { for (const s of ['home', 'cut', 'spot', 'busy', 'view', 'mk1', 'mkb', 'mk2', 'mk3']) $('#' + s).hidden = s !== id; window.scrollTo(0, 0); };
@@ -17,7 +18,7 @@ const awake = on => { try { if (on && navigator.wakeLock) navigator.wakeLock.req
 let back = null;
 const enter = (id, fn) => { if (!back) history.pushState({ in: 1 }, ''); back = fn; go(id); };
 const leave = () => { if (back) history.back(); };
-window.addEventListener('popstate', e => { if (Sheet.cur) Sheet.close(); if (filming) { const f = filming; filming = null; f.stop.now = true; if (now) { go('view'); if (!f.end) Stage.resume(); else f.end(); return; } } if (Make.back(e.state)) return; if (Spot.on) { const f = back, s = src; back = null; f(); Spot.close(); cut(s.file, s); return; } const f = back; back = null; if (f) f(); if (spare) { const g = spare; spare = null; g(); return; } go('home'); home(); });
+window.addEventListener('popstate', e => { if (Fix.on) { if (Sheet.cur) { Sheet.close(); history.pushState({ fix: 1 }, ''); } else fixing(false); return; } if (Sheet.cur) Sheet.close(); if (filming) { const f = filming; filming = null; f.stop.now = true; if (now) { go('view'); if (!f.end) Stage.resume(); else f.end(); return; } } if (Make.back(e.state)) return; if (Spot.on) { const f = back, s = src; back = null; f(); Spot.close(); cut(s.file, s); return; } const f = back; back = null; if (f) f(); if (spare) { const g = spare; spare = null; g(); return; } go('home'); home(); });
 
 /* ---------- 오프라인 파일 ---------- */
 const NEED = [...FILES, 'vendor/mediabunny/mediabunny.min.mjs', 'vendor/mediabunny/mediabunny-aac-encoder.min.mjs', 'vendor/three/three.module.min.js', 'vendor/three/GLTFLoader.js', 'vendor/three/BufferGeometryUtils.js', 'vendor/three-vrm/three-vrm.module.min.js', ...CHARS.map(c => c.file)];
@@ -201,9 +202,18 @@ async function open(c, file) {
   snd();
   try { await Stage.use(S.who); } catch (e) { console.error(e); wait.textContent = '캐릭터를 불러오지 못했습니다. 인터넷을 확인해 주세요.'; return; }
   wait.remove(); if (now !== me) return;
-  Stage.clock = tick; Stage.onTurn = () => seg($('#vYaw'), ''); Stage.show($('#stage'), swing(c.clip, c.hip ?? 1)); Stage.canvas.setAttribute('aria-label', '움직임을 따라 하는 캐릭터');
+  Stage.clock = tick; Stage.onTurn = () => seg($('#vYaw'), ''); Stage.show($('#sBox'), dress(c)); Stage.canvas.setAttribute('aria-label', '움직임을 따라 하는 캐릭터');
   play(true);
 }
+/* 골반 막대와 직접 고친 것을 입힌 동작 */
+const dress = c => ({ ...swing(c.clip, c.hip ?? 1), fix: c.fix });
+/* 직접 고치기: 보기 화면 안에서 켜고 끕니다. */
+function fixing(on) {
+  $('#view').classList.toggle('fixing', on); $('#view').classList.toggle('pair', on && now.has); $('#vName').textContent = on ? '고치기' : now.c.name;
+  if (on) { history.pushState({ fix: 1 }, ''); $('#pip').classList.toggle('off', !now.has); Stage.aside(0); Fix.open(now); } else { Fix.close(); pip(); }
+}
+Fix.stop = () => { if (now && now.playing) play(false); }; Fix.seek = t => { $('#vPos').value = t; if (now.has) V.currentTime = now.c.from + t; };
+$('#vFix').onclick = () => { if (now && Stage.canvas && Stage.canvas.isConnected) fixing(true); };
 /* 소리와 움직임이 맞도록 영상의 시각을 기준으로 삼고, 영상이 없으면 스스로 셉니다. */
 function tick(dt) {
   const m = now; if (!m) return 0;
@@ -214,28 +224,29 @@ function tick(dt) {
     if (m.t < 0) m.t = 0;
     if (document.activeElement !== $('#vPos') || !m.drag) $('#vPos').value = m.t;
   }
-  $('#vT').textContent = `${tc(m.t)}`;
+  $('#vT').textContent = `${tc(m.t)}`; if (Fix.on) Fix.view();
   return m.t;
 }
 function play(on) {
-  const m = now; if (!m) return; m.playing = on; awake(on);
+  const m = now; if (!m) return; const was = m.playing; m.playing = on; awake(on);
   if (m.has) { if (on) V.play().catch(() => { if (now === m && !V.muted) { V.muted = true; V.play().then(snd, () => { play(false); }); } }); else V.pause(); }
+  if (Fix.on && was !== on) { if (!on) Fix.seek(m.t = Math.round(m.t * m.c.clip.fps) / m.c.clip.fps); Fix.tick(); }
   const b = $('#vPlay'); b.innerHTML = ic(on ? 'pause' : 'play'); b.setAttribute('aria-label', on ? '멈춤' : '재생');
 }
 function pip() { const on = !!(now && now.has && S.pip); $('#pip').classList.toggle('off', !on); const b = $('#vPip'); b.innerHTML = ic('film'); b.setAttribute('aria-pressed', on); b.classList.toggle('on', on); aside(); }
 const aside = () => { const e = $('#pip'), W = $('#stage').clientWidth; Stage.aside(e.classList.contains('off') || W > 700 ? 0 : e.offsetWidth * 0.45); };
-V.addEventListener('loadedmetadata', () => aside());
+V.addEventListener('loadedmetadata', () => { if (!Fix.on) aside(); });
 function snd() { const b = $('#vSnd'); b.innerHTML = ic(V.muted ? 'volume-x' : 'volume-2'); b.setAttribute('aria-label', V.muted ? '소리 켜기' : '소리 끄기'); }
-$('#vBack').onclick = leave; $('#vPlay').onclick = () => play(!now.playing);
+$('#vBack').onclick = () => { if (Fix.on) history.back(); else leave(); }; $('#vPlay').onclick = () => play(!now.playing);
 $('#vPip').onclick = () => { S.pip = !S.pip; saveS(); pip(); };
 $('#vSnd').onclick = () => { V.muted = !V.muted; S.mute = V.muted; saveS(); snd(); };
 $('#vPos').onpointerdown = () => { if (now) now.drag = true; }; window.addEventListener('pointerup', () => { if (now) now.drag = false; });
-$('#vPos').oninput = e => { const m = now; if (!m) return; play(false); m.t = +e.target.value; if (m.has) V.currentTime = m.c.from + m.t; };
+$('#vPos').oninput = e => { const m = now; if (!m) return; play(false); m.t = +e.target.value; if (m.has) V.currentTime = m.c.from + m.t; Fix.tick(); };
 $('#vRate').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.rate = +b.dataset.v; saveS(); V.playbackRate = S.rate; seg($('#vRate'), S.rate); };
 $('#vYaw').onclick = e => { const b = e.target.closest('button'); if (!b) return; Stage.view(+b.dataset.v); seg($('#vYaw'), b.dataset.v); };
 /* 골반 움직임: 100%가 영상대로입니다. 고른 값은 동작마다 남깁니다. */
 const hip = v => { const e = $('#vHip'); e.value = v; $('#vHipN').textContent = `${Math.round(v * 100)}%`; e.style.setProperty('--from', Math.min(v, 1) * 50 + '%'); e.style.setProperty('--to', Math.max(v, 1) * 50 + '%'); };
-$('#vHip').oninput = e => { if (!now) return; let v = +e.target.value; if (Math.abs(v - 1) < 0.04) v = 1; now.c.hip = v; hip(v); Stage.motion(swing(now.c.clip, v)); };
+$('#vHip').oninput = e => { if (!now) return; let v = +e.target.value; if (Math.abs(v - 1) < 0.04) v = 1; now.c.hip = v; hip(v); Stage.motion(dress(now.c)); };
 $('#vHip').onchange = () => { if (now) Store.put(now.c).catch(() => {}); };
 $('#vWho').onclick = async e => { const b = e.target.closest('button'); if (!b || b.dataset.v === S.who) return; const old = S.who; S.who = b.dataset.v; seg($('#vWho'), S.who); try { await Stage.use(S.who); saveS(); } catch (x) { S.who = old; seg($('#vWho'), old); toast('캐릭터를 불러오지 못했습니다.', 'err'); } };
 document.addEventListener('visibilitychange', () => { if (document.hidden && now && now.playing) play(false); });

@@ -90,7 +90,7 @@ export function person(id, scene, map, soft, yaw) {
   const lows = ['leftToes', 'rightToes', 'leftFoot', 'rightFoot', 'leftLowerLeg', 'rightLowerLeg', 'hips', 'leftHand', 'rightHand', 'leftLowerArm', 'rightLowerArm', 'upperChest', 'chest', 'head'].filter(n => map[n]), floor = Math.min(...lows.map(n => pos(n).y)), box = bounds(root);
   const place = w => { hip.parent.updateWorldMatrix(true, false); hip.position.copy(w.applyMatrix4(inv.copy(hip.parent.matrixWorld).invert())); };
   return {
-    id, root, top: Math.max(1.2, box.max.y), node: { hips: hip, leftFoot: map.leftFoot || map.leftLowerLeg, rightFoot: map.rightFoot || map.rightLowerLeg },
+    id, root, arm: map.leftUpperArm && map.rightUpperArm && map.leftLowerArm && map.leftHand ? [pos('leftUpperArm').distanceTo(pos('rightUpperArm')) / 2, pos('leftUpperArm').distanceTo(pos('leftLowerArm')), pos('leftLowerArm').distanceTo(pos('leftHand'))] : null, top: Math.max(1.2, box.max.y), tall: 1, node: { ...map, hips: hip, leftFoot: map.leftFoot || map.leftLowerLeg, rightFoot: map.rightFoot || map.rightLowerLeg },
     pose(clip, i, j, k) {
       const B = BONES.length, mix = (a, s) => a[i * s] * (1 - k) + a[j * s] * k;
       for (const n of ORDER) { const l = qa.fromArray(clip.q, (i * B + AT[n]) * 4).slerp(qb.fromArray(clip.q, (j * B + AT[n]) * 4), k); if (PAR[n]) W[n].copy(W[PAR[n]]).multiply(l); else W[n].copy(l); }
