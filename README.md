@@ -34,7 +34,7 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - 지문자 인식: MediaPipe 손 랜드마크(@mediapipe/tasks-vision 1.4.0, Apache-2.0, `vendor/mediapipe/`, 모델 hand_landmarker.task)로 손 점 21개를 찾고, 이 기기에서 찍은 견본과 가장 가까운 글자를 고릅니다. 카메라 → 견본 찍기에서 글자마다 견본을 남기고, 견본 내보내기·가져오기로 여러 기기에 나눌 수 있습니다. 함께 나눠 줄 기본 견본은 `js/samples-default.js`에 넣습니다. 손 인식 파일(약 22MB)은 처음 카메라 연습을 열 때 내려받아 저장합니다.
 - 손 견본 모으기: 동의한 사람의 손 점 숫자를 Firebase에 모으고, 매일 새벽 자동 작업(`.github/workflows/sueo-crowd.yml`)이 기기 3대 이상에서 비슷한 것만 골라 `js/words-crowd.js`에 넣습니다. 비밀값 `SUEO_FIREBASE_SA`(sueo-step 프로젝트의 서비스 계정 키)가 있어야 돕니다.
 - 멀리서 쓰기: 얼굴이 작게 보이면 사람 둘레만 잘라 키워서 손을 찾습니다(`js/hands.js`의 `Zoom`). 손으로 조작하기를 켜면 번호와 글씨가 커집니다.
-- 방 탈출(놀이): 수어로 나온 단서를 읽어 자물쇠를 열고 나갑니다. 규칙 `js/play-escape-logic.js`, 방 그림(코드로 그린 SVG) `js/play-room.js`, 화면 `js/play-escape.js`. 고친 뒤에는 `node tools/escapecheck.js`로 모든 판이 풀리는지 봅니다. 판을 만드는 규칙이나 자료를 바꾸면 `ES.REV`를 올립니다.
+- 방 탈출(놀이): 수어로 나온 단서를 읽어 자물쇠를 열고 나갑니다. 방은 할머니 방, 교실, 빵집 부엌, 호텔 방, 마술사의 방과 날마다 바뀌는 오늘의 방. 방을 더할 때는 `ES.ROOMS`와 `ROOM_ART`에 같은 이름의 물건을 넣습니다. 규칙 `js/play-escape-logic.js`, 방 그림(코드로 그린 SVG) `js/play-room.js`, 화면 `js/play-escape.js`. 고친 뒤에는 `node tools/escapecheck.js`로 모든 판이 풀리는지 봅니다. 판을 만드는 규칙이나 자료를 바꾸면 `ES.REV`를 올립니다.
 - 저장: 공부 기록 localStorage `sueo.progress`, 설정 `sueo.settings`, 견본 `sueo.samples`. 카메라 화면은 기기 밖으로 보내지 않습니다.
 - 아이콘: Lucide (ISC), `js/icons.js`. 추리 카드의 작은 표시(모자, 안경, 가방, 맛, 크기 등)는 Phosphor와 Tabler(둘 다 MIT), `js/play-marks.js`. 앱 아이콘은 임시 글자 아이콘입니다.
 

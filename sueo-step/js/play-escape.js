@@ -10,45 +10,57 @@ function esRec() {
 const ES_SVG = (s, vb) => `<svg viewBox="0 0 ${vb || '34 34'}" stroke="#21504a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${s}</svg>`;
 const ES_KEY = ES_SVG('<g transform="rotate(-40 17 17)"><path d="M15 15H31V19H28V23H25V19H15Z" fill="#f2b84b"/><circle cx="10" cy="17" r="7" fill="#f2b84b"/><circle cx="10" cy="17" r="2.500" fill="#fff"/></g>');
 function esEnvelope(ink) { return ES_SVG(`<rect x="3" y="8" width="28" height="19" rx="3" fill="#fffaf0"/><path d="M3.500 10L17 20L30.500 10" fill="none"/>${ink ? `<circle cx="17" cy="21" r="5.500" fill="${ES.COLORS[ink]}"/>` : ES.INKS.map((c, i) => `<circle cx="${7.700 + i * 6.200}" cy="22" r="2.800" fill="${ES.COLORS[c]}" stroke-width="1.300"/>`).join('')}`); }
+const esRoom = C => ES.ROOMS[C.room.room];
 const ES_PLACE = { 그림: '그림 뒤 금고', 등: '등불', 문: '문' };
 /* 편지나 물음의 답을 우리말로 */
 const esTell = q => q.type === 'n1' ? q.ko : q.type === 'sub' ? `${q.ko} = ${q.ans}` : q.type === 'clock' ? `${q.ans}시니까 ${q.ans}` : `${q.s[0]} ${q.ans}`;
 const esPlace = w => ES_PLACE[w] || w;
 
 const Es = {
-  G: null, level: 'easy',
+  G: null, level: 'easy', pick0: 'granny',
   busy() { return !!Es.G && !Es.G.over; },
   cleanup() { const G = Es.G; if (G) clearTimeout(G.capT); Es.G = null; },
   /* 신고에 적을 말: 같은 판을 다시 만들 수 있게 씨앗을 함께 적습니다. */
-  where() { const G = Es.G; return G ? `${G.at ? esPlace(G.at) + ' 자물쇠' : '방'} (${G.C.level} ${G.C.start}${G.avoid.length ? ' ' + G.avoid.join('.') : ''}, 연 것 ${[...G.done].join('.') || '없음'})` : ''; },
+  where() { const G = Es.G; return G ? `${G.at ? esPlace(G.at) + ' 자물쇠' : '방'} (${G.C.room.room} ${G.C.level} ${G.C.start}${G.avoid.length ? ' ' + G.avoid.join('.') : ''}, 연 것 ${[...G.done].join('.') || '없음'})` : ''; },
 
   /* ----- 첫 화면 ----- */
   saved() {
     const V = esRec().save;
     if (!V || V.rev !== ES.REV || !ES.LEVELS[V.level] || !Array.isArray(V.done) || !Array.isArray(V.miss)) return null;
-    const C = esMake(V.level, V.seed, V.avoid || []);
+    if (!ES.ROOMS[V.room]) return null;
+    const C = esMake(V.level, V.seed, V.avoid || [], V.room);
     return C && V.done.every(i => C.stages[i]) ? { V, C } : null;
   },
   menu() {
     Es.G = null;
     const R = esRec(), sv = Es.saved();
     if (ES.LEVELS[R.level]) Es.level = R.level;
+    if (R.room === 'today' || ES.ROOMS[R.room]) Es.pick0 = R.room;
+    const day = dayStr(), today = esToday(day, 'easy').id, out = R.rooms || {};
+    /* 방 여섯 칸: 방 다섯과 오늘의 방. 나와 본 방에는 표시가 붙습니다. */
+    const tile = (k, id, name, ok) => `<button type="button" data-r="${k}" aria-label="${name}${ok ? ', 나와 본 방' : ''}"><span class="es-th">${roomSVG({ plain: true, room: id, tone: k === 'today' ? 1 : 0, hour: 4 })}${ok ? `<i class="es-ok">${ic('check')}</i>` : ''}${k === 'today' ? `<i class="es-day num">${+day.slice(8)}</i>` : ''}</span><b class="one">${name}</b></button>`;
     const b = Play.frame('방 탈출', `<div class="pg-wrap pm es-menu">
       <div class="card pg-hero mx-hero">${playPic('g-escape', 'pg-hero-ic', 'lock')}<div class="grow"><b class="pg-hero-t one">탈출 ${R.n}번</b><span class="dim pg-sub">별 ${R.stars}개</span></div><button class="btn sm" id="esHow">${ic('circle-help')}<span class="one">방법</span></button></div>
-      <div class="es-view">${roomSVG({ plain: true, flowers: 5, books: 6, umb: 3, hour: 4 })}</div>
-      ${sv ? `<button class="card act" id="esGoOn"><span class="act-ic">${ic('play')}</span><span class="act-t"><span class="dim one">하던 방 · ${ES.LEVELS[sv.V.level].label}</span><b class="one">이어하기 · 자물쇠 ${sv.V.done.length}/${sv.C.stages.length + 1}</b></span>${ic('chevron-right')}</button>` : ''}
-      <div class="card pg-new"><b class="one">할머니 방</b>
+      <div class="es-pick" role="group" aria-label="방 고르기">${Object.keys(ES.ROOMS).map(k => tile(k, k, ES.ROOMS[k].label, out[k])).join('')}${tile('today', today, '오늘의 방', R.day === day)}</div>
+      ${sv ? `<button class="card act" id="esGoOn"><span class="act-ic">${ic('play')}</span><span class="act-t"><span class="dim one">하던 방 · ${esRoom(sv.C).label} · ${ES.LEVELS[sv.V.level].label}</span><b class="one">이어하기 · 자물쇠 ${sv.V.done.length}/${sv.C.stages.length + 1}</b></span>${ic('chevron-right')}</button>` : ''}
+      <div class="card pg-new">
         <div class="seg" id="esLv" role="group" aria-label="난이도">${Object.keys(ES.LEVELS).map(k => `<button type="button" data-k="${k}">${ES.LEVELS[k].label}</button>`).join('')}</div>
         <p class="dim pg-note" id="esNote"></p>
-        <button class="btn pri wide lg" id="esGo">${ic('lock')}<span class="one">${sv ? '새로 들어가기' : '방에 들어가기'}</span></button></div>
+        <button class="btn pri wide lg" id="esGo">${ic('lock')}<span class="one"></span></button></div>
     </div>`);
-    const paint = () => { $$('#esLv button', b).forEach(x => { const on = x.dataset.k === Es.level; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); }); $('#esNote', b).textContent = ES.LEVELS[Es.level].note; };
+    const paint = () => {
+      $$('#esLv button', b).forEach(x => { const on = x.dataset.k === Es.level; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      $$('.es-pick button', b).forEach(x => { const on = x.dataset.r === Es.pick0; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      $('#esNote', b).textContent = ES.LEVELS[Es.level].note;
+      $('#esGo span', b).textContent = `${Es.pick0 === 'today' ? '오늘의 방' : ES.ROOMS[Es.pick0].label}에 들어가기`;
+    };
     paint(); Play.fit(b);
     $('#esLv', b).onclick = e => { const x = e.target.closest('button'); if (!x) return; Es.level = R.level = x.dataset.k; saveP(); paint(); };
+    $('.es-pick', b).onclick = e => { const x = e.target.closest('button'); if (!x) return; Es.pick0 = R.room = x.dataset.r; saveP(); paint(); };
     $('#esHow', b).onclick = Es.how;
     $('#esGo', b).onclick = async () => {
       if (sv) { const v = await ask('<h2 class="one">새로 들어갈까요?</h2><p class="dim">하던 방은 지워져요.</p>', [{ label: '아니요', val: 0 }, { label: '새로 시작', val: 1, cls: 'pri' }]); if (!v) return; }
-      Es.start(Es.level);
+      if (Es.pick0 === 'today') { const t = esToday(day, Es.level); Es.start(Es.level, t.seed, t.id, day); } else Es.start(Es.level, undefined, Es.pick0);
     };
     if (sv) $('#esGoOn', b).onclick = () => Es.enter(sv.C, sv.V);
   },
@@ -59,23 +71,25 @@ const Es = {
       <li>편지에는 문 번호가 한 자리씩 수어로 들어 있어요. 가방의 편지를 누르면 다시 볼 수 있어요.</li>
       <li>편지를 다 모으면 문을 눌러 번호를 맞추고 나가요.</li></ol>
       <p><b>힌트</b>를 누르면 수어마다 뜻을 볼 수 있어요. 별은 그대로이고, 본 낱말은 복습에 들어가요. 그래도 모르겠으면 답을 볼 수 있는데, 볼 때마다 별이 하나 줄어요.</p>
+      <p><b>오늘의 방</b>은 날마다 하나씩 바뀌고, 같은 날 같은 난이도라면 누구에게나 똑같은 방이 나와요.</p>
       <p class="dim">시간 제한은 없고, 틀려도 다시 할 수 있어요. 하던 방은 저장돼요. 방과 문제는 할 때마다 달라요. 문장은 사전의 낱말을 이어 붙인 것이라 실제 수어 문법과 표정은 담지 못해요.</p></div>`);
   },
-  start(level, seed) {
-    const R = esRec(), avoid = Array.isArray(R.ks) ? R.ks : [];
-    const C = esMake(level, seed === undefined ? (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 : seed, avoid);
+  /* day 가 있으면 오늘의 방입니다. */
+  start(level, seed, id, day) {
+    const R = esRec(), avoid = !day && Array.isArray(R.ks) ? R.ks : [];
+    const C = esMake(level, seed === undefined ? (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 : seed, avoid, id);
     if (!C) { toast('방을 만들지 못했어요. 다시 눌러 주세요.', 'err'); return; }
     R.ks = C.kinds;
-    Es.enter(C, { avoid, done: [], miss: [], spot: 0, dark: false });
+    Es.enter(C, { avoid, day, done: [], miss: [], spot: 0, dark: false });
     Es.save();
   },
   enter(C, V) {
-    Es.G = { C, avoid: V.avoid || [], done: new Set(V.done), miss: new Set(V.miss), seen: new Set(V.seen || []), spot: V.spot || 0, dark: !!V.dark, at: '', sel: null, tap: [], over: false, dial: {}, capT: 0 };
+    Es.G = { C, day: V.day || '', avoid: V.avoid || [], done: new Set(V.done), miss: new Set(V.miss), seen: new Set(V.seen || []), spot: V.spot || 0, dark: !!V.dark, at: '', sel: null, tap: [], over: false, dial: {}, capT: 0 };
     Es.room();
   },
   save() {
     const G = Es.G, C = G.C;
-    esRec().save = { rev: ES.REV, level: C.level, seed: C.start, avoid: G.avoid, done: [...G.done], miss: [...G.miss], seen: [...G.seen], spot: G.spot, dark: G.dark };
+    esRec().save = { rev: ES.REV, level: C.level, room: C.room.room, day: G.day, seed: C.start, avoid: G.avoid, done: [...G.done], miss: [...G.miss], seen: [...G.seen], spot: G.spot, dark: G.dark };
     saveP();
   },
 
@@ -93,10 +107,10 @@ const Es = {
   /* 지금 보여 줄 수어 */
   now() {
     const G = Es.G, C = G.C;
-    if (G.out) return { s: ['축하'], ko: '축하해요', who: '손님', t: '문이 열렸어요', d: '편지를 모두 풀었어요.', a: '' };
+    if (G.out) return { s: ['축하'], ko: '축하해요', who: esRoom(C).who, t: '문이 열렸어요', d: '편지를 모두 풀었어요.', a: '' };
     const s = Es.selOk();
-    if (s.l !== undefined) { const q = C.letters[s.l]; return { s: q.s, ko: q.ko, who: '손님', t: `${q.ink} 편지`, d: q.s[0] === '별' ? '문 번호의 한 자리예요. 별은 불을 꺼야 보여요.' : '문 번호의 한 자리예요.', a: esTell(q) }; }
-    if (s.p) return { s: C.door.plan.s, ko: C.door.plan.ko, who: '손님', t: '차례 편지', d: '문 번호의 색 차례예요. 빠진 색은 가짜예요.', a: C.door.plan.ko };
+    if (s.l !== undefined) { const q = C.letters[s.l]; return { s: q.s, ko: q.ko, who: esRoom(C).who, t: `${q.ink} 편지`, d: q.s[0] === '별' ? '문 번호의 한 자리예요. 별은 불을 꺼야 보여요.' : '문 번호의 한 자리예요.', a: esTell(q) }; }
+    if (s.p) return { s: C.door.plan.s, ko: C.door.plan.ko, who: esRoom(C).who, t: '차례 편지', d: '문 번호의 색 차례예요. 빠진 색은 가짜예요.', a: C.door.plan.ko };
     if (s.d) return { s: ['열다'], ko: '문을 여세요.', who: '조수', t: '이제 문만 남았어요', d: '문을 눌러 편지의 번호를 맞춰 보세요.', a: '문을 눌러요', goal: '문' };
     const x = C.stages[s.c];
     const d = { find: '알려 준 곳을 방에서 눌러 보세요.', key: '이 열쇠가 맞는 곳을 눌러 보세요.', lamp: '수어대로 해 보세요.', order: `나온 차례대로 눌러 보세요. ${G.tap.length}/${(x.ans || []).length}` }[x.k]
@@ -109,7 +123,7 @@ const Es = {
   room(after) {
     const G = Es.G, L = ES.LEVELS[G.C.level];
     G.at = '';
-    const b = Play.frame(`할머니 방 · ${L.label}`, `<div class="es">
+    const b = Play.frame(`${G.day ? '오늘의 방' : esRoom(G.C).label} · ${L.label}`, `<div class="es">
       <div class="es-top"><span class="es-prog" role="img"></span><span class="sp"></span><button class="btn sm" id="esHint" type="button">${ic('circle-help')}<span class="one">힌트</span></button></div>
       <div class="es-room"><div class="es-pic"></div><p class="es-cap one" role="status" hidden></p></div>
       <div class="es-say"><div class="pv"></div><div class="es-r"><div class="seg es-tabs" role="group" aria-label="단서 고르기" hidden></div><b class="one es-t"></b><p class="es-d"></p>
@@ -167,8 +181,9 @@ const Es = {
       return;
     }
     if (w === '등' && lampDone) { G.dark = !G.dark; Es.paint(); Es.save(); Es.cap(G.dark ? '불을 껐어요' : '불을 켰어요'); return; }
-    /* 차례대로 누르기 */
-    if (sel && sel.k === 'order') {
+    /* 차례대로 누르기. 받은 열쇠가 맞는 곳이나 끄라고 한 등을 누르면 그 단서를 먼저 풉니다. */
+    const other = op.find(y => ['key', 'lamp'].includes(y.k) && y.obj === w);
+    if (sel && sel.k === 'order' && !other) {
       if (G.tap.includes(w)) return;
       G.tap.push(w); Es.paint();
       if (G.tap.length < sel.ans.length) return;
@@ -180,10 +195,10 @@ const Es = {
     const x = op.find(y => ['find', 'key', 'lamp'].includes(y.k) && y.obj === w);
     if (x) { Es.solved(x); return; }
     if (own && G.done.has(own.i)) { Es.cap('벌써 열었어요'); return; }
-    if (sel && sel.k === 'key' && ES.BOX.includes(w)) { Es.shake(w); Es.miss([sel.obj]); Es.cap('열쇠가 맞지 않아요'); return; }
-    if (sel && sel.k === 'find') { Es.shake(w); Es.miss([sel.obj]); Es.cap(`${esPlace(w) === w ? w : '그림'} ${ES.HIDE[w] || '근처'}에는 없어요`); return; }
+    if (sel && sel.k === 'key' && esRoom(C).box.includes(w)) { Es.shake(w); Es.miss([sel.obj]); Es.cap('열쇠가 맞지 않아요'); return; }
+    if (sel && sel.k === 'find') { Es.shake(w); Es.miss([sel.obj]); Es.cap(`${esPlace(w) === w ? w : '그림'} ${esRoom(C).hide[w] || '근처'}에는 없어요`); return; }
     if (own) { Es.cap('작은 열쇠 구멍이 있어요. 열쇠가 필요해요.'); return; }
-    Es.cap(ES.BOX.includes(w) && w !== '그림' ? '비어 있어요' : '지금은 볼 것이 없어요');
+    Es.cap(esRoom(C).box.includes(w) && w !== '그림' ? '비어 있어요' : '지금은 볼 것이 없어요');
   },
   miss(ws) { const G = Es.G; buzz(false); playMarkBad(ws.filter(w => BY_W[w]), G.miss); Es.save(); },
   /* 자물쇠 하나를 풀었을 때(방 화면에서 부릅니다) */
@@ -200,7 +215,7 @@ const Es = {
     G.tap = [];
     Es.save(); Es.paint(); Es.sign();
     const it = [x.letter !== undefined ? `${C.letters[x.letter].ink} 편지` : '', x.plan ? '차례 편지' : '', nx.some(y => y.k === 'key') ? '열쇠' : '', nx.some(y => y.k !== 'key') ? '새 단서' : ''].filter(Boolean);
-    const head = x.k === 'find' ? '찾았어요' : x.k === 'order' ? '차례가 맞았어요' : `${jo(esPlace(x.obj), '이')} 열렸어요`;
+    const head = x.k === 'find' ? '찾았어요' : x.k === 'order' ? '차례가 맞았어요' : `${jo(esPlace(x.obj), '이')} ${x.obj === '컴퓨터' ? '켜졌어요' : '열렸어요'}`;
     Es.cap(x.k === 'lamp' ? '벽에 별이 보여요. 등불을 누르면 다시 켜져요.' : `${head}. ${it.join(', ')}`, x.k === 'lamp' ? 5000 : 3600);
     const sl = [x.letter !== undefined ? `[data-l="${x.letter}"]` : '', x.plan ? '[data-p]' : '', nx.some(y => y.k === 'key') ? '[data-k]' : ''].filter(Boolean);
     sl.forEach((s, i) => Es.fly(x.k === 'order' ? x.ans[x.ans.length - 1] : x.obj, $('#pBody .es-bag ' + s), i));
@@ -328,7 +343,7 @@ const Es = {
     const tabs = list.map(i => { const q = C.letters[i]; return { s: q.s, t: q.ink, name: `${q.ink} 편지`, ink: q.ink, off: !got.has(i), a: esTell(q) }; });
     if (plan) tabs.push({ s: plan.s, t: '차례', name: '차례 편지', off: !Es.plan(), a: plan.ko });
     const left = list.length - got.size + (plan && !Es.plan() ? 1 : 0);
-    Es.panel({ id: 'door', title: '나가는 문', t: '문 자물쇠', who: '손님', d: left ? `아직 못 찾은 편지가 ${left}장 있어요.` : plan ? '차례 편지의 색 차례대로 번호를 맞춰 주세요.' : '편지의 수어를 읽고 번호를 맞춰 주세요.',
+    Es.panel({ id: 'door', title: '나가는 문', t: '문 자물쇠', who: esRoom(C).who, d: left ? `아직 못 찾은 편지가 ${left}장 있어요.` : plan ? '차례 편지의 색 차례대로 번호를 맞춰 주세요.' : '편지의 수어를 읽고 번호를 맞춰 주세요.',
       tabs, tab: plan && Es.plan() ? tabs.length - 1 : 0, dials: ds.map((i, k) => plan ? { ink: '' } : { ink: C.letters[i].ink, tab: k }), ans: C.door.ans,
       words: k => C.letters[ds[k]].s.concat(plan ? [C.letters[ds[k]].ink] : []), win: Es.out });
   },
@@ -406,7 +421,7 @@ const Es = {
     const G = Es.G; G.out = true; G.dark = false; G.sel = { d: 1 };
     delete esRec().save;
     const R = esRec(), stars = Math.max(1, 3 - G.spot);
-    R.n++; R.stars += stars; saveP(); studiedToday(); buzz(true);
+    R.n++; R.stars += stars; R.rooms = R.rooms || {}; R.rooms[G.C.room.room] = (R.rooms[G.C.room.room] || 0) + 1; if (G.day) R.day = G.day; saveP(); studiedToday(); buzz(true);
     playMarkOk([...new Set([].concat(...Es.letters().map(i => G.C.letters[i].s)))].filter(w => !G.seen.has(w) && !(BY_W[w] && G.miss.has(BY_W[w].id))));
     Es.room(() => { Es.cap('문이 열렸어요', 4000); Es.sign(); });
     Play.auto = setTimeout(() => { if (Es.G === G) Es.end(stars); }, 1900);
@@ -417,12 +432,12 @@ const Es = {
     const all = [...new Set([].concat(...C.stages.map(x => x.s.concat(x.word && x.k !== 'spell' ? [x.word] : [], ...(x.parts || []).map(q => q.s))), ...C.letters.map(q => q.s)))].filter(w => BY_W[w] && BY_W[w].g === 'word' && !miss.includes(w));
     const b = Play.frame('방 탈출', `<div class="pg-wrap es-end">
       <div class="fin pg-fin"><div class="fin-ic">${ic('circle-check')}</div>
-      <h2 class="one">할머니 방에서 나왔어요</h2>
+      <h2 class="one">${esRoom(C).label}에서 나왔어요</h2>
       <div class="pg-stars" aria-label="별 ${stars}개">${[1, 2, 3].map(k => `<i class="${k <= stars ? 'on' : ''}">${ic('star')}</i>`).join('')}</div>
       <p class="dim one">${ES.LEVELS[C.level].label} · 자물쇠 ${C.stages.length + 1}개 · 별 ${R.stars}개</p></div>
       ${miss.length ? `<h3 class="sec-h one">복습에 넣은 낱말 ${miss.length}개</h3>${playChips(miss.slice(0, 8))}` : '<p class="dim pg-note es-clean">모르는 낱말 없이 모두 읽었어요.</p>'}
       ${all.length || miss.length > 8 ? `<button class="btn wide" id="esAll" type="button">${ic('book-open')}<span class="one">이번 방의 수어 모두 보기</span></button>` : ''}
-    </div>`, { btns: [{ label: '처음으로', on: Es.menu }, { label: '한 판 더', cls: 'pri', on: () => Es.start(C.level) }] });
+    </div>`, { btns: [{ label: '처음으로', on: Es.menu }, { label: '한 판 더', cls: 'pri', on: () => Es.start(C.level, undefined, C.room.room) }] });
     playChipClick(b);
     const al = $('#esAll', b); if (al) al.onclick = () => Sheet.open('이번 방의 수어', `<p class="dim pg-note">눌러서 영상을 볼 수 있어요.</p>${playChips(miss.concat(all))}`, playChipClick);
   }

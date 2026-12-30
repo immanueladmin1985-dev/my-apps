@@ -5,15 +5,33 @@
    못 풀거나 답이 어긋나면 다른 씨앗으로 다시 만듭니다. tools/escapecheck.js 가 난이도마다 많이 만들어 봅니다. */
 const ES = {
   /* 판을 만드는 규칙이나 자료를 바꾸면 번호를 올립니다(하던 판은 씨앗만 저장해서, 번호가 다르면 이어 하지 않습니다). */
-  REV: 1,
+  REV: 2,
   LEVELS: {
     easy: { label: '쉬움', n: 2, dials: 2, fake: 0, note: '자물쇠 3개예요. 수어 한두 개만 읽으면 돼요.' },
     normal: { label: '보통', n: 4, dials: 3, fake: 0, note: '자물쇠 5개예요. 편지를 모아 문 번호를 풀어요.' },
     hard: { label: '어려움', n: 6, dials: 3, fake: 1, note: '자물쇠 7개예요. 가짜 편지가 한 장 섞여 있어요.' }
   },
-  /* 자물쇠를 달 수 있는 곳과 물건을 숨길 수 있는 곳(뒤, 안) */
-  BOX: ['상자', '서랍', '가방', '그림'],
-  HIDE: { 시계: '뒤', 그림: '뒤', 거울: '뒤', 침대: '뒤', 책: '뒤', 꽃: '뒤', 고양이: '뒤', 우산: '안', 상자: '안', 서랍: '안', 가방: '안' },
+  /* 방 다섯. box 자물쇠를 달 수 있는 곳, hide 물건을 숨길 수 있는 곳(뒤, 안), cnt 세는 물건, like 그 방에서 더 자주 나오는 자물쇠,
+     who 편지를 쓴 사람, noKey 열쇠로 열기에는 어색한 곳.
+     물건의 자리와 그림은 js/play-room.js 에 있고, 여기의 이름이 거기에 모두 있어야 합니다(tools/escapecheck.js 가 봅니다). */
+  ROOMS: {
+    granny: { label: '할머니 방', who: '손님', like: ['twin', 'day'], box: ['상자', '서랍', '가방', '그림'], noKey: [], cnt: ['꽃', '책', '우산'],
+      hide: { 시계: '뒤', 그림: '뒤', 거울: '뒤', 침대: '뒤', 책: '뒤', 꽃: '뒤', 고양이: '뒤', 우산: '안', 상자: '안', 서랍: '안', 가방: '안' } },
+    school: { label: '교실', who: '선생님', like: ['spell', 'day'], box: ['책상', '컴퓨터', '상자', '가방'], noKey: ['컴퓨터'], cnt: ['책', '연필', '공'],
+      hide: { 시계: '뒤', 사진: '뒤', 책: '뒤', 의자: '뒤', 연필: '뒤', 공: '뒤', 컴퓨터: '뒤', 책상: '안', 상자: '안', 가방: '안' } },
+    bakery: { label: '빵집 부엌', who: '요리사', like: ['count', 'minus'], box: ['냉장고', '서랍', '상자', '가방'], noKey: [], cnt: ['빵', '컵', '계란', '사과'],
+      hide: { 시계: '뒤', 빵: '뒤', 컵: '뒤', 우유: '뒤', 계란: '뒤', 사과: '뒤', 냄비: '안', 냉장고: '안', 서랍: '안', 상자: '안', 가방: '안' } },
+    hotel: { label: '호텔 방', who: '아저씨', like: ['num', 'color'], box: ['가방', '서랍', '냉장고', '그림'], noKey: [], cnt: ['수건', '컵', '모자'],
+      hide: { 시계: '뒤', 그림: '뒤', 거울: '뒤', 침대: '뒤', 전화: '뒤', 텔레비전: '뒤', 수건: '뒤', 컵: '뒤', 모자: '안', 신발: '안', 가방: '안', 서랍: '안', 냉장고: '안' } },
+    magic: { label: '마술사의 방', who: '화가', like: ['riddle', 'twin'], box: ['상자', '가방', '서랍', '책상'], noKey: [], cnt: ['카드', '새', '공', '꽃'],
+      hide: { 시계: '뒤', 거울: '뒤', 의자: '뒤', 꽃: '뒤', 카드: '뒤', 새: '뒤', 공: '뒤', 토끼: '뒤', 모자: '안', 상자: '안', 가방: '안', 서랍: '안', 책상: '안' } }
+  },
+  /* 세는 물건: [물음, 가장 적을 때, 가장 많을 때]. 그림도 이 수까지만 그립니다. */
+  CNT: {
+    꽃: ['꽃이 몇 송이예요?', 3, 6], 책: ['책이 몇 권이에요?', 4, 7], 우산: ['우산이 몇 개예요?', 2, 4], 연필: ['연필이 몇 자루예요?', 3, 6], 공: ['공이 몇 개예요?', 2, 5],
+    빵: ['빵이 몇 개예요?', 3, 7], 컵: ['컵이 몇 개예요?', 2, 5], 계란: ['계란이 몇 개예요?', 3, 6], 사과: ['사과가 몇 개예요?', 2, 5], 수건: ['수건이 몇 장이에요?', 2, 5],
+    모자: ['모자가 몇 개예요?', 2, 4], 카드: ['카드가 몇 장이에요?', 4, 7], 새: ['새가 몇 마리예요?', 2, 4], 별: ['별이 몇 개예요?', 4, 7]
+  },
   COLORS: { 빨강: '#d9482f', 노랑: '#f2b500', 파랑: '#2f6fd0', 초록: '#2c9a5b', 보라: '#8450c4', 분홍: '#ee7fae', 검정: '#2b2f33' },
   /* 문 번호판과 편지의 색 */
   INKS: ['빨강', '노랑', '파랑', '초록'],
@@ -35,7 +53,16 @@ const ES = {
     [['하양', '마시다', '무엇'], '하얗고 마시는 것은 무엇일까요?', '우유', ['커피', '빵', '사과', '김치']],
     [['비', '오다', '필요하다', '무엇'], '비가 오면 필요한 것은 무엇일까요?', '우산', ['책', '의자', '거울', '시계']],
     [['밤', '자다', '곳', '어디'], '밤에 자는 곳은 어디일까요?', '침대', ['시계', '우산', '책', '서랍']],
-    [['나', '얼굴', '보다', '무엇'], '내 얼굴을 보는 것은 무엇일까요?', '거울', ['책', '우산', '상자', '의자']]
+    [['나', '얼굴', '보다', '무엇'], '내 얼굴을 보는 것은 무엇일까요?', '거울', ['책', '우산', '상자', '의자']],
+    [['글', '쓰다', '필요하다', '무엇'], '글을 쓸 때 필요한 것은 무엇일까요?', '연필', ['우산', '컵', '신발', '모자']],
+    [['시간', '보다', '무엇'], '시간을 보는 것은 무엇일까요?', '시계', ['우산', '컵', '신발', '의자']],
+    [['덥다', '바람', '필요하다', '무엇'], '더울 때 바람이 나오는 것은 무엇일까요?', '선풍기', ['의자', '시계', '신발', '서랍']],
+    [['동물', '느리다', '무엇'], '느린 동물은 무엇일까요?', '거북', ['토끼', '새', '고양이', '개']],
+    [['동물', '물', '살다', '무엇'], '물에 사는 동물은 무엇일까요?', '물고기', ['고양이', '토끼', '돼지', '새']],
+    [['생일', '먹다', '무엇'], '생일에 먹는 것은 무엇일까요?', '케이크', ['우유', '커피', '김치', '사과']],
+    [['밥', '먹다', '필요하다', '무엇'], '밥을 먹을 때 필요한 것은 무엇일까요?', '숟가락', ['우산', '모자', '책', '시계']],
+    [['멀다', '사람', '말하다', '필요하다', '무엇'], '먼 곳의 사람과 말할 때 필요한 것은 무엇일까요?', '전화', ['우산', '의자', '컵', '모자']],
+    [['여행', '옷', '넣다', '무엇'], '여행 갈 때 옷을 넣는 것은 무엇일까요?', '가방', ['시계', '컵', '우산', '의자']]
   ],
   /* 손으로 여는 자물쇠: [할 수어, 함께 놓고 견줄 수어 둘]. 손 견본끼리 충분히 다른 것만 씁니다(tools/escapecheck.js 가 잽니다). */
   HAND: [['열다', '시계', '침대'], ['꽃', '가방', '편지'], ['책', '우산', '시계'], ['상자', '열쇠', '별'], ['거울', '집', '안녕하세요'], ['집', '책', '가방']],
@@ -56,7 +83,6 @@ const ES = {
   /* 이 종류는 물음이 자물쇠 안에 있어서, 방에서는 어디를 열지만 알려 줍니다. */
   INSIDE: ['count', 'minus', 'twin', 'hand']
 };
-const ES_CNT = { 꽃: 'flowers', 책: 'books', 우산: 'umb', 별: 'stars' };
 const esIs = k => k !== 'find' && k !== 'lamp' && k !== 'order';
 
 /* 편지 한 장: 숫자 하나를 수어로 */
@@ -65,7 +91,7 @@ function esLetter(type, room, r) {
   if (type === 'clock') return { type, s: ['지금', '시계', '몇'], ko: '지금 몇 시예요?', ans: room.hour };
   if (type === 'sub') { const a = 5 + Math.floor(r() * 5), b = 1 + Math.floor(r() * (a - 1)); return { type, s: [String(a), '빼다', String(b)], ko: `${a} 빼기 ${b}`, ans: a - b }; }
   const w = type.slice(4);
-  return { type, s: [w, '몇'], ko: { 꽃: '꽃이 몇 송이예요?', 책: '선반에 책이 몇 권이에요?', 우산: '우산이 몇 개예요?', 별: '별이 몇 개예요?' }[w], ans: room[ES_CNT[w]] };
+  return { type, s: [w, '몇'], ko: ES.CNT[w][0], ans: room.n[w] };
 }
 /* 요일 문제. 어려움에서는 하루를 건너뜁니다. */
 function esDay(level, r) {
@@ -77,8 +103,8 @@ function esDay(level, r) {
   return rPick(r, forms)();
 }
 /* 자물쇠 종류 고르기. avoid 는 바로 앞 판에 나온 종류라서 덜 나옵니다. */
-function esKinds(level, r, avoid) {
-  const n = ES.LEVELS[level].n, no = new Set(avoid || []), f = k => no.has(k) ? .45 : 1, out = [];
+function esKinds(level, r, avoid, K) {
+  const n = ES.LEVELS[level].n, no = new Set(avoid || []), f = k => (no.has(k) ? .45 : 1) * (K.like.includes(k) ? 2 : 1), out = [];
   const lots = level === 'easy' ? ['num', 'color', 'spell', 'day', 'twin', 'hand'] : ['num', 'color', 'spell', 'day', 'twin', 'hand', 'count', 'minus', 'riddle'];
   const has = { easy: [.45, .2, .2], normal: [.7, .5, .35], hard: [1, .8, .6] }[level];
   if (r() < has[0]) out.push('find', 'key');
@@ -87,23 +113,27 @@ function esKinds(level, r, avoid) {
   if (out.length < n && !out.includes('find') && r() < (level === 'easy' ? .25 : .4)) out.push('find');
   const box = () => out.filter(esIs).length;
   for (let g = 0; g < 200 && out.length < n; g++) {
-    if (box() >= ES.BOX.length) { const x = ['lamp', 'order', 'find'].find(k => !out.includes(k)); if (!x) return null; out.push(x); continue; }
+    if (box() >= K.box.length) { const x = ['lamp', 'order', 'find'].find(k => !out.includes(k)); if (!x) return null; out.push(x); continue; }
     const left = lots.filter(k => !out.includes(k)), sum = left.reduce((t, k) => t + f(k), 0);
     let t = r() * sum; out.push(left.find(k => (t -= f(k)) <= 0) || left[left.length - 1]);
   }
   return out.length === n ? out : null;
 }
 
-function esBuild(level, seed, avoid) {
-  const L = ES.LEVELS[level], r = playRng(seed);
+function esBuild(level, seed, avoid, id) {
+  const L = ES.LEVELS[level], K = ES.ROOMS[id], r = playRng(seed);
   const int = (a, b) => a + Math.floor(r() * (b - a + 1));
-  const room = { flowers: int(3, 6), books: int(4, 7), umb: int(2, 4), stars: int(4, 7), hour: int(1, 9), cat: int(0, 2), catTone: int(0, 2), tone: int(0, 2) };
-  let ks = esKinds(level, r, avoid); if (!ks) return null;
+  const room = { room: id, n: {}, hour: int(1, 9), pose: int(0, 2), tint: int(0, 2), tone: int(0, 2) };
+  K.cnt.concat('별').forEach(w => { room.n[w] = int(ES.CNT[w][1], ES.CNT[w][2]); });
+  let ks = esKinds(level, r, avoid, K); if (!ks) return null;
   ks = rShuffle(r, ks);
   /* 열쇠는 찾은 다음에 */
   const kf = ks.indexOf('find'), kk = ks.indexOf('key');
   if (kk >= 0 && kk < kf) { ks[kk] = 'find'; ks[kf] = 'key'; }
-  const boxes = rShuffle(r, ES.BOX), st = ks.map((k, i) => ({ i, k, obj: esIs(k) ? boxes.pop() : '' }));
+  const boxes = rShuffle(r, K.box), st = ks.map((k, i) => ({ i, k, obj: esIs(k) ? boxes.pop() : '' }));
+  /* 열쇠 자물쇠가 어색한 곳에 갔으면 다른 자물쇠나 남은 곳과 바꿉니다. */
+  const ky = st.find(x => x.k === 'key');
+  if (ky && K.noKey.includes(ky.obj)) { const o = st.find(x => x !== ky && x.obj && !K.noKey.includes(x.obj)), t = ky.obj; if (o) { ky.obj = o.obj; o.obj = t; } else ky.obj = boxes.find(b => !K.noKey.includes(b)); }
   const used = new Set(st.map(x => x.obj).filter(Boolean));
   /* 앞뒤 차례: 어느 자물쇠를 열어야 이 단서가 나오는지 */
   const kids = i => st.filter(x => x.from === i).length;
@@ -114,8 +144,8 @@ function esBuild(level, seed, avoid) {
     x.from = level === 'easy' || r() < .55 ? (can.includes(i - 1) ? i - 1 : rPick(r, can)) : rPick(r, can);
   });
   /* 물건 정하기 */
-  const free = rShuffle(r, Object.keys(ES.HIDE).filter(w => !used.has(w)));
-  const flat = free.filter(w => !ES.BOX.includes(w));
+  const free = rShuffle(r, Object.keys(K.hide).filter(w => !used.has(w)));
+  const flat = free.filter(w => !K.box.includes(w));
   const paired = kk >= 0;
   const find = st.find(x => x.k === 'find'), order = st.find(x => x.k === 'order'), lamp = st.find(x => x.k === 'lamp');
   if (order) {
@@ -136,10 +166,10 @@ function esBuild(level, seed, avoid) {
   const last = L.fake ? put.filter(i => i !== (lamp ? lamp.i : -1)).pop() : -1;
   const cntIn = new Set();
   const cs = st.find(x => x.k === 'count');
-  if (cs) { const ws = rShuffle(r, ['꽃', '책', '우산']).slice(0, 2); ws.forEach(w => cntIn.add(w)); cs.parts = ws.map(w => esLetter('cnt:' + w, room, r)); }
+  if (cs) { const ws = rShuffle(r, K.cnt).slice(0, 2); ws.forEach(w => cntIn.add(w)); cs.parts = ws.map(w => esLetter('cnt:' + w, room, r)); }
   const ms = st.find(x => x.k === 'minus');
   if (ms) { const seen = new Set(); ms.parts = [0, 1].map(() => { let q; for (let g = 0; g < 9; g++) { q = esLetter('sub', room, r); if (!seen.has(q.ko)) break; } seen.add(q.ko); return q; }); }
-  const cnts = ['꽃', '책', '우산'].filter(w => !cntIn.has(w)).map(w => 'cnt:' + w);
+  const cnts = K.cnt.filter(w => !cntIn.has(w)).map(w => 'cnt:' + w);
   let pool = rShuffle(r, level === 'easy' ? ['n1', ...cnts] : level === 'normal' ? ['n1', 'clock', 'sub', ...cnts] : ['clock', 'sub', ...cnts]);
   if (ms) pool = pool.filter(t => t !== 'sub');
   pool.push('n1', 'n1');
@@ -156,14 +186,14 @@ function esBuild(level, seed, avoid) {
   /* 단서의 수어 */
   st.forEach(x => {
     const lead = level === 'hard' && esIs(x.k) ? [x.obj] : [], place = x.obj === '그림' ? '그림 뒤 금고' : x.obj;
-    if (ES.INSIDE.includes(x.k)) { x.s = [x.obj, '열다']; x.ko = `${jo(place, '을')} 여세요.`; }
+    if (ES.INSIDE.includes(x.k)) { const on = x.obj === '컴퓨터'; x.s = [x.obj, on ? '켜다' : '열다']; x.ko = `${jo(place, '을')} ${on ? '켜세요' : '여세요'}.`; }
     if (x.k === 'find') {
       const o = x.obj = free.filter(w => !(order && order.ans.includes(w)))[0]; if (!o) { x.bad = 1; return; }
-      const it = paired ? '열쇠' : '편지', p = ES.HIDE[o], o2 = free.filter(w => w !== o && !(order && order.ans.includes(w)))[0];
+      const it = paired ? '열쇠' : '편지', p = K.hide[o], o2 = free.filter(w => w !== o && !(order && order.ans.includes(w)))[0];
       x.item = it;
       if (level === 'easy') { x.s = [o, p]; x.ko = `${o} ${jo(p, '을')} 보세요.`; }
       else if (level === 'normal' || !o2) { x.s = [o, p, it, '있다']; x.ko = `${o} ${p}에 ${jo(it, '이')} 있어요.`; }
-      else { const p2 = ES.HIDE[o2]; x.not = o2; x.s = [o2, p2, '없다', o, p, '있다']; x.ko = `${o2} ${p2}에는 없고, ${o} ${p}에 있어요.`; }
+      else { const p2 = K.hide[o2]; x.not = o2; x.s = [o2, p2, '없다', o, p, '있다']; x.ko = `${o2} ${p2}에는 없고, ${o} ${p}에 있어요.`; }
       x.ans = o;
     } else if (x.k === 'key') { x.s = level === 'easy' ? [x.obj] : ['열쇠', x.obj, '열다']; x.ko = level === 'easy' ? `${place}` : `열쇠로 ${jo(place, '을')} 여세요.`; x.ans = x.obj; }
     else if (x.k === 'lamp') { x.s = ['빛', '끄다']; x.ko = '불을 끄세요.'; x.obj = x.ans = '등'; }
@@ -189,7 +219,7 @@ function esReadNum(s, room) {
   if (s.length === 1 && /^[1-9]$/.test(s[0])) return +s[0];
   if (s.length === 3 && s[1] === '빼다') return +s[0] - +s[2];
   if (s.join(' ') === '지금 시계 몇') return room.hour;
-  if (s.length === 2 && s[1] === '몇' && ES_CNT[s[0]]) return room[ES_CNT[s[0]]];
+  if (s.length === 2 && s[1] === '몇' && room.n[s[0]]) return room.n[s[0]];
   return NaN;
 }
 function esReadDay(s) {
@@ -201,10 +231,10 @@ function esReadDay(s) {
   return g(ds[0], now + ({ 오늘: 0, 내일: 1, 어제: -1 }[s[2]] || 0)) + (j.endsWith('무엇') ? '' : '?');
 }
 function esReadStage(G, x) {
-  const s = x.s.slice(), O = Object.keys(ES.HIDE);
-  if (x.k === 'find') { let i = s.indexOf('없다'); const t = i >= 0 ? s.slice(i + 1) : s; return O.includes(t[0]) && ES.HIDE[t[0]] === t[1] ? t[0] : ''; }
+  const s = x.s.slice(), K = ES.ROOMS[G.room.room], O = Object.keys(K.hide);
+  if (x.k === 'find') { let i = s.indexOf('없다'); const t = i >= 0 ? s.slice(i + 1) : s; return O.includes(t[0]) && K.hide[t[0]] === t[1] ? t[0] : ''; }
   if (x.k === 'lamp') return s.join(' ') === '빛 끄다' ? '등' : '';
-  if (x.k === 'key') return s.find(w => ES.BOX.includes(w)) || '';
+  if (x.k === 'key') return s.find(w => K.box.includes(w)) || '';
   if (x.k === 'order') return s.filter(w => O.includes(w));
   if (x.k === 'twin' || x.k === 'hand') return x.word;
   if (x.parts) return x.parts.map(q => esReadNum(q.s, G.room));
@@ -220,7 +250,7 @@ function esReadStage(G, x) {
 function esOpen(G, done) { return G.stages.filter(x => !done.has(x.i) && (x.from < 0 || done.has(x.from))); }
 function esCheck(G, byW) {
   const e = [], say = (...a) => e.push(a.join(' ')), eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const L = ES.LEVELS[G.level], done = new Set(), got = new Set(); let plan = !L.fake, open = 0;
+  const L = ES.LEVELS[G.level], K = ES.ROOMS[G.room.room], done = new Set(), got = new Set(); let plan = !L.fake, open = 0;
   if (G.stages.length !== L.n) say('자물쇠 수', G.stages.length);
   for (let g = 0; g < 20 && done.size < G.stages.length; g++) {
     const now = esOpen(G, done); open = Math.max(open, now.length);
@@ -241,6 +271,7 @@ function esCheck(G, byW) {
   const objs = G.stages.map(x => x.obj).filter(Boolean); if (new Set(objs).size !== objs.length) say('물건이 겹침', objs.join());
   const od = G.stages.find(x => x.k === 'order'); if (od && (new Set(od.ans).size !== od.ans.length || od.ans.some(w => objs.includes(w)))) say('차례 물건이 겹침');
   if (G.stages.filter(x => x.k === 'find').length > 1) say('찾기가 두 번');
+  G.stages.forEach(x => { if (esIs(x.k) && !K.box.includes(x.obj)) say(x.k, '자물쇠 자리', x.obj); if (x.k === 'key' && K.noKey.includes(x.obj)) say('열쇠가 어색한 곳', x.obj); });
   if (open > 3) say('열린 단서가 많음', open);
   G.stages.forEach(x => {
     if (x.opts) { if (new Set(x.opts).size !== x.opts.length) say(x.k, '보기가 겹침'); [].concat(x.ans).forEach(a => { if (!x.opts.includes(a)) say(x.k, '보기에 답이 없음'); }); }
@@ -255,11 +286,17 @@ function esCheck(G, byW) {
 function esWords(G) {
   return [...new Set([].concat(...G.stages.map(x => x.s.concat(x.word && x.k !== 'spell' ? [x.word] : [], x.alt || [], x.far || [], ...(x.parts || []).map(q => q.s))), ...G.letters.map(q => q.s), G.door.plan ? G.door.plan.s : []))];
 }
-function esMake(level, seed, avoid) {
+function esMake(level, seed, avoid, id) {
   if (!ES.LEVELS[level]) level = 'normal';
+  if (!ES.ROOMS[id]) id = 'granny';
   for (let t = 0; t < 200; t++) {
-    const G = esBuild(level, (seed + t * 7919) >>> 0, avoid);
+    const G = esBuild(level, (seed + t * 7919) >>> 0, avoid, id);
     if (G && !esCheck(G).length) { G.start = seed >>> 0; G.tries = t; return G; }
   }
   return null;
+}
+/* 오늘의 방: 날짜로 방과 씨앗이 정해져서 누구에게나 같은 방이 나옵니다. 앞 판에 나온 종류(avoid)는 보지 않습니다. */
+function esToday(day, level) {
+  const ids = Object.keys(ES.ROOMS);
+  return { id: ids[playHash('esr' + day) % ids.length], seed: playHash('es' + day + level) };
 }
