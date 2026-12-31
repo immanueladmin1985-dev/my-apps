@@ -73,13 +73,14 @@ a.btn { text-decoration: none; }
 }
 @media (prefers-reduced-motion: reduce) { .wish > span { animation: none; } #last.hit { animation: none; opacity: 1; } }
 
-/* 작게 띄우기: 좁을 때는 숫자만 크게, 창을 넓히면 QR코드도 나옵니다. */
+/* 작게 띄우기: 숫자 옆에 QR코드 */
 @media (max-width: 759px) {
-  .small #count { grid-template-columns: 1fr; justify-items: center; align-content: center; text-align: center; padding: 0 4vw; gap: 0; }
-  .small .invite, .small .mini { display: none; }
-  .small .until { font-size: 5.6vw; } .small .digits { font-size: 20vw; margin: 0; } .small .digits[data-n="2"] { font-size: 29vw; } .small .digits[data-n="1"] { font-size: 34vw; }
-  .small .gathered { font-size: 4.4vw; }
+  .small #count { grid-template-columns: minmax(0, 1fr) 39vw; justify-items: center; align-items: center; align-content: center; text-align: center; padding: 0 3vw; gap: 3vw; }
+  .small .invite { width: 39vw; } .small .invite .qr { padding: 4%; } .small .invite h1 { font-size: 3.6vw; margin: 1vw 0 0; } .small .invite p { display: none; }
+  .small .until { font-size: 5.2vw; } .small .digits { font-size: 11vw; margin: 0; } .small .digits[data-n="2"] { font-size: 17vw; } .small .digits[data-n="1"] { font-size: 28vw; }
+  .small .gathered { font-size: 4vw; }
   .small #hello .bless { font-size: 4.3vw; }
   .small #wishes { bottom: 34vh; } .small #none { display: none; }
-  .small .year { font-size: 3.7vw; } .small .year b { font-size: 5.2vw; }
+  .small #after footer { left: 3vw; right: 3vw; bottom: 3vh; } .small .mini p { display: none; } .small .mini .qr { width: 29vh; padding: 1.2vh; }
+  .small .year { font-size: 3.4vw; } .small .year b { font-size: 5vw; }
 }

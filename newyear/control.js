@@ -73,15 +73,15 @@
   var pip = null;
   $('bMini').onclick = async function () {
     if (pip) { pip.close(); return; }
-    var url = new URL('show.html?peek=1&mini=1', location.href).href;
+    var url = new URL('show.html?peek=1&mini=1&v=12', location.href).href;
     if (window.documentPictureInPicture) try {
-      pip = await documentPictureInPicture.requestWindow({ width: 416, height: 234 });
+      pip = await documentPictureInPicture.requestWindow({ width: 512, height: 288 });
       var d = pip.document, f = d.createElement('iframe'); d.title = '새해 카운트다운'; d.body.style.cssText = 'margin:0;background:#0a1122;overflow:hidden';
       f.src = url; f.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0'; d.body.append(f);
       $('bMini').textContent = '작은 창 닫기'; pip.addEventListener('pagehide', function () { pip = null; $('bMini').textContent = '작게 띄우기'; });
       return;
     } catch (e) { pip = null; }
-    if (window.open(url, 'newyear-mini', 'popup,width=416,height=234')) NY.toast('작은 창을 띄웠습니다. 다른 창을 누르면 뒤로 갈 수 있습니다');
+    if (window.open(url, 'newyear-mini', 'popup,width=512,height=288')) NY.toast('작은 창을 띄웠습니다. 다른 창을 누르면 뒤로 갈 수 있습니다');
     else dialog('새 창이 막혔습니다', '주소창 오른쪽의 팝업 차단 아이콘을 눌러 "항상 허용"을 고른 뒤 다시 눌러 주세요.', [['닫기', null, true]]);
   };
   $('bFind').onclick = function () { find(); }; $('bOpen').onclick = function () { open(null); };
