@@ -1857,6 +1857,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .pt-t { flex: 1 1 0; justify-items: start; }
   .pt-r { justify-content: flex-start; }
 }
+@container (max-width: 200px) and (max-height: 84px) { .pt-in { gap: 6px; padding: 6px; } .pt-ic { width: 36px; height: 36px; } .pt-t b { font-size: 14px; } }
 @container (min-width: 300px) and (max-height: 190px) { .pt-in { gap: 16px; padding: 8px 16px; } .pt-ic { width: min(80px, 100cqh - 20px); height: min(80px, 100cqh - 20px); } .pt-t b { font-size: 18px; } .pt-d { display: block; } }
 @media (orientation: landscape) and (min-width: 560px) {
   .home.fit > .main { max-width: 960px; min-height: calc(2 * 66px + 85px + var(--sab)); grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(66px, 260px)); }
@@ -1877,7 +1878,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .wt-gl .ic { width: 20px; height: 20px; }
 .wt-t { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
 .wt-t b { font-size: 13px; letter-spacing: -.03em; }
-@media (max-width: 480px) { .wts:not(.find) .long { gap: 3px; } .wts:not(.find) .long .wt-i { width: 20px; height: 20px; } .wts:not(.find) .long b { font-size: 12px; letter-spacing: -.06em; } }
+.wts:not(.find) .long { gap: 3px; } .wts:not(.find) .long .wt-i { width: 20px; height: 20px; } .wts:not(.find) .long b { font-size: 12px; letter-spacing: -.06em; }
 .wt-t small { color: var(--tx2); font-size: 12px; }
 .wts.find { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .wts.find .wt { min-height: 48px; }
@@ -1906,11 +1907,12 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .wtl .act-pic, .wtl .act-ic { width: 28px; height: 28px; }
 @media (max-height: 700px) { .wt { min-height: 40px; } .wts { gap: 4px; } .wbar { gap: 6px; } .main:has(> .wbar) { gap: 6px; } .wtl { min-height: 40px; } }
 /* 넓은 창과 눕힌 화면: 찾기와 갈래를 한 줄에 */
-@media (min-width: 640px) { .wbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } .wb-find .wbar { grid-template-columns: minmax(0, 1fr); } .wt-t b { font-size: 14px; } }
+@media (min-width: 640px) { .wbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } .wb-find .wbar { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 640px) and (min-height: 501px) { .wts:not(.find) { grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); } .wt-t b { font-size: 14px; } .wts:not(.find) .long .wt-i { width: 24px; height: 24px; } .wts:not(.find) .long b { font-size: 13px; letter-spacing: -.04em; } }
 @media (min-width: 640px) and (max-height: 500px) {
   .main:has(> .wbar) { max-width: 960px; grid-template-columns: minmax(0, 1fr) auto; }
   .main > #wList { grid-area: 2 / 1 / 3 / 3; min-width: 0; }
   .main > .wtls { grid-area: 1 / 2; } .wb-find .wbar { grid-column: 1 / -1; }
   .wtl { width: 44px; padding: 0; } .wtl b { display: none; }
-  .wts { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); } .wt { min-height: 38px; }
+  .wt { min-height: 38px; }
 }
