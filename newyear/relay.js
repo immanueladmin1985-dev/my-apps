@@ -1,13 +1,13 @@
 /* 소원을 휴대폰에서 큰 화면으로 바로 넘기는 부분. 저장소도 서버도 없습니다.
    무료 공개 MQTT 중계 서버 여러 곳에 동시에 붙어서, 한 곳이 멈춰도 나머지로 갑니다.
-   노스트르 중계 서버와 ntfy.sh는 443 포트라 막힌 와이파이에서도 대개 됩니다.
+   노스트르 중계 서버는 443 포트라 막힌 와이파이에서도 대개 됩니다.
    휴대폰은 앞의 몇 곳에만 먼저 붙고, 답이 없으면 나머지에도 붙습니다(LATE).
    내용은 QR코드 주소의 # 뒤에 든 열쇠로 암호화합니다(# 뒤는 어느 서버에도 보내지지 않습니다). */
 (function () {
   'use strict';
   var BROKERS = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 
-    'nostr:wss://relay.primal.net', 'nostr:wss://nos.lol', 'nostr:wss://relay.damus.io', 'https://ntfy.sh'];
-  var LATE = /nos\.lol|damus|ntfy/, dbg = function (u, m) { if (window.__rdbg) window.__rdbg(u, m); };
+    'nostr:wss://relay.primal.net', 'nostr:wss://nos.lol', 'nostr:wss://relay.damus.io'];
+  var LATE = /nos\.lol|damus/, dbg = function (u, m) { if (window.__rdbg) window.__rdbg(u, m); };
   var te = new TextEncoder(), td = new TextDecoder();
 
   function b64(u8) { var s = ''; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -95,34 +95,6 @@
     };
   }
 
-  /* 예비 길: ntfy.sh (443 포트의 보통 웹 요청이라 막힌 와이파이에서도 대개 됩니다). 저장하지 않도록 cache=no 로 보냅니다. */
-  function Ntfy(url, sub, onMsg, onState) {
-    var ws, ready = false, tries = 0, timer, beat, last = 0, dead = false, name = function (t) { return t.replace(/\//g, '_'); };
-    function set(v) { if (ready !== v) { ready = v; onState(); } }
-    function drop() {
-      clearTimeout(timer); clearInterval(beat); set(false);
-      if (ws) { ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch (e) {} ws = null; }
-      if (!dead) timer = setTimeout(open, Math.min(20000, 1500 * Math.pow(2, tries++)) * (0.8 + Math.random() * 0.4));
-    }
-    function open() {
-      clearTimeout(timer); if (dead) return;
-      try { ws = new WebSocket(url.replace('https', 'wss') + '/' + name(sub) + '/ws'); } catch (e) { return drop(); }
-      timer = setTimeout(drop, 10000);
-      ws.onopen = function () { clearTimeout(timer); tries = 0; last = Date.now(); set(true); beat = setInterval(function () { if (Date.now() - last > 120000) drop(); }, 15000); };
-      ws.onclose = ws.onerror = drop;
-      ws.onmessage = function (e) {
-        last = Date.now(); if (typeof e.data !== 'string' || e.data.length > 5000) return;
-        try { var m = JSON.parse(e.data); if (m.event === 'message') onMsg(sub, unb64(m.message)); } catch (x) {}
-      };
-    }
-    open();
-    return {
-      ready: function () { return ready; },
-      send: function (topic, u8) { if (!ready) return false; fetch(url + '/' + name(topic) + '?cache=no&firebase=no', { method: 'POST', body: b64(u8) }).then(function (r) { if (!r.ok) r.text().then(function (x) { dbg(url, r.status + ' ' + x.slice(0, 160)); }); }).catch(function (e) { dbg(url, String(e)); }); return true; },
-      kick: function () { if (!ready && !dead) { tries = 0; drop(); } else if (ready && Date.now() - last > 60000) { tries = 0; drop(); } },
-      close: function () { dead = true; drop(); }
-    };
-  }
 
   /* 노스트르 중계 서버: 저장하지 않고 흘려보내는 종류(20000번대)로만 보냅니다. 서명 열쇠는 열 때마다 새로 만듭니다. */
   var KIND = 24913, signer = null;
@@ -171,7 +143,7 @@
   function Net(sub, onMsg, onState, opt) {
     opt = opt || {}; var up = 0, cs = [];
     function state() { var n = cs.filter(function (c) { return c && c.ready(); }).length; if (n !== up) { up = n; onState(n); } }
-    function add(u, i) { cs[i] = (/^https/.test(u) ? Ntfy : /^nostr/.test(u) ? Nostr : Conn)(u, sub, function (t, b) { onMsg(t, b, i); }, state); }
+    function add(u, i) { cs[i] = (/^nostr/.test(u) ? Nostr : Conn)(u, sub, function (t, b) { onMsg(t, b, i); }, state); }
     var list = opt.only || BROKERS;
     list.forEach(function (u, i) { if (opt.late && LATE.test(u)) cs[i] = null; else add(u, i); });
     function kick() { if (!document.hidden) cs.forEach(function (c) { if (c) c.kick(); }); }
