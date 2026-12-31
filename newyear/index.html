@@ -26,7 +26,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="새해 카운트다운">
 <link rel="stylesheet" href="../ui/base.css">
-<link rel="stylesheet" href="control.css?v=10">
+<link rel="stylesheet" href="control.css?v=11">
 </head>
 <body>
 <header>
@@ -50,6 +50,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
       <div class="row" id="acts">
         <button class="btn" id="bFind">모니터 고르기</button>
         <button class="btn" id="bOpen">창으로 띄우기</button>
+        <button class="btn" id="bMini">작게 띄우기</button>
         <button class="btn" id="bFull" hidden>꽉 채우기</button>
         <button class="btn" id="bClose" hidden>화면 닫기</button>
         <a class="btn quiet" href="show.html" id="aHere">이 창에서 보기</a>
@@ -65,8 +66,8 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <div class="toast-wrap" id="toasts"></div>
 <div class="dlg" id="dlg" hidden><div role="dialog" aria-modal="true"><h2 id="dlgT"></h2><p id="dlgP"></p><div class="acts" id="dlgA"></div></div></div>
 <script src="vendor/qrcode.js"></script>
-<script src="relay.js?v=10"></script>
-<script src="core.js?v=10"></script>
-<script src="control.js?v=10"></script>
+<script src="relay.js?v=11"></script>
+<script src="core.js?v=11"></script>
+<script src="control.js?v=11"></script>
 </body>
 </html>

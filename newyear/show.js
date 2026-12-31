@@ -3,7 +3,8 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); }, B = document.body, NY = window.NY;
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, peek = /[?&]peek\b/.test(location.search), win = /[?&]win\b/.test(location.search);
-  if (peek) B.classList.add('peek');
+  var mini = /[?&]mini\b/.test(location.search);
+  if (peek) B.classList.add('peek'); if (mini) B.classList.add('small');
 
   /* ---------- 화면 바꾸기 ---------- */
   var phase = '', shown = '';
@@ -45,7 +46,7 @@
   /* ---------- 떠다니는 기도제목: 화면을 칸으로 나눠 빈칸에 하나씩 띄우고 돌아가며 바꿉니다 ---------- */
   var live = [], runs = {}, TINT = ['#fff7e8', '#fff7e8', '#ffe2b4', '#ffd3bb', '#d6e6ff'];
   function clearWishes() { live.forEach(function (w) { w.el.remove(); }); live = []; runs = {}; }
-  function grid() { var w = innerWidth, h = $('wishes').clientHeight || innerHeight * .79, wide = w > h; return { w: w, h: h, c: wide ? (w < 760 ? 3 : 4) : 2, r: wide ? 3 : 5 }; }
+  function grid() { var w = innerWidth, h = $('wishes').clientHeight || innerHeight * .79, wide = w > h; if (mini && w < 760) return { w: w, h: h, c: 2, r: 2 }; return { w: w, h: h, c: wide ? (w < 760 ? 3 : 4) : 2, r: wide ? 3 : 5 }; }
   var lastPlace = 0, lastCell = -1;
   function place() {
     var t = performance.now(), G = grid(), cells = G.c * G.r, cap = Math.max(4, cells - 2);

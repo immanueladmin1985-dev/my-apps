@@ -72,3 +72,14 @@ a.btn { text-decoration: none; }
   #none { font-size: 5vw; } #after footer { left: 20px; right: 20px; bottom: calc(20px + var(--sab)); }
 }
 @media (prefers-reduced-motion: reduce) { .wish > span { animation: none; } #last.hit { animation: none; opacity: 1; } }
+
+/* 작게 띄우기: 좁을 때는 숫자만 크게, 창을 넓히면 QR코드도 나옵니다. */
+@media (max-width: 759px) {
+  .small #count { grid-template-columns: 1fr; justify-items: center; align-content: center; text-align: center; padding: 0 4vw; gap: 0; }
+  .small .invite, .small .mini { display: none; }
+  .small .until { font-size: 5.6vw; } .small .digits { font-size: 20vw; margin: 0; } .small .digits[data-n="2"] { font-size: 29vw; } .small .digits[data-n="1"] { font-size: 34vw; }
+  .small .gathered { font-size: 4.4vw; }
+  .small #hello .bless { font-size: 4.3vw; }
+  .small #wishes { bottom: 34vh; } .small #none { display: none; }
+  .small .year { font-size: 3.7vw; } .small .year b { font-size: 5.2vw; }
+}
