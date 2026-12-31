@@ -223,7 +223,7 @@ const Rk = {
   join(keep) {
     if (!keep || !Rk.edit) { const s = Rk.st; Rk.edit = { p: s.p || pick(Object.keys(RK_PIC)), a: Number.isInteger(s.a) ? s.a : Math.floor(Math.random() * RK_ADJ.length), nm: s.nm || '', f: s.f || 0, u: '', on: Rk.on() }; if (s.f) Rk.pic({ id: Crowd.st.uid, f: s.f }).then(u => { if (Rk.edit && !Rk.edit.u && Rk.edit.f) { Rk.edit.u = u; if (Rk.view === 'join') paint(); } }); }
     const E = Rk.edit;
-    const b = Rk.frame('join', E.on ? '이름과 사진' : '랭킹 참여하기', `<div class="card rk-name"><img class="rk-f" alt=""><label class="grow"><span class="dim one">랭킹에 보일 이름 · ${RK.NAME}자까지</span><input class="input" id="kNm" type="text" maxlength="${RK.NAME}" autocomplete="off" spellcheck="false" enterkeyhint="done"></label><button class="btn sm" type="button" id="kDice" aria-label="이름 추천받기">${ic('shuffle')}<span class="one">추천</span></button></div>
+    const b = Rk.frame('join', E.on ? '이름과 사진' : '랭킹 참여하기', `<div class="card rk-name"><img class="rk-f" alt=""><label class="grow"><span class="dim one">랭킹에 보일 이름 · ${RK.NAME}자까지</span><input class="input" id="kNm" type="text" maxlength="${RK.NAME}" autocomplete="off" spellcheck="false" enterkeyhint="done"></label><button class="btn sm" type="button" id="kDice" aria-label="이름과 그림 랜덤으로 바꾸기">${ic('shuffle')}<span class="one">랜덤</span></button></div>
       <button class="card act rk-mine" type="button" id="kPh"><span class="rk-phb"></span><span class="act-t"><b class="one">내 사진</b><span class="dim one"></span></span><span class="tw-go one"></span>${ic('chevron-right')}</button>
       <input type="file" id="kFile" accept="image/*" hidden>
       <div class="rk-pick" role="group" aria-label="그림 고르기">${Object.keys(RK_PIC).map(k => `<button type="button" class="${RK_AN.includes(k) ? 'an' : ''}" data-p="${k}" aria-label="${RK_PIC[k]}"><img src="${Rk.src(k)}" alt=""></button>`).join('')}</div>
@@ -242,7 +242,8 @@ const Rk = {
     $('#kNm', b).oninput = e => { const v = Rk.clean(e.target.value); E.nm = v === Rk.auto(E) ? '' : v; };
     $('#kNm', b).onblur = () => paint();
     $('#kNm', b).onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); };
-    $('#kDice', b).onclick = () => { E.nm = ''; E.a = (E.a + 1 + Math.floor(Math.random() * (RK_ADJ.length - 1))) % RK_ADJ.length; paint(); };
+    /* 이름과 그림을 함께 새로 뽑습니다(둘 다 바로 앞과 다르게). 넣은 사진은 그대로 둡니다. */
+    $('#kDice', b).onclick = () => { E.nm = ''; E.p = pick(Object.keys(RK_PIC).filter(k => k !== E.p)); E.a = (E.a + 1 + Math.floor(Math.random() * (RK_ADJ.length - 1))) % RK_ADJ.length; paint(); };
     $('#kPh', b).onclick = async () => {
       if (E.u) { const v = await ask('<h2 class="one">내 사진</h2>', [{ label: '사진 빼기', val: 'del', cls: 'danger' }, { label: '다른 사진', val: 'new', cls: 'pri' }]); if (v === 'del') { E.u = ''; E.f = 0; E.cut = true; paint(); } if (v !== 'new') return; }
       $('#kFile', b).click();
