@@ -186,7 +186,7 @@ const Inbox = {
         <div class="in-b"><span class="in-k ${x.kind === 'sign' ? 'sign' : 'bug'}">${esc(Report.KINDS[x.kind] || '기타')}</span><span class="dim num">${Inbox.when(x.at)}</span>
         ${ws.length ? `<b>${esc(ws.map(w => w[0]).join(', '))}</b><span class="dim">${esc([...new Set(ws.map(w => w[1]))].join(', '))}</span>` : ''}
         ${x.text ? `<p>${esc(x.text)}</p>` : ''}<span class="dim">${esc(x.where)}</span>${x.err ? `<span class="in-e">최근 오류: ${esc(x.err)}</span>` : ''}</div>
-        <div class="in-a">${/^랭킹 사진 [\w-]+$/.test(x.where) ? `<button class="btn sm danger" type="button" data-a="rank"><span class="one">사진 막기</span></button>` : ''}<button class="btn sm" type="button" data-a="st">${ic(x.st === 'fixed' ? 'undo-2' : 'check')}<span class="one">${x.st === 'fixed' ? '새 신고로' : '고쳤어요'}</span></button><button class="btn sm danger" type="button" data-a="del">${ic('trash-2')}<span class="one">지우기</span></button></div></article>`; }).join('')}`;
+        <div class="in-a">${/^랭킹 사진 [\w-]+$/.test(x.where) ? `<button class="btn sm danger" type="button" data-a="rank"><span class="one">이름·사진 막기</span></button>` : ''}<button class="btn sm" type="button" data-a="st">${ic(x.st === 'fixed' ? 'undo-2' : 'check')}<span class="one">${x.st === 'fixed' ? '새 신고로' : '고쳤어요'}</span></button><button class="btn sm danger" type="button" data-a="del">${ic('trash-2')}<span class="one">지우기</span></button></div></article>`; }).join('')}`;
     const pick = (id, f) => { $(id, m).onclick = e => { const b = e.target.closest('button'); if (b) { f(b.dataset.k); Inbox.paint(); } }; };
     pick('#inSt', k => { Inbox.st = k; }); pick('#inKd', k => { Inbox.kind = k; });
     if ($('#inZip', m)) $('#inZip', m).onclick = () => Inbox.zip(ids);

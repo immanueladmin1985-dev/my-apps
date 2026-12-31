@@ -90,7 +90,7 @@
         ".validate": "newData.isString() && newData.val().length <= 950000 && newData.val().beginsWith('data:image/jpeg;base64,')"
       }
     },
-    "rankon": {
+    "rankopen2": {
       ".read": true
     },
     "rank": {
@@ -141,6 +141,9 @@
           },
           "f": {
             ".validate": "newData.isNumber()"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10 && !newData.val().contains('<') && !newData.val().contains('>') && (!root.child('rankb/' + auth.uid).exists())"
           },
           "$other": {
             ".validate": false
@@ -198,6 +201,9 @@
             },
             "f": {
               ".validate": "newData.isNumber()"
+            },
+            "n": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10 && !newData.val().contains('<') && !newData.val().contains('>') && (!root.child('rankb/' + auth.uid).exists())"
             },
             "$other": {
               ".validate": false

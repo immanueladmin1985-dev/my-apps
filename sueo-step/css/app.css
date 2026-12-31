@@ -1799,7 +1799,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .rk-g { display: grid; gap: 12px; } .rk-g p { margin: 0; }
 .rk-in6 { display: flex; gap: 8px; } .rk-in6 .input { flex: 1; min-width: 0; letter-spacing: 2px; text-transform: uppercase; } .rk-in6 .btn { flex: none; }
 /* 참여하기 */
-.rk-name { display: flex; align-items: center; gap: 12px; padding: 8px 12px; } .rk-name .rk-f { width: 52px; height: 52px; } .rk-name b { display: block; font-size: 20px; } .rk-name .btn { flex: none; min-height: 44px; }
+.rk-name { display: flex; align-items: center; gap: 12px; padding: 8px 12px; } .rk-name .rk-f { width: 52px; height: 52px; } .rk-name .input { width: 100%; min-width: 0; min-height: 44px; margin-top: 2px; padding: 0 8px; font-size: 16px; font-weight: 700; } .rk-bn { justify-self: center; max-width: 100%; font-size: 20px; } .rk-name .btn { flex: none; min-height: 44px; }
 .rk-mine { padding: 8px 12px; min-height: 60px; } .rk-mine .rk-f { width: 44px; height: 44px; margin: 0 4px; display: block; } .rk-mine .rk-cam { display: grid; place-items: center; color: var(--ac); }
 .rk-pick { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
 .rk-pick button { aspect-ratio: 1; min-width: 0; border-radius: var(--r2); border: 1px solid var(--line); background: var(--s1); padding: 4px 4px 0; overflow: hidden; cursor: pointer; }
@@ -1838,3 +1838,4 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .rk-3 { padding: 4px 8px; } .rk-me { min-height: 52px; padding-top: 4px; padding-bottom: 4px; }
   .rk-cropv > .rk-ok { font-size: 14px; }
 }
+@media (max-width: 380px) { .rk-name { gap: 8px; } .rk-name .btn { padding: 0 8px; gap: 4px; } .rk-name .rk-f { width: 40px; height: 40px; } .rk-me { gap: 8px; padding: 8px 12px 8px 8px; } .rk-me > i { font-size: 18px; } .rk-me b, .rk-me em { font-size: 14px; } }
