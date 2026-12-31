@@ -26,6 +26,7 @@ export function author(b,o,warp){const T=b.T;if(o.tl){const N=T.R.length,P=[[0,0
    T.seg=T.seg||{};const g=T.seg[s]||new Array(N).fill(0);let id=100;K.forEach((k,i)=>{if(i&&K0[i][1].sh)id++;const e=i<K.length-1?K[i+1].t:k.t;for(let j=Math.ceil(k.t);j<=e&&!(K0[i][1].tr);j++)g[j]=id;});T.seg[s]=g;}
   const S0=o.sh&&o.sh[s];if(S0){const S=S0.map(([t,n])=>[t,M.Vc.손모양(n)]);T[s]=T[s].map((x,i)=>{if(!x)return x;let k=0;while(k<S.length-1&&i>=S[k+1][0])k++;const A=S[k],B=S[k+1],e=B?ss((i-(B[0]-(o.turn||7)))/(o.turn||7)):0;return{...x,s:A[1].map((v,c)=>v+((B?B[1][c]:v)-v)*e)};});}
   if(K0)T[s]=(()=>{const a=T[s],i0=K0[0][0],i1=K0[K0.length-1][0]<0?N-1:K0[K0.length-1][0],P=a.map(x=>x?x.p:[0,0,0]);return a.map((x,i)=>{if(!x||i<i0-4||i>i1+4||!a[i-1]||!a[i+1])return x;return{...x,p:x.p.map((v,c)=>v*.5+(P[i-1][c]+P[i+1][c])*.25)};});})();}
+ /* yaw: 몸을 돌림 [처음, 끝, 양]. 줄이면 오른 어깨가 뒤로 */if(o.yaw){const [a,e,v]=o.yaw;T.body=T.body.map((x,i)=>x&&{...x,yaw:(x.yaw||0)+v*ss((i-a)/10)*ss((e-i)/10)});}
  /* el: 팔꿈치가 향할 자리 [처음, 끝, [x, y]] */
  if(process.env.EL)console.log('팔꿈치',JSON.stringify(T.el.R.map(e=>e&&e.map(v=>+v.toFixed(2))).filter((_,i)=>i%8===0)));
  if(o.el)for(const s in o.el){const [a,e,g]=o.el[s];T.el[s]=T.el[s].map((x,i)=>{const k=ss((i-a)/8)*ss((e-i)/8);if(!k)return x;const y=x||[...g,0];return[y[0]+(g[0]-y[0])*k,y[1]+(g[1]-y[1])*k,y[2]+(9-y[2])*k];});}
@@ -476,3 +477,7 @@ for(const [,k] of FIX.친하다.keys.R)if(k.on){k.on=[.62,.105,0];k.f=[.45,.88,-
 {const K=FIX.사다.keys;const V=0,f=[[-.95,-.2,.35],[-.9,.05,.4],[-.95,-.25,.2]][V],n=[[.33,.2,.92],[.4,.1,.9],[.2,.05,.98]][V],x=[[-.12,-.17,.86],[-.12,-.17,.86],[-.12,-.17,.88]][V];K.L[1][1].p=[-.12,-.4,.66];
  for(const [i,d] of [[3,-.04],[4,.02],[5,-.04]])K.R[i][1]={...K.R[i][1],p:[x[0],x[1]+d,x[2]],n,f};FIX.사다.el={R:[24,80,[-.56,-.12]]};}
 {const K=FIX.사다.keys;K.L[1][1].p=[-.12,-.40,.72];for(const [i,d] of [[3,-.05],[4,.0],[5,-.05]])K.R[i][1]={...K.R[i][1],p:[-.12,-.14+d,.88],n:[.33,.22,.92],f:[-.95,-.28,.32]};FIX.사다.el={R:[24,80,[-.6,-.35]]};}
+/* 사다: 두 손을 오른 어깨 앞에 모아 뻗고, 오른손 손바닥이 위로 가게 왼손 등에 얹음 */
+{const K=FIX.사다.keys;K.L[1][1]={p:[-.26,-.38,.66],n:[.05,-.6,-.8],f:[-.75,-.5,.42],sh:'편손벌림'};
+ for(const [i,d] of [[3,-.03],[4,.03],[5,-.03]])K.R[i][1]={...K.R[i][1],p:[-.24,-.28+d,.8],n:[.62,.05,.78],f:[-.65,-.5,.57]};FIX.사다.el={R:[24,80,[-.7,-.45]]};FIX.사다.yaw=[8,80,-.35];FIX.사다.loose=1.5;}
+FIX.사다.tl[0]=[19,21];FIX.사다.tl=FIX.사다.tl.map(([a,b],i)=>[a,i?b+2:b]);for(const s of 'RL')FIX.사다.keys[s]=FIX.사다.keys[s].map(([t,q],i)=>[i?t+2:4,q]);
