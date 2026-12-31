@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<script>/* 카카오톡 안에서 열리면 기본 브라우저로 바로 넘깁니다(사용자 요청 2026-12-14, CLAUDE.md 참고). */
+(function(){try{var ua=navigator.userAgent||'';if(!/KAKAOTALK/i.test(ua)||!/^https?:$/.test(location.protocol)||window.top!==window)return;
+var go=function(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
+var n=0;try{n=+(sessionStorage.getItem('kt-out')||0);sessionStorage.setItem('kt-out',String(n+1))}catch(e){}
+if(n<3)go();
+var bs='min-height:48px;padding:0 20px;border-radius:12px;font:700 16px system-ui,sans-serif;white-space:nowrap;cursor:pointer;';
+var show=function(){if(document.getElementById('ktOut'))return;var d=document.createElement('div');d.id='ktOut';
+d.innerHTML='<style>#ktOut{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#fff;color:#16131a;font:16px/1.6 system-ui,-apple-system,sans-serif;text-align:center}#ktOut .kb{border:1.5px solid #ccc;background:#fff;color:#16131a}#ktOut .kp{border:0;background:#fee500;color:#191600}@media (prefers-color-scheme:dark){#ktOut{background:#141116;color:#f3eff2}#ktOut .kb{background:#1f1b21;color:#f3eff2;border-color:#3a343c}}</style>'
++'<div style="max-width:340px;display:grid;gap:14px"><b style="font-size:20px;white-space:nowrap">기본 브라우저에서 열었어요</b>'
++'<span style="word-break:keep-all">열린 브라우저에서 이어서 쓰세요. 카카오톡 창은 닫아도 됩니다.</span>'
++'<button type="button" class="kp" id="ktAgain" style="'+bs+'">브라우저로 다시 열기</button><button type="button" class="kb" id="ktStay" style="'+bs+'">여기서 계속 쓰기</button></div>';
+document.body.appendChild(d);document.getElementById('ktAgain').onclick=go;document.getElementById('ktStay').onclick=function(){d.parentNode&&d.parentNode.removeChild(d)}};
+if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>새해 소원 보내기</title>
+<meta name="theme-color" content="#0a1122">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="../ui/base.css">
+<style>
+:root { --ac: #f4bd6a; --on-ac: #1b1406; --bg: #0a1122; --s1: #141d33; --s2: #141d33; --s3: #26345a; --line: #3a4a75; --tx: #fff7e8; --tx2: #b6bfd6; --tx3: #8592b3; }
+html { background: #0a1122; }
+body { min-height: 100dvh; display: grid; justify-items: center; padding: calc(32px + var(--sat)) 20px calc(20px + var(--sab)); }
+main { width: min(440px, 100%); display: flex; flex-direction: column; gap: 24px; }
+h1 { font-size: 24px; } h1 b { color: var(--ac); }
+form { display: flex; flex-direction: column; gap: 20px; flex: 1; }
+.field > span { display: flex; justify-content: space-between; gap: 8px; } .field em { font-style: normal; font-weight: 400; }
+textarea.input { min-height: 148px; font-size: 20px; line-height: 1.5; resize: none; word-break: keep-all; }
+.input { font-size: 16px; min-height: 48px; } .input::placeholder { color: var(--tx3); }
+form .btn { margin-top: auto; }
+#sent { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+#said { font-size: 20px; font-weight: 600; line-height: 1.6; padding: 20px 0 20px 16px; border-left: 2px solid var(--ac); overflow-wrap: anywhere; }
+#sent .btn { margin-top: auto; }
+</style>
+</head>
+<body>
+<main>
+  <form id="form" hidden>
+    <div><h1><b class="num" id="yr"></b><br>새해 소원을 적어 주세요</h1></div>
+    <label class="field"><span>소원 <em class="num" id="cnt"></em></span><textarea class="input" id="t" rows="4" enterkeyhint="done" placeholder="예: 우리 가족 모두 건강하기"></textarea></label>
+    <label class="field"><span>이름 <em>안 적어도 됩니다</em></span><input class="input" id="n" autocomplete="off" enterkeyhint="done"></label>
+    <p class="dim">보낸 소원과 이름은 큰 화면에 나와 모두가 함께 봅니다.</p>
+    <button class="btn pri wide lg" id="go">소원 보내기</button>
+  </form>
+  <section id="sent" hidden aria-live="polite">
+    <h1 id="st"></h1><p class="dim" id="sd"></p><p id="said"></p>
+    <button class="btn wide lg" id="more" hidden>하나 더 보내기</button>
+    <button class="btn wide lg" id="edit" hidden>다시 적기</button>
+  </section>
+  <section id="bad" hidden><h1>QR코드를 다시 찍어 주세요</h1><p class="dim" style="margin-top:8px">큰 화면에 나온 QR코드를 휴대폰 카메라로 찍으면 소원을 적는 화면이 열립니다.</p></section>
+</main>
+<script src="relay.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (i) { return document.getElementById(i); }, R = window.Relay, key = location.hash.slice(1);
+  addEventListener('hashchange', function () { location.reload(); });
+  if (!R.validKey(key) || !window.crypto || !crypto.subtle) { $('bad').hidden = false; return; }
+  var k = new Date(Date.now() + 9 * 3600e3), jan = k.getUTCMonth() === 0; $('yr').textContent = k.getUTCFullYear() + (jan ? 0 : 1) + '년';
+  var S = 'newyear-w:' + key, me = {}; try { me = JSON.parse(localStorage.getItem(S)) || {}; } catch (e) {}
+  if (!/^[a-z0-9]{18}$/.test(me.c || '')) me.c = R.id(9);
+  function save() { try { localStorage.setItem(S, JSON.stringify(me)); } catch (e) {} }
+  save();
+  var cr, net, timer, tries = 0;
+  function view(v) { $('form').hidden = v !== 'form'; $('sent').hidden = v !== 'sent'; if (v === 'form') count(); }
+  function count() { var n = Array.from($('t').value.normalize('NFC')).length; $('cnt').textContent = n + ' / ' + R.WISH; $('cnt').style.color = n > R.WISH ? 'var(--err)' : ''; return n; }
+  $('t').oninput = count;
+  function trim(el, max) { var a = Array.from(el.value.normalize('NFC')); if (a.length > max) el.value = a.slice(0, max).join(''); }
+  $('t').addEventListener('change', function () { trim(this, R.WISH); count(); }); $('n').addEventListener('change', function () { trim(this, R.NAME); });
+  $('n').value = me.n || '';
+  $('form').onsubmit = function (e) {
+    e.preventDefault(); var t = R.clean($('t').value, R.WISH); if (!t) { $('t').focus(); return; }
+    me.n = R.clean($('n').value, R.NAME); me.w = { i: R.id(9), t: t, n: me.n }; save(); tries = 0; waiting(); push(); scrollTo(0, 0);
+  };
+  function waiting() { view('sent'); $('said').textContent = me.w.t; $('st').textContent = '소원을 보내는 중입니다'; $('sd').textContent = '화면을 닫지 말고 잠시 기다려 주세요.'; $('more').hidden = $('edit').hidden = true; if (document.activeElement) document.activeElement.blur(); }
+  async function push() {
+    clearTimeout(timer); if (!me.w) return; var w = me.w;
+    if (cr && net && net.up()) { var p = await cr.seal('w', { i: w.i, c: me.c, t: w.t, n: w.n }); if (me.w === w) { net.send(cr.topic + '/w', p); tries++; } }
+    clearTimeout(timer); timer = setTimeout(push, tries ? Math.min(8000, 1800 + tries * 600) + Math.random() * 600 : 400);
+    late();
+  }
+  var since = 0; function late() {
+    if (!since) since = Date.now(); if (Date.now() - since < 12000) return;
+    $('sd').textContent = net && net.up() ? '큰 화면이 아직 받지 못했습니다. 큰 화면이 켜져 있으면 저절로 다시 보냅니다.' : '인터넷이 이어지면 저절로 다시 보냅니다. 와이파이나 데이터를 확인해 주세요.'; $('edit').hidden = false;
+  }
+  async function back(u8) {
+    var m; try { m = await cr.open('a', u8); } catch (e) { return; }
+    if (!me.w || m.i !== me.w.i) return;
+    clearTimeout(timer); me.w = null; save(); since = 0; $('edit').hidden = true;
+    if (m.r === 'ok') { $('st').textContent = '큰 화면에 도착했습니다'; $('sd').textContent = m.live ? '밤하늘에 곧 떠오릅니다. 새해 복 많이 받으세요.' : '자정이 지나면 밤하늘에 떠오릅니다.'; $('more').hidden = false; $('t').value = ''; }
+    else { $('st').textContent = '더 보낼 수 없습니다'; $('sd').textContent = '한 휴대폰에서 보낼 수 있는 만큼 모두 보냈습니다.'; }
+  }
+  $('more').onclick = function () { view('form'); $('t').focus(); };
+  $('edit').onclick = function () { clearTimeout(timer); $('t').value = me.w ? me.w.t : ''; me.w = null; since = 0; save(); view('form'); };
+  if (me.w && me.w.t) { waiting(); push(); } else view('form');
+  R.room(key).then(function (r) { cr = r; net = R.Net(r.topic + '/a/' + me.c, function (t, u8) { back(u8); }, function (n) { if (n && me.w && tries === 0) push(); }); });
+})();
+</script>
+</body>
+</html>

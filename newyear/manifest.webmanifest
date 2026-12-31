@@ -1,0 +1,14 @@
+{
+  "name": "새해 카운트다운",
+  "short_name": "새해 카운트다운",
+  "description": "함께 새해를 세고, QR코드로 보낸 소원을 밤하늘에 띄웁니다.",
+  "lang": "ko",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#0a1122",
+  "theme_color": "#0a1122",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

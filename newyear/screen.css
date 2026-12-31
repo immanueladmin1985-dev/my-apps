@@ -1,0 +1,71 @@
+/* 큰 화면(빔, TV). 글자는 멀리서 읽는 크기라 공통 규칙의 글자 크기 대신 화면 너비에 맞춥니다. */
+:root { --ac: #f4bd6a; --on-ac: #1b1406; --bg: #0a1122; --s1: #141d33; --s2: #1b2641; --s3: #26345a; --line: #2f3d63; --tx: #fff7e8; --tx2: #b6bfd6; --u: 1vw; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); }
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; }
+#count { position: fixed; inset: 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5vw; padding: 5vh 6vw; transition: opacity .6s; }
+.clock { min-width: 0; }
+.until { font-size: 2.6vw; font-weight: 600; color: var(--ac); white-space: nowrap; }
+.digits { font-size: 13.4vw; font-weight: 700; line-height: 1.12; letter-spacing: -.035em; white-space: nowrap; margin-left: -.04em; }
+.digits[data-n="2"] { font-size: 20vw; }
+.digits[data-n="1"] { font-size: 29vw; line-height: 1; }
+.digits i { font-style: normal; opacity: .42; margin: 0 -.02em; position: relative; top: -.06em; }
+.gathered { font-size: 1.9vw; color: var(--tx2); white-space: nowrap; min-height: 1.5em; }
+.gathered b { color: var(--tx); font-weight: 700; }
+.invite { width: 23vw; text-align: center; }
+.qr { background: #fff; border-radius: var(--r1); padding: 6%; line-height: 0; }
+.qr svg { width: 100%; height: auto; display: block; }
+.invite h1 { font-size: 2.15vw; margin-top: 2.6vh; white-space: nowrap; }
+.invite p { font-size: 1.5vw; color: var(--tx2); margin-top: .8vh; line-height: 1.45; }
+
+#last { position: fixed; inset: 0; display: grid; place-items: center; font-weight: 700; font-size: min(74vh, 46vw); line-height: 1; letter-spacing: -.04em; opacity: 0; pointer-events: none; }
+#last.hit { animation: hit 1s cubic-bezier(.16,.9,.3,1) both; }
+@keyframes hit { 0% { opacity: 0; transform: scale(1.35); } 18% { opacity: 1; transform: scale(1); } 80% { opacity: 1; transform: scale(.985); } 100% { opacity: .0; transform: scale(.96); } }
+
+#hello { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; opacity: 0; pointer-events: none; transition: opacity 1.2s; }
+#hello .yr { font-size: min(27vw, 52vh); font-weight: 700; line-height: .95; letter-spacing: -.045em; }
+#hello .bow { font-size: 4.6vw; font-weight: 700; color: var(--ac); white-space: nowrap; margin-top: 2vh; }
+
+#after { position: fixed; inset: 0; opacity: 0; visibility: hidden; transition: opacity 1.6s; }
+#wishes { position: absolute; left: 0; right: 0; top: 0; bottom: 21vh; }
+#none { position: absolute; left: 0; right: 0; top: 36vh; text-align: center; font-size: 2.4vw; color: var(--tx2); padding: 0 6vw; text-wrap: balance; }
+#after footer { position: absolute; left: 4vw; right: 4vw; bottom: 4vh; height: 16vh; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
+.year { display: flex; align-items: baseline; gap: 1.4vw; white-space: nowrap; }
+.year b { font-size: 6vw; line-height: .9; font-weight: 700; letter-spacing: -.04em; }
+.year span { font-size: 2vw; font-weight: 600; color: var(--ac); }
+.mini { display: flex; align-items: flex-end; gap: 1.2vw; text-align: right; font-size: 1.35vw; line-height: 1.4; color: var(--tx2); }
+.mini .qr { width: 16vh; padding: 1vh; }
+
+.wish { position: absolute; transform: translate(-50%, -50%); opacity: 0; transition: opacity 2.4s ease; border: 0; background: none; padding: .5em .6em; margin: 0; cursor: pointer; text-align: center; color: var(--c, var(--tx)); font-weight: 600; line-height: 1.38; user-select: none; -webkit-user-select: none; }
+.wish.on { opacity: 1; }
+.wish.gone { opacity: 0; transition-duration: .35s; pointer-events: none; }
+.wish > span { display: block; animation: float var(--d, 11s) ease-in-out infinite alternate; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; text-shadow: 0 0 .9em rgba(255, 205, 130, .5), 0 0 .12em rgba(10, 17, 34, .9); }
+.wish small { display: block; font-size: max(.62em, 12px); font-weight: 400; color: var(--ac); margin-top: .3em; white-space: nowrap; }
+.wish:focus-visible { outline: 2px solid var(--ac); outline-offset: 4px; border-radius: var(--r1); }
+@media (hover: hover) { .wish:hover > span { animation-play-state: paused; } }
+@keyframes float { from { transform: translate(var(--x1), var(--y1)); } to { transform: translate(var(--x2), var(--y2)); } }
+
+body[data-phase="last"] #count, body[data-phase="burst"] #count, body[data-phase="after"] #count { opacity: 0; pointer-events: none; }
+body[data-phase="burst"] #hello { opacity: 1; transition-duration: .15s; }
+body[data-phase="after"] #after { opacity: 1; visibility: visible; }
+
+#menu { position: fixed; top: calc(12px + var(--sat)); right: calc(12px + var(--sar)); display: flex; gap: 8px; transition: opacity .4s; z-index: 20; }
+#menu .btn { background: rgba(20, 29, 51, .82); min-height: 44px; }
+body.idle #menu { opacity: 0; pointer-events: none; }
+body.idle { cursor: none; }
+body.idle .wish { cursor: none; }
+body[data-phase="last"] #menu, body[data-phase="burst"] #menu { opacity: 0; pointer-events: none; }
+#net { position: fixed; left: calc(16px + var(--sal)); top: calc(20px + var(--sat)); font-size: 14px; color: var(--tx2); z-index: 20; white-space: nowrap; }
+.toast button { border: 0; background: none; font-weight: 700; color: #8a5200; padding: 4px 0 4px 16px; cursor: pointer; }
+
+@media (max-aspect-ratio: 1/1) {
+  #count { grid-template-columns: 1fr; align-content: center; justify-items: center; gap: 5vh; text-align: center; padding: 76px 24px 24px; }
+  .until { font-size: 5.4vw; } .digits { font-size: 21vw; margin: 0; } .digits[data-n="2"] { font-size: 30vw; } .digits[data-n="1"] { font-size: 44vw; }
+  .gathered { font-size: 4.2vw; }
+  .invite { width: min(56vw, 34vh); } .invite h1 { font-size: 5vw; margin-inline: -10vw; } .invite p { font-size: 3.8vw; margin-inline: -10vw; }
+  #hello .yr { font-size: 38vw; } #hello .bow { font-size: 8vw; }
+  #last { font-size: 80vw; }
+  .year { flex-direction: column; gap: 6px; } .year b { font-size: 15vw; } .year span { font-size: 4vw; }
+  .mini { font-size: 3vw; gap: 10px; } .mini .qr { width: 22vw; padding: 6px; } .mini p { display: none; }
+  #none { font-size: 5vw; } #after footer { left: 20px; right: 20px; bottom: calc(20px + var(--sab)); }
+}
+@media (prefers-reduced-motion: reduce) { .wish > span { animation: none; } #last.hit { animation: none; opacity: 1; } }
