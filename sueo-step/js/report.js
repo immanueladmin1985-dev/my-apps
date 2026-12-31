@@ -151,8 +151,9 @@ const Inbox = {
     }
   },
   /* 서버에 신고 칸이 아직 없을 때: 규칙을 채워서 복사하고, 콘솔에서 누를 곳을 알려 줍니다. */
-  setup(m) {
-    m.innerHTML = `<div class="card in-set"><b>서버에 신고 칸을 열어 주세요</b><p class="dim">처음 한 번만 하면 돼요. 그 전에 보낸 신고는 보낸 사람의 기기에 남아 있다가, 앱을 다시 열 때 들어와요.</p>
+  setup(m, o) {
+    o = o || {};
+    m.innerHTML = `<div class="card in-set"><b>${o.title || '서버에 신고 칸을 열어 주세요'}</b><p class="dim">${o.note || '처음 한 번만 하면 돼요. 그 전에 보낸 신고는 보낸 사람의 기기에 남아 있다가, 앱을 다시 열 때 들어와요.'}</p>
       <ol><li><b>규칙 복사</b>를 누르세요.</li><li><b>콘솔 열기</b>를 누르고 로그인하세요.</li><li>규칙 칸의 글을 모두 지우고 붙여넣으세요.</li><li><b>게시</b>를 누르세요.</li><li>여기로 돌아와 <b>다시 확인</b>을 누르세요.</li></ol>
       <button class="btn pri wide lg" type="button" id="inCopy">${ic('copy')}<span class="one">규칙 복사</span></button>
       <a class="btn wide" href="${Inbox.CONSOLE}" target="_blank" rel="noopener">${ic('external-link')}<span class="one">콘솔 열기</span></a>
@@ -165,7 +166,7 @@ const Inbox = {
       try { await navigator.clipboard.writeText(t); toast('규칙을 복사했어요. 콘솔에 붙여넣어 주세요'); }
       catch (e) { const a = $('.in-raw', m); a.hidden = false; a.value = t; a.focus(); a.select(); toast('아래 글을 모두 골라 복사해 주세요'); }
     };
-    $('#inAgain', m).onclick = Inbox.load;
+    $('#inAgain', m).onclick = o.again || Inbox.load;
   },
   words(x) { try { const a = JSON.parse(x.words || '[]'); return Array.isArray(a) ? a.filter(Array.isArray).map(w => w.map(String)) : []; } catch (e) { return []; } },
   ids() { return Object.keys(Inbox.list).filter(id => { const x = Inbox.list[id]; return x && (x.st === 'fixed') === (Inbox.st === 'fixed') && (!Inbox.kind || x.kind === Inbox.kind); }).sort((a, b) => (Inbox.list[b].at || 0) - (Inbox.list[a].at || 0)); },
@@ -185,7 +186,7 @@ const Inbox = {
         <div class="in-b"><span class="in-k ${x.kind === 'sign' ? 'sign' : 'bug'}">${esc(Report.KINDS[x.kind] || '기타')}</span><span class="dim num">${Inbox.when(x.at)}</span>
         ${ws.length ? `<b>${esc(ws.map(w => w[0]).join(', '))}</b><span class="dim">${esc([...new Set(ws.map(w => w[1]))].join(', '))}</span>` : ''}
         ${x.text ? `<p>${esc(x.text)}</p>` : ''}<span class="dim">${esc(x.where)}</span>${x.err ? `<span class="in-e">최근 오류: ${esc(x.err)}</span>` : ''}</div>
-        <div class="in-a"><button class="btn sm" type="button" data-a="st">${ic(x.st === 'fixed' ? 'undo-2' : 'check')}<span class="one">${x.st === 'fixed' ? '새 신고로' : '고쳤어요'}</span></button><button class="btn sm danger" type="button" data-a="del">${ic('trash-2')}<span class="one">지우기</span></button></div></article>`; }).join('')}`;
+        <div class="in-a">${/^랭킹 사진 [\w-]+$/.test(x.where) ? `<button class="btn sm danger" type="button" data-a="rank"><span class="one">사진 막기</span></button>` : ''}<button class="btn sm" type="button" data-a="st">${ic(x.st === 'fixed' ? 'undo-2' : 'check')}<span class="one">${x.st === 'fixed' ? '새 신고로' : '고쳤어요'}</span></button><button class="btn sm danger" type="button" data-a="del">${ic('trash-2')}<span class="one">지우기</span></button></div></article>`; }).join('')}`;
     const pick = (id, f) => { $(id, m).onclick = e => { const b = e.target.closest('button'); if (b) { f(b.dataset.k); Inbox.paint(); } }; };
     pick('#inSt', k => { Inbox.st = k; }); pick('#inKd', k => { Inbox.kind = k; });
     if ($('#inZip', m)) $('#inZip', m).onclick = () => Inbox.zip(ids);
@@ -205,6 +206,7 @@ const Inbox = {
       const d = document.createElement('div'); d.className = 'dlg in-big'; d.innerHTML = `<div role="dialog" aria-modal="true" aria-label="찍은 화면"><img src="${u}" alt="찍은 화면"><button class="btn wide" type="button">닫기</button></div>`;
       d.onclick = e => { if (e.target === d || e.target.closest('.btn')) d.remove(); }; $('#layer').appendChild(d); return;
     }
+    if (a === 'rank') { await Rk.block(x.where.slice(6)); return; }
     if (a === 'del') {
       const v = await ask('<h2 class="one">신고를 지울까요?</h2><p class="dim">찍은 화면과 글이 서버에서 지워지고 되돌릴 수 없어요.</p>', [{ label: '취소', val: 0 }, { label: '지우기', val: 1, cls: 'pri' }]);
       if (!v) return;

@@ -97,6 +97,7 @@ STEP.fast = function (s, body) {
 function fastFinish() {
   const G = Lesson.game, rec = G.score > fastBest(G.mode);
   if (rec) { if (G.mode === 'num') P.fastBestNum = G.score; else P.fastBest = G.score; saveP(); }
+  Rk.add(Math.min(RK.FAST, G.score));
   $('#lBar').style.width = '100%';
   $('#lBody').innerHTML = `<div class="fin">
     <div class="fin-ic">${ic('sparkles')}</div>

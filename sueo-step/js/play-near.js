@@ -193,7 +193,7 @@ const Nr = {
   end() {
     const G = Nr.G, R = nrRec(), n = G.deck.length, bad = n - G.good, stars = bad === 0 ? 3 : bad <= 2 ? 2 : bad <= 4 ? 1 : 0;
     G.over = true;
-    R.n++; R.stars += stars; saveP(); studiedToday();
+    R.n++; R.stars += stars; Rk.add(stars * RK.STAR); saveP(); studiedToday();
     const miss = [...G.miss].map(id => BY_ID[id]).filter(Boolean).map(it => it.w);
     const b = Play.frame('닮은 수어 찾기', `<div class="pg-wrap">
       <div class="fin pg-fin"><div class="fin-ic">${ic('circle-check')}</div>

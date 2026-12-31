@@ -25,7 +25,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="수어 한 걸음">
 <title>수어 한 걸음</title>
-<meta name="claude:search" content="한국수어를 하루 한 걸음씩 배우는 무료 교육 앱입니다. 지문자(한글 자음·모음), 지숫자, 날마다 쓰는 낱말 3,000여 개를 국립국어원 한국수어사전 영상으로 배웁니다. 새로 배워요, 뜻 고르기, 짝 맞추기, 지문자 읽기, 어순 맞추기, 거울 연습(카메라)을 하고, 틀린 낱말 복습과 연속 공부 기록이 있습니다. 카메라로 지문자를 알아보는 기능과 견본 찍기 화면이 있습니다. 기록은 기기에만 저장합니다. 밝은 바탕에 초록 강조색을 쓴 학습 앱입니다.">
+<meta name="claude:search" content="한국수어를 하루 한 걸음씩 배우는 무료 교육 앱입니다. 지문자(한글 자음·모음), 지숫자, 날마다 쓰는 낱말 3,000여 개를 국립국어원 한국수어사전 영상으로 배웁니다. 새로 배워요, 뜻 고르기, 짝 맞추기, 지문자 읽기, 어순 맞추기, 거울 연습(카메라)을 하고, 틀린 낱말 복습과 연속 공부 기록이 있습니다. 카메라로 지문자를 알아보는 기능과 견본 찍기 화면이 있습니다. 기록은 기기에만 저장하고, 원하는 사람만 이번 주 걸음 수로 랭킹에 참여합니다. 밝은 바탕에 초록 강조색을 쓴 학습 앱입니다.">
 <link rel="stylesheet" href="../ui/base.css">
 <link rel="stylesheet" href="css/app.css">
 </head>
@@ -110,6 +110,17 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
   <main class="main rec-main" id="iMain"></main>
 </section>
 
+<!-- 이번 주 랭킹 -->
+<section id="rank" class="rk" hidden>
+  <header class="top">
+    <button class="ibtn" id="kBack" aria-label="뒤로"></button>
+    <h1 class="cp-title one" id="kTitle">이번 주 랭킹</h1>
+    <button class="ibtn" data-rp aria-label="이상한 곳 신고"></button>
+    <button class="ibtn" id="kSet" aria-label="랭킹 설정"></button>
+  </header>
+  <main class="rk-b" id="kBody"></main>
+</section>
+
 <!-- 카메라 연습 -->
 <section id="cam" class="cp" hidden>
   <header class="top">
@@ -145,6 +156,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <script src="js/words-default.js"></script>
 <script src="js/words-crowd.js"></script>
 <script src="js/crowd.js"></script>
+<script src="js/rank.js"></script>
 <script src="js/shape-desc.js"></script>
 <script src="js/grade.js"></script>
 <script src="js/lesson.js"></script>
@@ -164,7 +176,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <script src="js/play-room3.js"></script>
 <script src="js/play-escape-logic.js"></script>
 <script src="js/play-escape.js"></script>
-<script>document.getElementById('lClose').innerHTML = ic('x'); document.getElementById('hSet').innerHTML = ic('settings'); document.getElementById('cBack').innerHTML = ic('chevron-left'); document.getElementById('cHelp').innerHTML = ic('circle-help'); document.getElementById('lHand').innerHTML = ic('hand'); document.getElementById('cHand').innerHTML = ic('hand'); document.getElementById('rBack').innerHTML = ic('chevron-left'); document.getElementById('pBack').innerHTML = ic('x'); document.getElementById('sBack').innerHTML = ic('x'); document.getElementById('sUndo').innerHTML = ic('undo-2'); document.getElementById('sMore').innerHTML = ic('ellipsis'); document.getElementById('iBack').innerHTML = ic('chevron-left'); document.getElementById('iRe').innerHTML = ic('refresh-cw'); document.querySelectorAll('[data-rp]').forEach(b => { b.innerHTML = ic('flag'); });</script>
+<script>document.getElementById('lClose').innerHTML = ic('x'); document.getElementById('hSet').innerHTML = ic('settings'); document.getElementById('cBack').innerHTML = ic('chevron-left'); document.getElementById('cHelp').innerHTML = ic('circle-help'); document.getElementById('lHand').innerHTML = ic('hand'); document.getElementById('cHand').innerHTML = ic('hand'); document.getElementById('rBack').innerHTML = ic('chevron-left'); document.getElementById('pBack').innerHTML = ic('x'); document.getElementById('sBack').innerHTML = ic('x'); document.getElementById('sUndo').innerHTML = ic('undo-2'); document.getElementById('sMore').innerHTML = ic('ellipsis'); document.getElementById('iBack').innerHTML = ic('chevron-left'); document.getElementById('iRe').innerHTML = ic('refresh-cw'); document.getElementById('kBack').innerHTML = ic('chevron-left'); document.getElementById('kSet').innerHTML = ic('settings'); document.querySelectorAll('[data-rp]').forEach(b => { b.innerHTML = ic('flag'); });</script>
 <script src="js/app.js"></script>
 </body>
 </html>

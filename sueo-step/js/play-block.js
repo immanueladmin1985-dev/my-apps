@@ -234,7 +234,7 @@ const Bk = {
     const G = Bk.G, R = bkRec(), lost = BK.LIFE - G.life, win = G.life > 0, stars = win ? 3 - lost : 0;
     G.over = true;
     cancelAnimationFrame(G.raf);
-    R.hit += G.hit; if (win) R.n++; R.stars += stars;
+    R.hit += G.hit; if (win) R.n++; R.stars += stars; Rk.add(stars * RK.STAR);
     saveP(); studiedToday();
     const missWords = [...G.miss].map(id => BY_ID[id]).filter(Boolean).map(it => it.w), n = G.n;
     setTimeout(() => {

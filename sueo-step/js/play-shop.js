@@ -594,7 +594,7 @@ const Sh = {
     R.star[G.shop] = R.star[G.shop] || {};
     R.star[G.shop][G.day] = Math.max(stars, R.star[G.shop][G.day] || 0);
     if (G.day >= top) R.day[G.shop] = G.day + 1;
-    R.cur = null; saveP();
+    R.cur = null; saveP(); Rk.add(stars * RK.STAR);
     const nd = G.day + 1, nw = shNews(G.shop, nd), can = shOpen().find(id => !R.open[id] && R.coins >= SH_SHOPS[id].cost);
     const b = Play.frame(K.name, `<div class="pg-wrap">
       <div class="fin pg-fin"><div class="fin-ic">${ic('coins')}</div>

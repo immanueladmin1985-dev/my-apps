@@ -59,7 +59,9 @@ const Crowd = {
     return j;
   },
   /* 익명 로그인 토큰: 없으면 만들고, 50분이 지났으면 새로 받습니다. */
-  async token() {
+  token() { if (!Crowd.tokJob) Crowd.tokJob = Crowd.newToken().finally(() => { Crowd.tokJob = null; }); return Crowd.tokJob; },
+  /* 여러 곳(견본, 신고, 랭킹)에서 같은 때 불러도 계정이 둘 생기지 않게 token() 이 하나로 묶습니다. */
+  async newToken() {
     const k = CROWD_CFG.apiKey, now = Date.now(), st = Crowd.st;
     if (st.tok && st.exp > now + 60000) return st.tok;
     if (st.refresh) {

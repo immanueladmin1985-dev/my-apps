@@ -532,7 +532,7 @@ const Es = {
     const G = Es.G; G.out = true; G.dark = false; G.sel = { d: 1 };
     delete esRec().save;
     const R = esRec(), stars = Math.max(1, 3 - G.spot);
-    R.n++; R.stars += stars; R.rooms = R.rooms || {}; R.rooms[G.C.room.room] = (R.rooms[G.C.room.room] || 0) + 1; if (G.day) R.day = G.day; saveP(); studiedToday(); buzz(true);
+    R.n++; R.stars += stars; Rk.add(stars * RK.STAR); R.rooms = R.rooms || {}; R.rooms[G.C.room.room] = (R.rooms[G.C.room.room] || 0) + 1; if (G.day) R.day = G.day; saveP(); studiedToday(); buzz(true);
     playMarkOk([...new Set([].concat(...Es.letters().map(i => G.C.letters[i].s)))].filter(w => !G.seen.has(w) && !(BY_W[w] && G.miss.has(BY_W[w].id))));
     Es.room(() => { if (Es.r3) R3.step('문'); Es.cap('문이 열렸어요', 4000); Es.sign(); });
     Play.auto = setTimeout(() => { if (Es.G === G) Es.end(stars); }, 1900);

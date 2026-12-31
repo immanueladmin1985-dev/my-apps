@@ -166,7 +166,7 @@ const Lesson = {
     Lesson.cleanup(HandIn.on);
     studiedToday();
     if (Lesson.unit && Lesson.unit.game) { fastFinish(); return; }
-    logLesson();
+    logLesson(); Rk.add(RK.LESSON);
     if (Lesson.unit && Lesson.unit.id) finishUnit(Lesson.unit);
     const st = Lesson.stats, all = st.ok + st.bad, rate = all ? Math.round((st.ok / all) * 100) : 100;
     $('#lBar').style.width = '100%';

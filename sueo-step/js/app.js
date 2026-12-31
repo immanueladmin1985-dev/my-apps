@@ -2,7 +2,7 @@
 /* 화면 바꾸기, 첫 화면(배우기·복습·놀이·카메라·낱말장), 카메라 연습, 설정 */
 let curScreen = 'home';
 function show(name) {
-  ['home', 'lesson', 'cam', 'rec', 'play', 'studio', 'inbox'].forEach(n => { $('#' + n).hidden = n !== name; });
+  ['home', 'lesson', 'cam', 'rec', 'play', 'studio', 'inbox', 'rank'].forEach(n => { $('#' + n).hidden = n !== name; });
   if (name === 'rec') renderRecord();
   if (name !== 'home' && curScreen === 'home') { try { history.pushState({ s: name }, ''); } catch (e) {} }
   if (name === 'home' && curScreen !== 'home' && history.state && history.state.s) { curScreen = 'home'; try { history.back(); } catch (e) {} }
@@ -17,6 +17,7 @@ window.addEventListener('popstate', () => {
   else if (curScreen === 'studio') { Master.cleanup(); $('#studio').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   else if (curScreen === 'inbox') { $('#inbox').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   else if (curScreen === 'rec') { $('#rec').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
+  else if (curScreen === 'rank') { Rk.gen++; Rk.view = ''; Rk.edit = null; $('#rank').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   Sheet.close();
 });
 
@@ -75,6 +76,7 @@ function renderLearn(m) {
       <div class="goal-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round((todayCount() / goal()) * 100))}%"></i></div>
       <div class="week">${weekDots()}</div>
     </div>
+    ${Rk.card()}
     <button class="card act" id="goToday">${actPic('m-today', 'sparkles')}<span class="act-t"><span class="dim one">오늘의 수어</span><b class="one">${esc(todayWord().w)}</b></span><span class="tw-go one">영상 보기</span>${ic('chevron-right')}</button>
     <div class="seg" id="cSeg">${COURSES.map(c => `<button class="${(S.course || 'letter') === c.id ? 'on' : ''}" data-c="${c.id}">${c.name}</button>`).join('')}</div>
     <div id="units"></div>`;
@@ -101,6 +103,7 @@ function renderLearn(m) {
   if (nx) $('#goNext').onclick = () => Lesson.start(nx);
   $('#goRec').onclick = () => show('rec');
   $('#goToday').onclick = () => wordSheet(todayWord());
+  Rk.bind(); Rk.probe(); Rk.peek();
 }
 /* 놀이 탭: 수어 가게, 방 탈출, 수어 막기, 닮은 수어 찾기, 수어 추리, 여행 이야기, 빨리 읽기 놀이를 한곳에 모읍니다. */
 function renderPlay(m) {
@@ -601,7 +604,8 @@ function creditsSheet() {
     <p>동작은 한국수어사전의 글 설명을 읽고 새로 만들었어요. 사전 영상에서 뽑은 것은 없어요. 동작을 만드는 도구는 sign-dictionary(MIT License)와 three-vrm(MIT License), 3D 화면은 three.js(MIT License)를 바탕으로 해요.</p>
     <p><b>손 인식</b><br>MediaPipe 손 랜드마크 (Google, Apache License 2.0)</p>
     <p><b>아이콘</b><br>Lucide (ISC License), 추리 카드의 작은 표시는 Phosphor Icons와 Tabler Icons (MIT License)</p>
-    <p><b>카메라와 기록</b><br>카메라 화면, 견본, 공부 기록은 이 기기 안에만 있고 어디로도 보내지 않아요.</p>
+    <p><b>카메라와 기록</b><br>카메라 화면, 견본, 공부 기록은 이 기기 안에만 있고 어디로도 보내지 않아요. 랭킹에 참여할 때만 아래 것을 보내요.</p>
+    <p><b>랭킹</b><br>참여하기를 누른 사람만 고른 그림과 이름, 요일별 걸음 수, 모임 코드, 넣은 사진을 서버에 올리고, 앱을 쓰는 다른 사람에게 보여요. 그만두면 바로 지워요.</p>
     <p><b>신고</b><br>신고를 보낼 때만 그때 찍은 화면과 적은 글을 보내요. 카메라 영상은 찍힌 화면에서 가려요.</p>
     </div>`);
 }
@@ -624,6 +628,8 @@ $('#cHelp').onclick = cameraGuideSheet;
 $('#rBack').onclick = () => show('home');
 $('#iBack').onclick = () => show('home');
 $('#iRe').onclick = () => Inbox.load();
+$('#kBack').onclick = () => Rk.back();
+$('#kSet').onclick = () => Rk.menu();
 $('#pBack').onclick = () => Play.close(true);
 $('#lHand').onclick = () => HandIn.toggle();
 $('#cHand').onclick = () => HandIn.toggle();

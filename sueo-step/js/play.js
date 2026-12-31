@@ -396,7 +396,7 @@ const Mx = {
     const G = Mx.G, C = G.C, R = playRec().mx;
     G.over = true;
     const stars = !win ? 0 : G.accuses === 1 ? (G.asks <= 3 ? 3 : 2) : 1;
-    R.n += win ? 1 : 0; R.stars += stars;
+    R.n += win ? 1 : 0; R.stars += stars; Rk.add(stars * RK.STAR);
     if (G.daily) { const t = dayStr(); R.daily[t] = Math.max(R.daily[t] || 0, stars); const ks = Object.keys(R.daily).sort(); if (ks.length > 60) ks.slice(0, ks.length - 60).forEach(k => delete R.daily[k]); }
     const tale = G.story !== undefined, s = tale && Mx.story();
     if (s) {
@@ -854,7 +854,7 @@ const Tr = {
     const isNew = !R.cities[T.X.city.id], clean = !T.log.some(l => l.bad);
     R.n++; R.cities[T.X.city.id] = (R.cities[T.X.city.id] || 0) + 1;
     if (clean) { if (!R.clean || typeof R.clean !== 'object') R.clean = {}; R.clean[T.X.city.id] = 1; }
-    Tr.dest = '';
+    Tr.dest = ''; Rk.add(RK.TRIP);
     const been = TR_CITIES.filter(c => R.cities[c.id]).length;
     saveP(); studiedToday();
     const missWords = [...T.miss].map(id => BY_ID[id]).filter(Boolean).map(it => it.w);

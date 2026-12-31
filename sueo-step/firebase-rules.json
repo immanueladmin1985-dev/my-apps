@@ -9,12 +9,24 @@
           ".write": "auth != null && auth.uid === $uid",
           "$slot": {
             ".validate": "($slot === '0' || $slot === '1') && newData.hasChildren(['q', 'at', 'v', 'rank']) && newData.child('q').isString() && newData.child('q').val().length <= 4000 && newData.child('at').isNumber() && newData.child('v').isNumber() && newData.child('rank').isNumber()",
-            "q": { ".validate": true },
-            "at": { ".validate": true },
-            "v": { ".validate": true },
-            "rank": { ".validate": true },
-            "hand": { ".validate": "newData.isString() && newData.val().length <= 8" },
-            "$other": { ".validate": false }
+            "q": {
+              ".validate": true
+            },
+            "at": {
+              ".validate": true
+            },
+            "v": {
+              ".validate": true
+            },
+            "rank": {
+              ".validate": true
+            },
+            "hand": {
+              ".validate": "newData.isString() && newData.val().length <= 8"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         }
       }
@@ -30,19 +42,45 @@
       "$id": {
         ".write": "auth != null && (root.child('masters/' + auth.uid).val() === MASTER_VALUE || (newData.child('uid').val() === auth.uid && newData.child('st').val() === 'new' && (!data.exists() || (data.child('uid').val() === auth.uid && data.child('st').val() === 'new'))))",
         ".validate": "$id.matches(/^[0-9a-z]{9}-[0-9a-z]{8}$/) && newData.hasChildren(['uid', 'at', 'kind', 'text', 'where', 'st'])",
-        "uid": { ".validate": "newData.isString() && newData.val().length <= 128" },
-        "at": { ".validate": "newData.isNumber()" },
-        "kind": { ".validate": "newData.val() === 'sign' || newData.val() === 'bug'" },
-        "text": { ".validate": "newData.isString() && newData.val().length <= 1000" },
-        "where": { ".validate": "newData.isString() && newData.val().length <= 200" },
-        "words": { ".validate": "newData.isString() && newData.val().length <= 1500" },
-        "size": { ".validate": "newData.isString() && newData.val().length <= 40" },
-        "ua": { ".validate": "newData.isString() && newData.val().length <= 260" },
-        "ver": { ".validate": "newData.isString() && newData.val().length <= 20" },
-        "err": { ".validate": "newData.isString() && newData.val().length <= 1000" },
-        "pic": { ".validate": "newData.isBoolean()" },
-        "st": { ".validate": "newData.val() === 'new' || newData.val() === 'fixed'" },
-        "$other": { ".validate": false }
+        "uid": {
+          ".validate": "newData.isString() && newData.val().length <= 128"
+        },
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "kind": {
+          ".validate": "newData.val() === 'sign' || newData.val() === 'bug'"
+        },
+        "text": {
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "where": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "words": {
+          ".validate": "newData.isString() && newData.val().length <= 1500"
+        },
+        "size": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "ua": {
+          ".validate": "newData.isString() && newData.val().length <= 260"
+        },
+        "ver": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "err": {
+          ".validate": "newData.isString() && newData.val().length <= 1000"
+        },
+        "pic": {
+          ".validate": "newData.isBoolean()"
+        },
+        "st": {
+          ".validate": "newData.val() === 'new' || newData.val() === 'fixed'"
+        },
+        "$other": {
+          ".validate": false
+        }
       }
     },
     "reports_img": {
@@ -50,6 +88,144 @@
         ".read": "auth != null && root.child('masters/' + auth.uid).val() === MASTER_VALUE",
         ".write": "auth != null && (root.child('masters/' + auth.uid).val() === MASTER_VALUE || (newData.exists() && newData.parent().parent().child('reports').child($id).child('uid').val() === auth.uid && newData.parent().parent().child('reports').child($id).child('st').val() === 'new'))",
         ".validate": "newData.isString() && newData.val().length <= 950000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+      }
+    },
+    "rankon": {
+      ".read": true
+    },
+    "rank": {
+      "$wk": {
+        ".read": "auth != null",
+        ".indexOn": "s",
+        "$uid": {
+          ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || ($wk === 'w' + newData.child('w').val() && now >= 313200000 + newData.child('w').val() * 604800000 && now < 918000000 + newData.child('w').val() * 604800000))) || (!newData.exists() && (root.child('masters/' + auth.uid).val() === MASTER_VALUE || now >= 2127600000 + data.child('w').val() * 604800000)))",
+          ".validate": "newData.hasChildren(['w', 'a', 'p', 's', 'd'])",
+          "w": {
+            ".validate": "newData.isNumber()"
+          },
+          "a": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 40 && newData.val() % 1 === 0"
+          },
+          "p": {
+            ".validate": "newData.isString() && newData.val().matches(/^(cook|doctor|farmer|hair|nurse|painter|photo|reporter|singer|student|teacher|neighbor|dog|cat|rabbit|bird|duck|pig|rooster|squirrel)$/)"
+          },
+          "s": {
+            ".validate": "newData.val() === newData.parent().child('d/0').val() + newData.parent().child('d/1').val() + newData.parent().child('d/2').val() + newData.parent().child('d/3').val() + newData.parent().child('d/4').val() + newData.parent().child('d/5').val() + newData.parent().child('d/6').val()"
+          },
+          "d": {
+            ".validate": "newData.hasChildren(['0', '1', '2', '3', '4', '5', '6'])",
+            "0": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 313200000 + newData.parent().parent().child('w').val() * 604800000)"
+            },
+            "1": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 399600000 + newData.parent().parent().child('w').val() * 604800000)"
+            },
+            "2": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 486000000 + newData.parent().parent().child('w').val() * 604800000)"
+            },
+            "3": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 572400000 + newData.parent().parent().child('w').val() * 604800000)"
+            },
+            "4": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 658800000 + newData.parent().parent().child('w').val() * 604800000)"
+            },
+            "5": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 745200000 + newData.parent().parent().child('w').val() * 604800000)"
+            },
+            "6": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 831600000 + newData.parent().parent().child('w').val() * 604800000)"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "f": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "rankg": {
+      "$code": {
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/)",
+        "$wk": {
+          ".read": "auth != null",
+          ".indexOn": "s",
+          "$uid": {
+            ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || ($wk === 'w' + newData.child('w').val() && now >= 313200000 + newData.child('w').val() * 604800000 && now < 918000000 + newData.child('w').val() * 604800000))) || (!newData.exists() && (root.child('masters/' + auth.uid).val() === MASTER_VALUE || now >= 2127600000 + data.child('w').val() * 604800000)))",
+            ".validate": "newData.hasChildren(['w', 'a', 'p', 's', 'd'])",
+            "w": {
+              ".validate": "newData.isNumber()"
+            },
+            "a": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 40 && newData.val() % 1 === 0"
+            },
+            "p": {
+              ".validate": "newData.isString() && newData.val().matches(/^(cook|doctor|farmer|hair|nurse|painter|photo|reporter|singer|student|teacher|neighbor|dog|cat|rabbit|bird|duck|pig|rooster|squirrel)$/)"
+            },
+            "s": {
+              ".validate": "newData.val() === newData.parent().child('d/0').val() + newData.parent().child('d/1').val() + newData.parent().child('d/2').val() + newData.parent().child('d/3').val() + newData.parent().child('d/4').val() + newData.parent().child('d/5').val() + newData.parent().child('d/6').val()"
+            },
+            "d": {
+              ".validate": "newData.hasChildren(['0', '1', '2', '3', '4', '5', '6'])",
+              "0": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 313200000 + newData.parent().parent().child('w').val() * 604800000)"
+              },
+              "1": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 399600000 + newData.parent().parent().child('w').val() * 604800000)"
+              },
+              "2": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 486000000 + newData.parent().parent().child('w').val() * 604800000)"
+              },
+              "3": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 572400000 + newData.parent().parent().child('w').val() * 604800000)"
+              },
+              "4": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 658800000 + newData.parent().parent().child('w').val() * 604800000)"
+              },
+              "5": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 745200000 + newData.parent().parent().child('w').val() * 604800000)"
+              },
+              "6": {
+                ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150 && newData.val() % 1 === 0 && (newData.val() === 0 || now >= 831600000 + newData.parent().parent().child('w').val() * 604800000)"
+              },
+              "$other": {
+                ".validate": false
+              }
+            },
+            "f": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "rankp": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((auth.uid === $uid && (!newData.exists() || !root.child('rankb/' + auth.uid).exists())) || (!newData.exists() && (root.child('masters/' + auth.uid).val() === MASTER_VALUE || data.child('t').val() < now - 1209600000)))",
+        ".validate": "newData.hasChildren(['t', 'i'])",
+        "t": {
+          ".validate": "newData.val() === now"
+        },
+        "i": {
+          ".validate": "newData.isString() && newData.val().length <= 24000 && newData.val().matches(/^data:image\\/jpeg;base64,/)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "rankb": {
+      "$uid": {
+        ".write": "auth != null && root.child('masters/' + auth.uid).val() === MASTER_VALUE",
+        ".validate": "newData.val() === true"
       }
     }
   }
