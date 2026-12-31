@@ -202,7 +202,7 @@
     stars.forEach(function (s) {
       var age = (t - s.at) / 1800, f = age < 1 ? 1 - age : 0, x = s.x * W, y = s.y * H, r = (2 + f * 9) * Math.max(1, W / 1400);
       g.globalAlpha = dim * (.75 + .25 * Math.sin(t * .0012 + s.p)); g.fillStyle = '#ffe3ac'; g.beginPath(); g.arc(x, y, r * .55, 0, 6.3); g.fill();
-      g.globalAlpha *= .16 + f * .4; g.beginPath(); g.arc(x, y, r * 2.4, 0, 6.3); g.fill();
+      var hr = r * (3 + f * 3), hg = g.createRadialGradient(x, y, 0, x, y, hr); hg.addColorStop(0, 'rgba(255,214,140,.6)'); hg.addColorStop(1, 'rgba(255,214,140,0)'); g.globalAlpha *= .5 + f * .5; g.fillStyle = hg; g.beginPath(); g.arc(x, y, hr, 0, 6.3); g.fill();
     });
     if (!reduce && t < fireUntil && t > nextFire && !document.hidden) { burst(); if (phase === 'burst') burst(); nextFire = t + (phase === 'burst' ? 420 : 1500) + Math.random() * 500; }
     g.lineCap = 'round'; g.lineWidth = Math.max(1.4, W / 800);
@@ -258,5 +258,5 @@
   syncClock().then(function () { if (!M.practice && realTarget().year !== M.year) setMode(false); });
   setInterval(function () { if (M.at - now() > 120000 || M.at < now()) syncClock(); }, 20 * 60000);
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  window.__ny = { mode: function () { return M; }, link: link, net: function () { return net; } };
+  window.__ny = { off: function () { return off; }, mode: function () { return M; }, link: link, net: function () { return net; } };
 })();

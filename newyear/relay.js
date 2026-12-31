@@ -91,8 +91,8 @@
     };
   }
 
-  function Net(sub, onMsg, onState) {
-    var up = 0, cs = [], list = BROKERS;
+  function Net(sub, onMsg, onState, only) {
+    var up = 0, cs = [], list = only || BROKERS;
     function state() { var n = cs.filter(function (c) { return c.ready(); }).length; if (n !== up) { up = n; onState(n); } }
     cs = list.map(function (u) { return Conn(u, sub, onMsg, state); });
     function kick() { if (!document.hidden) cs.forEach(function (c) { c.kick(); }); }
@@ -105,5 +105,5 @@
     };
   }
 
-  window.Relay = { newKey: newKey, validKey: validKey, room: room, Net: Net, clean: clean, id: id, WISH: 80, NAME: 12 };
+  window.Relay = { BROKERS: BROKERS, newKey: newKey, validKey: validKey, room: room, Net: Net, clean: clean, id: id, WISH: 80, NAME: 12 };
 })();
