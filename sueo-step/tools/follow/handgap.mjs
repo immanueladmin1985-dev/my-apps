@@ -1,5 +1,0 @@
-/* node handgap.mjs 동작.json… : 왼 엄지(1~4)와 오른손 뼈대 사이 거리, 두 손 사이 가장 가까운 거리. 손가락 굵기가 있어 0.06 아래면 파고든 것 */
-import fs from 'node:fs';const D=await import('../avatar-draw.mjs');const{unpack}=await import('../avatar-node.mjs');const p=await D.person('mina');
-const B=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]],L=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),H=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
-const seg=(a,b,c,d)=>{let m=9;for(let i=0;i<=8;i++)for(let j=0;j<=8;j++)m=Math.min(m,H(L(a,b,i/8),L(c,d,j/8)));return m;};
-for(const f of process.argv.slice(2)){const m=unpack(fs.readFileSync(f,'utf8')),o=[];for(let i=m.ab[0];i<=m.ab[1];i+=4){D.pose(p,m,i);const r=D.handPoints(p,'R'),l=D.handPoints(p,'L');let th=9,al=9,w='';for(const[a,b]of B)for(const[c,d]of B){const x=seg(l[a],l[b],r[c],r[d]);if(a&&a<4&&b<5&&x<th){th=x;}if(x<al){al=x;w=`${a}-${b}/${c}-${d}`;}}o.push(`${i}:${th.toFixed(2)},${al.toFixed(2)}(${w})`);}console.log(f,o.join(' '));}process.exit()
