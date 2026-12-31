@@ -23,7 +23,6 @@ button { font: inherit; color: inherit; }
 .card { background: var(--s1); border: 1px solid var(--line); border-radius: var(--r2); padding: 16px; }
 .sec-h { font-size: 14px; font-weight: 600; color: var(--tx2); margin: 12px 0 0; }
 .empty { text-align: center; padding: 24px 0; }
-.c-desc { margin: 0; }
 
 /* 오늘 */
 .today { display: grid; gap: 16px; }
@@ -37,17 +36,6 @@ button { font: inherit; color: inherit; }
 .wk.on i { background: var(--ac); }
 .wk.today i { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ac); }
 .wk small { font-size: 12px; color: var(--tx3); }
-
-/* 단원 */
-.unit { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 8px 12px 8px 12px; border-radius: var(--r2); background: var(--s1); border: 1px solid var(--line); text-align: left; cursor: pointer; }
-.unit:active { background: var(--s2); }
-.unit > .ic { color: var(--tx3); }
-.unit-n { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--s2); font-weight: 700; color: var(--tx2); }
-.unit-n .ic { width: 20px; height: 20px; }
-.unit-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.unit.done .unit-n { background: var(--ac); color: var(--on-ac); }
-.unit.next { border-color: var(--ac); box-shadow: inset 0 0 0 1px var(--ac); }
-#units { display: grid; gap: 8px; }
 
 /* 아래 메뉴 */
 .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 4px calc(8px + var(--sar)) calc(4px + var(--sab)) calc(8px + var(--sal)); background: var(--s1); border-top: 1px solid var(--line); }
@@ -300,13 +288,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .hero-k { font-size: 13px; font-weight: 700; color: var(--ac); }
 .hero-t { font-size: 24px; font-weight: 700; line-height: 1.25; }
 .hero p { margin: 0; }
-/* 주제 머리 */
-.sec-h.th { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 16px; color: var(--tx); }
-.sec-h.th .one { flex: 1; min-width: 0; }
 .th-ic { width: 32px; height: 32px; flex: none; object-fit: contain; }
-.sec-h.th small { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; color: var(--tx3); }
-.sec-h.th small.all { color: var(--ac); }
-.sec-h.th small .ic { width: 14px; height: 14px; }
 /* 아래 메뉴 그림: 받은 그림 모양에 앱 색을 칠함 */
 .nav-ic { width: 26px; height: 26px; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .nav-ic.t-learn { -webkit-mask-image: url(../img/t-learn.png); mask-image: url(../img/t-learn.png); }
@@ -1916,3 +1898,81 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .wtl { width: 44px; padding: 0; } .wtl b { display: none; }
   .wt { min-height: 38px; }
 }
+
+/* 배우기 탭(js/learn.js): 첫 화면은 스크롤 없이, 과정을 누르면 주제가 접힌 채로 나옵니다. 크기는 화면 높이(vh)에 맞춰 줄고 늡니다. */
+.main.ln, .main.lnc { gap: 8px; padding-top: 4px; padding-bottom: calc(73px + var(--sab)); }
+.ln-col { display: grid; gap: 8px; min-width: 0; align-content: start; }
+.ln .card { padding: clamp(8px, 1.6vh, 16px) 12px; }
+.ln .hero { gap: clamp(8px, 1.5vh, 16px); }
+.ln .hero-h { gap: 12px; min-width: 0; }
+.ln .hero-h .grow { min-width: 0; line-height: 1.35; }
+.ln .hero-ic { width: clamp(48px, 9vh, 80px); height: clamp(48px, 9vh, 80px); }
+.ln .hero-t { font-size: 20px; }
+.ln .hero-h .dim { font-size: 14px; }
+.ln .hero .btn { min-height: clamp(44px, 7vh, 52px); }
+.ln .today { gap: clamp(6px, 1.2vh, 14px); }
+.ln .today-h { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ln .today-h b { flex: none; }
+.ln .today-h .dim { flex: 1; min-width: 0; font-size: 13px; text-align: right; }
+.today-w { display: flex; align-items: center; gap: 12px; }
+.today-w .week { flex: 1; min-width: 0; gap: 2px; }
+.today-w .wk { gap: 3px; } .today-w .wk small { line-height: 1.2; }
+.today-w .wk i { width: clamp(22px, 4vh, 32px); height: clamp(22px, 4vh, 32px); }
+.today-w .wk i .ic { width: 16px; height: 16px; }
+.today-w .btn { flex: none; min-height: 44px; padding: 0 10px; white-space: nowrap; }
+/* 랭킹과 오늘의 수어: 나란히. 랭킹이 없으면 오늘의 수어가 한 줄을 다 씁니다. */
+.ln-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ln-duo > .act:only-child { grid-column: 1 / -1; }
+.ln-duo .act { min-width: 0; min-height: 56px; padding: 6px 12px; gap: 12px; }
+.ln-duo .act-pic, .ln-duo .act-ic { width: clamp(32px, 6vh, 48px); height: clamp(32px, 6vh, 48px); }
+.ln-duo .act-t { gap: 0; line-height: 1.3; } .ln-duo .act-t .dim { font-size: 12px; } .ln .ln-duo .act-t b { font-size: 16px; }
+@media (max-width: 639px) {
+  .ln-duo .act:not(:only-child) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; align-content: center; padding: 6px 8px; }
+  .ln-duo .act:not(:only-child) > :first-child { grid-row: 1 / 3; align-self: center; width: clamp(30px, 5vh, 40px); height: clamp(30px, 5vh, 40px); }
+  .ln-duo .act:not(:only-child) .act-t b { font-size: 15px; letter-spacing: -.03em; } .ln-duo .act:not(:only-child) .tw-go { font-size: 12px; line-height: 1.3; }
+  .ln-duo .act:not(:only-child) > .ic { display: none; }
+}
+/* 네 과정 */
+.ln-cs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ln .ln-c { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: clamp(56px, 10vh, 92px); padding: 6px 10px; text-align: left; cursor: pointer; }
+.ln-c:active { background: var(--s2); }
+.ln-c > .act-pic, .ln-c > .act-ic { width: clamp(36px, 6vh, 52px); height: clamp(36px, 6vh, 52px); flex: none; object-fit: contain; }
+.ln-ct { flex: 1; min-width: 0; display: grid; gap: 2px; line-height: 1.3; }
+.ln-ct b { font-size: 16px; }
+.ln-ct small { color: var(--tx2); font-size: 13px; }
+.ln-ct small .ic, .wt-t small .ic { width: 12px; height: 12px; color: var(--ac); vertical-align: -1px; }
+.ln-ct .goal-bar { height: 5px; margin-top: 2px; }
+/* 과정 하나 */
+.lnc-h { display: flex; align-items: center; gap: 4px; min-height: 48px; margin-left: -10px; }
+.lnc-h h2 { margin: 0; font-size: 18px; }
+.lnc-h > small { color: var(--tx2); font-size: 13px; margin-left: 4px; }
+.lnc-h .seg { flex: none; width: 132px; margin-left: auto; }
+.lnc-h .seg button { padding: 0 2px; }
+.wt.next:not([aria-expanded="true"]) { border-color: var(--ac); box-shadow: inset 0 0 0 1px var(--ac); }
+.wts.lnt.find .long b { font-size: 12px; letter-spacing: -.06em; }
+.ln-g { display: grid; grid-template-columns: repeat(var(--c, 2), minmax(0, 1fr)); grid-auto-rows: 50px; gap: 5px; align-content: start; }
+.ln-u { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--bg); color: var(--tx); text-align: left; cursor: pointer; }
+.ln-u:active { background: var(--s3); }
+.ln-u.next { border-color: var(--ac); box-shadow: inset 0 0 0 1px var(--ac); }
+.ln-n { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--s2); color: var(--tx2); font-size: 12px; font-weight: 700; }
+.ln-n .ic { width: 16px; height: 16px; }
+.ln-u.done .ln-n { background: var(--ac); color: var(--on-ac); }
+.ln-ut { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.ln-ut b { font-size: 14px; font-weight: 600; letter-spacing: -.02em; }
+.ln-ut small { color: var(--tx2); font-size: 12px; }
+#lnList > .ln-g { padding: 0; }
+/* 아주 작은 휴대폰: 시작 단추를 옆으로, 요일 글자를 숨김 */
+@media (max-height: 560px) {
+  .ln .hero { display: flex; align-items: center; } .ln .hero-h { flex: 1; } .ln .hero .btn { flex: none; min-height: 44px; padding: 0 14px; }
+  .ln .hero-h .dim { font-size: 13px; } .ln .hero-ic { width: 44px; height: 44px; }
+  .today-w .wk small { display: none; }
+}
+@media (max-width: 480px) and (max-height: 560px) { .ln .hero-ic, .ln .hero .btn .ic { display: none; } .ln .hero-t { font-size: 18px; } }
+/* 눕힌 화면과 넓은 창: 두 단 */
+@media (orientation: landscape) and (min-width: 640px) {
+  .main.ln { max-width: 960px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .main.ln, .ln-col, .ln-duo, .ln-cs { gap: clamp(8px, 1.6vh, 12px); }
+  .ln-duo .act { gap: 8px; } .ln-duo .tw-go { font-size: 13px; }
+  .ln .ln-c { min-height: clamp(56px, 14vh, 112px); }
+}
+@media (orientation: landscape) and (min-width: 640px) and (max-width: 1000px) { .ln-duo .act:not(:only-child) > .ic, .ln-duo .act:not(:only-child) .act-pic { display: none; } }

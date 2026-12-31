@@ -11,7 +11,12 @@ function show(name) {
   window.scrollTo(0, 0);
 }
 window.addEventListener('popstate', () => {
-  if (curScreen === 'lesson') { Lesson.cleanup(); $('#lesson').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
+  /* 배우기에서 과정을 열어 둔 채 뒤로 가면 과정만 닫습니다. 창이 떠 있으면 창만 닫습니다. */
+  if (curScreen === 'home' && LN.c && !(history.state && history.state.s === 'course')) {
+    if (Sheet.cur) { try { history.pushState({ s: 'course' }, ''); } catch (e) { /* 그대로 */ } }
+    else { LN.c = ''; if (tab === 'learn') renderHome(); }
+  }
+  else if (curScreen === 'lesson') { Lesson.cleanup(); $('#lesson').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   else if (curScreen === 'cam') { CamPage.close(true); }
   else if (curScreen === 'play') { Play.cleanup(); $('#play').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
   else if (curScreen === 'studio') { Master.cleanup(); $('#studio').hidden = true; $('#home').hidden = false; curScreen = 'home'; renderHome(); }
@@ -61,50 +66,6 @@ function todayWord() {
   const it = src[h % src.length];
   P.todayWord = { d, id: it.id }; saveP();
   return it;
-}
-function renderLearn(m) {
-  const nx = nextUnit(), st = streak(), done = P.days.includes(dayStr());
-  const nc = nx && COURSES.find(c => c.units.includes(nx));
-  const nIc = nx && (themeImg(nx.theme, 'hero-ic') || `<span class="hero-ic hero-gl">${esc(nx.spell ? nx.spell[0].slice(0, 1) : (nx.words || [nx.name.slice(0, 1)])[0])}</span>`);
-  m.innerHTML = `${nx ? `<div class="card hero">
-      <div class="hero-h">${nIc}<div class="grow"><span class="hero-k one">이어서 배우기 · ${esc(nc ? nc.name : '')} ${nc ? nc.units.indexOf(nx) + 1 : ''}단원</span><b class="hero-t one">${esc(nx.name)}</b><span class="dim one">${esc(unitPreview(nx))}</span></div></div>
-      <button class="btn pri wide lg" id="goNext">${ic('play')}<span class="one">시작하기</span></button>
-    </div>` : '<div class="card hero"><b class="hero-t one">모든 단원을 마쳤어요</b><p class="dim">복습으로 익혀 두세요.</p></div>'}
-    <div class="today card">
-      <div class="today-h"><div class="grow"><b class="one">오늘 목표 ${Math.min(todayCount(), goal())}/${goal()} 레슨</b>
-      <span class="dim one">${todayCount() >= goal() ? `오늘 목표를 채웠어요 · 연속 ${st}일째` : done ? `연속 ${st}일째 공부하고 있어요` : st ? `연속 ${st}일째예요. 오늘도 이어 가요` : '레슨을 마치면 하나씩 채워져요'}</span></div>
-      <button class="btn sm" id="goRec">${ic('calendar-check')}<span class="one">내 기록</span></button></div>
-      <div class="goal-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round((todayCount() / goal()) * 100))}%"></i></div>
-      <div class="week">${weekDots()}</div>
-    </div>
-    ${Rk.card()}
-    <button class="card act" id="goToday">${actPic('m-today', 'sparkles')}<span class="act-t"><span class="dim one">오늘의 수어</span><b class="one">${esc(todayWord().w)}</b></span><span class="tw-go one">영상 보기</span>${ic('chevron-right')}</button>
-    <div class="seg" id="cSeg">${COURSES.map(c => `<button class="${(S.course || 'letter') === c.id ? 'on' : ''}" data-c="${c.id}">${c.name}</button>`).join('')}</div>
-    <div id="units"></div>`;
-  const draw = () => {
-    const c = COURSES.find(x => x.id === (S.course || 'letter')) || COURSES[0];
-    let h = `<p class="dim c-desc">${esc(c.desc)} · ${c.units.filter(unitDone).length}/${c.units.length}단원 마침</p>`;
-    let theme = '';
-    c.units.forEach((u, k) => {
-      if (u.theme && u.theme !== theme) {
-        theme = u.theme;
-        const tu = c.units.filter(x => x.theme === theme), td = tu.filter(unitDone).length;
-        h += `<h3 class="sec-h th">${themeImg(theme)}<span class="one">${esc(theme)}</span><small class="num${td === tu.length ? ' all' : ''}">${td === tu.length ? ic('check') : ''}${td}/${tu.length}</small></h3>`;
-      }
-      const d = unitDone(u);
-      h += `<button class="unit${d ? ' done' : ''}${nx === u ? ' next' : ''}" data-u="${u.id}">
-        <span class="unit-n num">${d ? ic('check') : k + 1}</span>
-        <span class="unit-t"><b class="one">${esc(u.name)}</b><span class="one dim">${esc(unitPreview(u))}</span></span>${ic('chevron-right')}</button>`;
-    });
-    $('#units').innerHTML = h;
-  };
-  draw();
-  $('#cSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.course = b.dataset.c; saveS(); $$('#cSeg button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
-  $('#units').onclick = e => { const b = e.target.closest('.unit'); if (b) Lesson.start(ALL_UNITS.find(u => u.id === b.dataset.u)); };
-  if (nx) $('#goNext').onclick = () => Lesson.start(nx);
-  $('#goRec').onclick = () => show('rec');
-  $('#goToday').onclick = () => wordSheet(todayWord());
-  Rk.bind(); Rk.probe(); Rk.peek();
 }
 /* 놀이 탭: 놀이 일곱 가지를 스크롤 없이 한 화면에 놓습니다. 칸은 화면 높이에 맞춰 늘고 줄며, 좁으면 설명과 둘째 기록부터 숨깁니다(css 의 .pt). */
 function renderPlay(m) {
@@ -567,7 +528,7 @@ function creditsSheet() {
 }
 
 /* ---------- 시작 ---------- */
-$('#nav').onclick = e => { const b = e.target.closest('.nav-b'); if (!b) return; tab = b.dataset.t; renderHome(); window.scrollTo(0, 0); };
+$('#nav').onclick = e => { const b = e.target.closest('.nav-b'); if (!b) return; if (b.dataset.t === 'learn' && tab === 'learn' && LN.c) { LN.close(); return; } tab = b.dataset.t; renderHome(); window.scrollTo(0, 0); };
 $('#hSet').onclick = settingsSheet;
 $('#hFS').onclick = FS.toggle; $('#bFs').onclick = FS.toggle; $('#bInst').onclick = installSheet;
 $('#bLater').onclick = () => { S.installDismissed = true; saveS(); paintInstall(); };
@@ -600,8 +561,11 @@ document.addEventListener('keydown', e => {
   const b = $('#lBtn'); if (!b.hidden && !b.disabled) { e.preventDefault(); Lesson.press(); }
 });
 paintVidFlip();
-/* 막 새 판이 올라온 때에는 예전 index.html(브라우저가 저장해 둔 것)에 낱말장 파일 줄이 없을 수 있어, 없으면 여기서 불러온 뒤 엽니다. */
-if (typeof WB === 'undefined') { const w = document.createElement('script'); w.src = 'js/wordbook.js'; w.onload = () => show('home'); document.body.appendChild(w); }
-else show('home');
+/* 막 새 판이 올라온 때에는 예전 index.html(브라우저가 저장해 둔 것)에 낱말장·배우기 파일 줄이 없을 수 있어, 없으면 여기서 불러온 뒤 엽니다. */
+(function start() {
+  const need = typeof WB === 'undefined' ? 'wordbook' : typeof LN === 'undefined' ? 'learn' : '';
+  if (!need) { show('home'); return; }
+  const w = document.createElement('script'); w.src = `js/${need}.js`; w.onload = start; document.body.appendChild(w);
+})();
 /* 견본 보내기 동의: 아직 답하지 않았거나 예전 문구에만 동의했으면 앱을 열 때 한 번 묻습니다. */
 if (typeof Crowd !== 'undefined' && Crowd.needAsk()) setTimeout(() => { if (!$('#layer .dlg')) Crowd.consent(); }, 700);

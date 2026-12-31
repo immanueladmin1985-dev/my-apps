@@ -89,11 +89,12 @@ function wbList(el, list, o) {
 const wbNav = () => { const n = $('#nav'); return n ? n.offsetHeight : 65; };
 const wbTop = () => { const t = $('#home .top'); return t ? t.offsetHeight : 56; };
 const wbView = () => document.documentElement.clientHeight || window.innerHeight;
-/* 주제 칸들: 누르면 바로 아래에 낱말이 펼쳐집니다. slot 은 펼친 주제를 기억할 자리(기초, 심화, 찾기) */
-function wbTopics(el, topics, slot, cls) {
+/* 주제 칸들: 누르면 바로 아래에 낱말이 펼쳐집니다. slot 은 펼친 주제를 기억할 자리(기초, 심화, 찾기)
+   o: 배우기 탭처럼 낱말 대신 다른 것을 펼칠 때 { small 작은 글, say 읽어 줄 말, cls, region, onOpen, panel(칸, 주제, 쓸 높이) } */
+function wbTopics(el, topics, slot, cls, o) {
   const tile = (t, i) => {
     const pic = t.icn ? `<span class="wt-i wt-gl">${ic(t.icn)}</span>` : themeImg(t.theme, 'wt-i') || `<span class="wt-i wt-gl">${ic('library')}</span>`;
-    return `<button class="wt${!t.sub && wbLen(t.name) > 5.6 ? ' long' : ''}" data-k="${esc(t.key)}" id="wt-${slot}-${i}" aria-expanded="false" aria-label="${esc(t.name)}, 낱말 ${t.items.length}개">${pic}<span class="wt-t"><b class="one">${esc(t.name)}</b><small class="one num">${t.sub ? esc(t.theme) + ' · ' : ''}${t.items.length}개</small></span></button>`;
+    return `<button class="wt${!t.sub && wbLen(t.name) > 5.6 ? ' long' : ''}${o ? o.cls(t) : ''}" data-k="${esc(t.key)}" id="wt-${slot}-${i}" aria-expanded="false" aria-label="${esc(t.name)}, ${o ? o.say(t) : `낱말 ${t.items.length}개`}">${pic}<span class="wt-t"><b class="one">${esc(t.name)}</b><small class="one num">${o ? o.small(t) : `${t.sub ? esc(t.theme) + ' · ' : ''}${t.items.length}개`}</small></span></button>`;
   };
   el.className = 'wts ' + (cls || '');
   el.innerHTML = topics.map(tile).join('');
@@ -103,12 +104,10 @@ function wbTopics(el, topics, slot, cls) {
     const t = topics.find(x => x.key === b.dataset.k); if (!t) return;
     b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-controls', b.id + 'p');
     const p = document.createElement('div');
-    p.className = 'wt-p'; p.id = b.id + 'p'; p.setAttribute('role', 'region'); p.setAttribute('aria-label', t.name + ' 낱말');
+    p.className = 'wt-p'; p.id = b.id + 'p'; p.setAttribute('role', 'region'); p.setAttribute('aria-label', t.name + (o ? o.region : ' 낱말'));
     b.after(p);
-    repaint = wbList(p, t.items, {
-      key: slot + t.key, min: t.key === 'g:letter' ? 48 : 0, via: t.key === 'g:number' ? wbNum : null,
-      room: () => wbView() - wbTop() - wbNav() - b.offsetHeight - 40
-    });
+    const room = () => wbView() - wbTop() - wbNav() - b.offsetHeight - 40;
+    repaint = o ? o.panel(p, t, room) : wbList(p, t.items, { key: slot + t.key, min: t.key === 'g:letter' ? 48 : 0, via: t.key === 'g:number' ? wbNum : null, room });
     if (move) reveal(b, p);
   };
   /* 펼친 칸이 아래로 넘칠 때만, 누른 주제가 화면 위에 오도록 옮겨 줍니다. */
@@ -125,6 +124,7 @@ function wbTopics(el, topics, slot, cls) {
     if (was) { delete WB.open[slot]; return; }
     WB.open[slot] = b.dataset.k;
     delete WB.at[slot + b.dataset.k];
+    if (o) o.onOpen(topics.find(x => x.key === b.dataset.k));
     openAt(b, true);
   };
   const b0 = WB.open[slot] && $$('.wt', el).find(b => b.dataset.k === WB.open[slot]);
@@ -191,5 +191,5 @@ function renderWords(m) {
   $('#wNms').onclick = () => nmsSheet();
   WB.redo = () => { if (box.isConnected) redo.forEach(f => f()); };
 }
-/* 화면을 돌리거나 창 크기를 바꾸면 한 쪽에 들어가는 낱말 수를 다시 셉니다. */
-window.addEventListener('resize', () => { if (WB.redo && curScreen === 'home' && tab === 'words') { cancelAnimationFrame(WB.raf); WB.raf = requestAnimationFrame(WB.redo); } });
+/* 화면을 돌리거나 창 크기를 바꾸면 한 쪽에 들어가는 낱말과 단원 수를 다시 셉니다. */
+window.addEventListener('resize', () => { if (WB.redo && curScreen === 'home' && (tab === 'words' || tab === 'learn')) { cancelAnimationFrame(WB.raf); WB.raf = requestAnimationFrame(WB.redo); } });
