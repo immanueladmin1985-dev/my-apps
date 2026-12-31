@@ -256,7 +256,7 @@ const STEP = {
     const js = toJamo(s.word).map(j => BY_W[j]);
     body.innerHTML = `<p class="ls-kind one">지문자 읽기</p><h2 class="ls-q">지문자로 쓴 낱말을 고르세요</h2>
       <div class="ls-stage"><div class="pv"></div><div class="opts">${s.opts.map((o, k) => `<button class="opt" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
-    Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(js, { seq: true });
+    Lesson.player = makePlayer($('.pv', body), { avatar: true, quiz: true, stay: FAST_STAY }); Lesson.player.play(js, { seq: true });
     body.querySelector('.opts').onclick = e => {
       const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
       const sel = +b.dataset.k, ok = s.opts[sel] === s.word;
@@ -271,9 +271,9 @@ const STEP = {
     const s = st.s || st;
     const its = s.signs.map(w => BY_W[w]);
     const bank = shuffle(its.map((it, k) => ({ it, k })));
-    body.innerHTML = `<p class="ls-kind one">어순 맞추기</p><h2 class="ls-q">영상에 나온 차례대로 낱말을 놓으세요</h2>
+    body.innerHTML = `<p class="ls-kind one">어순 맞추기</p><h2 class="ls-q">수어 차례대로 낱말을 놓으세요</h2>
       <div class="ls-stage"><div class="pv"></div><div class="od"><div class="od-slots" aria-label="고른 차례"></div><div class="od-bank">${bank.map(b => `<button class="tile" data-k="${b.k}"><span class="one">${esc(b.it.w)}</span></button>`).join('')}</div></div></div>`;
-    Lesson.player = makePlayer($('.pv', body)); Lesson.player.play(its, { seq: true });
+    Lesson.player = makePlayer($('.pv', body), { avatar: true, quiz: true }); Lesson.player.play(its, { seq: true });
     const slots = $('.od-slots', body), picked = [];
     const renum = () => {
       $$('.tile', slots).forEach(x => { x.removeAttribute('data-hn'); const b = x.querySelector('.hn'); if (b) b.remove(); });
