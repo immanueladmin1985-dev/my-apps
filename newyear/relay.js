@@ -1,9 +1,10 @@
 /* 소원을 휴대폰에서 큰 화면으로 바로 넘기는 부분. 저장소도 서버도 없습니다.
    무료 공개 MQTT 중계 서버 여러 곳에 동시에 붙어서, 한 곳이 멈춰도 나머지로 갑니다.
+   ntfy.sh는 하루에 보낼 수 있는 양이 적어서, 휴대폰은 다른 곳으로 안 갈 때만 씁니다(late).
    내용은 QR코드 주소의 # 뒤에 든 열쇠로 암호화합니다(# 뒤는 어느 서버에도 보내지지 않습니다). */
 (function () {
   'use strict';
-  var BROKERS = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+  var BROKERS = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'https://ntfy.sh'];
   var te = new TextEncoder(), td = new TextDecoder();
 
   function b64(u8) { var s = ''; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -91,17 +92,50 @@
     };
   }
 
-  function Net(sub, onMsg, onState, only) {
-    var up = 0, cs = [], list = only || BROKERS;
-    function state() { var n = cs.filter(function (c) { return c.ready(); }).length; if (n !== up) { up = n; onState(n); } }
-    cs = list.map(function (u) { return Conn(u, sub, onMsg, state); });
-    function kick() { if (!document.hidden) cs.forEach(function (c) { c.kick(); }); }
+  /* 예비 길: ntfy.sh (443 포트의 보통 웹 요청이라 막힌 와이파이에서도 대개 됩니다). 저장하지 않도록 cache=no 로 보냅니다. */
+  function Ntfy(url, sub, onMsg, onState) {
+    var ws, ready = false, tries = 0, timer, beat, last = 0, dead = false, name = function (t) { return t.replace(/\//g, '_'); };
+    function set(v) { if (ready !== v) { ready = v; onState(); } }
+    function drop() {
+      clearTimeout(timer); clearInterval(beat); set(false);
+      if (ws) { ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch (e) {} ws = null; }
+      if (!dead) timer = setTimeout(open, Math.min(20000, 1500 * Math.pow(2, tries++)) * (0.8 + Math.random() * 0.4));
+    }
+    function open() {
+      clearTimeout(timer); if (dead) return;
+      try { ws = new WebSocket(url.replace('https', 'wss') + '/' + name(sub) + '/ws'); } catch (e) { return drop(); }
+      timer = setTimeout(drop, 10000);
+      ws.onopen = function () { clearTimeout(timer); tries = 0; last = Date.now(); set(true); beat = setInterval(function () { if (Date.now() - last > 120000) drop(); }, 15000); };
+      ws.onclose = ws.onerror = drop;
+      ws.onmessage = function (e) {
+        last = Date.now(); if (typeof e.data !== 'string' || e.data.length > 5000) return;
+        try { var m = JSON.parse(e.data); if (m.event === 'message') onMsg(sub, unb64(m.message)); } catch (x) {}
+      };
+    }
+    open();
+    return {
+      ready: function () { return ready; },
+      send: function (topic, u8) { if (!ready) return false; fetch(url + '/' + name(topic) + '?cache=no&firebase=no', { method: 'POST', body: b64(u8) }).catch(function () {}); return true; },
+      kick: function () { if (!ready && !dead) { tries = 0; drop(); } else if (ready && Date.now() - last > 60000) { tries = 0; drop(); } },
+      close: function () { dead = true; drop(); }
+    };
+  }
+
+  /* 여러 길을 한꺼번에 씁니다. onMsg의 세 번째 값은 온 길의 번호이고, send에 넣으면 그 길로만 보냅니다. */
+  function Net(sub, onMsg, onState, opt) {
+    opt = opt || {}; var up = 0, cs = [];
+    function state() { var n = cs.filter(function (c) { return c && c.ready(); }).length; if (n !== up) { up = n; onState(n); } }
+    function add(u, i) { cs[i] = (/^https/.test(u) ? Ntfy : Conn)(u, sub, function (t, b) { onMsg(t, b, i); }, state); }
+    var list = opt.only || BROKERS;
+    list.forEach(function (u, i) { if (opt.late && /^https/.test(u)) cs[i] = null; else add(u, i); });
+    function kick() { if (!document.hidden) cs.forEach(function (c) { if (c) c.kick(); }); }
     addEventListener('online', kick); document.addEventListener('visibilitychange', kick);
     return {
       up: function () { return up; },
-      which: function () { return cs.map(function (c) { return c.ready(); }); },
-      send: function (t, u8) { return cs.filter(function (c) { return c.send(t, u8); }).length; },
-      close: function () { removeEventListener('online', kick); document.removeEventListener('visibilitychange', kick); cs.forEach(function (c) { c.close(); }); }
+      which: function () { return cs.map(function (c) { return !!c && c.ready(); }); },
+      send: function (t, u8, i) { return cs.filter(function (c, j) { return c && (i == null || i === j) && c.send(t, u8); }).length; },
+      late: function () { list.forEach(function (u, i) { if (!cs[i]) add(u, i); }); },
+      close: function () { removeEventListener('online', kick); document.removeEventListener('visibilitychange', kick); cs.forEach(function (c) { if (c) c.close(); }); }
     };
   }
 

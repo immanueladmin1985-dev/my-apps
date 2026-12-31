@@ -54,7 +54,7 @@ form .btn { margin-top: auto; }
   </section>
   <section id="bad" hidden><h1>QR코드를 다시 찍어 주세요</h1><p class="dim" style="margin-top:8px">큰 화면에 나온 QR코드를 휴대폰 카메라로 찍으면 소원을 적는 화면이 열립니다.</p></section>
 </main>
-<script src="relay.js"></script>
+<script src="relay.js?v=4"></script>
 <script>
 (function () {
   'use strict';
@@ -80,7 +80,7 @@ form .btn { margin-top: auto; }
   function waiting() { view('sent'); $('said').textContent = me.w.t; $('st').textContent = '소원을 보내는 중입니다'; $('sd').textContent = '화면을 닫지 말고 잠시 기다려 주세요.'; $('more').hidden = $('edit').hidden = true; if (document.activeElement) document.activeElement.blur(); }
   async function push() {
     clearTimeout(timer); if (!me.w) return; var w = me.w;
-    if (cr && net && net.up()) { var p = await cr.seal('w', { i: w.i, c: me.c, t: w.t, n: w.n }); if (me.w === w) { net.send(cr.topic + '/w', p); tries++; } }
+    if (cr && net && net.up()) { var p = await cr.seal('w', { i: w.i, c: me.c, t: w.t, n: w.n }); if (me.w === w) { net.send(cr.topic + '/w', p); if (++tries === 2) net.late(); } }
     clearTimeout(timer); timer = setTimeout(push, tries ? Math.min(8000, 1800 + tries * 600) + Math.random() * 600 : 400);
     late();
   }
@@ -98,7 +98,7 @@ form .btn { margin-top: auto; }
   $('more').onclick = function () { view('form'); $('t').focus(); };
   $('edit').onclick = function () { clearTimeout(timer); $('t').value = me.w ? me.w.t : ''; me.w = null; since = 0; save(); view('form'); };
   if (me.w && me.w.t) { waiting(); push(); } else view('form');
-  R.room(key).then(function (r) { cr = r; net = R.Net(r.topic + '/a/' + me.c, function (t, u8) { back(u8); }, function (n) { if (n && me.w && tries === 0) push(); }); });
+  R.room(key).then(function (r) { cr = r; net = R.Net(r.topic + '/a/' + me.c, function (t, u8) { back(u8); }, function (n) { if (n && me.w && tries === 0) push(); }, { late: true }); setTimeout(function () { if (!net.up()) net.late(); }, 5000); });
 })();
 </script>
 </body>

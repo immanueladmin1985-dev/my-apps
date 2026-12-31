@@ -67,9 +67,9 @@
     var me = M; netNote();
     crypt = await R.room(me.key); if (M !== me) return;
     var cr = crypt;
-    net = R.Net(cr.topic + '/w', function (t, u8) { if (--bucket >= 0) got(me, cr, u8); }, netNote);
+    net = R.Net(cr.topic + '/w', function (t, u8, way) { if (--bucket >= 0) got(me, cr, u8, way); }, netNote);
   }
-  async function got(me, cr, u8) {
+  async function got(me, cr, u8, way) {
     var m; try { m = await cr.open('w', u8); } catch (e) { return; }
     if (M !== me || !m || !/^[a-z0-9]{8,24}$/.test(m.i) || !/^[a-z0-9]{8,24}$/.test(m.c)) return;
     var t = Date.now(), res = 'ok';
@@ -86,10 +86,10 @@
         }
       }
     }
-    if (me.acked[m.i] && t - me.acked[m.i] < 900) return;
-    me.acked[m.i] = t;
+    var ak = m.i + way; if (me.acked[ak] && t - me.acked[ak] < 900) return;
+    me.acked[ak] = t;
     var a = await cr.seal('a', { i: m.i, r: res, live: phase === 'after' || phase === 'burst' });
-    if (M === me && net) net.send(cr.topic + '/a/' + m.c, a);
+    if (M === me && net) net.send(cr.topic + '/a/' + m.c, a, way);
   }
   var netTimer;
   function netNote() {

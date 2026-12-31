@@ -1,11 +1,10 @@
 <!doctype html><meta charset="utf-8"><title>중계 시험</title><style>body{margin:0;background:#222;color:#fff;font:14px sans-serif}iframe{border:0;height:560px;vertical-align:top}</style>
 <pre id="o">...</pre><iframe id="h" style="width:900px"></iframe><iframe id="w" style="width:360px"></iframe>
-<script src="relay.js"></script><script>
+<script src="relay.js?v=4"></script><script>
 var o=document.getElementById('o'),L={},R=Relay;function P(){o.textContent=Object.values(L).join('\n')}
 R.BROKERS.forEach(function(u,i){var tp='nywish/t'+R.id(8),t0=Date.now(),n,ts={},rt=[];L[i]=u+' 연결 중';P();
-n=R.Net(tp,function(t,b){var k=new TextDecoder().decode(b);if(ts[k]){rt.push(Date.now()-ts[k]);L[i]=u+' 연결 '+c+'ms, 왕복 '+rt.join(', ')+'ms';P()}},function(v){c=Date.now()-t0;L[i]=u+(v?' 연결 '+c+'ms':' 끊김');P()},[u]);var c=0;
+n=R.Net(tp,function(t,b){var k=new TextDecoder().decode(b);if(ts[k]){rt.push(Date.now()-ts[k]);L[i]=u+' 연결 '+c+'ms, 왕복 '+rt.join(', ')+'ms';P()}},function(v){c=Date.now()-t0;L[i]=u+(v?' 연결 '+c+'ms':' 끊김');P()},{only:[u]});var c=0;
 var q=0,iv=setInterval(function(){if(!n.up())return;var k='m'+q++;ts[k]=Date.now();n.send(tp,new TextEncoder().encode(k));if(q>=5){clearInterval(iv)}},700)});
-['wss://relay.damus.io','wss://nos.lol','wss://relay.primal.net','wss://ntfy.sh/nywishtest'+R.id(6)+'/ws','wss://broker.emqx.io:8084/mqtt'].forEach(function(u){var t0=Date.now(),z=u.replace(/test.*\/ws/,'');L[u]='ws '+z+' ...';try{var x=new WebSocket(u,/mqtt/.test(u)?'mqtt':[]);x.onopen=function(){L[u]='ws '+z+' 열림 '+(Date.now()-t0);P()};x.onclose=function(e){L[u]+=' 닫힘 '+e.code+' '+(Date.now()-t0);P()}}catch(e){L[u]+=e}});
 var h=document.getElementById('h'),w=document.getElementById('w');h.src='index.html?t='+(new URLSearchParams(location.search).get('t')||120);
 h.onload=function(){w.src=h.contentWindow.__ny.link().replace('wish.html','wish.html?x=1')};
 setInterval(function(){try{var y=h.contentWindow.__ny;L.h='큰 화면 중계 '+y.net().which()+' 소원 '+y.mode().wishes.length+' 시계 보정 '+(y.off?y.off():'-')+' '+new Date().toISOString();P()}catch(e){}},500);
