@@ -600,6 +600,8 @@ document.addEventListener('keydown', e => {
   const b = $('#lBtn'); if (!b.hidden && !b.disabled) { e.preventDefault(); Lesson.press(); }
 });
 paintVidFlip();
-show('home');
+/* 막 새 판이 올라온 때에는 예전 index.html(브라우저가 저장해 둔 것)에 낱말장 파일 줄이 없을 수 있어, 없으면 여기서 불러온 뒤 엽니다. */
+if (typeof WB === 'undefined') { const w = document.createElement('script'); w.src = 'js/wordbook.js'; w.onload = () => show('home'); document.body.appendChild(w); }
+else show('home');
 /* 견본 보내기 동의: 아직 답하지 않았거나 예전 문구에만 동의했으면 앱을 열 때 한 번 묻습니다. */
 if (typeof Crowd !== 'undefined' && Crowd.needAsk()) setTimeout(() => { if (!$('#layer .dlg')) Crowd.consent(); }, 700);

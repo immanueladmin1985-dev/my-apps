@@ -10,14 +10,18 @@
 </style>
 </head>
 <body>
-<!-- 개발용: 지금 올라간 앱을 휴대폰, 태블릿 크기 칸에 나란히 띄웁니다. 앱에서는 쓰지 않습니다. ?s=360x640,390x844 -->
+<!-- 개발용: 지금 올라간 앱을 휴대폰, 태블릿 크기 칸에 나란히 띄웁니다. 앱에서는 쓰지 않습니다. ?s=360x640,390x844&t=play 처럼 크기와 탭(learn, review, play, camera, words)을 고르고, 칸 위에 세로로 넘치는 길이를 적습니다. -->
 <script>
 'use strict';
+const T = ['learn', 'review', 'play', 'camera', 'words'].find(x => x === new URLSearchParams(location.search).get('t'));
 const list = (new URLSearchParams(location.search).get('s') || '360x640,390x844').split(',').map(x => x.split('x').map(Number)).filter(x => x[0] > 0 && x[1] > 0);
 list.forEach(([w, h]) => {
   const d = document.createElement('div'), f = document.createElement('iframe');
-  d.textContent = w + ' x ' + h;
+  const c = document.createElement('div');
+  d.append(c);
   f.width = w; f.height = h; f.title = w + 'x' + h; f.src = '../index.html';
+  f.onload = () => { const b = T && f.contentDocument.querySelector('#nav [data-t="' + T + '"]'); if (b) b.click(); };
+  setInterval(() => { try { const e = f.contentDocument.documentElement; c.textContent = w + ' x ' + h + ' · 넘침 ' + (e.scrollHeight - e.clientHeight) + ', 가로 ' + (e.scrollWidth - e.clientWidth); } catch (x) {} }, 500);
   d.append(f); document.body.append(d);
 });
 </script>
