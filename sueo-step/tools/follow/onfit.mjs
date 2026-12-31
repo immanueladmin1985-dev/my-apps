@@ -10,6 +10,6 @@ const rel=(s,P,O,js)=>{const o=s==='R'?'L':'R',f=sub(O[9],O[0]),x=sub(O[5],O[17]
 for(const w of W){const m=unpack(fs.readFileSync(`${d}/${ID[w]}.json`,'utf8')),mp=JSON.parse(fs.readFileSync(`${d}/${ID[w]}.fr`,'utf8')),o=FIX[w],out=[];let worst=0;
  for(const s of 'RL')for(const [i,[t,k]] of (o.keys[s]||[]).entries()){if(!k.on)continue;let sh,j;for(let q=i;q>=0&&(!sh||!j);q--){sh=sh||o.keys[s][q][1].sh;j=j||o.keys[s][q][1].j;}
   const fr=mp[Math.min(mp.length-1,Math.round(t))];D.pose(p,m,fr);const P=D.handPoints(p,s),O=D.handPoints(p,s==='R'?'L':'R'),u=L(sub(E.buildHand('L',[0,0,0],[0,0,1],[0,1,0],M.Vc.손모양('편손'))[9],E.buildHand('L',[0,0,0],[0,0,1],[0,1,0],M.Vc.손모양('편손'))[0]))/L(sub(O[9],O[0])),r=rel(s,P,O,[].concat(j??8));r[1]*=u;
-  const e=[0,1,2].map(c=>(k.on[c]||0)-r[c]);const old=((F[w]??={})[s]??={})[i]||[0,0,0],lim=[.7,.4,1.2];F[w][s][i]=old.map((v,c)=>+Math.max(-lim[c],Math.min(lim[c],v+e[c]*.8)).toFixed(3));worst=Math.max(worst,Math.abs(e[1]),Math.abs(e[0])*.3,Math.abs(e[2])*.25);out.push(t+':'+e.map(v=>v.toFixed(2)).join(','));}
+  const e=[0,1,2].map(c=>(k.on[c]||0)-r[c]);const old=((F[w]??={})[s]??={})[i]||[0,0,0],lim=[1.8,.4,2];F[w][s][i]=old.map((v,c)=>+Math.max(-lim[c],Math.min(lim[c],v+e[c]*.8)).toFixed(3));worst=Math.max(worst,Math.abs(e[1]),Math.abs(e[0])*.3,Math.abs(e[2])*.25);out.push(t+':'+e.map(v=>v.toFixed(2)).join(','));}
  console.log(w,worst.toFixed(2),out.join(' '));}
 fs.writeFileSync(new URL('onfit.json',import.meta.url),JSON.stringify(F));process.exit();
