@@ -1,0 +1,6 @@
+/* node palm.mjs <그림.png> <동작.json> 장면… : 오른 1, 2지 끝이 왼 손바닥 어디에 있는지 잽니다. 좌우가 -0.45~0.45 안이면 손바닥 위, 높이는 1~2.5cm 면 닿은 것입니다 */
+import fs from 'node:fs';const T=new URL('../',import.meta.url).href;const D=await import(T+'avatar-draw.mjs');const{unpack}=await import(T+'avatar-node.mjs');const p=await D.person('mina');
+const [,,out,f,...I]=process.argv,m=unpack(fs.readFileSync(f,'utf8')),W=360,TW=W*I.length,o=new Uint8Array(TW*W*3),sub=(a,b)=>a.map((x,i)=>x-b[i]),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),un=v=>{const l=Math.hypot(...v);return v.map(x=>x/l);};
+I.forEach((i,k)=>{D.pose(p,m,+i);const w=D.joint(p,'L_Hand'),mid=D.joint(p,'L_Finger2'),a=D.joint(p,'L_Finger1'),b=D.joint(p,'L_Finger4'),ln=Math.hypot(...sub(mid,w)),F=un(sub(mid,w)),X=un(sub(a,b)),wd=Math.hypot(...sub(a,b)),N=un([F[1]*X[2]-F[2]*X[1],F[2]*X[0]-F[0]*X[2],F[0]*X[1]-F[1]*X[0]]);
+ const c=[0,1,2].map(e=>(a[e]+b[e])/2);const R=D.handPoints(p,'R');for(const [n,j] of [['검지',8],['중지',12]]){const d=sub(R[j],c);console.log(i,n,'손목→손끝',(dot(sub(R[j],w),F)/ln).toFixed(2),'좌우(엄지쪽+, 폭 ±0.5)',(dot(d,X)/wd).toFixed(2),'높이cm',(dot(d,N)*31).toFixed(1));}
+ const im=D.draw(p,W,W,{h:.42,yaw:0,at:[c[0],c[1]+.06,c[2]]}),q=im.length/(W*W);for(let v=0;v<W;v++)for(let x=0;x<W;x++)for(let e=0;e<3;e++)o[(v*TW+k*W+x)*3+e]=im[(v*W+x)*q+e];});D.png(o,TW,W,out);process.exit()
