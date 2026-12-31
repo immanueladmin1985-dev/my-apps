@@ -268,8 +268,8 @@ const MX_KINDS = {
   thanks: {
     label: '고마운 사람', short: '무슨 일을 도왔나', sub: '누가 어디서 무슨 일을 도왔나', oName: '도운 일', oIc: 'heart-handshake',
     objects: [
-      { w: '청소', ic: 'brush-cleaning' }, { w: '빨래', ic: 'washing-machine' }, { w: '요리', ic: 'cooking-pot' }, { w: '설거지', ic: 'utensils' },
-      { w: '바느질', ic: 'scissors' }, { w: '운전', ic: 'car' }, { w: '간호', ic: 'heart-pulse' }, { w: '포장', ic: 'package' }
+      { w: '청소', img: 'j-clean', ic: 'brush-cleaning' }, { w: '빨래', img: 'j-laundry', ic: 'washing-machine' }, { w: '요리', img: 'j-cook', ic: 'cooking-pot' }, { w: '설거지', img: 'j-dishes', ic: 'utensils' },
+      { w: '바느질', img: 'j-sew', ic: 'scissors' }, { w: '운전', img: 'j-drive', ic: 'car' }, { w: '간호', img: 'j-nurse', ic: 'heart-pulse' }, { w: '포장', img: 'j-wrap', ic: 'package' }
     ],
     intros: [
       { ko: '할머니가 아플 때 누군가 몰래 도왔어요.', s: ['할머니', '아프다', '비밀', '돕다'] },

@@ -51,7 +51,7 @@ const Es = {
     const b = Play.frame('방 탈출', `<div class="pg-wrap pm es-menu">
       <div class="card pg-hero mx-hero">${playPic('g-escape', 'pg-hero-ic', 'lock')}<div class="grow"><b class="pg-hero-t one">탈출 ${R.n}번</b><span class="dim pg-sub">별 ${R.stars}개</span></div><button class="btn sm" id="esHow">${ic('circle-help')}<span class="one">방법</span></button></div>
       <div class="es-pick" role="group" aria-label="방 고르기">${Object.keys(ES.ROOMS).map(k => tile(k, k, ES.ROOMS[k].label, out[k])).join('')}${tile('today', today, '오늘의 방', R.day === day)}</div>
-      ${sv ? `<button class="card act" id="esGoOn"><span class="act-ic">${ic('play')}</span><span class="act-t"><span class="dim one">하던 방 · ${esRoom(sv.C).label} · ${ES.LEVELS[sv.V.level].label}</span><b class="one">이어하기 · 자물쇠 ${sv.V.done.length}/${sv.C.stages.length + 1}</b></span>${ic('chevron-right')}</button>` : ''}
+      ${sv ? `<button class="card act" id="esGoOn">${actPic('g-escape', 'play')}<span class="act-t"><span class="dim one">하던 방 · ${esRoom(sv.C).label} · ${ES.LEVELS[sv.V.level].label}</span><b class="one">이어하기 · 자물쇠 ${sv.V.done.length}/${sv.C.stages.length + 1}</b></span>${ic('chevron-right')}</button>` : ''}
       <div class="card pg-new">
         <div class="seg" id="esLv" role="group" aria-label="난이도">${Object.keys(ES.LEVELS).map(k => `<button type="button" data-k="${k}">${ES.LEVELS[k].label}</button>`).join('')}</div>
         <p class="dim pg-note" id="esNote"></p>

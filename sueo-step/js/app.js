@@ -75,7 +75,7 @@ function renderLearn(m) {
       <div class="goal-bar" aria-hidden="true"><i style="width:${Math.min(100, Math.round((todayCount() / goal()) * 100))}%"></i></div>
       <div class="week">${weekDots()}</div>
     </div>
-    <button class="card act" id="goToday"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><span class="dim one">오늘의 수어</span><b class="one">${esc(todayWord().w)}</b></span><span class="tw-go one">영상 보기</span>${ic('chevron-right')}</button>
+    <button class="card act" id="goToday">${actPic('m-today', 'sparkles')}<span class="act-t"><span class="dim one">오늘의 수어</span><b class="one">${esc(todayWord().w)}</b></span><span class="tw-go one">영상 보기</span>${ic('chevron-right')}</button>
     <div class="seg" id="cSeg">${COURSES.map(c => `<button class="${(S.course || 'letter') === c.id ? 'on' : ''}" data-c="${c.id}">${c.name}</button>`).join('')}</div>
     <div id="units"></div>`;
   const draw = () => {
@@ -112,7 +112,7 @@ function renderPlay(m) {
     + row('nr', playPic('g-twins', 'pg-go-ic', 'arrow-left-right'), '닮은 수어 찾기', '헷갈리는 수어를 구별해요', `구별한 짝 ${nrFound()}/${nrList().length} · 별 ${nrRec().stars}개`)
     + row('mx', playPic('g-mystery', 'pg-go-ic', 'search'), '수어 추리', '증언을 읽고 사건을 풀어요', `${mxRank(R.mx.stars)} · 별 ${R.mx.stars}개`)
     + row('tr', playPic('g-travel', 'pg-go-ic', 'map-pin'), '여행 이야기', '묻고 답하며 하루 여행해요', `다녀온 여행 ${R.tr.n}번`)
-    + row('fast', playPic('', 'pg-go-ic', 'sparkles'), '빨리 읽기 놀이', '점점 빨라지는 손을 읽어요', `지문자 ${fastBest('spell')}점 · 지숫자 ${fastBest('num')}점`);
+    + row('fast', playPic('g-fast', 'pg-go-ic', 'sparkles'), '빨리 읽기 놀이', '점점 빨라지는 손을 읽어요', `지문자 ${fastBest('spell')}점 · 지숫자 ${fastBest('num')}점`);
   m.onclick = e => { const b = e.target.closest('.pg-go'); if (!b) return; if (b.dataset.g === 'fast') gameSheet(); else Play.open(b.dataset.g); };
 }
 /* 카메라로 복습할 낱말: 오늘 복습할 낱말 가운데 채점 견본이 있는 것부터, 모자라면 배운 낱말에서 채워 10개까지 */
@@ -131,9 +131,9 @@ function renderReview(m) {
       ${due.length ? `<button class="btn pri wide lg" id="rvGo">${ic('refresh-cw')}<span>복습 시작하기</span></button>` : `<p class="rv-none">오늘 복습할 낱말이 없어요.</p>`}
       ${all.length >= 4 ? `<button class="btn wide" id="rvMix">${ic('shuffle')}<span>배운 낱말 섞어 풀기</span></button>` : ''}
     </div>
-    ${camRevList().length ? `<button class="card act" id="rvCam"><span class="act-ic">${ic('camera')}</span><span class="act-t"><b class="one">카메라로 복습</b><span class="dim">한국어 낱말만 보고 수어로 해 보면 채점해요</span></span>${ic('chevron-right')}</button>` : ''}
-    <button class="card act" id="rvTheme"><span class="act-ic">${ic('library')}</span><span class="act-t"><b class="one">주제 골라 풀기</b><span class="dim">가족, 음식처럼 한 주제만 골라서 풀어요</span></span>${ic('chevron-right')}</button>
-    ${stars.length ? `<button class="card act" id="rvStar"><span class="act-ic">${ic('star')}</span><span class="act-t"><b class="one">별표 낱말 풀기</b><span class="dim">별표 해 둔 낱말 <span class="num">${stars.length}</span>개를 섞어서 풀어요</span></span>${ic('chevron-right')}</button>` : ''}
+    ${camRevList().length ? `<button class="card act" id="rvCam">${actPic('m-camera', 'camera')}<span class="act-t"><b class="one">카메라로 복습</b><span class="dim">한국어 낱말만 보고 수어로 해 보면 채점해요</span></span>${ic('chevron-right')}</button>` : ''}
+    <button class="card act" id="rvTheme">${actPic('m-theme', 'library')}<span class="act-t"><b class="one">주제 골라 풀기</b><span class="dim">가족, 음식처럼 한 주제만 골라서 풀어요</span></span>${ic('chevron-right')}</button>
+    ${stars.length ? `<button class="card act" id="rvStar">${actPic('m-star', 'star')}<span class="act-t"><b class="one">별표 낱말 풀기</b><span class="dim">별표 해 둔 낱말 <span class="num">${stars.length}</span>개를 섞어서 풀어요</span></span>${ic('chevron-right')}</button>` : ''}
     ${due.length ? `<h3 class="sec-h one">복습할 낱말</h3><div class="chips">${due.slice(0, 40).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}</button>`).join('')}</div>` : ''}
     ${miss.length ? `<h3 class="sec-h one">자주 틀린 낱말</h3><div class="chips">${miss.slice(0, 20).map(it => `<button class="chip" data-id="${esc(it.id)}">${esc(it.w)}<small class="num">${P.items[it.id].bad}</small></button>`).join('')}</div>` : ''}
     ${!all.length ? '<p class="empty dim">아직 배운 낱말이 없어요. 배우기에서 첫 레슨을 해 보세요.</p>' : ''}`;
@@ -146,11 +146,11 @@ function renderReview(m) {
 }
 function renderCamera(m) {
   const letters = ITEMS.filter(it => it.g === 'letter'), withS = letters.filter(it => Samples.mine(it.w) > 0).length;
-  m.innerHTML = `<button class="card act" id="cGuess"><span class="act-ic">${ic('sparkles')}</span><span class="act-t"><b class="one">수어 알아맞히기</b><span class="dim">카메라 앞에서 수어를 하면 무슨 낱말인지 알려 줘요</span></span>${ic('chevron-right')}</button>
-    <button class="card act" id="cWrite"><span class="act-ic">${ic('list-checks')}</span><span class="act-t"><b class="one">지문자로 쓰기</b><span class="dim">낱말을 지문자로 한 글자씩 해 보며 써요</span></span>${ic('chevron-right')}</button>
-    <button class="card act" id="cQuiz"><span class="act-ic">${ic('scan-eye')}</span><span class="act-t"><b class="one">지문자 맞히기</b><span class="dim">카메라 앞에서 지문자를 하면 맞는지 알려 줘요</span></span>${ic('chevron-right')}</button>
-    <button class="card act" id="cRec"><span class="act-ic">${ic('hand')}</span><span class="act-t"><b class="one">견본 찍기</b><span class="dim">내 손을 찍어 두면 더 잘 알아봐요 · 찍은 글자 <span class="num">${withS}/${letters.length}</span></span></span>${ic('chevron-right')}</button>
-    <button class="card act" id="cMir"><span class="act-ic">${ic('eye')}</span><span class="act-t"><b class="one">거울 연습</b><span class="dim">영상 옆에 내 모습을 띄워 놓고 따라 해요</span></span>${ic('chevron-right')}</button>
+  m.innerHTML = `<button class="card act" id="cGuess">${actPic('m-guess', 'sparkles')}<span class="act-t"><b class="one">수어 알아맞히기</b><span class="dim">카메라 앞에서 수어를 하면 무슨 낱말인지 알려 줘요</span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="cWrite">${actPic('m-write', 'list-checks')}<span class="act-t"><b class="one">지문자로 쓰기</b><span class="dim">낱말을 지문자로 한 글자씩 해 보며 써요</span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="cQuiz">${actPic('m-quiz', 'scan-eye')}<span class="act-t"><b class="one">지문자 맞히기</b><span class="dim">카메라 앞에서 지문자를 하면 맞는지 알려 줘요</span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="cRec">${actPic('m-rec', 'hand')}<span class="act-t"><b class="one">견본 찍기</b><span class="dim">내 손을 찍어 두면 더 잘 알아봐요 · 찍은 글자 <span class="num">${withS}/${letters.length}</span></span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="cMir">${actPic('m-mirror', 'eye')}<span class="act-t"><b class="one">거울 연습</b><span class="dim">영상 옆에 내 모습을 띄워 놓고 따라 해요</span></span>${ic('chevron-right')}</button>
     <div class="card note">${ic('info')}<p>카메라 화면은 이 기기 안에서만 쓰고 어디로도 보내지 않아요. 견본도 이 기기에만 저장돼요.</p></div>
     <div class="row2"><button class="btn" id="cExp">${ic('download')}<span class="one">견본 내보내기</span></button><label class="btn" id="cImpL">${ic('upload')}<span class="one">견본 가져오기</span><input type="file" id="cImp" accept=".json,application/json" hidden></label></div>`;
   $('#cQuiz').onclick = () => { if (!Samples.all().length) { toast('먼저 견본을 찍어 주세요. 글자마다 몇 번씩 찍으면 돼요.'); letterSheet(); return; } CamPage.open('quiz'); };
@@ -165,8 +165,8 @@ function renderCamera(m) {
   };
 }
 function renderWords(m) {
-  m.innerHTML = `<button class="card act" id="wSpell"><span class="act-ic">${ic('list-checks')}</span><span class="act-t"><b class="one">지문자로 풀어 보기</b><span class="dim">이름이나 낱말을 넣으면 지문자 영상으로 보여 줘요</span></span>${ic('chevron-right')}</button>
-    <button class="card act" id="wNms"><span class="act-ic">${ic('eye')}</span><span class="act-t"><b class="one">표정과 몸짓 알아 두기</b><span class="dim">질문, 부정, 정도를 얼굴과 고개로 나타내는 법</span></span>${ic('chevron-right')}</button>
+  m.innerHTML = `<button class="card act" id="wSpell">${actPic('m-spell', 'list-checks')}<span class="act-t"><b class="one">지문자로 풀어 보기</b><span class="dim">이름이나 낱말을 넣으면 지문자 영상으로 보여 줘요</span></span>${ic('chevron-right')}</button>
+    <button class="card act" id="wNms">${actPic('m-face', 'eye')}<span class="act-t"><b class="one">표정과 몸짓 알아 두기</b><span class="dim">질문, 부정, 정도를 얼굴과 고개로 나타내는 법</span></span>${ic('chevron-right')}</button>
     <input class="input" id="wQ" type="search" placeholder="낱말 찾기" autocomplete="off">
     <div class="seg" id="wSeg"><button class="on" data-g="">전체</button><button data-g="letter">지문자</button><button data-g="number">지숫자</button><button data-g="word">낱말</button><button data-g="star">별표</button></div>
     <div id="wList"></div>`;

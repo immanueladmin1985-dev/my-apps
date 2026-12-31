@@ -32,7 +32,7 @@ function numOptions(it) {
   return shuffle(out);
 }
 function gameSheet() {
-  const row = (m, icn, t, d) => `<button class="card act" data-m="${m}"><span class="act-ic">${ic(icn)}</span><span class="act-t"><b class="one">${t}</b><span class="dim">${d} · 가장 높은 점수 <span class="num">${fastBest(m)}</span></span></span>${ic('chevron-right')}</button>`;
+  const row = (m, icn, t, d) => `<button class="card act" data-m="${m}">${actPic(m === 'num' ? 'm-num' : 'm-spell', icn)}<span class="act-t"><b class="one">${t}</b><span class="dim">${d} · 가장 높은 점수 <span class="num">${fastBest(m)}</span></span></span>${ic('chevron-right')}</button>`;
   Sheet.open('빨리 읽기 놀이', `<p class="dim">맞힐수록 영상이 빨라지고, 세 번 틀리면 끝나요.</p>
     <div class="gm-list">${row('spell', 'list-checks', '지문자', '지문자로 쓴 낱말 읽기')}${row('num', 'hash', '지숫자', '1부터 100까지 수 읽기')}</div>`, box => {
     $('.gm-list', box).onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; Sheet.close(); Lesson.startGame(b.dataset.m); };

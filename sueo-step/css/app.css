@@ -73,6 +73,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .act > .ic { color: var(--tx3); }
 .act-ic { width: 48px; height: 48px; flex: none; border-radius: var(--r2); display: grid; place-items: center; background: var(--tint); color: var(--ac); }
 .act-ic .ic { width: 24px; height: 24px; }
+.act-pic { width: 52px; height: 52px; flex: none; object-fit: contain; }
 .act-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .note { display: flex; gap: 12px; align-items: flex-start; color: var(--tx2); font-size: 14px; background: var(--s2); border-color: transparent; }
 .note p { margin: 0; }
@@ -1691,7 +1692,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .pg:has(.ek) .ls-foot.ok, .pg:has(.ek) .ls-foot.bad { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; max-width: none; }
   .es-menu.pm { gap: 5px 12px; }
   .es-menu .card.act { min-height: 48px; padding-top: 4px; padding-bottom: 4px; }
-  .es-menu .act-ic { width: 36px; height: 36px; }
+  .es-menu .act-ic, .es-menu .act-pic { width: 36px; height: 36px; }
   .es-menu .mx-hero { padding-top: 4px; padding-bottom: 4px; }
   .ek-h, .ek.twin .ek-h { grid-area: 1 / 1; align-self: center; padding-right: 0; padding-left: 100px; font-size: 13px; line-height: 1.3; }
   .es.ek { grid-template-rows: auto auto auto minmax(0, 1fr); gap: 5px 16px; }
