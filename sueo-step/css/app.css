@@ -1877,6 +1877,7 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .wt-gl .ic { width: 20px; height: 20px; }
 .wt-t { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
 .wt-t b { font-size: 13px; letter-spacing: -.03em; }
+@media (max-width: 480px) { .wts:not(.find) .long { gap: 3px; } .wts:not(.find) .long .wt-i { width: 20px; height: 20px; } .wts:not(.find) .long b { font-size: 12px; letter-spacing: -.06em; } }
 .wt-t small { color: var(--tx2); font-size: 12px; }
 .wts.find { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 .wts.find .wt { min-height: 48px; }

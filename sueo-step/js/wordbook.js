@@ -51,7 +51,7 @@ function wbCell(it, via, span) {
 function wbList(el, list, o) {
   const ROW = 45, HEAD = 48, GAP = 5;
   el.innerHTML = `<div class="wb-h"><b class="one">${esc(o.title || '')}</b><small class="num">${list.length}개</small><span class="wb-pg"><button class="ibtn" data-p="-1" aria-label="앞 낱말">${ic('chevron-left')}</button><span class="num" aria-live="polite"></span><button class="ibtn" data-p="1" aria-label="다음 낱말">${ic('chevron-right')}</button></span></div><div class="wb-g"></div>`;
-  const head = $('.wb-h', el), grid = $('.wb-g', el), min = o.min || 98;
+  const head = $('.wb-h', el), grid = $('.wb-g', el), min = o.min || 88;
   let starts = [0];
   const paint = () => {
     const W = grid.clientWidth || 320, cols = Math.max(2, Math.floor((W + GAP) / (min + GAP))), cw = (W - GAP * (cols - 1)) / cols, room = o.room();
@@ -93,7 +93,7 @@ const wbView = () => document.documentElement.clientHeight || window.innerHeight
 function wbTopics(el, topics, slot, cls) {
   const tile = (t, i) => {
     const pic = t.icn ? `<span class="wt-i wt-gl">${ic(t.icn)}</span>` : themeImg(t.theme, 'wt-i') || `<span class="wt-i wt-gl">${ic('library')}</span>`;
-    return `<button class="wt" data-k="${esc(t.key)}" id="wt-${slot}-${i}" aria-expanded="false" aria-label="${esc(t.name)}, 낱말 ${t.items.length}개">${pic}<span class="wt-t"><b class="one">${esc(t.name)}</b><small class="one num">${t.sub ? esc(t.theme) + ' · ' : ''}${t.items.length}개</small></span></button>`;
+    return `<button class="wt${!t.sub && wbLen(t.name) > 5.6 ? ' long' : ''}" data-k="${esc(t.key)}" id="wt-${slot}-${i}" aria-expanded="false" aria-label="${esc(t.name)}, 낱말 ${t.items.length}개">${pic}<span class="wt-t"><b class="one">${esc(t.name)}</b><small class="one num">${t.sub ? esc(t.theme) + ' · ' : ''}${t.items.length}개</small></span></button>`;
   };
   el.className = 'wts ' + (cls || '');
   el.innerHTML = topics.map(tile).join('');
@@ -165,7 +165,7 @@ function renderWords(m) {
     if (WB.g !== 'star') redo.push(f);
   };
   const drawFind = q => {
-    const all = WB.find(q), CAP = 4, top = WB.all || all.length <= CAP ? all : all.slice(0, CAP);
+    const all = WB.find(q), CAP = 6, top = WB.all || all.length <= CAP ? all : all.slice(0, CAP);
     const via = {}, hits = wordSearch(ITEMS, q).map(h => { if (h.via) via[h.it.id] = h.via; return h.it; });
     if (!all.length && !hits.length) {
       const spell = spellOutJamo(q).list.length > 0;
