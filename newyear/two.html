@@ -1,11 +1,11 @@
 <!doctype html><meta charset="utf-8"><title>중계 시험</title><style>body{margin:0;background:#222;color:#fff;font:14px sans-serif}iframe{border:0;height:560px;vertical-align:top}</style>
 <pre id="o">...</pre><iframe id="h" style="width:900px"></iframe><iframe id="w" style="width:360px"></iframe>
-<script src="relay.js?v=9"></script><script>
+<script src="relay.js?v=10"></script><script>
 window.__rdbg=function(u,m){D.push(u+' '+m);if(D.length>9)D.shift();P()};var D=[];var o=document.getElementById('o'),L={},R=Relay;function P(){o.textContent=Object.values(L).join('\n')+'\n---\n'+D.join('\n')}
 (/[?&]n=/.test(location.search)?[]:R.BROKERS).forEach(function(u,i){var tp='nywish/t'+R.id(8),t0=Date.now(),n,ts={},rt=[];L[i]=u+' 연결 중';P();
 n=R.Net(tp,function(t,b){var k=new TextDecoder().decode(b);if(ts[k]){rt.push(Date.now()-ts[k]);L[i]=u+' 연결 '+c+'ms, 왕복 '+rt.join(', ')+'ms';P()}},function(v){c=Date.now()-t0;L[i]=u+(v?' 연결 '+c+'ms':' 끊김');P()},{only:[u]});var c=0;
 var q=0,iv=setInterval(function(){if(!n.up())return;var k='m'+q++;ts[k]=Date.now();n.send(tp,new TextEncoder().encode(k));if(q>=5){clearInterval(iv)}},700)});
-var h=document.getElementById('h'),w=document.getElementById('w');h.src='index.html?z='+Date.now()+'&t='+(new URLSearchParams(location.search).get('t')||120);
+var h=document.getElementById('h'),w=document.getElementById('w');h.src='show.html?z='+Date.now()+'&t='+(new URLSearchParams(location.search).get('t')||120);
 h.onload=function(){w.src=h.contentWindow.__ny.link().replace('wish.html','wish.html?x='+Date.now())};
 setInterval(function(){try{var y=h.contentWindow.__ny;L.h='큰 화면 중계 '+y.net().which()+' 기도제목 '+y.mode().wishes.length+' 시계 보정 '+(y.off?y.off():'-')+' '+new Date().toISOString();P()}catch(e){}},500);
 

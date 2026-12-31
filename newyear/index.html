@@ -24,55 +24,49 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="새해 카운트다운">
 <link rel="stylesheet" href="../ui/base.css">
-<link rel="stylesheet" href="screen.css?v=9">
+<link rel="stylesheet" href="control.css?v=10">
 </head>
-<body data-phase="before">
-<canvas id="sky" aria-hidden="true"></canvas>
-
-<main id="count">
-  <section class="clock">
-    <p class="until" id="until"></p>
-    <p class="digits num" id="digits" role="timer"></p>
-    <p class="gathered" id="gathered"></p>
-  </section>
-  <section class="invite">
-    <div class="qr" id="qr"></div>
-    <h1>기도제목을 보내 주세요</h1>
-    <p>휴대폰 카메라로 찍고<br>바로 적으면 됩니다</p>
+<body>
+<header>
+  <h1>새해 카운트다운</h1>
+  <p id="net" class="one"></p>
+  <button class="btn quiet sm" id="bInstall">홈 화면에 설치</button>
+</header>
+<main>
+  <div class="left">
+    <section class="now">
+      <div class="view" id="view"><iframe id="peek" title="보여 줄 화면 미리 보기" tabindex="-1"></iframe></div>
+      <div class="row">
+        <p class="time num one" id="time"></p>
+        <button class="btn" id="bTry">연습하기</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>보여 줄 화면</h2>
+      <p class="dim" id="sHelp"></p>
+      <div id="mons"></div>
+      <div class="row" id="acts">
+        <button class="btn" id="bFind">모니터 고르기</button>
+        <button class="btn" id="bOpen">창으로 띄우기</button>
+        <button class="btn" id="bFull" hidden>꽉 채우기</button>
+        <button class="btn" id="bClose" hidden>화면 닫기</button>
+        <a class="btn quiet" href="show.html" id="aHere">이 창에서 보기</a>
+      </div>
+    </section>
+  </div>
+  <section class="card list">
+    <h2 class="one">받은 기도제목 <span class="num" id="cnt"></span></h2>
+    <p class="dim" id="empty">QR코드로 보낸 기도제목이 여기에 쌓입니다. 띄우고 싶지 않은 것은 지우면 됩니다.</p>
+    <ul id="ul"></ul>
   </section>
 </main>
-
-<div id="last" class="num" aria-hidden="true"></div>
-
-<section id="hello" aria-live="polite">
-  <p class="hny"><span>HAPPY</span> <span>NEW YEAR!</span></p>
-  <p class="bless"><span><span class="yy"></span>년 새해 주의 축복을</span> <span>누리시길 바랍니다.</span></p>
-  <p class="bless"><span>성령에 사로잡힌</span> <span>성도가 됩시다</span></p>
-</section>
-
-<section id="after">
-  <div id="wishes"></div>
-  <p id="none">QR코드를 찍어 첫 기도제목을 보내 주세요</p>
-  <footer>
-    <div class="year"><b>HAPPY NEW YEAR!</b><p><span><span class="yy"></span>년 새해 주의 축복을</span> <span>누리시길 바랍니다.</span></p><p><span>성령에 사로잡힌</span> <span>성도가 됩시다</span></p></div>
-    <div class="mini"><p>지금도 기도제목을<br>보낼 수 있습니다</p><div class="qr" id="qr2"></div></div>
-  </footer>
-</section>
-
-<p id="net" hidden></p>
-<nav id="menu">
-  <button class="btn sm" id="bInstall" hidden>홈 화면에 설치</button>
-  <button class="btn sm" id="bTry">연습하기</button>
-  <button class="btn sm" id="bFull">전체 화면</button>
-</nav>
 <div class="toast-wrap" id="toasts"></div>
-<div class="dlg" id="dlg" hidden><div><h2 id="dlgT"></h2><p id="dlgP"></p><div class="acts" id="dlgA"></div></div></div>
-
+<div class="dlg" id="dlg" hidden><div role="dialog" aria-modal="true"><h2 id="dlgT"></h2><p id="dlgP"></p><div class="acts" id="dlgA"></div></div></div>
 <script src="vendor/qrcode.js"></script>
-<script src="relay.js?v=9"></script>
-<script src="screen.js?v=9"></script>
+<script src="relay.js?v=10"></script>
+<script src="core.js?v=10"></script>
+<script src="control.js?v=10"></script>
 </body>
 </html>
