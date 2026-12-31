@@ -139,7 +139,7 @@ const Rk = {
   bind() { const b = $('#goRank'); if (b) b.onclick = Rk.open; },
 
   /* ---------- 화면 ---------- */
-  open() { show('rank'); Rk.page = 0; if (Rk.on()) Rk.board(); else Rk.join(); },
+  open() { show('rank'); Rk.page = 0; if (Master.ok && !Rk.st.open) { Rk.setup(); return; } if (Rk.on()) Rk.board(); else Rk.join(); },
   back() { if (Rk.view === 'crop') Rk.join(true); else if (Rk.view === 'join' && Rk.on()) { Rk.edit = null; Rk.board(); } else { Rk.gen++; Rk.edit = null; show('home'); } },
   frame(view, title, html, cls) {
     Rk.view = view; Rk.gen++;
