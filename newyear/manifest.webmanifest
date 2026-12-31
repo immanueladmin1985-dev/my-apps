@@ -1,7 +1,7 @@
 {
   "name": "새해 카운트다운",
   "short_name": "새해 카운트다운",
-  "description": "함께 새해를 세고, QR코드로 보낸 소원을 밤하늘에 띄웁니다.",
+  "description": "함께 새해를 세고, QR코드로 보낸 기도제목을 밤하늘에 띄웁니다.",
   "lang": "ko",
   "display": "fullscreen",
   "display_override": ["fullscreen", "standalone"],

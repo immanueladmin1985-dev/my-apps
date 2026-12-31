@@ -17,7 +17,7 @@ document.body.appendChild(d);document.getElementById('ktAgain').onclick=go;docum
 if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>새해 카운트다운</title>
-<meta name="description" content="함께 새해를 세고, QR코드로 보낸 소원을 밤하늘에 띄웁니다.">
+<meta name="description" content="함께 새해를 세고, QR코드로 보낸 기도제목을 밤하늘에 띄웁니다.">
 <meta name="theme-color" content="#0a1122">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -27,7 +27,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="새해 카운트다운">
 <link rel="stylesheet" href="../ui/base.css">
-<link rel="stylesheet" href="screen.css?v=7">
+<link rel="stylesheet" href="screen.css?v=9">
 </head>
 <body data-phase="before">
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -40,21 +40,25 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
   </section>
   <section class="invite">
     <div class="qr" id="qr"></div>
-    <h1>새해 소원을 보내 주세요</h1>
+    <h1>기도제목을 보내 주세요</h1>
     <p>휴대폰 카메라로 찍고<br>바로 적으면 됩니다</p>
   </section>
 </main>
 
 <div id="last" class="num" aria-hidden="true"></div>
 
-<section id="hello" aria-live="polite"><p class="yr num" id="helloYear"></p><p class="bow">새해 복 많이 받으세요</p></section>
+<section id="hello" aria-live="polite">
+  <p class="hny"><span>HAPPY</span> <span>NEW YEAR!</span></p>
+  <p class="bless"><span><span class="yy"></span>년 새해 주의 축복을</span> <span>누리시길 바랍니다.</span></p>
+  <p class="bless"><span>성령에 사로잡힌</span> <span>성도가 됩시다</span></p>
+</section>
 
 <section id="after">
   <div id="wishes"></div>
-  <p id="none">QR코드를 찍어 첫 소원을 보내 주세요</p>
+  <p id="none">QR코드를 찍어 첫 기도제목을 보내 주세요</p>
   <footer>
-    <div class="year"><b class="num" id="afterYear"></b><span>새해 복 많이 받으세요</span></div>
-    <div class="mini"><p>지금도 소원을<br>보낼 수 있습니다</p><div class="qr" id="qr2"></div></div>
+    <div class="year"><b>HAPPY NEW YEAR!</b><p><span><span class="yy"></span>년 새해 주의 축복을</span> <span>누리시길 바랍니다.</span></p><p><span>성령에 사로잡힌</span> <span>성도가 됩시다</span></p></div>
+    <div class="mini"><p>지금도 기도제목을<br>보낼 수 있습니다</p><div class="qr" id="qr2"></div></div>
   </footer>
 </section>
 
@@ -68,7 +72,7 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <div class="dlg" id="dlg" hidden><div><h2 id="dlgT"></h2><p id="dlgP"></p><div class="acts" id="dlgA"></div></div></div>
 
 <script src="vendor/qrcode.js"></script>
-<script src="relay.js?v=7"></script>
-<script src="screen.js?v=7"></script>
+<script src="relay.js?v=9"></script>
+<script src="screen.js?v=9"></script>
 </body>
 </html>

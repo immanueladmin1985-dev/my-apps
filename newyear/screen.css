@@ -22,16 +22,17 @@ html, body { height: 100%; overflow: hidden; background: var(--bg); }
 @keyframes hit { 0% { opacity: 0; transform: scale(1.35); } 18% { opacity: 1; transform: scale(1); } 80% { opacity: 1; transform: scale(.985); } 100% { opacity: .0; transform: scale(.96); } }
 
 #hello { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; opacity: 0; pointer-events: none; transition: opacity 1.2s; }
-#hello .yr { font-size: min(27vw, 52vh); font-weight: 700; line-height: .95; letter-spacing: -.045em; }
-#hello .bow { font-size: 4.6vw; font-weight: 700; color: var(--ac); white-space: nowrap; margin-top: 2vh; }
+#hello p > span, .year p > span { display: inline-block; white-space: nowrap; }
+#hello .hny { font-size: 10vw; font-weight: 700; line-height: 1.05; letter-spacing: -.03em; margin-bottom: 4.5vh; }
+#hello .hny span { white-space: nowrap; }
+#hello .bless { font-size: 3.9vw; font-weight: 700; color: var(--ac); line-height: 1.5; }
 
 #after { position: fixed; inset: 0; opacity: 0; visibility: hidden; transition: opacity 1.6s; }
 #wishes { position: absolute; left: 0; right: 0; top: 0; bottom: 21vh; }
 #none { position: absolute; left: 0; right: 0; top: 36vh; text-align: center; font-size: 2.4vw; color: var(--tx2); padding: 0 6vw; text-wrap: balance; }
 #after footer { position: absolute; left: 4vw; right: 4vw; bottom: 4vh; height: 16vh; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; }
-.year { display: flex; align-items: baseline; gap: 1.4vw; white-space: nowrap; }
-.year b { font-size: 6vw; line-height: .9; font-weight: 700; letter-spacing: -.04em; }
-.year span { font-size: 2vw; font-weight: 600; color: var(--ac); }
+.year { font-size: 1.95vw; font-weight: 600; color: var(--ac); line-height: 1.42; }
+.year b { display: block; font-size: 2.9vw; line-height: 1.25; font-weight: 700; letter-spacing: -.02em; color: var(--tx); white-space: nowrap; }
 .mini { display: flex; align-items: flex-end; gap: 1.2vw; text-align: right; font-size: 1.35vw; line-height: 1.4; color: var(--tx2); }
 .mini .qr { width: 16vh; padding: 1vh; }
 
@@ -62,9 +63,9 @@ body[data-phase="last"] #menu, body[data-phase="burst"] #menu { opacity: 0; poin
   .until { font-size: 5.4vw; } .digits { font-size: 21vw; margin: 0; } .digits[data-n="2"] { font-size: 30vw; } .digits[data-n="1"] { font-size: 44vw; }
   .gathered { font-size: 4.2vw; }
   .invite { width: min(56vw, 34vh); } .invite h1 { font-size: 5vw; margin-inline: -10vw; } .invite p { font-size: 3.8vw; margin-inline: -10vw; }
-  #hello .yr { font-size: 38vw; } #hello .bow { font-size: 8vw; }
+  #hello .hny { font-size: 17vw; } #hello .hny span { display: block; } #hello .bless { font-size: 6.6vw; line-height: 1.45; margin-top: 1.6vh; }
   #last { font-size: 80vw; }
-  .year { flex-direction: column; gap: 6px; } .year b { font-size: 15vw; } .year span { font-size: 4vw; }
+  .year { font-size: 3.9vw; } .year b { font-size: 6vw; }
   .mini { font-size: 3vw; gap: 10px; } .mini .qr { width: 22vw; padding: 6px; } .mini p { display: none; }
   #none { font-size: 5vw; } #after footer { left: 20px; right: 20px; bottom: calc(20px + var(--sab)); }
 }

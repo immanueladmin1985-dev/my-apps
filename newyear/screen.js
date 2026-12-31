@@ -25,7 +25,7 @@
     return { year: y, at: Date.UTC(y, 0, 1) - KST };
   }
 
-  /* ---------- 방(열쇠, 받은 소원). 진짜 방은 이 브라우저에 저장, 연습 방은 저장하지 않음 ---------- */
+  /* ---------- 방(열쇠, 받은 기도제목). 진짜 방은 이 브라우저에 저장, 연습 방은 저장하지 않음 ---------- */
   function load(name) { try { return JSON.parse(localStorage.getItem(name)) || null; } catch (e) { return null; } }
   var M = null, net = null, crypt = null;
   function save() {
@@ -38,16 +38,16 @@
     try { localStorage.setItem(M.store, JSON.stringify({ key: M.key, wishes: M.wishes, gone: Array.from(M.gone) })); } catch (e) {}
   }
   function setMode(practice, secs) {
-    if (net) net.close();
+    if (net) net.close(); net = crypt = null; acks = {};
     var t = realTarget(), store = 'newyear:' + t.year, s = practice ? null : load(store);
     M = {
       practice: !!practice, year: t.year, at: practice ? now() + secs * 1000 : t.at, store: store,
       key: s && R.validKey(s.key) ? s.key : R.newKey(), wishes: s && Array.isArray(s.wishes) ? s.wishes : [],
-      gone: new Set(s && s.gone || []), undone: new Set(), who: {}, acked: {}, realAt: t.at
+      gone: new Set(s && s.gone || []), undone: new Set(), who: {}, realAt: t.at
     };
     save(); clearWishes(); stars = []; M.wishes.forEach(function () { addStar(false); }); fire = []; phase = ''; shown = '';
     $('until').textContent = practice ? '연습으로 세는 중입니다' : t.year + '년 새해까지';
-    $('helloYear').textContent = $('afterYear').textContent = t.year;
+    document.querySelectorAll('.yy').forEach(function (e) { e.textContent = t.year; });
     $('bTry').textContent = practice ? '연습 끝내기' : '연습하기';
     drawQR(); showCount(); tick(); connect();
   }
@@ -56,11 +56,11 @@
     var q = qrcode(0, 'M'); q.addData(link()); q.make();
     var n = q.getModuleCount(), d = '';
     for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + c + ' ' + r + 'h1v1h-1z';
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges" role="img" aria-label="소원을 보내는 QR코드"><path fill="#0a1122" d="' + d + '"/></svg>';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges" role="img" aria-label="기도제목을 보내는 QR코드"><path fill="#0a1122" d="' + d + '"/></svg>';
     $('qr').innerHTML = $('qr2').innerHTML = svg;
   }
 
-  /* ---------- 소원 받기 ---------- */
+  /* ---------- 기도제목 받기 ---------- */
   var bucket = 90;
   setInterval(function () { bucket = Math.min(90, bucket + 25); }, 500);
   async function connect() {
@@ -86,21 +86,24 @@
         }
       }
     }
-    var ak = m.i + way; if (me.acked[ak] && t - me.acked[ak] < 900) return;
-    me.acked[ak] = t;
-    var a = await cr.seal('a', { i: m.i, r: res, live: phase === 'after' || phase === 'burst' });
-    if (M === me && net) net.send(cr.topic + '/a/' + m.c, a, way);
+    var q = acks[way] || (acks[way] = new Map()); if (q.size < 60) q.set(m.i, res);
   }
+  /* 받았다는 답은 1초에 한 번 모아서 보냅니다(중계 서버마다 1분에 보낼 수 있는 수가 정해져 있음). */
+  var acks = {};
+  setInterval(async function () {
+    var me = M, cr = crypt, n = net, all = acks; acks = {}; if (!cr || !n) return;
+    for (var way in all) { var a = await cr.seal('a', { l: Array.from(all[way]), live: phase === 'after' || phase === 'burst' }); if (M === me) n.send(cr.topic + '/a', a, +way); }
+  }, 1000);
   var netTimer;
   function netNote() {
     clearTimeout(netTimer);
     var up = net && net.up();
     if (up) $('net').hidden = true;
-    else netTimer = setTimeout(function () { if (!(net && net.up())) { $('net').textContent = '소원 받기를 다시 연결하는 중입니다'; $('net').hidden = false; } }, 6000);
+    else netTimer = setTimeout(function () { if (!(net && net.up())) { $('net').textContent = '기도제목 받기를 다시 연결하는 중입니다'; $('net').hidden = false; } }, 6000);
   }
   function showCount() {
     var n = M.wishes.length, g = $('gathered'); g.textContent = '';
-    if (n) { g.append('모인 소원 '); var b = document.createElement('b'); b.className = 'num'; b.textContent = n + '개'; g.append(b); }
+    if (n) { g.append('모인 기도제목 '); var b = document.createElement('b'); b.className = 'num'; b.textContent = n + '개'; g.append(b); }
     $('none').hidden = n > 0;
   }
 
@@ -108,10 +111,10 @@
   var phase = '', shown = '';
   function pad(n) { return ('0' + n).slice(-2); }
   function tick() {
-    var left = M.at - now(), s = Math.ceil(left / 1000), p = s > 10 ? 'before' : s > 0 ? 'last' : left > -9000 ? 'burst' : 'after';
+    var left = M.at - now(), s = Math.ceil(left / 1000), p = s > 10 ? 'before' : s > 0 ? 'last' : left > -14000 ? 'burst' : 'after';
     if (p !== phase) {
       var was = phase; phase = p; B.dataset.phase = p;
-      if (p === 'burst') { fireUntil = performance.now() + 26000; nextFire = 0; $('last').className = 'num'; $('last').textContent = ''; }
+      if (p === 'burst') { fireUntil = performance.now() + 32000; nextFire = 0; $('last').className = 'num'; $('last').textContent = ''; }
       if (p !== 'after') clearWishes();
       if (p === 'before' || p === 'last') { fireUntil = 0; }
       if (was === '' && p !== 'last') $('last').textContent = '';
@@ -132,7 +135,7 @@
     var near = M.realAt - now(); $('bTry').hidden = !M.practice && near > 0 && near < 180000;
   }
 
-  /* ---------- 떠다니는 소원: 화면을 칸으로 나눠 빈칸에 하나씩 띄우고 돌아가며 바꿉니다 ---------- */
+  /* ---------- 떠다니는 기도제목: 화면을 칸으로 나눠 빈칸에 하나씩 띄우고 돌아가며 바꿉니다 ---------- */
   var live = [], runs = {}, TINT = ['#fff7e8', '#fff7e8', '#ffe2b4', '#ffd3bb', '#d6e6ff'];
   function clearWishes() { live.forEach(function (w) { w.el.remove(); }); live = []; runs = {}; }
   function grid() { var w = innerWidth, h = $('wishes').clientHeight || innerHeight * .79, wide = w > h; return { w: w, h: h, c: wide ? (w < 760 ? 3 : 4) : 2, r: wide ? 3 : 5 }; }
@@ -175,12 +178,12 @@
     var me = M, w = l.w, at = me.wishes.indexOf(w); if (at < 0) return;
     me.wishes.splice(at, 1); me.gone.add(w.i); me.undone.delete(w.i); save(); showCount();
     l.el.classList.add('gone'); l.el.classList.remove('on'); l.out = performance.now() - 2000;
-    toast('소원을 지웠습니다', '되돌리기', function () { me.gone.delete(w.i); me.undone.add(w.i); me.wishes.push(w); delete runs[w.i]; if (M === me) { save(); showCount(); } });
+    toast('기도제목을 지웠습니다', '되돌리기', function () { me.gone.delete(w.i); me.undone.add(w.i); me.wishes.push(w); delete runs[w.i]; if (M === me) { save(); showCount(); } });
   }
   addEventListener('resize', function () { live.forEach(function (l) { l.el.remove(); }); live = []; size(); });
   addEventListener('storage', function (e) { if (M && !M.practice && e.key === M.store && e.newValue) { var n = M.wishes.length; try { var o = JSON.parse(e.newValue); if (o.key === M.key) { o.gone.forEach(function (i) { if (!M.undone.has(i)) M.gone.add(i); }); M.wishes = M.wishes.filter(function (w) { return !M.gone.has(w.i); }); o.wishes.forEach(function (w) { if (!M.gone.has(w.i) && !M.wishes.some(function (x) { return x.i === w.i; })) { M.wishes.push(w); addStar(true); } }); showCount(); } } catch (x) {} } });
 
-  /* ---------- 밤하늘: 별, 소원 별, 불꽃. 모두 점과 빛만 씁니다 ---------- */
+  /* ---------- 밤하늘: 별, 기도제목 별, 불꽃. 모두 점과 빛만 씁니다 ---------- */
   var cv = $('sky'), g = cv.getContext('2d'), W = 0, H = 0, base = [], stars = [], fire = [], fireUntil = 0, nextFire = 0;
   function size() {
     var r = Math.min(devicePixelRatio || 1, 1.5); W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0);
@@ -244,7 +247,7 @@
   document.addEventListener('fullscreenchange', fsLabel); document.addEventListener('webkitfullscreenchange', fsLabel);
   $('bTry').onclick = function () {
     if (M.practice) return setMode(false);
-    dialog('1분 뒤로 맞춰 연습하기', '지금 화면의 QR코드가 연습용으로 바뀝니다. 연습에서 받은 소원은 남지 않습니다.', [['취소'], ['연습 시작', function () { setMode(true, 60); }, true]]);
+    dialog('1분 뒤로 맞춰 연습하기', '지금 화면의 QR코드가 연습용으로 바뀝니다. 연습에서 받은 기도제목은 남지 않습니다.', [['취소'], ['연습 시작', function () { setMode(true, 60); }, true]]);
   };
   var idle; function wake() { B.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(function () { if ($('dlg').hidden) B.classList.add('idle'); }, 4000); }
   ['pointermove', 'pointerdown', 'keydown'].forEach(function (e) { addEventListener(e, wake); });

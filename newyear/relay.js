@@ -1,4 +1,4 @@
-/* 소원을 휴대폰에서 큰 화면으로 바로 넘기는 부분. 저장소도 서버도 없습니다.
+/* 기도제목을 휴대폰에서 큰 화면으로 바로 넘기는 부분. 저장소도 서버도 없습니다.
    무료 공개 중계 서버(노스트르, MQTT) 여러 곳을 함께 써서, 한 곳이 멈춰도 나머지로 갑니다. 큰 화면은 모든 곳에 붙고,
    휴대폰은 443 포트로 되는 앞의 여섯 곳 가운데 아무 세 곳에 먼저 붙었다가(한곳에 몰리지 않게) 답이 없으면 모두에 붙습니다.
    내용은 QR코드 주소의 # 뒤에 든 열쇠로 암호화합니다(# 뒤는 어느 서버에도 보내지지 않습니다). */
@@ -38,7 +38,7 @@
         var o = new Uint8Array(12 + c.length); o.set(iv); o.set(c, 12); return o;
       },
       open: async function (dir, u8) {
-        if (u8.length < 29 || u8.length > 2000) throw 0;
+        if (u8.length < 29 || u8.length > 4000) throw 0;
         return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(0, 12), additionalData: te.encode(dir) }, k, u8.slice(12))));
       }
     };
