@@ -16,7 +16,7 @@
       } catch (e) {}
       await new Promise(function (ok) { setTimeout(ok, 230); });
     }
-    if (isFinite(lo) && hi >= lo && (lo > 250 || hi < -250)) off = Math.round((lo + hi) / 2);
+    if (isFinite(lo) && hi >= lo && (lo > 250 || hi < -250)) R.off = off = Math.round((lo + hi) / 2);
   }
 
   /* ---------- 언제까지 세는지: 1월에는 막 온 새해, 그 밖에는 다음 새해 ---------- */

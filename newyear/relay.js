@@ -1,10 +1,13 @@
 /* 소원을 휴대폰에서 큰 화면으로 바로 넘기는 부분. 저장소도 서버도 없습니다.
    무료 공개 MQTT 중계 서버 여러 곳에 동시에 붙어서, 한 곳이 멈춰도 나머지로 갑니다.
-   ntfy.sh는 하루에 보낼 수 있는 양이 적어서, 휴대폰은 다른 곳으로 안 갈 때만 씁니다(late).
+   노스트르 중계 서버와 ntfy.sh는 443 포트라 막힌 와이파이에서도 대개 됩니다.
+   휴대폰은 앞의 몇 곳에만 먼저 붙고, 답이 없으면 나머지에도 붙습니다(LATE).
    내용은 QR코드 주소의 # 뒤에 든 열쇠로 암호화합니다(# 뒤는 어느 서버에도 보내지지 않습니다). */
 (function () {
   'use strict';
-  var BROKERS = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'https://ntfy.sh'];
+  var BROKERS = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 
+    'nostr:wss://relay.primal.net', 'nostr:wss://nos.lol', 'nostr:wss://relay.damus.io', 'https://ntfy.sh'];
+  var LATE = /nos\.lol|damus|ntfy/, dbg = function (u, m) { if (window.__rdbg) window.__rdbg(u, m); };
   var te = new TextEncoder(), td = new TextDecoder();
 
   function b64(u8) { var s = ''; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -65,7 +68,7 @@
       ws.binaryType = 'arraybuffer';
       timer = setTimeout(drop, 10000);
       ws.onopen = function () { ws.send(pkt(0x10, [str('MQTT'), new Uint8Array([4, 2, 0, 60]), str('ny' + id(9))])); };
-      ws.onclose = ws.onerror = drop;
+      ws.onclose = ws.onerror = function (e) { dbg(url, 'close ' + e.code); drop(); };
       ws.onmessage = function (e) {
         last = Date.now(); var n = new Uint8Array(e.data), b = new Uint8Array(buf.length + n.length); b.set(buf); b.set(n, buf.length); buf = b;
         for (;;) {
@@ -115,8 +118,51 @@
     open();
     return {
       ready: function () { return ready; },
-      send: function (topic, u8) { if (!ready) return false; fetch(url + '/' + name(topic) + '?cache=no&firebase=no', { method: 'POST', body: b64(u8) }).catch(function () {}); return true; },
+      send: function (topic, u8) { if (!ready) return false; fetch(url + '/' + name(topic) + '?cache=no&firebase=no', { method: 'POST', body: b64(u8) }).then(function (r) { if (!r.ok) r.text().then(function (x) { dbg(url, r.status + ' ' + x.slice(0, 160)); }); }).catch(function (e) { dbg(url, String(e)); }); return true; },
       kick: function () { if (!ready && !dead) { tries = 0; drop(); } else if (ready && Date.now() - last > 60000) { tries = 0; drop(); } },
+      close: function () { dead = true; drop(); }
+    };
+  }
+
+  /* 노스트르 중계 서버: 저장하지 않고 흘려보내는 종류(20000번대)로만 보냅니다. 서명 열쇠는 열 때마다 새로 만듭니다. */
+  var KIND = 24913, signer = null;
+  function sign() {
+    if (!signer) signer = import('./vendor/noble-secp256k1.js').then(function (n) { var sk = rnd(32); return { n: n, sk: sk, pk: n.utils.bytesToHex(n.schnorr.getPublicKey(sk)) }; }).catch(function (e) { signer = null; throw e; });
+    return signer;
+  }
+  async function event(topic, u8) {
+    var g = await sign(), at = Math.floor((Date.now() + Relay.off) / 1000), tags = [['t', topic]], c = b64(u8);
+    var h = new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(JSON.stringify([0, g.pk, at, KIND, tags, c]))));
+    return { id: g.n.utils.bytesToHex(h), pubkey: g.pk, created_at: at, kind: KIND, tags: tags, content: c, sig: g.n.utils.bytesToHex(await g.n.schnorr.sign(h, g.sk)) };
+  }
+  function Nostr(url, sub, onMsg, onState) {
+    var ws, ready = false, tries = 0, timer, beat, last = 0, dead = false;
+    function set(v) { if (ready !== v) { ready = v; onState(); } }
+    function drop() {
+      clearTimeout(timer); clearInterval(beat); set(false);
+      if (ws) { ws.onopen = ws.onclose = ws.onerror = ws.onmessage = null; try { ws.close(); } catch (e) {} ws = null; }
+      if (!dead) timer = setTimeout(open, Math.min(20000, 1200 * Math.pow(2, tries++)) * (0.8 + Math.random() * 0.4));
+    }
+    function ask() { try { ws.send(JSON.stringify(['REQ', 'w', { kinds: [KIND], '#t': [sub], limit: 0 }])); } catch (e) { drop(); } }
+    function open() {
+      clearTimeout(timer); if (dead) return;
+      try { ws = new WebSocket(url.slice(6)); } catch (e) { return drop(); }
+      timer = setTimeout(drop, 12000); ws.onopen = ask;
+      ws.onclose = ws.onerror = function (e) { dbg(url, 'close ' + e.code); drop(); };
+      ws.onmessage = function (e) {
+        last = Date.now(); if (typeof e.data !== 'string' || e.data.length > 8000) return;
+        var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+        if (m[0] === 'EVENT') { try { onMsg(sub, unb64(m[2].content)); } catch (x) {} }
+        else if (m[0] === 'EOSE') { clearTimeout(timer); tries = 0; set(true); clearInterval(beat); beat = setInterval(function () { if (Date.now() - last > 75000) return drop(); ask(); }, 30000); }
+        else if (m[0] === 'CLOSED') { dbg(url, e.data); drop(); }
+        else dbg(url, e.data.slice(0, 200));
+      };
+    }
+    open(); sign().catch(function () {});
+    return {
+      ready: function () { return ready; },
+      send: function (topic, u8) { if (!ready) return false; event(topic, u8).then(function (ev) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(['EVENT', ev])); }).catch(function (e) { dbg(url, String(e)); }); return true; },
+      kick: function () { if (!ready && !dead || Date.now() - last > 60000) { tries = 0; drop(); } },
       close: function () { dead = true; drop(); }
     };
   }
@@ -125,9 +171,9 @@
   function Net(sub, onMsg, onState, opt) {
     opt = opt || {}; var up = 0, cs = [];
     function state() { var n = cs.filter(function (c) { return c && c.ready(); }).length; if (n !== up) { up = n; onState(n); } }
-    function add(u, i) { cs[i] = (/^https/.test(u) ? Ntfy : Conn)(u, sub, function (t, b) { onMsg(t, b, i); }, state); }
+    function add(u, i) { cs[i] = (/^https/.test(u) ? Ntfy : /^nostr/.test(u) ? Nostr : Conn)(u, sub, function (t, b) { onMsg(t, b, i); }, state); }
     var list = opt.only || BROKERS;
-    list.forEach(function (u, i) { if (opt.late && /^https/.test(u)) cs[i] = null; else add(u, i); });
+    list.forEach(function (u, i) { if (opt.late && LATE.test(u)) cs[i] = null; else add(u, i); });
     function kick() { if (!document.hidden) cs.forEach(function (c) { if (c) c.kick(); }); }
     addEventListener('online', kick); document.addEventListener('visibilitychange', kick);
     return {
@@ -139,5 +185,5 @@
     };
   }
 
-  window.Relay = { BROKERS: BROKERS, newKey: newKey, validKey: validKey, room: room, Net: Net, clean: clean, id: id, WISH: 80, NAME: 12 };
+  window.Relay = { off: 0, BROKERS: BROKERS, newKey: newKey, validKey: validKey, room: room, Net: Net, clean: clean, id: id, WISH: 80, NAME: 12 };
 })();
