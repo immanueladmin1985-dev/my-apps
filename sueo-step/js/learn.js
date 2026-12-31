@@ -44,7 +44,7 @@ function renderLearnTop(m) {
   const nIc = nx && (themeImg(nx.theme, 'hero-ic') || `<span class="hero-ic hero-gl">${esc(nx.spell ? nx.spell[0].slice(0, 1) : (nx.words || [nx.name.slice(0, 1)])[0])}</span>`);
   m.classList.add('ln');
   m.innerHTML = `<div class="ln-col">${nx ? `<div class="card hero">
-      <div class="hero-h">${nIc}<div class="grow"><span class="hero-k one">이어서 배우기 · ${esc(nc.name)} ${nc.units.indexOf(nx) + 1}단원</span><b class="hero-t one">${esc(nx.name)}</b><span class="dim one">${esc(unitPreview(nx))}</span></div></div>
+      <div class="hero-h">${nIc}<div class="grow"><span class="hero-k one"><span class="hero-kx">이어서 배우기 · </span>${esc(nc.name)} ${nc.units.indexOf(nx) + 1}단원</span><b class="hero-t one">${esc(nx.name)}</b><span class="dim one">${esc(unitPreview(nx))}</span></div></div>
       <button class="btn pri lg" id="goNext">${ic('play')}<span class="one">시작하기</span></button>
     </div>` : '<div class="card hero"><b class="hero-t one">모든 단원을 마쳤어요</b><p class="dim">복습으로 익혀 두세요.</p></div>'}
     <div class="today card">
