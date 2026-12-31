@@ -545,10 +545,6 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .so-in .btn { flex: none; }
 .so-jamo { display: flex; flex-wrap: wrap; gap: 6px; }
 .so-jamo:empty { display: none; }
-/* 낱말장 주제별 묶음 */
-#wList .sec-h.th:first-child { margin-top: 4px; }
-#wList .wlist + .sec-h { margin-top: 18px; }
-#wList .sec-h.th { margin-bottom: 8px; }
 .so-jamo .chip { min-height: 32px; height: 32px; min-width: 32px; padding: 0 8px; font-size: 15px; cursor: default; justify-content: center; }
 /* 주제 골라 풀기 */
 .tp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
@@ -626,11 +622,6 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .hand-on :has(> .cam-ov:not([hidden])) > .fg { display: none; }
 
 /* 놀이(수어 추리, 여행 이야기) */
-.pg-go { min-height: 96px; }
-@media (max-width: 345px) { .pg-go { gap: 10px; padding: 12px 10px; } .pg-go .pg-go-ic { width: 48px; height: 48px; } }
-.pg-go-ic { width: 64px; height: 64px; flex: none; object-fit: contain; }
-.pg-go .act-t b { font-size: 18px; }
-.pg-go-r { margin-top: 2px; color: var(--ac); font-size: 13px; font-weight: 600; }
 .pg-ph { display: grid; place-items: center; border-radius: var(--r2); background: var(--tint); color: var(--ac); }
 .pg-ph .ic { width: 24px; height: 24px; }
 .pg .ls-top { padding-left: calc(8px + var(--sal)); }
@@ -1839,3 +1830,86 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .rk-cropv > .rk-ok { font-size: 14px; }
 }
 @media (max-width: 380px) { .rk-name { gap: 8px; } .rk-name .btn { padding: 0 8px; gap: 4px; } .rk-name .rk-f { width: 40px; height: 40px; } .rk-me { gap: 8px; padding: 8px 12px 8px 8px; } .rk-me > i { font-size: 18px; } .rk-me b, .rk-me em { font-size: 14px; } }
+
+/* 놀이 탭: 일곱 칸이 스크롤 없이 한 화면에. 세우면 두 줄 네 단, 눕히거나 넓으면 네 칸 두 단이고 첫 칸만 두 칸을 씁니다. */
+.home.fit { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.home.fit > .top, .home.fit > .banner { flex: none; }
+.home.fit > .main { flex: 1 1 0; width: 100%; min-height: calc(4 * 66px + 101px + var(--sab)); grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(66px, 220px)); gap: 8px; padding: 4px max(16px, var(--sar)) calc(73px + var(--sab)) max(16px, var(--sal)); }
+.home.fit > .banner + .main { padding-top: 8px; }
+.pt { container-type: size; min-width: 0; min-height: 0; padding: 0; overflow: hidden; cursor: pointer; }
+.pt:first-child { grid-column: span 2; }
+.pt:active { background: var(--s2); }
+.pt-in { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 100%; padding: 8px; text-align: center; }
+.pt-ic { flex: 1 1 0; width: auto; max-width: 60%; min-height: 0; max-height: 96px; object-fit: contain; }
+.pt-ic.pg-ph { aspect-ratio: 1; }
+.pt-t { flex: none; display: grid; justify-items: center; max-width: 100%; min-width: 0; line-height: 1.35; }
+.pt-t b { max-width: 100%; font-size: 16px; }
+.pt-d { display: none; font-size: 13px; line-height: 1.35; text-wrap: balance; }
+/* 기록이 한 줄에 다 안 들어가면 뒤의 것은 다음 줄로 밀려나 안 보입니다. */
+.pt-r { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 4px; height: 18px; overflow: hidden; color: var(--ac); font-size: 13px; line-height: 18px; font-weight: 600; white-space: nowrap; }
+.pt-r > span + span::before { content: '· '; }
+@container (min-height: 156px) { .pt-d { display: block; } .pt-t { gap: 2px; } }
+@container (min-height: 190px) { .pt-t b { font-size: 18px; } }
+/* 낮은 칸이나 넓은 첫 칸은 그림 옆에 글 */
+@container (max-height: 84px) or ((min-width: 300px) and (max-height: 190px)) {
+  .pt-in { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 8px 10px; text-align: left; }
+  .pt-ic { flex: none; width: 44px; height: 44px; max-width: none; }
+  .pt-t { flex: 1 1 0; justify-items: start; }
+  .pt-r { justify-content: flex-start; }
+}
+@container (min-width: 300px) and (max-height: 190px) { .pt-in { gap: 16px; padding: 8px 16px; } .pt-ic { width: min(80px, 100cqh - 20px); height: min(80px, 100cqh - 20px); } .pt-t b { font-size: 18px; } .pt-d { display: block; } }
+@media (orientation: landscape) and (min-width: 560px) {
+  .home.fit > .main { max-width: 960px; min-height: calc(2 * 66px + 85px + var(--sab)); grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(66px, 260px)); }
+}
+@media (orientation: landscape) and (min-width: 700px) and (min-height: 600px) { .home.fit > .main { gap: 12px; } .pt-ic { max-height: 128px; } }
+
+/* 낱말장: 주제 칸을 누르면 아래에 펼쳐지고, 낱말은 쪽으로 나눠 넘깁니다(js/wordbook.js) */
+.wbar { display: grid; gap: 8px; }
+.main:has(> .wbar) { gap: 8px; padding-top: 4px; padding-bottom: calc(73px + var(--sab)); }
+.wb-find .wbar .seg, .wb-find .wtls { display: none; }
+#wSeg button { padding: 0 2px; }
+.wts { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); grid-auto-flow: row dense; gap: 6px; }
+.wt { display: flex; align-items: center; gap: 5px; min-width: 0; min-height: clamp(44px, 6.4vh, 60px); padding: 2px 5px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--s1); color: var(--tx); text-align: left; cursor: pointer; }
+.wt:active { background: var(--s2); }
+.wt[aria-expanded="true"] { border-color: var(--ac); background: var(--tint); color: var(--ac); }
+.wt-i { width: clamp(24px, 3.6vh, 32px); height: clamp(24px, 3.6vh, 32px); flex: none; object-fit: contain; }
+.wt-gl { display: grid; place-items: center; color: var(--ac); }
+.wt-gl .ic { width: 20px; height: 20px; }
+.wt-t { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.wt-t b { font-size: 13px; letter-spacing: -.03em; }
+.wt-t small { color: var(--tx2); font-size: 12px; }
+.wts.find { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.wts.find .wt { min-height: 48px; }
+.wt-p { grid-column: 1 / -1; min-width: 0; padding: 8px; border: 1px solid var(--ac); border-radius: var(--r1); background: var(--s1); }
+.wb-h { display: flex; align-items: center; gap: 6px; min-height: 44px; margin-bottom: 4px; }
+.wb-h > b { min-width: 0; font-size: 15px; }
+.wb-h > b:empty { display: none; }
+.wb-h > small { color: var(--tx2); font-size: 13px; }
+.wb-h > .btn { margin-left: auto; }
+.wb-pg { display: flex; align-items: center; margin-left: auto; font-size: 14px; font-weight: 600; }
+.wb-pg .num { min-width: 44px; text-align: center; }
+.wb-pg [aria-disabled="true"] { opacity: .35; cursor: default; }
+.wb-g { display: grid; grid-template-columns: repeat(var(--c, 3), minmax(0, 1fr)); grid-auto-rows: 40px; gap: 5px; align-content: start; }
+.wb-c { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--bg); color: var(--tx); cursor: pointer; }
+.wb-c:active { background: var(--s3); }
+.wb-c b { font-size: 15px; font-weight: 600; }
+.wb-c small { color: var(--tx2); font-size: 12px; }
+.wb-st, .wb-ok { flex: none; display: inline-flex; color: var(--ac); }
+.wb-st svg, .wb-ok svg { width: 14px; height: 14px; }
+.wb-st svg { fill: currentColor; }
+.wb-hits { min-width: 0; }
+.wtls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.wtl { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; min-height: 44px; padding: 2px 8px; border: 1px solid var(--line); border-radius: var(--r1); background: var(--s1); cursor: pointer; }
+.wtl:active { background: var(--s2); }
+.wtl b { font-size: 14px; font-weight: 600; }
+.wtl .act-pic, .wtl .act-ic { width: 28px; height: 28px; }
+@media (max-height: 700px) { .wt { min-height: 40px; } .wts { gap: 4px; } .wbar { gap: 6px; } .main:has(> .wbar) { gap: 6px; } .wtl { min-height: 40px; } }
+/* 넓은 창과 눕힌 화면: 찾기와 갈래를 한 줄에 */
+@media (min-width: 640px) { .wbar { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); } .wb-find .wbar { grid-template-columns: minmax(0, 1fr); } .wt-t b { font-size: 14px; } }
+@media (min-width: 640px) and (max-height: 500px) {
+  .main:has(> .wbar) { max-width: 960px; grid-template-columns: minmax(0, 1fr) auto; }
+  .main > #wList { grid-area: 2 / 1 / 3 / 3; min-width: 0; }
+  .main > .wtls { grid-area: 1 / 2; } .wb-find .wbar { grid-column: 1 / -1; }
+  .wtl { width: 44px; padding: 0; } .wtl b { display: none; }
+  .wts { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); } .wt { min-height: 38px; }
+}

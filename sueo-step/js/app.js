@@ -29,7 +29,8 @@ function renderHome() {
   $('#hStreak').classList.toggle('on', P.days.includes(dayStr()));
   $('#nav').innerHTML = TABS.map(([id, label]) => `<button class="nav-b${tab === id ? ' on' : ''}" data-t="${id}"><i class="nav-ic t-${id}" aria-hidden="true"></i><span class="one">${label}</span>${id === 'review' && dueItems().length ? `<i class="nav-dot num">${Math.min(99, dueItems().length)}</i>` : ''}</button>`).join('');
   const m = $('#main');
-  m.innerHTML = ''; m.onclick = null;
+  m.innerHTML = ''; m.onclick = null; m.className = 'main'; WB.redo = null;
+  $('#home').classList.toggle('fit', tab === 'play');
   ({ learn: renderLearn, review: renderReview, play: renderPlay, camera: renderCamera, words: renderWords })[tab](m);
   paintInstall();
 }
@@ -105,18 +106,18 @@ function renderLearn(m) {
   $('#goToday').onclick = () => wordSheet(todayWord());
   Rk.bind(); Rk.probe(); Rk.peek();
 }
-/* 놀이 탭: 수어 가게, 방 탈출, 수어 막기, 닮은 수어 찾기, 수어 추리, 여행 이야기, 빨리 읽기 놀이를 한곳에 모읍니다. */
+/* 놀이 탭: 놀이 일곱 가지를 스크롤 없이 한 화면에 놓습니다. 칸은 화면 높이에 맞춰 늘고 줄며, 좁으면 설명과 둘째 기록부터 숨깁니다(css 의 .pt). */
 function renderPlay(m) {
   const R = playRec();
-  const row = (g, pic, t, d, rec) => `<button class="card act pg-go" data-g="${g}">${pic}<span class="act-t"><b class="one">${t}</b><span class="dim one">${d}</span><span class="pg-go-r one">${rec}</span></span>${ic('chevron-right')}</button>`;
-  m.innerHTML = row('sh', playPic('g-shop', 'pg-go-ic', 'store'), '수어 가게', '손님이 수어로 말한 대로 만들어요', `${shRank(shRec().sum)} · ${shRec().coins}원`)
-    + row('es', playPic('g-escape', 'pg-go-ic', 'lock'), '방 탈출', '수어 단서로 자물쇠를 열고 나가요', `탈출 ${esRec().n}번 · 별 ${esRec().stars}개`)
-    + row('bk', playPic('g-block', 'pg-go-ic', 'cloud'), '수어 막기', '낱말 구름을 수어로 막아요', `막은 구름 ${bkRec().hit}개 · 별 ${bkRec().stars}개`)
-    + row('nr', playPic('g-twins', 'pg-go-ic', 'arrow-left-right'), '닮은 수어 찾기', '헷갈리는 수어를 구별해요', `구별한 짝 ${nrFound()}/${nrList().length} · 별 ${nrRec().stars}개`)
-    + row('mx', playPic('g-mystery', 'pg-go-ic', 'search'), '수어 추리', '증언을 읽고 사건을 풀어요', `${mxRank(R.mx.stars)} · 별 ${R.mx.stars}개`)
-    + row('tr', playPic('g-travel', 'pg-go-ic', 'map-pin'), '여행 이야기', '묻고 답하며 하루 여행해요', `다녀온 여행 ${R.tr.n}번`)
-    + row('fast', playPic('g-fast', 'pg-go-ic', 'sparkles'), '빨리 읽기 놀이', '점점 빨라지는 손을 읽어요', `지문자 ${fastBest('spell')}점 · 지숫자 ${fastBest('num')}점`);
-  m.onclick = e => { const b = e.target.closest('.pg-go'); if (!b) return; if (b.dataset.g === 'fast') gameSheet(); else Play.open(b.dataset.g); };
+  const cell = (g, pic, t, d, a, b) => `<button class="card pt" data-g="${g}"><span class="pt-in">${pic}<span class="pt-t"><b class="one">${t}</b><span class="pt-d dim">${d}</span><span class="pt-r"><span>${a}</span>${b ? `<span>${b}</span>` : ''}</span></span></span></button>`;
+  m.innerHTML = cell('sh', playPic('g-shop', 'pt-ic', 'store'), '수어 가게', '손님이 수어로 말한 대로 만들어요', shRank(shRec().sum), `${shRec().coins}원`)
+    + cell('es', playPic('g-escape', 'pt-ic', 'lock'), '방 탈출', '수어 단서로 자물쇠를 열고 나가요', `탈출 ${esRec().n}번`, `별 ${esRec().stars}개`)
+    + cell('bk', playPic('g-block', 'pt-ic', 'cloud'), '수어 막기', '낱말 구름을 수어로 막아요', `별 ${bkRec().stars}개`, `막은 구름 ${bkRec().hit}개`)
+    + cell('nr', playPic('g-twins', 'pt-ic', 'arrow-left-right'), '닮은 수어 찾기', '헷갈리는 수어를 구별해요', `짝 ${nrFound()}/${nrList().length}`, `별 ${nrRec().stars}개`)
+    + cell('mx', playPic('g-mystery', 'pt-ic', 'search'), '수어 추리', '증언을 읽고 사건을 풀어요', mxRank(R.mx.stars), `별 ${R.mx.stars}개`)
+    + cell('tr', playPic('g-travel', 'pt-ic', 'map-pin'), '여행 이야기', '묻고 답하며 하루 여행해요', `다녀온 여행 ${R.tr.n}번`)
+    + cell('fast', playPic('g-fast', 'pt-ic', 'sparkles'), '빨리 읽기 놀이', '점점 빨라지는 손을 읽어요', `지문자 ${fastBest('spell')}점`, `지숫자 ${fastBest('num')}점`);
+  m.onclick = e => { const b = e.target.closest('.pt'); if (!b) return; if (b.dataset.g === 'fast') gameSheet(); else Play.open(b.dataset.g); };
 }
 /* 카메라로 복습할 낱말: 오늘 복습할 낱말 가운데 채점 견본이 있는 것부터, 모자라면 배운 낱말에서 채워 10개까지 */
 function camRevList() {
@@ -167,37 +168,6 @@ function renderCamera(m) {
     f.text().then(t => { const n = Samples.importText(t); if (n === -2) toast('예전 방식으로 만든 견본 파일이라 가져올 수 없어요. 다시 찍어 주세요.', 'err'); else if (n < 0) toast('견본 파일이 아니에요', 'err'); else { toast(`견본 ${n}개를 가져왔어요`); renderHome(); } });
   };
 }
-function renderWords(m) {
-  m.innerHTML = `<button class="card act" id="wSpell">${actPic('m-spell', 'list-checks')}<span class="act-t"><b class="one">지문자로 풀어 보기</b><span class="dim">이름이나 낱말을 넣으면 지문자 영상으로 보여 줘요</span></span>${ic('chevron-right')}</button>
-    <button class="card act" id="wNms">${actPic('m-face', 'eye')}<span class="act-t"><b class="one">표정과 몸짓 알아 두기</b><span class="dim">질문, 부정, 정도를 얼굴과 고개로 나타내는 법</span></span>${ic('chevron-right')}</button>
-    <input class="input" id="wQ" type="search" placeholder="낱말 찾기" autocomplete="off">
-    <div class="seg" id="wSeg"><button class="on" data-g="">전체</button><button data-g="letter">지문자</button><button data-g="number">지숫자</button><button data-g="word">낱말</button><button data-g="star">별표</button></div>
-    <div id="wList"></div>`;
-  let g = '';
-  const draw = () => {
-    const q = $('#wQ').value.trim();
-    const pool = ITEMS.filter(it => !g || (g === 'star' ? isStar(it) : it.g === g));
-    const hit = q ? wordSearch(pool, q) : null, list = hit ? hit.map(h => h.it) : pool, via = {};
-    if (hit) hit.forEach(h => { if (h.via) via[h.it.id] = h.via; });
-    const sub = it => (via[it.id] ? `<span class="one dim">${esc(via[it.id])}</span>` : it.g === 'number' ? `<span class="one dim">${esc(it.t.filter(x => x !== it.w).slice(0, 3).join(', '))}</span>` : '');
-    const row = it => `<button class="wrow" data-id="${esc(it.id)}"><b class="one">${esc(it.w)}</b>${sub(it)}${isStar(it) ? `<span class="wr-star">${ic('star')}</span>` : ''}${learned(it) ? `<span class="badge">${ic('check')}</span>` : ''}</button>`;
-    if (g === 'word' && !q) { $('#wList').innerHTML = wordGroups(list, row); return; }
-    if (q && !list.length) {
-      const spell = spellOutJamo(q).list.length > 0;
-      $('#wList').innerHTML = `<div class="empty"><p class="dim">'${esc(q)}' 낱말은 아직 없어요.</p>${spell ? `<button class="btn" id="wSpellQ">${ic('list-checks')}<span class="one">지문자로 보기</span></button>` : ''}</div>`;
-      if (spell) $('#wSpellQ').onclick = () => spellOutSheet(q);
-      return;
-    }
-    $('#wList').innerHTML = list.length ? '<div class="wlist">' + list.map(row).join('') + '</div>' : '<p class="empty dim">아직 낱말이 없어요.</p>';
-  };
-  draw();
-  $('#wQ').oninput = draw;
-  $('#wSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; g = b.dataset.g; $$('#wSeg button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
-  $('#wList').onclick = e => { const r = e.target.closest('.wrow'); if (r) wordSheet(BY_ID[r.dataset.id]); };
-  $('#wSpell').onclick = () => spellOutSheet();
-  $('#wNms').onclick = () => nmsSheet();
-}
-
 /* 별표 낱말: 다시 보고 싶은 낱말을 표시해 둡니다 */
 function starList() { return (Array.isArray(P.stars) ? P.stars : []).map(id => BY_ID[id]).filter(Boolean); }
 function isStar(it) { return Array.isArray(P.stars) && P.stars.includes(it.id); }
@@ -207,20 +177,6 @@ function toggleStar(it) {
   if (k >= 0) P.stars.splice(k, 1); else P.stars.push(it.id);
   saveP();
   return k < 0;
-}
-/* 낱말장 낱말 칸: 배우기의 주제 차례대로 묶어 보여 줍니다 */
-function wordGroups(list, row) {
-  const ids = new Set(list.map(it => it.id)), used = new Set(), groups = [];
-  const c = COURSES.find(x => x.id === 'word');
-  (c ? c.units : []).forEach(u => {
-    if (!u.theme || !u.words) return;
-    let gr = groups.find(x => x.theme === u.theme);
-    if (!gr) { gr = { theme: u.theme, items: [] }; groups.push(gr); }
-    u.words.forEach(w => { const it = BY_W[w]; if (it && ids.has(it.id) && !used.has(it.id)) { used.add(it.id); gr.items.push(it); } });
-  });
-  const rest = list.filter(it => !used.has(it.id));
-  if (rest.length) groups.push({ theme: '그 밖의 낱말', items: rest });
-  return groups.filter(gr => gr.items.length).map(gr => `<h3 class="sec-h th">${themeImg(gr.theme)}<span class="one">${esc(gr.theme)}</span><small class="num">${gr.items.length}</small></h3><div class="wlist">${gr.items.map(row).join('')}</div>`).join('');
 }
 /* 지문자로 풀어 보기: 사전 영상이 없는 겹글자는 나눠서 보여 줍니다 */
 const JAMO_SPLIT = { 'ㄲ': 'ㄱㄱ', 'ㄸ': 'ㄷㄷ', 'ㅃ': 'ㅂㅂ', 'ㅆ': 'ㅅㅅ', 'ㅉ': 'ㅈㅈ', 'ㅘ': 'ㅗㅏ', 'ㅙ': 'ㅗㅐ', 'ㅝ': 'ㅜㅓ', 'ㅞ': 'ㅜㅔ', 'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ' };
@@ -266,7 +222,7 @@ function wordSheet(it) {
     if ($('#wsFix', box)) $('#wsFix', box).onclick = () => Master.edit(it);
     pl = makePlayer($('.pv', box), { avatar: true }); pl.play([it]);
     $('#wsStar', box).onclick = e => {
-      const on = toggleStar(it), b = e.currentTarget;
+      const on = toggleStar(it), b = e.currentTarget; if (WB.redo) WB.redo();
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); $('span', b).textContent = on ? '별표 빼기' : '별표 하기';
       toast(on ? '별표 낱말에 넣었어요' : '별표를 뺐어요');
       if (curScreen === 'home') renderHome();

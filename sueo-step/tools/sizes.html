@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>화면 크기 보기 (개발용)</title>
+<meta name="robots" content="noindex">
+<style>
+  body { margin: 0; padding: 8px; background: #777; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; font: 13px sans-serif; color: #fff; }
+  iframe { display: block; border: 0; background: #fff; }
+</style>
+</head>
+<body>
+<!-- 개발용: 지금 올라간 앱을 휴대폰, 태블릿 크기 칸에 나란히 띄웁니다. 앱에서는 쓰지 않습니다. ?s=360x640,390x844 -->
+<script>
+'use strict';
+const list = (new URLSearchParams(location.search).get('s') || '360x640,390x844').split(',').map(x => x.split('x').map(Number)).filter(x => x[0] > 0 && x[1] > 0);
+list.forEach(([w, h]) => {
+  const d = document.createElement('div'), f = document.createElement('iframe');
+  d.textContent = w + ' x ' + h;
+  f.width = w; f.height = h; f.title = w + 'x' + h; f.src = '../index.html';
+  d.append(f); document.body.append(d);
+});
+</script>
+</body>
+</html>
