@@ -1,13 +1,12 @@
 /* 소원을 휴대폰에서 큰 화면으로 바로 넘기는 부분. 저장소도 서버도 없습니다.
-   무료 공개 MQTT 중계 서버 여러 곳에 동시에 붙어서, 한 곳이 멈춰도 나머지로 갑니다.
-   노스트르 중계 서버는 443 포트라 막힌 와이파이에서도 대개 됩니다.
-   휴대폰은 앞의 몇 곳에만 먼저 붙고, 답이 없으면 나머지에도 붙습니다(LATE).
+   무료 공개 중계 서버(노스트르, MQTT) 여러 곳을 함께 써서, 한 곳이 멈춰도 나머지로 갑니다. 큰 화면은 모든 곳에 붙고,
+   휴대폰은 443 포트로 되는 앞의 여섯 곳 가운데 아무 세 곳에 먼저 붙었다가(한곳에 몰리지 않게) 답이 없으면 모두에 붙습니다.
    내용은 QR코드 주소의 # 뒤에 든 열쇠로 암호화합니다(# 뒤는 어느 서버에도 보내지지 않습니다). */
 (function () {
   'use strict';
-  var BROKERS = ['wss://mqtt.eclipseprojects.io:443/mqtt', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 
-    'nostr:wss://relay.primal.net', 'nostr:wss://nos.lol', 'nostr:wss://relay.damus.io'];
-  var LATE = /nos\.lol|damus/, dbg = function (u, m) { if (window.__rdbg) window.__rdbg(u, m); };
+  var BROKERS = ['nostr:wss://yabu.me', 'nostr:wss://relay.primal.net', 'nostr:wss://relay.snort.social', 'nostr:wss://offchain.pub',
+    'nostr:wss://relay.nostr.net', 'nostr:wss://nostr.bitcoiner.social', 'wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+  var dbg = function (u, m) { if (window.__rdbg) window.__rdbg(u, m); };
   var te = new TextEncoder(), td = new TextDecoder();
 
   function b64(u8) { var s = ''; for (var i = 0; i < u8.length; i++) s += String.fromCharCode(u8[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -144,8 +143,8 @@
     opt = opt || {}; var up = 0, cs = [];
     function state() { var n = cs.filter(function (c) { return c && c.ready(); }).length; if (n !== up) { up = n; onState(n); } }
     function add(u, i) { cs[i] = (/^nostr/.test(u) ? Nostr : Conn)(u, sub, function (t, b) { onMsg(t, b, i); }, state); }
-    var list = opt.only || BROKERS;
-    list.forEach(function (u, i) { if (opt.late && LATE.test(u)) cs[i] = null; else add(u, i); });
+    var list = opt.only || BROKERS, first = opt.phone ? [0, 1, 2, 3, 4, 5].sort(function () { return Math.random() - .5; }).slice(0, 3) : null;
+    list.forEach(function (u, i) { if (first && first.indexOf(i) < 0) cs[i] = null; else add(u, i); });
     function kick() { if (!document.hidden) cs.forEach(function (c) { if (c) c.kick(); }); }
     addEventListener('online', kick); document.addEventListener('visibilitychange', kick);
     return {
