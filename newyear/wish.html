@@ -15,7 +15,7 @@ d.innerHTML='<style>#ktOut{position:fixed;inset:0;z-index:2147483647;display:fle
 +'<button type="button" class="kp" id="ktAgain" style="'+bs+'">브라우저로 다시 열기</button><button type="button" class="kb" id="ktStay" style="'+bs+'">여기서 계속 쓰기</button></div>';
 document.body.appendChild(d);document.getElementById('ktAgain').onclick=go;document.getElementById('ktStay').onclick=function(){d.parentNode&&d.parentNode.removeChild(d)}};
 if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}catch(e){}})();</script>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>새해 기도제목 보내기</title>
@@ -25,14 +25,15 @@ if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}
 <style>
 :root { --ac: #f4bd6a; --on-ac: #1b1406; --bg: #0a1122; --s1: #141d33; --s2: #141d33; --s3: #26345a; --line: #3a4a75; --tx: #fff7e8; --tx2: #b6bfd6; --tx3: #8592b3; }
 html { background: #0a1122; }
-body { min-height: 100dvh; display: grid; justify-items: center; padding: calc(32px + var(--sat)) 20px calc(20px + var(--sab)); }
+body { min-height: 100dvh; display: grid; justify-items: center; padding: calc(16px + var(--sat)) 20px calc(20px + var(--sab)); }
 main { width: min(440px, 100%); display: flex; flex-direction: column; gap: 24px; }
 h1 { font-size: 24px; } h1 b { color: var(--ac); }
-form { display: flex; flex-direction: column; gap: 20px; flex: 1; }
+form { display: flex; flex-direction: column; gap: 12px; }
+.name { display: flex; align-items: center; gap: 12px; } .name span { font-size: 16px; font-weight: 600; white-space: nowrap; } .name .input { flex: 1; min-width: 0; }
 .field > span { display: flex; justify-content: space-between; gap: 8px; } .field em { font-style: normal; font-weight: 400; }
-textarea.input { min-height: 148px; font-size: 20px; line-height: 1.5; resize: none; word-break: keep-all; }
+textarea.input { min-height: 0; height: 112px; font-size: 20px; line-height: 1.5; resize: none; word-break: keep-all; }
 .input { font-size: 16px; min-height: 48px; } .input::placeholder { color: var(--tx3); }
-form .btn { margin-top: auto; }
+form .btn.lg { min-height: 56px; font-size: 20px; flex: none; }
 #sent { flex: 1; display: flex; flex-direction: column; gap: 16px; }
 #said { font-size: 20px; font-weight: 600; line-height: 1.6; text-wrap: pretty; padding: 4px 0 4px 16px; border-left: 2px solid var(--ac); overflow-wrap: anywhere; }
 #sent .btn { margin-top: auto; }
@@ -41,11 +42,11 @@ form .btn { margin-top: auto; }
 <body>
 <main>
   <form id="form" hidden>
-    <div><h1><b class="num" id="yr"></b><br>기도제목을 적어 주세요</h1></div>
-    <label class="field"><span>기도제목 <em class="num" id="cnt"></em></span><textarea class="input" id="t" rows="4" enterkeyhint="done" placeholder="예: 우리 가족 모두 건강하기"></textarea></label>
-    <label class="field"><span>이름</span><input class="input" id="n" placeholder="안 넣어도 됩니다" autocomplete="off" enterkeyhint="done"></label>
-    <p class="dim" style="text-wrap:pretty">보낸 기도제목과 이름은 큰 화면에 나와 모두가 함께 봅니다.</p>
+    <h1><b class="num" id="yr"></b> 기도제목</h1>
+    <label class="name"><span>이름</span><input class="input" id="n" autocomplete="off" enterkeyhint="next" placeholder="안 넣어도 됩니다"></label>
+    <label class="field"><span>기도제목 <em class="num" id="cnt"></em></span><textarea class="input" id="t" rows="3" placeholder="예: 우리 가족 모두 건강하기"></textarea></label>
     <button class="btn pri wide lg" id="go">기도제목 보내기</button>
+    <p class="dim" style="text-wrap:pretty">보낸 기도제목과 이름은 큰 화면에 나와 모두가 함께 봅니다.</p>
   </form>
   <section id="sent" hidden aria-live="polite">
     <h1 id="st"></h1><p class="dim" id="sd"></p><p id="said"></p>
@@ -105,6 +106,10 @@ form .btn { margin-top: auto; }
   }
   function leave() { clearTimeout(rest); rest = setTimeout(function () { if (net && net.close && !me.w) { net.close(); net = null; } }, 4000); }
   $('t').addEventListener('input', join);
+  /* 키보드가 올라오면 보내기 버튼까지 보이도록 맞춤 */
+  function seen() { var v = window.visualViewport, h = v ? v.height + v.offsetTop : innerHeight, r = $('go').getBoundingClientRect(); if ($('form').contains(document.activeElement) && document.activeElement !== $('go') && r.bottom > h - 8) scrollBy(0, r.bottom - h + 12); }
+  if (window.visualViewport) visualViewport.addEventListener('resize', seen); $('t').addEventListener('focus', function () { setTimeout(seen, 350); });
+  $('n').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('t').focus(); } });
   if (me.w && me.w.t) { waiting(); push(); } else view('form');
 })();
 </script>
