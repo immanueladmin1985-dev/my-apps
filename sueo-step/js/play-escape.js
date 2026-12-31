@@ -7,9 +7,11 @@ function esRec() {
   R.es.n = R.es.n || 0; R.es.stars = R.es.stars || 0;
   return R.es;
 }
-const ES_SVG = (s, vb) => `<svg viewBox="0 0 ${vb || '34 34'}" stroke="#21504a" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${s}</svg>`;
-const ES_KEY = ES_SVG('<g transform="rotate(-40 17 17)"><path d="M15 15H31V19H28V23H25V19H15Z" fill="#f2b84b"/><circle cx="10" cy="17" r="7" fill="#f2b84b"/><circle cx="10" cy="17" r="2.500" fill="#fff"/></g>');
-function esEnvelope(ink) { return ES_SVG(`<rect x="3" y="8" width="28" height="19" rx="3" fill="#fffaf0"/><path d="M3.500 10L17 20L30.500 10" fill="none"/>${ink ? `<circle cx="17" cy="21" r="5.500" fill="${ES.COLORS[ink]}"/>` : ES.INKS.map((c, i) => `<circle cx="${7.700 + i * 6.200}" cy="22" r="2.800" fill="${ES.COLORS[c]}" stroke-width="1.300"/>`).join('')}`); }
+/* 가방에 들어오는 것의 그림(img/e-*.webp): 편지는 봉인 색으로 가리고, 차례 편지는 네 색이 모두 있는 카드 */
+const ES_INK = { 빨강: 'e-red', 노랑: 'e-yellow', 파랑: 'e-blue', 초록: 'e-green' };
+const esPic = n => `<img src="img/${n}.webp" alt="" width="96" height="96" decoding="async" draggable="false">`;
+const ES_KEY = esPic('e-key');
+const esEnvelope = ink => esPic(ES_INK[ink] || 'e-plan');
 const esRoom = C => ES.ROOMS[C.room.room];
 const ES_PLACE = { 그림: '그림 뒤 금고', 등: '등불', 문: '문' };
 /* 편지나 물음의 답을 우리말로 */
@@ -259,10 +261,10 @@ const Es = {
     const from = $(`#pBody .es-o[data-o="${w}"] .es-hit`);
     if (!from || !to || !to.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const a = from.getBoundingClientRect(), z = to.getBoundingClientRect(), d = document.createElement('div');
-    d.className = 'es-fly'; d.innerHTML = $('svg', to).outerHTML; d.style.left = z.left + 'px'; d.style.top = z.top + 'px'; d.style.width = z.width + 'px'; d.style.height = z.height + 'px';
-    $('#layer').appendChild(d); $('svg', to).style.opacity = '0';
+    d.className = 'es-fly'; d.innerHTML = $('img', to).outerHTML; d.style.left = z.left + 'px'; d.style.top = z.top + 'px'; d.style.width = z.width + 'px'; d.style.height = z.height + 'px';
+    $('#layer').appendChild(d); $('img', to).style.opacity = '0';
     const dx = a.left + a.width / 2 - z.left - z.width / 2, dy = a.top + a.height / 2 - z.top - z.height / 2;
-    const end = () => { d.remove(); const s = $('svg', to); if (s) s.style.opacity = ''; };
+    const end = () => { d.remove(); const s = $('img', to); if (s) s.style.opacity = ''; };
     const an = d.animate([{ transform: `translate(${dx}px,${dy}px) scale(.5)`, opacity: 0 }, { transform: `translate(${dx}px,${dy - 26}px) scale(1.5)`, opacity: 1, offset: .35 }, { transform: 'translate(0,0) scale(1)', opacity: 1 }], { duration: 900, delay: i * 180, easing: 'ease-in-out', fill: 'backwards' });
     an.onfinish = end; setTimeout(end, 1400 + i * 180);
   },
