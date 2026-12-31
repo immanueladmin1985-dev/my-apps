@@ -35,10 +35,10 @@ function setPos(f) {
   if (app.playing && !app.rec) startPlay(app.pos);
   showTime(); redraw();
 }
-/* 고른 트랙에서 한 조각씩 앞으로. 듣는 중에는 그사이 조금 흘러가므로 1초까지는 맨 앞으로 본다 */
+/* 고른 트랙에서 한 조각씩 앞으로. 듣는 중에는 그사이 조금 흘러가므로 1.5초까지는 맨 앞으로 본다 */
 function stepBack() {
   cancelAnimationFrame(TL.spin); TL.spin = 0;
-  setPos(prevStart(cur(), app.pos, app.playing ? SR : 240, app.range ? Math.round(app.range.a) : null)); tip('back', '꾹 누르면 곡 맨 앞으로 갑니다.');
+  setPos(prevStart(cur(), app.pos, app.playing ? SR * 1.5 : 240, app.range ? Math.round(app.range.a) : null)); tip('back', '꾹 누르면 곡 맨 앞으로 갑니다.');
 }
 function toFront() { cancelAnimationFrame(TL.spin); TL.spin = 0; setPos(0); }
 function startPlay(from) {
