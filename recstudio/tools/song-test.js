@@ -106,6 +106,9 @@ assert.ok(s.srcs['a.wav']); assert.equal(new Set(got.map((x) => x.id).concat(ma.
   const k = g('clipFor')(q, 'a.wav', S, 0, 960000); t0.clips.push(k); const l = g('playedSpans')(pv, 0, 960000, 1); assert.deepEqual([...l].map((x) => [...x]), [[96000 - 4800, 336000 + 19200], [576000 - 4800, 720000 + 19200]]);
   assert(g('keepSpans')(q, t0, new Map([[k.id, l]])) > 300000); assert.deepEqual(t0.clips.map((c) => [c.start - c.off, c.off]), [[S, 91200], [S, 571200]]); assert.equal(new Set(t0.clips.map((c) => c.id)).size, 2);
   assert.equal(g('playedSpans')(new Uint8Array(500).fill(3), 0, 240000, 1), null); assert.equal(g('playedSpans')(new Uint8Array(1000).fill(150), 0, 480000, 1).length, 1); }
+// 한 조각씩 앞으로 가기
+{ const q = { clips: [2, 9, 9.5, 20].map((v) => ({ start: S * v, len: S })) }, P = (f, near, also) => g('prevStart')(q, S * f, S * (near || 0), also == null ? null : S * also) / S;
+  assert.deepEqual([P(21), P(20), P(9.5), P(9), P(5), P(2), P(1), P(0)], [20, 9.5, 9, 2, 2, 0, 0, 0]); assert.deepEqual([P(20.6, 1), P(9.8, 1), P(9.3, 1), P(21.5, 1)], [9.5, 9, 2, 20]); assert.deepEqual([P(19, 0, 15), P(15, 0, 15), P(20, 0, 20)], [15, 9.5, 9.5]); assert.equal(g('prevStart')({ clips: [] }, S * 5, 0, null), 0); }
 // 절 표시
 { const k = { start: S * 2, off: S, len: S * 200 }, M = (r) => g('versesToMarks')(r, k).map((m) => m.name + m.t / S);
   assert.deepEqual(M({ start: 1, bounds: [12, 52, 92], end: 100 }), ['전주2', '1절13', '2절53', '후주93']); assert.deepEqual(M({ start: 1, bounds: [2, 42], end: 43 }), ['1절3']); assert.deepEqual(M({ start: 0, bounds: [], end: 9 }), []); }

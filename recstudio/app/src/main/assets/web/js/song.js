@@ -140,6 +140,11 @@ function runsOf(s, ids) {
 const gapOf = (l) => l.reduce((n, c, i) => n + (i ? Math.max(0, c.start - clipEnd(l[i - 1])) : 0), 0);
 /* 묶음 안의 조각을 앞으로 당겨 틈을 없앤다 */
 function closeGaps(l) { l.forEach((c, i) => { if (i) c.start = clipEnd(l[i - 1]); }); }
+/* 앞으로 갈 자리: 지금 조각의 맨 앞. 거기서 near 안쪽이면 이미 맨 앞에 있는 것으로 보고 그 앞 조각으로 간다. also 는 함께 멈출 다른 자리 */
+function prevStart(t, f, near, also) {
+  const l = t.clips.map((c) => c.start).concat(also == null ? [] : also).filter((v) => v <= f).sort((a, b) => b - a), at = l[0];
+  return at == null ? 0 : f - at > near ? at : l.find((v) => v < at) || 0;
+}
 /* f 자리의 빈칸: 앞 조각의 끝(없으면 곡 처음)부터 뒤 조각까지. 뒤에 조각이 없으면 null */
 function gapAt(t, f) {
   let a = 0, next = null;
@@ -304,4 +309,4 @@ function soundRange(pk, off, len) {
   if (a >= b) return null;
   return [Math.max(off, (i0 + a) * 480 - 3840), Math.min(off + len, (i0 + b + 1) * 480 + 14400)];
 }
-if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, freeze, pasteClip, copyOf, pasteAll, stretchFrom, stretchSpan, trimStart, trimEnd, procSteps, songNeeds, prune, keepTake, pickTake, dropTake, takeGroup, repeatClip, soundRange, gapAt, closeGap, playedSpans, keepSpans, versesToMarks, stateText, placeRecording, songEnd, clipEnd };
+if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, freeze, pasteClip, copyOf, pasteAll, stretchFrom, stretchSpan, trimStart, trimEnd, procSteps, songNeeds, prune, keepTake, pickTake, dropTake, takeGroup, repeatClip, soundRange, prevStart, gapAt, closeGap, playedSpans, keepSpans, versesToMarks, stateText, placeRecording, songEnd, clipEnd };

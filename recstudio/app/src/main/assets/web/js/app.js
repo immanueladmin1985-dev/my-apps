@@ -191,7 +191,7 @@ function goBack() {
   put('recSet', ic('mic'), recSheet); $('trackFx').onclick = () => { if (app.panel === 'fx') closePanel(); else openFx(); }; $('tuneBtn').onclick = tuneSheet;
   put('tunerBtn', lab('guitar', '조율기'), openTuner); put('listen', lab('headphones', '듣기'), toggleListen);
   put('mixBtn', lab('sliders-horizontal', '믹서'), () => toggleMixer()); put('metro', lab('metronome', '박자'), () => { app.set.metro = !app.set.metro; saveSet(); pushOptions(); showButtons(); });
-  put('toStart', ic('skip-back'), () => setPos(app.range && app.pos > app.range.a ? app.range.a : 0));
+  put('toStart', ic('skip-back'), stepBack); longPress($('toStart'), toFront, () => !app.rec && !app.busy);
   $('play').onclick = togglePlay; $('rec').onclick = startRec; longPress($('rec'), recQuick, () => !app.rec && !app.busyRec && !app.busy); longPress($('metro'), tempoSheet, () => !app.rec && !app.busy);
   const L = $('lyrics'); L.oninput = () => { app.song.lyrics = L.value; saveSoon(); };
   L.onfocus = () => document.body.classList.add('typing'); L.onblur = () => { document.body.classList.remove('typing'); if (app.song) commit(1); };

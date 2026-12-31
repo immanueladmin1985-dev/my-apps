@@ -98,6 +98,12 @@ class FlowTest {
         js("app.sel=app.song.tracks[1].id;selectClip(app.song.tracks[1].clips[0].id);setPos(0)"); val c = "app.song.tracks[1].clips[0]"; Thread.sleep(300)
         val f0 = spot("r.left+xOf($c.start)+4", "r.top+rowY(1)+13"); val f1 = spot("r.left+xOf($c.start)+64", "r.top+rowY(1)+13"); val was = js("return JSON.stringify([$c.start,$c.len])")
         hold(f0, f1, "hold-fade", 60); val fi = (js("return $c.fi") as Number).toLong(); log("fade $fi"); soft("점을 끌어 서서히 커지기 $fi", fi in 270000..300000 && js("return JSON.stringify([$c.start,$c.len])") == was); shot("faded"); js("travel(-1)")
+        // 앞으로 가는 버튼: 누를 때마다 앞 조각으로, 꾹 누르면 맨 앞으로
+        js("window.__h=app.hi;const t=app.song.tracks[1],n=splitClip(app.song,t,t.clips[0],144000);splitClip(app.song,t,n,336000);commit();app.sel=t.id;selectClip(0);setPos(400000)"); val back = ArrayList<Any?>()
+        repeat(4) { dev.click(mid("#toStart").first, mid("#toStart").second); Thread.sleep(350); back.add(js("return app.pos")); if (it == 0) shot("step-back") }; log("back $back"); soft("앞 조각으로 $back", back.joinToString() == "336000, 144000, 0, 0")
+        js("setPos(400000)"); hold(mid("#toStart"), mid("#toStart")); soft("꾹 누르면 맨 앞으로", js("return app.pos===0&&!app.playing") == true)
+        js("setPos(380000);startPlay(380000);await new Promise(z=>setTimeout(z,500))"); dev.click(mid("#toStart").first, mid("#toStart").second); Thread.sleep(300); dev.click(mid("#toStart").first, mid("#toStart").second); Thread.sleep(500)
+        val bp = (js("const p=app.pos,q=app.playing;Nat.stop();stopped();return q?p:-1") as Number).toLong(); log("back while playing $bp"); soft("들으면서 앞 조각으로 $bp", bp in 144000..260000); js("while(app.hi>__h)travel(-1);setPos(0)")
         // 녹음 버튼과 박자 버튼
         hold(mid("#rec"), mid("#rec")); shot("hold-rec"); soft("녹음 버튼 꾹", js("return !app.rec&&/앞부분 듣기/.test(document.querySelector('.sheet').textContent)") == true); js("closeSheet()")
         val me = js("return !!app.set.metro"); hold(mid("#metro"), mid("#metro")); shot("hold-tempo"); soft("박자 버튼 꾹", js("return /빠르기/.test(document.querySelector('.sheet').textContent)&&!!app.set.metro===$me") == true); js("closeSheet()"); Thread.sleep(400)
