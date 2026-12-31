@@ -24,8 +24,8 @@ const R3 = {
     el.className = 'r3';
     el.innerHTML = `<canvas aria-hidden="true"></canvas><div class="r3-os"></div>
       <button class="r3-turn l" type="button" aria-label="왼쪽 보기">${ic('chevron-left')}</button><button class="r3-turn r" type="button" aria-label="오른쪽 보기">${ic('chevron-right')}</button>
-      <button class="r3-back" type="button" hidden>${ic('chevron-left')}<span class="one">뒤로</span></button><p class="r3-load one">방을 준비하고 있어요</p>`;
-    const cv = $('canvas', el), gl = cv.getContext('webgl2', { antialias: false, powerPreference: 'low-power' });
+      <button class="r3-back" type="button" hidden>${ic('chevron-left')}<span class="one">뒤로</span></button><div class="r3-cams"><button class="r3-alb" type="button" hidden></button><button class="r3-cam" type="button" aria-label="사진 찍기"><img src="img/m-camera.webp" alt="" width="96" height="96" draggable="false"></button></div><p class="r3-load one">방을 준비하고 있어요</p>`;
+    const cv = $('canvas', el), gl = cv.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'low-power' });
     if (!gl) { R3.bad = true; return; }
     R3.el = el; R3.cv = cv; R3.gl = gl;
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R3.fail(); });
@@ -42,7 +42,7 @@ const R3 = {
     R3.u = [R3.pa, R3.pb].map(p => new Proxy({}, { get: (o, k) => k in o ? o[k] : (o[k] = gl.getUniformLocation(p, k)) }));
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     const pts = new Map(); let moved = 0, sx = 0, sy = 0;
-    el.addEventListener('pointerdown', e => { if (e.target.closest('.r3-turn, .r3-back')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; sx = e.clientX; sy = e.clientY; R3.vx = R3.vy = 0; R3.kick(); });
+    el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; sx = e.clientX; sy = e.clientY; R3.vx = R3.vy = 0; R3.kick(); });
     el.addEventListener('pointermove', e => {
       const p = pts.get(e.pointerId); if (!p || pts.size > 1) return;
       const dx = e.clientX - p[0], dy = e.clientY - p[1];
@@ -54,7 +54,7 @@ const R3 = {
     el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
     R3.held = () => pts.size > 0;
     /* 옆으로 민 뒤에 손을 떼면서 생기는 누름은 셈하지 않습니다. */
-    el.addEventListener('click', e => { if (moved) { moved = 0; if (!e.target.closest('.r3-turn, .r3-back')) { e.stopPropagation(); e.preventDefault(); } } }, true);
+    el.addEventListener('click', e => { if (moved) { moved = 0; if (!e.target.closest('button')) { e.stopPropagation(); e.preventDefault(); } } }, true);
     $$('.r3-turn', el).forEach(b => { b.onclick = () => R3.look(R3.yaw + (b.classList.contains('l') ? -1 : 1) * Math.PI / 4, R3.near ? 0 : R3.pit, 380); });
     $('.r3-back', el).onclick = () => R3.leave();
     el.addEventListener('keydown', e => {
@@ -83,7 +83,7 @@ const R3 = {
   async load(n) { const tok = R3.tok, im = await R3.img(n); if (tok === R3.tok && !R3.tx[n]) R3.tex(n, im); },
   /* 방을 바꿀 때 */
   open(id) {
-    R3.tok++; Object.keys(R3.tx).forEach(R3.drop); R3.im = {}; R3.room = id; R3.ready = false; R3.near = ''; R3.cu = R3.dk = 0; R3.anim = null; R3.vx = R3.vy = 0; R3.hf = 0; R3.st = null;
+    R3.tok++; Object.keys(R3.tx).forEach(R3.drop); R3.im = {}; R3.room = id; R3.ready = false; R3.near = ''; R3.cu = R3.dk = 0; R3.anim = null; R3.vx = R3.vy = 0; R3.hf = 0; R3.st = null; $('.r3-back', R3.el).hidden = true;
     const D = R3.data(), ws = Object.keys(D.o).sort((a, b) => D.o[b][4] * D.o[b][5] - D.o[a][4] * D.o[a][5]), nm = { 그림: '벽 그림', 등: '등불', 우산: '우산통', 꽃: '꽃병' };
     $('.r3-os', R3.el).innerHTML = ws.map(w => `<div class="r3-p"><div class="es-o" data-o="${w}" role="button" tabindex="0" aria-label="${nm[w] || w}"><i class="es-hit"></i></div></div>`).join('');
     R3.os = $$('.r3-p', R3.el).map(e => { const o = D.o[$('.es-o', e).dataset.o]; return { e, w: $('.es-o', e).dataset.o, d: R3.dir(o[1], o[2]), o }; });
@@ -121,7 +121,7 @@ const R3 = {
   dir(y, p) { return [Math.sin(y) * Math.cos(p), Math.cos(y) * Math.cos(p), Math.sin(p)]; },
   /* 보는 방향의 세 축: 오른쪽, 위, 앞 */
   axes(y, p) { const f = R3.dir(y, p), r = [Math.cos(y), -Math.sin(y), 0]; return [r, [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]], f]; },
-  ratio() { return R3.el.clientHeight / (R3.el.clientWidth || 1) || 1; },
+  ratio() { return R3.rat || R3.el.clientHeight / (R3.el.clientWidth || 1) || 1; },
   wrap(a) { return Math.atan2(Math.sin(a), Math.cos(a)); },
   /* 긴 쪽이 74도 */
   base() { const q = R3.ratio(), v = Math.tan(37 * Math.PI / 180); return 2 * Math.atan(q > 1 ? v / q : v); },
@@ -180,6 +180,32 @@ const R3 = {
     if (R3.ready) R3.draw();
     R3.dirty = false; if (go) R3.kick();
   },
+  /* ----- 사진 -----
+     사진은 그림 파일 대신 보던 방향과 방의 모습(v)만 적어 둡니다. 그래서 저장이 가볍고, 이어 할 때 다시 뽑을 수 있습니다. */
+  snap() {
+    if (!R3.ready || !R3.st) return null;
+    const v = { y: R3.yaw, p: R3.pit, h: R3.hf, q: R3.ratio(), w: R3.near, c: R3.near ? 1 : 0, d: R3.st.dark ? 1 : 0, on: R3.st.on.slice(), s: R3.st.stars };
+    return { v, u: R3.print(v) };
+  },
+  print(v) {
+    const cv = R3.cv, old = [R3.yaw, R3.pit, R3.hf, R3.near, R3.cu, R3.dk, R3.st, cv.width, cv.height], L = 900; let u = '';
+    try {
+      R3.rat = v.q; R3.yaw = v.y; R3.pit = v.p; R3.hf = v.h; R3.near = v.w; R3.cu = v.c; R3.dk = v.d; R3.st = { on: v.on, stars: v.s };
+      cv.width = Math.round(v.q > 1 ? L / v.q : L); cv.height = Math.round(v.q > 1 ? L : L * v.q);
+      R3.draw(); u = cv.toDataURL('image/jpeg', .84);
+    } catch (e) {}
+    R3.rat = 0; [R3.yaw, R3.pit, R3.hf, R3.near, R3.cu, R3.dk, R3.st, cv.width, cv.height] = old;
+    R3.draw(); return u;
+  },
+  /* 이어 할 때: 적어 둔 것으로 사진을 다시 뽑습니다. */
+  async develop(v) {
+    const D = R3.data(), tok = R3.tok, o = v.w && D.o[v.w], c = o && 'c_' + o[0];
+    await Promise.all(['pano', 'dark', 'star'].concat(v.on.filter(n => D.p[n]), c || []).map(R3.load));
+    if (tok !== R3.tok) return '';
+    const u = R3.print(v);
+    if (c && !(R3.near && 'c_' + D.o[R3.near][0] === c)) R3.drop(c);
+    return u;
+  },
   draw() {
     const gl = R3.gl, D = R3.data(), [r, u, f] = R3.axes(R3.yaw, R3.pit), M = new Float32Array([...r, ...u, ...f]), tx = Math.tan(R3.hf / 2), ty = tx * R3.ratio(), W = R3.el.clientWidth, H = R3.el.clientHeight;
     gl.viewport(0, 0, R3.cv.width, R3.cv.height); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R3.tx.dark); gl.activeTexture(gl.TEXTURE0);
@@ -196,8 +222,10 @@ const R3 = {
     const nw = R3.near && D.o[R3.near], ct = nw && R3.tx['c_' + nw[0]];
     if (ct && R3.cu > .01) quad(ct, nw, [0, 0, 720, 720], R3.cu, .07);
     const by = {}; Object.values(D.o).forEach(o => { by[o[0]] = o; });
-    R3.st.on.forEach(n => { const p = D.p[n], t = R3.tx[n]; if (t) quad(t, by[n.split('_')[0]], p, 1); });
+    /* 공은 바닥 그늘이 조각 끝에서 잘려 보여서 가장자리를 흐립니다. */
+    R3.st.on.forEach(n => { const p = D.p[n], t = R3.tx[n]; if (t) quad(t, by[n.split('_')[0]], p, 1, n.startsWith('ball_') ? .05 : 0); });
     if (R3.dk > .02 && R3.tx.star) { gl.uniform1f(U.g, 1); R3.STARS.slice(0, R3.st.stars).forEach(([y, p], i) => { const z = 58 + (i * 37) % 22; quad(R3.tx.star, ['', y * Math.PI / 180, p * Math.PI / 180, .7], [360 - z, 360 - z, 360 + z, 360 + z], R3.dk); }); }
+    if (R3.rat) return;
     /* 누르는 자리 */
     const px = W / 2 / tx;
     R3.os.forEach(({ e, w, d, o }) => {

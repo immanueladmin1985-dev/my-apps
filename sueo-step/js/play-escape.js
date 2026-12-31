@@ -18,6 +18,9 @@ const ES_PLACE = { 그림: '그림 뒤 금고', 등: '등불', 문: '문' };
 const esTell = q => q.type === 'n1' ? q.ko : q.type === 'sub' ? `${q.ko} = ${q.ans}` : q.type === 'clock' ? `${q.ans}시니까 ${q.ans}` : `${q.s[0]} ${q.ans}`;
 const esPlace = w => ES_PLACE[w] || w;
 
+/* 한 판에 찍어 둘 수 있는 사진 */
+const ES_SHOTS = 5;
+
 const Es = {
   G: null, level: 'easy', pick0: 'granny',
   /* 느리게 보기: 한 번 켜면 방과 자물쇠에서 이어집니다. 안 눌렀으면 앱 설정을 따릅니다. */
@@ -78,6 +81,7 @@ const Es = {
   how() {
     Sheet.open('방 탈출 놀이 방법', `<div class="pg-how"><ol>
       <li>방을 옆으로 밀어서 둘러봐요. 물건을 누르면 다가가고, 다시 밀면 물러나요.</li>
+      <li>카메라를 누르면 보이는 모습이 사진으로 남아요. 다섯 장까지 찍을 수 있고, 자물쇠를 풀 때도 꺼내 볼 수 있어요.</li>
       <li>조수가 수어로 단서를 알려 줘요. 말한 곳을 방에서 찾아 눌러 보세요.</li>
       <li>자물쇠가 달린 물건은 누르면 문제가 나와요. 맞히면 열리고, 안에 든 것은 가방으로 들어가요.</li>
       <li>편지에는 문 번호가 한 자리씩 수어로 들어 있어요. 가방의 편지를 누르면 다시 볼 수 있어요.</li>
@@ -97,12 +101,13 @@ const Es = {
   },
   enter(C, V) {
     R3.close();
-    Es.G = { C, day: V.day || '', avoid: V.avoid || [], done: new Set(V.done), miss: new Set(V.miss), seen: new Set(V.seen || []), spot: V.spot || 0, dark: !!V.dark, at: '', sel: null, tap: [], over: false, dial: {}, capT: 0 };
+    Es.G = { C, day: V.day || '', avoid: V.avoid || [], done: new Set(V.done), miss: new Set(V.miss), seen: new Set(V.seen || []), spot: V.spot || 0, dark: !!V.dark, at: '', sel: null, tap: [], over: false, dial: {}, capT: 0,
+      shots: (Array.isArray(V.shots) ? V.shots : []).filter(v => v && Array.isArray(v.on) && v.q > 0).slice(0, ES_SHOTS).map(v => ({ v, u: '' })) };
     Es.room();
   },
   save() {
     const G = Es.G, C = G.C;
-    esRec().save = { rev: ES.REV, level: C.level, room: C.room.room, day: G.day, seed: C.start, avoid: G.avoid, done: [...G.done], miss: [...G.miss], seen: [...G.seen], spot: G.spot, dark: G.dark };
+    esRec().save = { rev: ES.REV, level: C.level, room: C.room.room, day: G.day, seed: C.start, avoid: G.avoid, done: [...G.done], miss: [...G.miss], seen: [...G.seen], spot: G.spot, dark: G.dark, shots: G.shots.map(x => x.v) };
     saveP();
   },
 
@@ -174,7 +179,7 @@ const Es = {
     C.stages.forEach(x => { if (esIs(x.k)) { if (G.done.has(x.i)) open[x.obj] = 1; else if (x.k !== 'key') lock[x.obj] = 1; } });
     if (G.out) open['문'] = 1;
     Es.r3 = R3.use(C.room.room);
-    if (Es.r3) { R3.mount($('.es-pic', b)); R3.set(Object.assign({ dark: G.dark, lock: Object.assign({ 문: 1 }, lock), open }, C.room)); }
+    if (Es.r3) { R3.mount($('.es-pic', b)); R3.set(Object.assign({ dark: G.dark, lock: Object.assign({ 문: 1 }, lock), open }, C.room)).then(Es.develop); Es.cams(); }
     else $('.es-pic', b).innerHTML = roomSVG(Object.assign({ dark: G.dark, lock, open }, C.room));
     const pr = $('.es-prog', b); pr.setAttribute('aria-label', `자물쇠 ${n}개 가운데 ${dn}개 열었어요`);
     pr.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < dn ? 'on' : ''}">${ic(i < dn ? 'check' : 'lock')}</i>`).join('');
@@ -200,6 +205,7 @@ const Es = {
     if (!Es.r3) return;
     if (!R3.still()) { R3.yaw = -.9; R3.pit = -.09; R3.size(); R3.look(0, -.09, 1900); }
     if (!esRec().turn) Es.cap('방을 옆으로 밀어서 둘러보세요', 5000);
+    else if (!esRec().cam) Es.cap('카메라로 찍어 두면 자물쇠 앞에서도 볼 수 있어요', 6000);
   },
   sign() { const q = Es.now(); Es.show($('#pBody .es-say .pv'), q.s, q.who); },
   /* 방 아래쪽에 잠깐 보이는 말 */
@@ -269,6 +275,67 @@ const Es = {
     an.onfinish = end; setTimeout(end, 1400 + i * 180);
   },
 
+  /* ----- 사진 -----
+     방에서 카메라로 다섯 장까지 찍어 두고, 방과 자물쇠 화면에서 꺼내 봅니다. */
+  albHTML(n) { return `<img src="img/o-photo.webp" alt="" width="96" height="96" draggable="false">${n ? `<i class="num">${n}</i>` : ''}`; },
+  cams() {
+    const G = Es.G, a = $('.r3-alb', R3.el), n = G.shots.length;
+    $('.r3-cams', R3.el).hidden = !!G.out;
+    a.hidden = !n; a.innerHTML = Es.albHTML(n); a.setAttribute('aria-label', `찍은 사진 ${n}장 보기`);
+    a.onclick = () => Es.album();
+    $('.r3-cam', R3.el).onclick = () => Es.snap();
+  },
+  snap() {
+    const G = Es.G; if (!G || G.out || G.over) return;
+    if (G.shots.length >= ES_SHOTS) { Es.album('사진은 다섯 장까지예요. 지우면 새로 찍을 수 있어요.'); return; }
+    const x = R3.snap(); if (!x) return;
+    G.shots.push(x); esRec().cam = 1; Es.save(); Es.cams();
+    Es.cap(`사진을 찍었어요. ${G.shots.length}/${ES_SHOTS}`);
+    if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {}
+    /* 찰칵: 화면이 잠깐 밝아지고 사진이 사진첩으로 들어갑니다. */
+    const a = $('.r3-alb', R3.el);
+    if (!a.animate || R3.still() || !x.u) return;
+    const f = document.createElement('i'), im = new Image(); f.className = 'r3-flash'; im.className = 'r3-shot'; im.src = x.u; im.alt = '';
+    R3.el.append(im, f);
+    const r = R3.el.getBoundingClientRect(), z = a.getBoundingClientRect(), k = z.width / r.width;
+    f.animate([{ opacity: .9 }, { opacity: 0 }], { duration: 260, easing: 'ease-out', fill: 'forwards' });
+    im.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.86)', opacity: 1, offset: .35 }, { transform: `translate(${z.left - r.left}px,${z.top - r.top}px) scale(${k})`, opacity: .3 }], { duration: 640, easing: 'ease-in-out', fill: 'forwards' });
+    setTimeout(() => { f.remove(); im.remove(); }, 660);
+  },
+  /* 이어 할 때 사진을 다시 뽑습니다. */
+  async develop() {
+    const G = Es.G; if (!G || G.dev || !R3.ready || !G.shots.some(x => !x.u)) return;
+    G.dev = 1;
+    for (const x of G.shots.slice()) { if (Es.G !== G || !R3.ready) break; if (!x.u) try { x.u = await R3.develop(x.v); } catch (e) {} }
+    G.dev = 0; if (Es.G === G && Es.albumPaint) Es.albumPaint();
+  },
+  album(msg) {
+    const G = Es.G; let at = G.shots.length - 1;
+    Sheet.open('찍은 사진', `<div class="es-alb"><div class="es-ph"></div><div class="es-als"></div><div class="es-alf"><p class="dim" role="status"></p><button class="btn sm" type="button">${ic('trash-2')}<span class="one">지우기</span></button></div></div>`, box => {
+      const ph = $('.es-ph', box), row = $('.es-als', box), p = $('.es-alf p', box), del = $('.es-alf .btn', box);
+      const paint = () => {
+        const x = G.shots[at]; ph.classList.remove('big');
+        ph.innerHTML = x && x.u ? `<img src="${x.u}" alt="${at + 1}번째 사진" draggable="false">` : `<span class="dim">${x ? '사진을 준비하고 있어요' : Es.r3 ? '방에서 카메라를 누르면 사진을 다섯 장까지 찍어 둘 수 있어요' : '이 기기에서는 사진을 찍을 수 없어요'}</span>`;
+        row.innerHTML = Array.from({ length: ES_SHOTS }, (_, i) => { const y = G.shots[i]; return y ? `<button type="button" data-i="${i}" class="${i === at ? 'on' : ''}" aria-pressed="${i === at}" aria-label="${i + 1}번째 사진">${y.u ? `<img src="${y.u}" alt="" draggable="false">` : ''}</button>` : '<i></i>'; }).join('');
+        del.hidden = !x; p.textContent = msg || (x ? '사진을 누르면 더 크게 보여요' : '');
+      };
+      ph.onclick = e => {
+        const im = $('img', ph); if (!im) return;
+        const r = im.getBoundingClientRect(), on = ph.classList.toggle('big');
+        if (on) im.style.transformOrigin = `${(e.clientX - r.left) / r.width * 100}% ${(e.clientY - r.top) / r.height * 100}%`;
+      };
+      row.onclick = e => { const y = e.target.closest('button'); if (y) { at = +y.dataset.i; msg = ''; paint(); } };
+      del.onclick = () => { G.shots.splice(at, 1); at = Math.min(at, G.shots.length - 1); msg = ''; Es.save(); paint(); Es.camSync(); };
+      Es.albumPaint = paint; paint();
+    }, { onClose: () => { Es.albumPaint = null; } });
+  },
+  /* 사진 수가 바뀌면 방과 자물쇠의 단추를 맞춥니다. */
+  camSync() {
+    const n = Es.G.shots.length, x = $('#pBody .es-top .es-pb');
+    if (Es.r3) Es.cams();
+    if (x) x.innerHTML = Es.albHTML(n);
+  },
+
   /* ----- 힌트와 크게 보기 -----
      q 를 주면 자물쇠 화면의 물음입니다. meaning 은 뜻 칸을 처음부터 펼칠지 */
   hint(meaning, q0) {
@@ -312,7 +379,8 @@ const Es = {
   /* ----- 자물쇠 화면의 틀 ----- */
   /* o: { t 이름, d 할 일, body, foot, again 처음부터 다시 보기 } */
   sheet(o) {
-    const b = Play.frame(o.title, `<div class="es ek ${o.cls || ''}"><div class="es-top"><b class="one es-lk">${esc(o.t)}</b><span class="sp"></span>${o.again ? `<button class="btn sm es-ib es-re" type="button" aria-label="처음부터 다시 보기">${ic('rotate-ccw')}</button>${Es.slowHTML()}` : ''}<button class="btn sm" id="esHint" type="button">${ic('circle-help')}<span class="one">힌트</span></button></div><p class="ek-h">${esc(o.d)}</p>${o.body}</div>`, { btns: o.btns });
+    const b = Play.frame(o.title, `<div class="es ek ${o.cls || ''}"><div class="es-top"><b class="one es-lk">${esc(o.t)}</b><span class="sp"></span>${o.again ? `<button class="btn sm es-ib es-re" type="button" aria-label="처음부터 다시 보기">${ic('rotate-ccw')}</button>${Es.slowHTML()}` : ''}${Es.r3 ? `<button class="btn sm es-ib es-pb" type="button" aria-label="찍은 사진 보기">${Es.albHTML(Es.G.shots.length)}</button>` : ''}<button class="btn sm" id="esHint" type="button">${ic('circle-help')}<span class="one">힌트</span></button></div><p class="ek-h">${esc(o.d)}</p>${o.body}</div>`, { btns: o.btns });
+    const ab = $('.es-pb', b); if (ab) ab.onclick = () => Es.album();
     if (o.again) { $('.es-re', b).onclick = () => o.again(); Es.slowBind(b); }
     return b;
   },
