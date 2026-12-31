@@ -484,6 +484,22 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
 .fs-lives { display: flex; gap: 6px; }
 .fs-lives i { width: 12px; height: 12px; border-radius: 50%; background: var(--s3); }
 .fs-lives i.on { background: var(--err); }
+/* 손으로 답할 때도 보기를 두 줄로 두어, 수어가 작아지지 않게 */
+.hand-on .fs-top ~ .ls-stage > .opts { grid-template-columns: 1fr 1fr; }
+.hand-on .fs-top ~ .ls-stage > .opts .opt { gap: 10px; font-size: 26px; }
+/* 눕힌 휴대폰: 왼쪽에 수어, 오른쪽에 점수·물음·보기를 두어 스크롤 없이 한눈에 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .ls-body:has(> .fs-top) { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: 16px; align-content: start; padding-top: 4px; padding-bottom: 8px; }
+  .ls-body > .fs-top ~ .ls-stage { display: contents; }
+  .ls-body > .fs-top ~ .ls-stage > .pv { grid-area: 1 / 1 / 4 / 2; position: relative; width: 100%; margin: 0; }
+  .ls-body > .fs-top ~ .ls-stage .pl-box { width: 100%; aspect-ratio: auto; height: max(160px, calc(100dvh - 148px)); }
+  .ls-body > .fs-top ~ .ls-stage .pl-bar { position: absolute; z-index: 4; left: 8px; bottom: 8px; margin: 0; }
+  .ls-body > .fs-top ~ .ls-stage > .opts { grid-area: 3 / 2; gap: 8px; }
+  .ls-body > .fs-top ~ .ls-stage > .opts .opt { min-height: 58px; padding: 6px 10px; }
+  .ls-body > .fs-top ~ .ls-stage .pl-box .pl-tip { bottom: 60px; }
+  .ls-body > .fs-top { grid-area: 1 / 2; margin: 0; }
+  .ls-body > .fs-top ~ .ls-q { grid-area: 2 / 2; margin: 4px 0 10px; font-size: 17px; }
+}
 .fin-2 { grid-template-columns: repeat(2, 1fr); max-width: 300px; }
 .fin .btn.wide { max-width: 300px; }
 /* 지문자로 쓰기 */

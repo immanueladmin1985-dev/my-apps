@@ -57,6 +57,7 @@ const loadMotion = (id, file) => keep(motions, id + '/' + file, async () => {
 /* ---------- 낱말 여러 개를 한 문장으로 잇기 ----------
    낱말마다 팔을 내렸다가 다시 올리지 않고, 앞 낱말의 마지막 자세에서 다음 낱말의 첫 자세로 바로 넘어가게 새 동작 하나로 묶습니다.
    ab[0] 은 첫 자세에 닿는 장면, ab[1] 은 마지막 자세를 보여 준 장면입니다. */
+const DIP = 0.3; // 같은 글자가 잇달아 나올 때 손을 내리는 깊이
 const JOINTS = ['L_UpperArm', 'R_UpperArm', 'L_Forearm', 'R_Forearm', 'L_Hand', 'R_Hand'];
 const ease = u => u * u * u * (10 - 15 * u + 6 * u * u);
 const quat = (out, w, i) => out.set(w.q[i], w.q[i + 1], w.q[i + 2], w.q[i + 3]).normalize();
@@ -74,8 +75,10 @@ function swing(p, side, move) {
   arm.quaternion.premultiply(wq.clone().invert().multiply(rq).multiply(wq)).normalize();
   p.root.updateMatrixWorld(true);
 }
-/* hold 에 든 낱말(차례 번호)은 끝 자세로 잠깐 머문 뒤 다음으로 넘어갑니다. 여러 말을 이어 할 때 말과 말 사이를 띄웁니다. */
+/* hold 에 든 낱말(차례 번호)은 끝 자세로 잠깐 머문 뒤 다음으로 넘어갑니다. 여러 말을 이어 할 때 말과 말 사이를 띄웁니다.
+   hold 가 { stay: 장면 수 } 이면 지문자로 봅니다. 글자마다 그만큼 멈춰 손 모양을 읽을 수 있게 하고, 같은 글자가 잇달아 나오면(학교의 ㄱㄱ) 손을 살짝 내렸다가 다시 듭니다. */
 function stitch(p, ws, hold) {
+  const stay = hold && !Array.isArray(hold) ? hold.stay : 0;
   const B = p.bones.length * 4, names = [...new Set(ws.flatMap(w => w.fxNames))], q = [], pos = [], fx = [], at = [0];
   const jt = JOINTS.map(n => p.bones.indexOf(p.node[n]) * 4);
   const ab = ws.map(w => { const a = w.ab || [Math.min(18, w.frames >> 2), Math.max(w.frames - 26, w.frames >> 1)]; return [Math.min(a[0], a[1]), a[1]]; });
@@ -89,7 +92,8 @@ function stitch(p, ws, hold) {
       put(p, v.q, e * B, [0, 1, 2].map(i => v.p0[i] + v.p[e * 3 + i])); const A = hands(p);
       put(p, w.q, from * B, [0, 1, 2].map(i => w.p0[i] + w.p[from * 3 + i])); const Z = hands(p);
       const go = Math.max(A[0].distanceTo(Z[0]), A[1].distanceTo(Z[1]));
-      const N = Math.round(Math.min(28, Math.max(8, 4 + far * 0.13, 5 + go * 12))), one = new Array(B);
+      const twice = !!stay && w === v;
+      const N = twice ? 18 : Math.round(Math.min(28, Math.max(8, 4 + far * 0.13, 5 + go * 12))), one = new Array(B);
       for (let k = 1; k < N; k++) {
         const u = ease(k / N), f = Math.max(0, from - (N - k) * 0.35), g = Math.min(v.frames - 1, e + k * 0.2);
         /* 장면 사이의 자리도 섞어서 읽습니다. 가까운 장면으로 맞추면 손이 한 칸씩 튀어 떨려 보입니다. */
@@ -109,6 +113,7 @@ function stitch(p, ws, hold) {
           const [R, L] = hands(p), gap = R.distanceTo(L), keepOff = Math.min(0.16, A[0].distanceTo(A[1]) * (1 - u) + Z[0].distanceTo(Z[1]) * u);
           if (gap < keepOff - 0.004) { R.sub(L); R.z += 0.03; swing(p, 'R', R.setLength(keepOff - gap)); fix[0] = 1; }
         }
+        if (twice) { swing(p, 'R', new THREE.Vector3(0, -DIP * bump, 0)); fix[0] = 1; }
         'RL'.split('').forEach((s, i) => { if (fix[i]) { const b = p.bones.indexOf(p.node[s + '_UpperArm']) * 4, x = p.node[s + '_UpperArm'].quaternion; one[b] = x.x; one[b + 1] = x.y; one[b + 2] = x.z; one[b + 3] = x.w; } });
         for (let i = 0; i < B; i++) q.push(Math.round(one[i] * 32767));
         pos.push(...at3);
@@ -136,7 +141,7 @@ function stitch(p, ws, hold) {
       for (let i = 0; i < B; i++) q.push(w.q[f * B + i]);
       for (let i = 0; i < 3; i++) pos.push(w.p0[i] + w.p[f * 3 + i]);
       names.forEach(m => fx.push(val(w, f, m)));
-      if (f === to && !held && hold && hold.includes(n)) { held = 10; }
+      if (!held && (stay ? f === ab[n][1] : f === to && hold && hold.includes(n))) held = stay || 10;
       if (held > 0) { held--; if (held) f--; }
     }
   });
@@ -189,12 +194,15 @@ function lowest() {
 
 /* ---------- 카메라: 한 손가락은 돌리기, 두 손가락은 확대 ---------- */
 let near = false, zoom = 1, snap = true, low = -0.7;
+let tight = false; // 지문자·지숫자: 한 손을 가슴 앞에서만 움직이므로 몸통까지만 크게 잡음
+const CHEST = [1.16, -0.74]; // 위(머리 끝)와 아래(손끝이 가장 낮은 자리)
 const cam = { yaw: 0, pitch: 0.03, dist: 6, at: new THREE.Vector3() }, goal = { yaw: 0, pitch: 0.03 };
 const tan = Math.tan((27 * Math.PI) / 360);
 function aim(dt) {
   const top = who.top || TOP[who.id];
   let w = 2.3, h = Math.max(who.level ? top - who.level(-0.75) : 1.95, top - low + (who.level ? 0.32 : 0.16));
-  want.set(0, top - Math.max(h, w / camera.aspect) / 2, 0.12);
+  const up = tight && !who.level ? CHEST[0] : top; if (up !== top) { w = 1.7; h = up - CHEST[1]; }
+  want.set(0, up - Math.max(h, w / camera.aspect) / 2, 0.12);
   if (near) {
     if (who.spot) { who.spot('R', pa); who.spot('L', pb); } else { who.node.R_Finger2.getWorldPosition(pa); who.node.L_Finger2.getWorldPosition(pb); }
     if (pb.y > -1.45 && pa.distanceTo(pb) < 1.6) { want.addVectors(pa, pb).multiplyScalar(0.5); w = Math.max(1.05, Math.abs(pa.x - pb.x) + 0.8); h = Math.max(1, Math.abs(pa.y - pb.y) + 0.8); }
@@ -265,6 +273,7 @@ export const View = {
     if (View.owner !== owner) return false;
     if (who) scene.remove(who.root);
     who = p; once = ws.length > 1; word = once ? stitch(p, ws, hold) : ws[0]; scene.add(who.root);
+    tight = !!(hold && hold.stay);
     canvas.setAttribute('aria-label', label); box.prepend(canvas); ro.disconnect(); ro.observe(box);
     low = lowest(); near = false; View.front(); snap = true; resize(); View.again();
     on = true; prev = performance.now(); if (!raf) raf = requestAnimationFrame(frame);

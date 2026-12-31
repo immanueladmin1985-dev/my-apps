@@ -33,7 +33,7 @@ function numOptions(it) {
 }
 function gameSheet() {
   const row = (m, icn, t, d) => `<button class="card act" data-m="${m}">${actPic(m === 'num' ? 'm-num' : 'm-spell', icn)}<span class="act-t"><b class="one">${t}</b><span class="dim">${d} · 가장 높은 점수 <span class="num">${fastBest(m)}</span></span></span>${ic('chevron-right')}</button>`;
-  Sheet.open('빨리 읽기 놀이', `<p class="dim">맞힐수록 영상이 빨라지고, 세 번 틀리면 끝나요.</p>
+  Sheet.open('빨리 읽기 놀이', `<p class="dim">맞힐수록 수어가 빨라지고, 세 번 틀리면 끝나요.</p>
     <div class="gm-list">${row('spell', 'list-checks', '지문자', '지문자로 쓴 낱말 읽기')}${row('num', 'hash', '지숫자', '1부터 100까지 수 읽기')}</div>`, box => {
     $('.gm-list', box).onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; Sheet.close(); Lesson.startGame(b.dataset.m); };
   });
@@ -56,6 +56,8 @@ Lesson.nextFast = function () {
   G.used.push(w); if (G.used.length > 30) G.used.shift();
   return { k: 'fast', word: w };
 };
+/* 지문자를 이어 할 때 글자마다 멈춰 보여 주는 장면 수(1초에 30장면). 빨라지면 같이 짧아집니다. */
+const FAST_STAY = 14;
 function fastTop(G, speed) {
   return `<div class="fs-top"><span class="fs-score">점수 <b class="num">${G.score}</b></span><span class="fs-speed num">빠르기 ${speed.toFixed(1)}배</span><span class="fs-lives" aria-label="남은 기회 ${G.lives}번">${[0, 1, 2].map(k => `<i class="${k < G.lives ? 'on' : ''}"></i>`).join('')}</span></div>`;
 }
@@ -64,7 +66,7 @@ STEP.fastn = function (s, body) {
   body.innerHTML = `${fastTop(G, speed)}
     <h2 class="ls-q">이 지숫자는 몇일까요?</h2>
     <div class="ls-stage"><div class="pv"></div><div class="opts">${opts.map((o, k) => `<button class="opt big" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o.w)}</span></button>`).join('')}</div></div>`;
-  Lesson.player = makePlayer($('.pv', body), { noSlow: true }); Lesson.player.setRate(speed); Lesson.player.play([s.it]);
+  Lesson.player = makePlayer($('.pv', body), { noSlow: true, avatar: true, first: true, quiz: true, stay: FAST_STAY }); Lesson.player.setRate(speed); Lesson.player.play([s.it]);
   body.querySelector('.opts').onclick = e => {
     const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
     const sel = +b.dataset.k, ok = opts[sel] === s.it;
@@ -82,7 +84,7 @@ STEP.fast = function (s, body) {
   body.innerHTML = `${fastTop(G, speed)}
     <h2 class="ls-q">지문자로 쓴 낱말을 고르세요</h2>
     <div class="ls-stage"><div class="pv"></div><div class="opts">${opts.map((o, k) => `<button class="opt" data-k="${k}" data-hn="${handNum(k)}">${hnBadge(k)}<span class="one">${esc(o)}</span></button>`).join('')}</div></div>`;
-  Lesson.player = makePlayer($('.pv', body), { noSlow: true }); Lesson.player.setRate(speed); Lesson.player.play(js, { seq: true });
+  Lesson.player = makePlayer($('.pv', body), { noSlow: true, avatar: true, first: true, quiz: true, stay: FAST_STAY }); Lesson.player.setRate(speed); Lesson.player.play(js, { seq: true });
   body.querySelector('.opts').onclick = e => {
     const b = e.target.closest('.opt'); if (!b || Lesson.cur.done) return;
     const sel = +b.dataset.k, ok = opts[sel] === s.word;

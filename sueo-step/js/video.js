@@ -46,7 +46,8 @@ const Avatar = {
    opts.first 를 켜면 고른 아바타라도 영상을 고른 적이 없을 때 처음부터 아바타로 보여 줍니다(여행 이야기).
    opts.slot 은 두 칸을 나란히 둘 때 둘째 칸에 1 을 줍니다.
    opts.bg 에 그림 주소를 주면 아바타 뒤에 흐릿하게 깝니다(여행 이야기의 장면).
-   opts.quiz 는 문제 화면이라 아바타 설명 글에 낱말을 넣지 않습니다. */
+   opts.quiz 는 문제 화면이라 아바타 설명 글에 낱말을 넣지 않습니다.
+   opts.stay 는 지문자를 이어 할 때 글자마다 멈춰 보여 줄 장면 수입니다(1초에 30장면). 손이 잘 보이게 상반신만 크게 잡습니다. */
 function makePlayer(host, opts) {
   opts = opts || {};
   host.classList.add('pl');
@@ -165,7 +166,7 @@ function makePlayer(host, opts) {
   return {
     play(items, o) {
       o = o || {}; const had = list.length > 0; if (o.person !== undefined) person = o.person;
-      list = items.filter(Boolean); seq = list.length > 1 || !!o.seq; onEnd = o.onEnd || null; onStep = o.onStep || null; onDone = o.onDone || null; hold = o.hold || null;
+      list = items.filter(Boolean); seq = list.length > 1 || !!o.seq; onEnd = o.onEnd || null; onStep = o.onStep || null; onDone = o.onDone || null; hold = o.hold || (opts.stay ? { stay: opts.stay } : null);
       steps.hidden = !seq || list.length < 2;
       steps.innerHTML = list.map(() => '<i></i>').join('');
       vs.forEach(v => { v.dataset.w = ''; });
