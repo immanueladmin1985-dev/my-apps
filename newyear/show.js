@@ -22,6 +22,7 @@
   }
   function tick() {
     var M = NY.mode(), left = M.at - NY.now(), s = Math.ceil(left / 1000), p = s > 10 ? 'before' : s > 0 ? 'last' : left > -14000 ? 'burst' : 'after';
+    var only = NY.only(); B.classList.toggle('only', only); if (only && p === 'after') p = 'burst'; /* 문구만 띄우기 */
     if (p !== phase) {
       var was = phase; phase = p; B.dataset.phase = p;
       if (p === 'burst') { fireUntil = performance.now() + 32000; nextFire = 0; $('last').className = 'num'; $('last').textContent = ''; }

@@ -135,6 +135,7 @@
     if (act) { var b = document.createElement('button'); b.textContent = act; b.onclick = function () { d.remove(); fn(); }; d.append(b); }
     box.append(d); setTimeout(function () { d.remove(); }, act ? 7000 : 4500);
   }
-  window.NY = { mode: function () { return M; }, now: now, phase: phase, on: function (f) { subs.push(f); }, start: start, practice: practice, erase: erase, undo: undo, link: link, qr: qr, tell: tell, linked: linked, toast: toast, realAt: function () { return realTarget().at; } };
+  function only(v) { if (v != null) put('newyear:only', v ? 1 : null); return !!load('newyear:only'); }
+  window.NY = { only: only, mode: function () { return M; }, now: now, phase: phase, on: function (f) { subs.push(f); }, start: start, practice: practice, erase: erase, undo: undo, link: link, qr: qr, tell: tell, linked: linked, toast: toast, realAt: function () { return realTarget().at; } };
   window.__ny = { mode: NY.mode, link: link, net: function () { return net; }, off: function () { return off; }, holder: function () { return holder; } };
 })();

@@ -14,6 +14,8 @@
     if ($('time').dataset.v !== k + t) { $('time').dataset.v = k + t; var sm = document.createElement('small'); sm.textContent = k; $('time').textContent = ''; $('time').append(sm, t); }
     var near = NY.realAt() - NY.now(); $('bTry').textContent = M.practice ? '연습 끝내기' : '연습하기'; $('bTry').hidden = !M.practice && near > 0 && near < 180000;
   }
+  function onlyLabel() { $('bOnly').textContent = NY.only() ? '기도제목도 띄우기' : '문구만 띄우기'; }
+  $('bOnly').onclick = function () { NY.only(!NY.only()); onlyLabel(); }; onlyLabel();
   $('bTry').onclick = function () {
     if (NY.mode().practice) return NY.practice(false);
     dialog('1분 뒤로 맞춰 연습하기', '보여 줄 화면의 QR코드도 잠시 연습용으로 바뀝니다. 연습에서 받은 기도제목은 남지 않고, 연습을 끝내면 원래 화면으로 돌아옵니다.', [['취소'], ['연습 시작', function () { NY.practice(true, 60); }, true]]);
@@ -73,7 +75,7 @@
   var pip = null;
   $('bMini').onclick = async function () {
     if (pip) { pip.close(); return; }
-    var url = new URL('show.html?peek=1&mini=1&v=12', location.href).href;
+    var url = new URL('show.html?peek=1&mini=1&v=13', location.href).href;
     if (window.documentPictureInPicture) try {
       pip = await documentPictureInPicture.requestWindow({ width: 512, height: 288 });
       var d = pip.document, f = d.createElement('iframe'); d.title = '새해 카운트다운'; d.body.style.cssText = 'margin:0;background:#0a1122;overflow:hidden';

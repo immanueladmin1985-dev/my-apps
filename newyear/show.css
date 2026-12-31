@@ -84,3 +84,8 @@ a.btn { text-decoration: none; }
   .small #after footer { left: 3vw; right: 3vw; bottom: 3vh; } .small .mini p { display: none; } .small .mini .qr { width: 29vh; padding: 1.2vh; }
   .small .year { font-size: 3.4vw; } .small .year b { font-size: 5vw; }
 }
+
+/* 문구만 띄우기: QR코드와 기도제목 없이 */
+body.only .invite, body.only .gathered { display: none; }
+body.only #count { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+body.only .digits { margin: 0; }
