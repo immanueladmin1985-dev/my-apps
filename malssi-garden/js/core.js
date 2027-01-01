@@ -513,17 +513,29 @@
   // 곡은 sfx/music/ 에 두고 TRACKS 에 적는다 (모두 끝과 처음이 이어지게 다듬은 반복용). 배우기 지도와 마을에서만 작게 반복하고,
   // 레슨·놀이·낚시·땅굴·곤충 배틀 중, 다른 화면, 앱을 내렸을 때는 서서히 끈다. 주민이 말할 때는 소리를 줄인다.
   // 한 곡을 두 번 돌면 다음 곡으로 3초 겹쳐 넘어간다. 다음 곡은 지금 곡이 시작할 때 미리 받아 둔다(받기 전이면 지금 곡을 더 돈다).
-  // 곡 고르기: 밤(20~5시) 곡 → 날씨 곡 → 달력(calendar.js id) 곡 순서로 지금 맞는 것이 있으면 4번에 3번은 그 곡, 1번은 정원 곡.
+  // 곡 고르기: 밤(20~5시) 곡 → 날씨 곡 → 달력(calendar.js id, 겹치면 lv 큰 것) 곡 순서로 지금 맞는 것이 있으면 4번에 3번은 그 곡, 1번은 정원 곡.
   // mp3 앞뒤에 붙는 빈 표본은 소리가 처음·마지막으로 나는 곳을 찾아 반복 구간(loopStart·loopEnd)에서 뺀다
   // 곡을 더할 때: { id, f, night: true } / { id, f, wx: 'rain' } / { id, f, cal: 'newyear' } 처럼 줄을 더한다 (정원 곡은 pool: 'garden', sw.js IMGS 에도 넣는다)
   var TRACKS = [
     { id: 'garden1', f: 'sfx/music/garden1.mp3', pool: 'garden' },   // Stable Audio 3
     { id: 'garden2', f: 'sfx/music/garden2.mp3', pool: 'garden' },   // 제미나이(Lyria 3) 1번
-    { id: 'garden3', f: 'sfx/music/garden3.mp3', pool: 'garden' }    // 제미나이(Lyria 3) 2번
+    { id: 'garden3', f: 'sfx/music/garden3.mp3', pool: 'garden' },   // 제미나이(Lyria 3) 2번
+    // 아래는 계절·행사·날씨·밤 곡 (모두 제미나이 Lyria 3, 2027-01-01). 처음 필요할 때 받는다.
+    // lv: 달력 곡끼리 겹치면 큰 수가 3번에 2번 (행사 3·2 > 계절 1). 크리스마스 곡은 12월(xmasdeco)만, 1~2월은 설날 곡과 겨울 곡
+    { id: 'night', f: 'sfx/music/night.mp3', night: true },
+    { id: 'rain', f: 'sfx/music/rain.mp3', wx: 'rain' },
+    { id: 'newyear', f: 'sfx/music/newyear.mp3', cal: 'newyear', lv: 3 },
+    { id: 'xmas', f: 'sfx/music/xmas.mp3', cal: 'xmasdeco', lv: 2 },
+    { id: 'chuseok', f: 'sfx/music/chuseok.mp3', cal: 'songpyeon', lv: 2 },
+    { id: 'winter', f: 'sfx/music/winter.mp3', cal: 'winter', lv: 1, wx: 'snow' },   // 눈 오는 날에는 날씨 곡으로도 나온다
+    { id: 'spring', f: 'sfx/music/spring.mp3', cal: 'spring', lv: 1 },
+    { id: 'summer', f: 'sfx/music/summer.mp3', cal: 'summer', lv: 1 },
+    { id: 'autumn', f: 'sfx/music/autumn.mp3', cal: 'autumn', lv: 1 }
   ];
   var XF = 3, LOOPS = 2;
   var BGM = { bufs: {}, loading: {}, fails: {}, cur: null, old: null, xfUntil: 0, nextId: null, firstId: null, saved: null, unlocked: false };
   M.BGM_TRACKS = TRACKS;
+  M.bgmPick = function (except) { return bgmPick(except); };   // 시험용: 지금 고를 곡
   function bgmWanted() {
     var P = M.P, bc = document.body.classList;
     if (!P || P.set.bgm === false || M.adminOnly || document.visibilityState !== 'visible' || !BGM.unlocked) return false;
@@ -545,7 +557,12 @@
     var ok = TRACKS.filter(usable);
     var sp = ok.filter(function (t) { return t.night && night; });
     if (!sp.length) sp = ok.filter(function (t) { return t.wx && t.wx === wx; });
-    if (!sp.length) sp = ok.filter(function (t) { return t.cal && M.calOn && M.calOn(t.cal); });
+    if (!sp.length) {
+      sp = ok.filter(function (t) { return t.cal && M.calOn && M.calOn(t.cal); });
+      var top = Math.max.apply(null, sp.map(function (t) { return t.lv || 1; }).concat([0]));
+      var hi = sp.filter(function (t) { return (t.lv || 1) === top; }), lo = sp.filter(function (t) { return (t.lv || 1) !== top; });
+      sp = lo.length && Math.random() >= 2 / 3 ? lo : hi;   // 겹치면 행사 곡이 먼저(3번에 2번), 계절 곡도 가끔 나온다
+    }
     var garden = ok.filter(function (t) { return t.pool === 'garden'; });
     var list = sp.length && (!garden.length || Math.random() < 0.75) ? sp : garden;
     if (!list.length) return null;
