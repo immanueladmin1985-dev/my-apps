@@ -25,7 +25,7 @@
 
 ## 효과음
 - 기본 분위기는 `garden`(정원, `sfx/garden/`, Stable Audio 3 로 만든 소리, 2026-12-22). 정원에는 ok·bad·win·coin·tap 만 있고(core.js `GARDEN_HAS`), 나머지 소리는 `sfx/cute/` 것을 쓴다. 예전 기본은 `cute`(아기자기, fastmotion SFX Kit CC0). `M.sfx(이름, 크기)`. 기본 이름(ok·bad·pop·merge·coin·win·tap) 말고 cast·splash·reel·catch·sparkle·whoosh·poof·bell·page·boing·step 은 cute 에만 있고, 다른 분위기에서는 core.js `SFX_MORE`의 대신할 소리로 난다. 새 소리 파일을 넣으면 sw.js 목록에도 넣는다.
-- 배경음악: `sfx/garden/bgm.mp3`(끝과 처음이 이어지는 50초). core.js 배경음악 부분이 배우기 지도(`learn`)와 마을(`garden`) 탭에서만 Web Audio 로 반복 재생하고(`M.curTab()`), `in-lesson`·`in-mini`·`#fishing`·`#digGame`·`#bbattle` 중에는 끈다. 주민이 말할 때(speechSynthesis)는 줄인다. 설정 `P.set.bgm`(기본 켬), `P.set.bgmVol`(0.1·0.2·0.35). 새 전체 화면 놀이를 만들면 그 조건(`bgmWanted`)에 넣는다.
+- 배경음악: 곡은 `sfx/music/`(끝과 처음이 이어지게 다듬은 반복용 mp3)에 두고 core.js `TRACKS`에 적는다. 지금은 정원 곡 3곡(`garden1` Stable Audio 3, `garden2`·`garden3` 제미나이 Lyria 3, 2027-01-01). 한 곡을 두 번 돌면 다음 곡으로 3초 겹쳐 넘어가고, 밤(`night: true`) → 날씨(`wx`) → 달력(`cal`: calendar.js id) 곡이 지금 맞으면 4번에 3번은 그 곡을 고른다. 정원 곡은 sw.js `IMGS`에 넣어 미리 받고, 계절·행사 곡은 처음 필요할 때 받는다(sw.js `isAsset`가 `sfx/music/`을 그림처럼 한 번만 받음). 배우기 지도(`learn`)와 마을(`garden`) 탭에서만 Web Audio 로 재생하고(`M.curTab()`), `in-lesson`·`in-mini`·`#fishing`·`#digGame`·`#bbattle` 중에는 끈다. 주민이 말할 때(speechSynthesis)는 줄인다. 설정 `P.set.bgm`(기본 켬), `P.set.bgmVol`(0.1·0.2·0.35). 새 전체 화면 놀이를 만들면 그 조건(`bgmWanted`)에 넣는다. 곡 프롬프트와 다듬기 원본은 프로젝트 폴더 `malssi-garden/audio/`.
 
 ## 게임 규칙
 - 낚시: 화면 전체 장면(js/fishing.js scene)에서 왼쪽 단추로 장비·미끼를 고르고, 오른쪽 아래 큰 단추가 던지기 → 당기기 → 꾹 눌러 감기로 바뀐다. 줄 팽팽함은 단추 둘레 원. 잡은 뒤 주 버튼은 "가방에 넣고 계속 낚시하기"이고, 다시 던지는 것은 사용자가 직접 누른다(장비·미끼를 바꿀 수 있게 자동으로 던지지 않는다). 미끼로는 ★1, 값 60 이하, 많이 가진 물고기부터 쓰고, 다음에 쓸 물고기를 미끼 창에 보여 준다.

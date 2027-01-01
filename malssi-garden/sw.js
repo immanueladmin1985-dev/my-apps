@@ -3,8 +3,8 @@
 // - 코드를 고치면 CODE 버전만 올린다. 그림은 다시 받지 않는다.
 // - 그림을 추가하면 IMGS 목록에 넣고 IMG 버전을 올린다. 이미 받은 그림은 예전 저장소에서 옮겨 담아 다시 받지 않는다.
 // - 같은 이름의 그림을 새 그림으로 바꿨다면 FRESH 에도 넣는다.
-const CODE = 'malssi-code-v253';
-const IMG = 'malssi-img-v22';
+const CODE = 'malssi-code-v254';
+const IMG = 'malssi-img-v23';
 const KEEP = [CODE, IMG];
 const FRESH = ['./img/ui/ic-coin.png', './img/ui/ic-water.png', './img/w/dc-trophy-gold.png', './img/w/dc-trophy-silver.png', './img/w/dc-trophy-bronze.png', './img/w/dc-starlamp.png', './img/w/dc-starstatue.png', './img/w/dc-telescope.png', './img/w/bug-treefrog.png', './img/w/bug-slug.png', './img/w/fish-rainbowfish.png', './img/cust-tortoise.png', './img/cust-tortoise-happy.png', './img/w/ch-tortoise-front.png', './img/w/ch-tortoise-side.png', './img/w/ch-tortoise-back.png', './img/w/ch-tortoise-happy.png', './img/w/h-tortoise.png', './img/cust-polar.png', './img/cust-polar-happy.png', './img/w/ch-polar-front.png', './img/w/ch-polar-side.png', './img/w/ch-polar-back.png', './img/w/ch-polar-happy.png', './img/w/h-polar.png'];   // 같은 이름으로 그림을 바꿨을 때만 여기에 넣는다 (IMG 버전을 올리면 새로 받는다)
 const CORE = [
@@ -191,10 +191,12 @@ const CORE = [
   './sfx/garden/error.mp3',
   './sfx/garden/level-up.mp3',
   './sfx/garden/reward.mp3',
-  './sfx/garden/press.mp3',
-  './sfx/garden/bgm.mp3'
+  './sfx/garden/press.mp3'
 ];
 const IMGS = [
+  './sfx/music/garden1.mp3',
+  './sfx/music/garden2.mp3',
+  './sfx/music/garden3.mp3',
   './img/ui/badge-rabbit.png',
   './img/mg-bg-sea.webp',
   './img/mg-bg-beach.webp',
@@ -2056,7 +2058,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => KEEP.indexOf(k) < 0).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
-const isAsset = p => /\/img\/|\/vendor\/fonts\/.*\.(woff2?|ttf|otf)$/.test(p);
+const isAsset = p => /\/img\/|\/sfx\/music\/|\/vendor\/fonts\/.*\.(woff2?|ttf|otf)$/.test(p);   // 배경음악(sfx/music)도 그림처럼 한 번 받으면 다시 받지 않는다
 self.addEventListener('fetch', e => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);

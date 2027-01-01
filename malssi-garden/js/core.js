@@ -510,10 +510,20 @@
     } catch (e) {}
   };
   // ---------- 배경음악 ----------
-  // sfx/garden/bgm.mp3 (Stable Audio 3, 끝과 처음이 이어지게 다듬은 50초). 배우기 지도와 마을에서만 작게 반복하고,
+  // 곡은 sfx/music/ 에 두고 TRACKS 에 적는다 (모두 끝과 처음이 이어지게 다듬은 반복용). 배우기 지도와 마을에서만 작게 반복하고,
   // 레슨·놀이·낚시·땅굴·곤충 배틀 중, 다른 화면, 앱을 내렸을 때는 서서히 끈다. 주민이 말할 때는 소리를 줄인다.
+  // 한 곡을 두 번 돌면 다음 곡으로 3초 겹쳐 넘어간다. 다음 곡은 지금 곡이 시작할 때 미리 받아 둔다(받기 전이면 지금 곡을 더 돈다).
+  // 곡 고르기: 밤(20~5시) 곡 → 날씨 곡 → 달력(calendar.js id) 곡 순서로 지금 맞는 것이 있으면 4번에 3번은 그 곡, 1번은 정원 곡.
   // mp3 앞뒤에 붙는 빈 표본은 소리가 처음·마지막으로 나는 곳을 찾아 반복 구간(loopStart·loopEnd)에서 뺀다
-  var BGM = { fails: 0, buf: null, loading: false, src: null, gain: null, at: 0, pos: 0, on: false, a: 0, b: 0, unlocked: false };
+  // 곡을 더할 때: { id, f, night: true } / { id, f, wx: 'rain' } / { id, f, cal: 'newyear' } 처럼 줄을 더한다 (정원 곡은 pool: 'garden', sw.js IMGS 에도 넣는다)
+  var TRACKS = [
+    { id: 'garden1', f: 'sfx/music/garden1.mp3', pool: 'garden' },   // Stable Audio 3
+    { id: 'garden2', f: 'sfx/music/garden2.mp3', pool: 'garden' },   // 제미나이(Lyria 3) 1번
+    { id: 'garden3', f: 'sfx/music/garden3.mp3', pool: 'garden' }    // 제미나이(Lyria 3) 2번
+  ];
+  var XF = 3, LOOPS = 2;
+  var BGM = { bufs: {}, loading: {}, fails: {}, cur: null, old: null, xfUntil: 0, nextId: null, firstId: null, saved: null, unlocked: false };
+  M.BGM_TRACKS = TRACKS;
   function bgmWanted() {
     var P = M.P, bc = document.body.classList;
     if (!P || P.set.bgm === false || M.adminOnly || document.visibilityState !== 'visible' || !BGM.unlocked) return false;
@@ -527,40 +537,86 @@
     var talking = false; try { talking = !!(window.speechSynthesis && speechSynthesis.speaking); } catch (e) {}
     return talking ? v * 0.35 : v;
   }
-  function bgmLoad() {
-    var c = actx(); if (!c || BGM.loading || BGM.fails >= 3) return; BGM.loading = true;   // 세 번 못 받으면 그만둔다
-    fetch('sfx/garden/bgm.mp3').then(function (r) { return r.arrayBuffer(); })
+  function trk(id) { for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return TRACKS[i]; return null; }
+  function usable(t) { return (BGM.fails[t.id] || 0) < 3; }
+  function bgmPick(except) {
+    var now = M.now ? M.now() : new Date(), h = now.getHours(), night = h >= 20 || h < 5, wx = '';
+    try { wx = M.weather ? M.weather() : ''; } catch (e) {}
+    var ok = TRACKS.filter(usable);
+    var sp = ok.filter(function (t) { return t.night && night; });
+    if (!sp.length) sp = ok.filter(function (t) { return t.wx && t.wx === wx; });
+    if (!sp.length) sp = ok.filter(function (t) { return t.cal && M.calOn && M.calOn(t.cal); });
+    var garden = ok.filter(function (t) { return t.pool === 'garden'; });
+    var list = sp.length && (!garden.length || Math.random() < 0.75) ? sp : garden;
+    if (!list.length) return null;
+    var rest = list.filter(function (t) { return t.id !== except; }); if (!rest.length) rest = list;
+    return rest[Math.floor(Math.random() * rest.length)].id;
+  }
+  function bgmLoad(id) {
+    var c = actx(), t = trk(id); if (!c || !t || BGM.bufs[id] || BGM.loading[id] || !usable(t)) return;
+    BGM.loading[id] = true;   // 세 번 못 받으면 그 곡은 그만둔다
+    fetch(t.f).then(function (r) { if (!r.ok) throw new Error('http'); return r.arrayBuffer(); })
       .then(function (b) { return new Promise(function (ok, no) { c.decodeAudioData(b, ok, no); }); })
       .then(function (buf) {
         var d = buf.getChannelData(0), e = buf.numberOfChannels > 1 ? buf.getChannelData(1) : d, n = d.length, a = 0, z = n - 1, th = 0.0005;
         while (a < n && Math.abs(d[a]) < th && Math.abs(e[a]) < th) a++;
         while (z > a && Math.abs(d[z]) < th && Math.abs(e[z]) < th) z--;
-        BGM.buf = buf; BGM.a = a / buf.sampleRate; BGM.b = (z + 1) / buf.sampleRate; BGM.pos = BGM.a;
-      }).catch(function () { BGM.fails++; setTimeout(function () { BGM.loading = false; }, 5000); });
+        BGM.bufs[id] = { buf: buf, a: a / buf.sampleRate, b: (z + 1) / buf.sampleRate }; BGM.loading[id] = false;
+      }).catch(function () { BGM.fails[id] = (BGM.fails[id] || 0) + 1; setTimeout(function () { BGM.loading[id] = false; }, 5000); });
   }
-  function bgmStart() {
-    var c = actx(); if (!c || !BGM.buf || BGM.src) return;
-    var g = c.createGain(), s = c.createBufferSource();
+  function ramp(g, to, sec) {
+    var c = actx(); if (!c || !g) return;
+    try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), c.currentTime); g.gain.exponentialRampToValueAtTime(Math.max(to, 0.0001), c.currentTime + sec); } catch (e) {}
+  }
+  function bgmStart(id, offset, fade) {
+    var c = actx(), B = BGM.bufs[id]; if (!c || !B) return;
+    var g = c.createGain(), s = c.createBufferSource(), len = B.b - B.a;
     g.gain.value = 0.0001; g.connect(c.destination);
-    s.buffer = BGM.buf; s.loop = true; s.loopStart = BGM.a; s.loopEnd = BGM.b; s.connect(g);
-    var from = BGM.pos < BGM.a || BGM.pos >= BGM.b ? BGM.a : BGM.pos;
-    s.start(0, from); BGM.src = s; BGM.gain = g; BGM.at = c.currentTime - (from - BGM.a);
+    s.buffer = B.buf; s.loop = true; s.loopStart = B.a; s.loopEnd = B.b; s.connect(g);
+    s.start(0, B.a + (offset % len));
+    BGM.cur = { id: id, src: s, gain: g, at: c.currentTime - offset, len: len };
+    ramp(g, bgmLevel(), fade);
+    BGM.nextId = bgmPick(id); if (BGM.nextId) bgmLoad(BGM.nextId);
+  }
+  function fadeOut(x, sec) {
+    var c = actx(); if (!x || !c) return;
+    ramp(x.gain, 0.0001, sec); try { x.src.stop(c.currentTime + sec + 0.05); } catch (e) {}
   }
   function bgmStop() {
-    var c = actx(), s = BGM.src, g = BGM.gain; if (!s || !c) return;
-    var len = BGM.b - BGM.a; BGM.pos = BGM.a + ((c.currentTime - BGM.at) % len);
-    BGM.src = null; BGM.gain = null;
-    try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), c.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 0.8); s.stop(c.currentTime + 0.85); } catch (e) {}
+    var c = actx(), cur = BGM.cur; if (!cur || !c) return;
+    BGM.saved = { id: cur.id, t: c.currentTime - cur.at };   // 돌아오면 그 곡의 그 자리부터 (두 번 돌기 셈도 이어서)
+    fadeOut(cur, 0.8); if (BGM.old) fadeOut(BGM.old, 0.3);
+    BGM.cur = null; BGM.old = null; BGM.xfUntil = 0;
   }
   function bgmTick() {
     var want = bgmWanted();
-    if (!want) { if (BGM.src) bgmStop(); return; }
-    if (!BGM.buf) { bgmLoad(); return; }
+    if (!want) { if (BGM.cur) bgmStop(); return; }
     var c = actx(); if (!c) return;
-    if (!BGM.src) bgmStart();
-    var g = BGM.gain; if (!g) return;
-    var target = Math.max(bgmLevel(), 0.0001);
-    if (Math.abs(g.gain.value - target) > 0.005) { try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), c.currentTime); g.gain.exponentialRampToValueAtTime(target, c.currentTime + 0.7); } catch (e) {} }
+    if (!BGM.cur) {
+      if (BGM.saved && !usable(trk(BGM.saved.id) || { id: '' })) BGM.saved = null;
+      var id = BGM.saved ? BGM.saved.id : (BGM.firstId && usable(trk(BGM.firstId)) ? BGM.firstId : (BGM.firstId = bgmPick(null)));
+      if (!id) return;
+      if (!BGM.bufs[id]) { bgmLoad(id); return; }
+      bgmStart(id, BGM.saved ? BGM.saved.t : 0, 0.8); BGM.saved = null; BGM.firstId = null;
+      return;
+    }
+    var cur = BGM.cur, el = c.currentTime - cur.at;
+    if (el >= LOOPS * cur.len - XF) {
+      var nid = BGM.nextId;
+      if (!nid || !usable(trk(nid))) { BGM.nextId = nid = bgmPick(cur.id); }
+      if (nid && nid !== cur.id && BGM.bufs[nid]) {
+        if (BGM.old) fadeOut(BGM.old, 0.1);
+        fadeOut(cur, XF); BGM.old = cur; BGM.xfUntil = c.currentTime + XF;
+        bgmStart(nid, 0, XF);
+        return;
+      }
+      if (nid && !BGM.bufs[nid]) bgmLoad(nid);
+      else { cur.at += cur.len; BGM.nextId = bgmPick(cur.id); if (BGM.nextId) bgmLoad(BGM.nextId); }   // 같은 곡이 또 뽑히면 한 번 더 돌고 다시 고른다 (at 을 한 바퀴만큼 옮겨 자리는 그대로)
+    }
+    if (BGM.old && c.currentTime > BGM.xfUntil + 0.2) BGM.old = null;
+    if (c.currentTime < BGM.xfUntil) return;   // 겹쳐 넘어가는 동안은 크기를 건드리지 않는다
+    var g = cur.gain, target = Math.max(bgmLevel(), 0.0001);
+    if (Math.abs(g.gain.value - target) > 0.005) ramp(g, target, 0.7);
   }
   // 브라우저는 화면을 한 번 누른 뒤에야 소리를 낼 수 있다
   ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function () { if (!BGM.unlocked) { BGM.unlocked = true; bgmTick(); } }, { passive: true, capture: true }); });
