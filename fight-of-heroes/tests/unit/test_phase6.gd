@@ -179,6 +179,35 @@ func test_new_game_manual_team() -> void:
 	sc._set_team_mode("random")
 
 
+func test_attack_and_button_sounds() -> void:
+	for n in ["swing", "bow", "gun", "magic", "click"]:
+		check(AudioManager.sounds.get(n) is AudioStreamWAV, "소리 파일: " + n)
+	var want := {"blade_master": "swing", "monk": "swing", "elf_archer": "bow", "gunslinger": "gun", "mechanic": "gun", "fire_mage": "magic", "summoner": "magic"}
+	for id in want:
+		var h := spawn_hero(id, Enums.Team.BLUE, Vector2(400, 400))
+		var foe := spawn_hero("colossus", Enums.Team.RED, Vector2(440, 400))
+		AudioManager.player_unit = h
+		AudioManager.last_played = ""
+		AudioManager._last_played.clear()
+		h.attack.try_attack(foe)
+		var heard := [AudioManager.last_played]
+		for i in 90:
+			await get_tree().physics_frame
+			heard.append(AudioManager.last_played)
+		check(want[id] in heard, "기본 공격 소리 %s: %s" % [id, want[id]])
+		h.queue_free()
+		foe.queue_free()
+		await get_tree().process_frame
+	AudioManager.player_unit = null
+	AudioManager.last_played = ""
+	AudioManager._last_played.clear()
+	var b := UiKit.button("시험")
+	add_child(b)
+	b.pressed.emit()
+	eq(AudioManager.last_played, "click", "버튼 누르는 소리")
+	b.queue_free()
+
+
 func test_sound_files_and_skill_sounds() -> void:
 	for id in DataRegistry.ids("skills"):
 		var s: SkillData = DataRegistry.get_item("skills", id)

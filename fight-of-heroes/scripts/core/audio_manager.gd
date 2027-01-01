@@ -1,22 +1,26 @@
 extends Node
 ## 효과음과 배경 음악.
-## 효과음: assets/sounds/sfx/<이름>.wav (tools/gen_audio.py 가 만든다). 파일이 없으면 시작할 때 코드로 만든 소리를 쓴다.
+## 효과음: assets/sounds/sfx/<이름>.wav (녹음 소리를 다듬은 것과 tools/gen_audio.py 가 만든 것). 파일이 없으면 시작할 때 코드로 만든 소리를 쓴다.
 ## 스킬은 SkillData.sound 이름의 소리를 낸다. 플레이어 스킬은 크게, 화면 안(시야 안) 다른 유닛의 스킬은 작게.
 ## 음악: assets/sounds/music/<menu|battle|boss>.ogg 또는 .wav (둘 다 있으면 .ogg). 지금 화면에 따라 고르고(전투 중 보스가 나오면 보스 음악), 바꿀 때 서서히 넘긴다.
 
 const RATE := 22050
-const POOL := 10
+const POOL := 16
 const SFX_DIR := "res://assets/sounds/sfx"
 const MUSIC_DIR := "res://assets/sounds/music"
 ## 다른 유닛의 스킬 소리가 들리는 거리
 const HEAR_RANGE := 1100.0
 const FADE := 1.2
+## 같은 소리가 반복될 때 덜 질리게 바꾸는 높낮이 폭. 가락이 있는 소리와 버튼은 그대로 낸다.
+const PITCH_VARY := 0.06
+const STEADY := ["level_up", "buy", "victory", "defeat", "click", "boss", "respawn", "minion_up"]
 
 var sounds: Dictionary = {}
 var player_unit = null
 var _players: Array = []
 var _next := 0
 var _last_played: Dictionary = {}
+var _rng := RandomNumberGenerator.new()  # 경기 계산에 쓰는 무작위 순서를 건드리지 않게 따로 둔다.
 var play_count := 0  # 시험용
 var last_played := ""  # 시험용
 var music_name := ""
@@ -31,8 +35,10 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
+	_rng.randomize()
 	_build_sounds()
 	_load_sound_files()
+	get_tree().node_added.connect(_on_node_added)
 	for i in 2:
 		var m := AudioStreamPlayer.new()
 		m.name = "Music%d" % i
@@ -49,14 +55,16 @@ func _ready() -> void:
 	EventBus.boss_spawned.connect(func(_b): play("boss"))
 
 
-func play(name: String, min_gap := 0.05, gain := 1.0) -> void:
+## who: 같은 소리라도 누가 냈는지에 따라 간격을 따로 재고 싶을 때 (남의 공격 소리가 내 소리를 막지 않게).
+func play(name: String, min_gap := 0.05, gain := 1.0, pitch := 1.0, who := "") -> void:
 	var s = sounds.get(name)
 	if s == null:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
-	if now - _last_played.get(name, -10.0) < min_gap:
+	var key := name + who
+	if now - _last_played.get(key, -10.0) < min_gap:
 		return
-	_last_played[name] = now
+	_last_played[key] = now
 	var vol := float(SaveManager.get_setting("sfx_volume", 0.8))
 	if vol <= 0.001:
 		return
@@ -69,6 +77,7 @@ func play(name: String, min_gap := 0.05, gain := 1.0) -> void:
 	_next = (_next + 1) % POOL
 	p.stream = s
 	p.volume_db = linear_to_db(vol * gain)
+	p.pitch_scale = pitch * (1.0 if name in STEADY else _rng.randf_range(1.0 - PITCH_VARY, 1.0 + PITCH_VARY))
 	p.play()
 
 
@@ -93,6 +102,40 @@ func _on_cast(caster, _slot, s) -> void:
 		return
 	# 멀수록 작게 (가까우면 60%, 끝에서 15%)
 	play(name, 0.08, lerpf(0.6, 0.15, d / HEAR_RANGE))
+
+
+## 기본 공격 소리: 근접은 휘두를 때, 원거리는 쏠 때 부른다 (attack_component.gd, 와이파이 대전의 손님은 net_sync.gd).
+func basic_attack(unit, ranged: bool) -> void:
+	if not (unit is Hero) or unit.data == null or player_unit == null or not is_instance_valid(player_unit):
+		return
+	var name := attack_sound(unit, ranged)
+	var pitch := 0.8 if name == "swing" and unit.data.weapon == "fist" else 1.0
+	if unit == player_unit:
+		play(name, 0.05, 0.5, pitch)
+		return
+	var d: float = player_unit.global_position.distance_to(unit.global_position)
+	if d > HEAR_RANGE or not FogOfWar.can_see(unit):
+		return
+	play(name, 0.12, lerpf(0.28, 0.06, d / HEAR_RANGE), pitch, "/other")
+
+
+## 영웅의 무기에 맞는 기본 공격 소리 이름
+func attack_sound(unit, ranged: bool) -> String:
+	if not ranged:
+		return "swing"
+	if unit.data.attack_vfx in ["bullet", "tech"]:
+		return "gun"
+	return "bow" if unit.data.weapon == "bow" else "magic"
+
+
+## 메뉴, 상점, 멈춤 화면의 버튼을 누르면 딸깍 소리 (전투 화면의 공격·스킬 버튼은 Button 이 아니라서 해당 없음)
+func _on_node_added(n: Node) -> void:
+	if n is BaseButton and not n.pressed.is_connected(_on_button):
+		n.pressed.connect(_on_button)
+
+
+func _on_button() -> void:
+	play("click", 0.05, 0.7)
 
 
 # ---- 소리 파일 ----

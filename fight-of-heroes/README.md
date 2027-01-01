@@ -58,7 +58,9 @@ python3 baseball-relay/tools/sign_apk.py <폴더>/fight-of-heroes-unsigned.apk <
 ## 소리 만들기
 
 - `python3 tools/gen_audio.py` 가 효과음(`assets/sounds/sfx/`)과 배경 음악(`assets/sounds/music/`)을 합성합니다. 전투와 보스 음악(`battle.ogg`, `boss.ogg`)은 사용자가 만든 곡이라 합성하지 않고, 이 스크립트를 다시 돌려도 그대로 남습니다. 스킬 소리 이름은 `data/skills/*.tres` 의 `sound` 값입니다.
+- 자주 듣는 효과음 열한 개(`swing`, `bow`, `gun`, `magic`, `hit`, `fire`, `ice`, `explosion`, `slash`, `heal`, `click`)는 CC0 녹음 소리를 겹쳐 다듬은 것입니다. 만드는 법과 쓴 소리는 `tools/mix_sfx.py` 에 있고, `gen_audio.py` 는 이 파일들을 건드리지 않습니다.
 
 ## 라이선스
 
 - 글꼴: Noto Sans KR (SIL Open Font License 1.1, `assets/fonts/OFL-NotoSansKR.txt`). 자주 쓰는 한글 2350자로 줄여서 넣었습니다.
+- 녹음 효과음: CC0 1.0 (Kenney, OpenGameArt, Freesound 의 여러 제작자). https://github.com/ChrisWu132/game-sfx 에 모인 파일을 썼고, 파일별 출처는 그 저장소의 `more-sounds.json` 에 있습니다.

@@ -566,7 +566,9 @@ func _events(list: Array) -> void:
 				if u != null and t != null:
 					u.face_towards(t.global_position)
 					u.attack.attack_started.emit(t)
-					if u.attack.is_ranged or u.attack.total_range() > 100.0:
+					var shoots: bool = u.attack.is_ranged or u.attack.total_range() > 100.0
+					AudioManager.basic_attack(u, shoots)
+					if shoots:
 						var p := Projectile.new()
 						p.setup_basic_attack(u, t, u.attack.projectile_speed, 2000.0)
 						p.color = u.attack.projectile_color

@@ -5,7 +5,7 @@
       python3 tools/gen_audio.py --sfx      # 효과음만
       python3 tools/gen_audio.py --music    # 음악만
 
-효과음: assets/sounds/sfx/<이름>.wav (스킬 데이터의 sound 값과 같은 이름)
+효과음: assets/sounds/sfx/<이름>.wav (스킬 데이터의 sound 값과 같은 이름). RECORDED 에 적힌 것은 tools/mix_sfx.py 로 만든 녹음 소리라 건너뛴다.
 음악:   assets/sounds/music/<menu|battle|boss>.wav (게임이 끝까지 반복 재생)
 같은 이름의 .ogg 가 있는 음악(사용자가 만든 battle, boss)은 만들지 않는다.
 """
@@ -17,6 +17,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 RATE = 22050
+# 녹음 소리로 바꾼 효과음. 다시 돌려도 덮어쓰지 않는다.
+RECORDED = {"hit", "fire", "ice", "explosion", "slash", "heal", "click"}
 rng = np.random.default_rng(7)
 
 
@@ -188,8 +190,10 @@ def sfx():
     S["meteor"] = mix(whoosh(1.0, 200, 2500, 0.95) * 0.7, delay(S["explosion"], 0.95))
     out = ROOT / "assets/sounds/sfx"
     for name, x in S.items():
+        if name in RECORDED:
+            continue
         save(out / f"{name}.wav", x, 0.8)
-    return list(S)
+    return [n for n in S if n not in RECORDED]
 
 
 # ---- 음악 ----

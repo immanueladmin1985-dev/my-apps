@@ -84,7 +84,14 @@ func try_attack(target) -> bool:
 	unit.face_towards(target.global_position)
 	attack_started.emit(target)
 	EventBus.attack_started.emit(unit, target)
+	if not _shoots():
+		AudioManager.basic_attack(unit, false)
 	return true
+
+
+## 기본 공격이 투사체를 쏘는가
+func _shoots() -> bool:
+	return is_ranged or unit.stats.get_stat("attack_range") > 100.0
 
 
 func cancel_windup() -> void:
@@ -121,9 +128,11 @@ func _release() -> void:
 	if close_melee_range > 0.0 and unit.global_position.distance_to(t.global_position) <= close_melee_range + t.radius:
 		# 가까운 적은 주먹으로 바로 친다.
 		SkillFx.burst(unit, t.global_position, 28.0, projectile_style if projectile_style != "" else "impact")
+		AudioManager.basic_attack(unit, false)
 		_hit(t, power * close_mult)
 		return
-	if is_ranged or unit.stats.get_stat("attack_range") > 100.0:
+	if _shoots():
+		AudioManager.basic_attack(unit, true)
 		var p := Projectile.new()
 		p.power = power
 		p.setup_basic_attack(unit, t, projectile_speed, total_range() * 1.35 + 60.0)
