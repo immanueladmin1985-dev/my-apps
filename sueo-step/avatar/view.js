@@ -1,12 +1,10 @@
 /* 수어 아바타 화면. js/video.js 의 영상 칸에서 "아바타"를 처음 누를 때만 불러옵니다.
-   미리 계산해 둔 관절 회전(motions/)을 인물(mina.glb)에 입혀 재생하는 일만 합니다.
+   미리 계산해 둔 관절 회전(motions/)을 인물(our/, cast/)에 입혀 재생하는 일만 합니다.
    3D 화면은 하나만 만들어 두고, 쓰는 영상 칸으로 옮겨 붙입니다. */
 import * as THREE from '../vendor/three/three.module.min.js';
 import { GLTFLoader } from '../vendor/three/GLTFLoader.js';
-import { toon, teeth } from './toon.js';
 
 const DIR = new URL('./', import.meta.url).href;
-const TOP = { mina: 1.24 }; // 머리 위 여백을 맞추는 높이
 const REST = 0.6; // 한 번 끝나고 쉬는 시간(초)
 
 const canvas = document.createElement('canvas');
@@ -28,24 +26,12 @@ const get = async (u, how) => { const r = await fetch(DIR + u); if (!r.ok) throw
 const unpack = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const keep = (map, k, make) => { if (!map.has(k)) map.set(k, make().catch(e => { map.delete(k); throw e; })); return map.get(k); };
 const people = new Map(), motions = new Map();
-/* 그림으로 만든 인물(추리 게임의 증인)은 따로 불러옵니다. 동작은 단발머리의 것을 옮겨 씁니다. */
+/* 그림으로 만든 인물(추리 게임의 증인)은 따로 불러옵니다. 동작은 모두 한 벌(motions/mina)을 씁니다. */
+const MOVES = 'mina';
 const CASTS = 'cast:';
 const loadPerson = id => keep(people, id, async () => {
   if (id.startsWith(CASTS)) return (await import('./cast/cast.mjs')).castPerson(id.slice(CASTS.length));
-  const [meta, buf] = await Promise.all([get(id + '.json', 'json'), get(id + '.glb', 'arrayBuffer')]);
-  const gltf = await loader.parseAsync(buf, '');
-  const root = new THREE.Group(); root.scale.setScalar(meta.scale); root.add(gltf.scene);
-  toon(gltf.scene, THREE, meta.tint);
-  const node = {}, morph = [];
-  gltf.scene.traverse(o => {
-    if (o.userData.line) return;
-    node[o.name] = o;
-    if (!o.isMesh) return;
-    o.frustumCulled = false;
-    if (o.morphTargetDictionary) { teeth(o, THREE); morph.push(o); }
-    if (o.material.map) o.material.map.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  });
-  return { id, fps: meta.fps, root, node, morph, bones: meta.bones.map(n => node[n]) };
+  return (await import('./our/our.mjs')).ourPerson(id, loader);
 });
 const loadMotion = (id, file) => keep(motions, id + '/' + file, async () => {
   const mine = View.mine && await View.mine(id, file).catch(() => null); if (mine) return mine; // 이 기기에서 고친 수어(마스터 모드)
@@ -199,7 +185,7 @@ const CHEST = [1.16, -0.74]; // 위(머리 끝)와 아래(손끝이 가장 낮�
 const cam = { yaw: 0, pitch: 0.03, dist: 6, at: new THREE.Vector3() }, goal = { yaw: 0, pitch: 0.03 };
 const tan = Math.tan((27 * Math.PI) / 360);
 function aim(dt) {
-  const top = who.top || TOP[who.id];
+  const top = who.top;
   let w = 2.3, h = Math.max(who.level ? top - who.level(-0.75) : 1.95, top - low + (who.level ? 0.32 : 0.16));
   const up = tight && !who.level ? CHEST[0] : top; if (up !== top) { w = 1.7; h = up - CHEST[1]; }
   want.set(0, up - Math.max(h, w / camera.aspect) / 2, 0.12);
@@ -269,7 +255,7 @@ export const View = {
     if (View.owner && View.owner !== owner) waiting.push(View.owner);
     View.owner = owner; View.onTurn = null; View.onStep = null; View.onDraw = null;
     /* 파일 이름 대신 동작 자체를 줄 수도 있습니다(마스터 모드에서 고치는 중인 동작). */
-    const from = id.startsWith(CASTS) ? 'mina' : id, [p, ...ws] = await Promise.all([loadPerson(id), ...[].concat(files).map(f => (typeof f === 'string' ? loadMotion(from, f) : f))]);
+    const [p, ...ws] = await Promise.all([loadPerson(id), ...[].concat(files).map(f => (typeof f === 'string' ? loadMotion(MOVES, f) : f))]);
     if (View.owner !== owner) return false;
     if (who) scene.remove(who.root);
     who = p; once = ws.length > 1; word = once ? stitch(p, ws, hold) : ws[0]; scene.add(who.root);

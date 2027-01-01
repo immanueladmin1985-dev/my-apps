@@ -15,9 +15,9 @@ const open = id => kit || (kit = (async () => {
   const [info, words, zip] = await Promise.all([get(`kit/${id}.json`).then(r => r.json()), get('words.json').then(r => r.json()), get(`kit/${id}.sdf`)]);
   const raw = new Uint8Array(await new Response(zip.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()), N = raw.length / 2, row = info.body.grid.n[0], sdf = new Float32Array(N);
   for (let i = 0, p = 0, d = 0; i < N; i++) { if (i % row === 0) { p = 0; d = 0; } d += ((raw[i] | (raw[N + i] << 8)) << 16) >> 16; p += d; sdf[i] = p / 20000; }
-  globalThis.몸자료 = { id, body: info.body, face: info.face, sdf };
+  globalThis.몸자료 = { id, body: info.body, face: info.face, measured: info.measured, sdf };
   const [voc, eng, { loadAvatar }] = await Promise.all([import('./kit/vocab.js'), import('./kit/eng.js'), import('./kit/avatar.js')]);
-  const av = await loadAvatar(at(`../avatar/${id}.glb`)), h = av.vrm.humanoid, names = Object.keys(h.humanBones).filter(k => !/Leg|Foot|Toes|Eye$/.test(k));
+  const av = await loadAvatar(at('kit/bones.gltf')), h = av.vrm.humanoid, names = Object.keys(h.humanBones).filter(k => !/Leg|Foot|Toes|Eye$/.test(k));
   return { id, info, words, voc, eng, av, h, names, raise: new Set(words.올림) };
 })().catch(e => { kit = null; throw e; }));
 

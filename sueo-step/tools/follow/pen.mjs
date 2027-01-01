@@ -2,7 +2,7 @@
 import fs from 'node:fs';import * as THREE from '../../vendor/three/three.module.min.js';
 const T=new URL('../',import.meta.url).href;const D=await import(T+'avatar-draw.mjs');const{unpack}=await import(T+'avatar-node.mjs');const p=await D.person(process.env.ID||'mina');
 const [,,f,a=20,b=68,st=2]=process.argv,m=unpack(fs.readFileSync(f,'utf8'));
-const M=p.mesh.map(x=>x.o).find(o=>/Body_00_SKIN/.test(o.name)),g=M.geometry,ix=g.index,B=M.skeleton.bones.map(b=>b.name),sk=g.attributes.skinIndex,sw=g.attributes.skinWeight,n=g.attributes.position.count,own=new Array(n);
+const M=p.hands,g=M.geometry,ix=g.index,B=M.skeleton.bones.map(b=>b.name),sk=g.attributes.skinIndex,sw=g.attributes.skinWeight,n=g.attributes.position.count,own=new Array(n);
 for(let i=0;i<n;i++){let w=0,k=0;for(let c=0;c<4;c++){const x=sw.getComponent(i,c);if(x>w){w=x;k=sk.getComponent(i,c);}}own[i]=B[k];}
 const LT=[];for(let t=0;t<ix.count;t+=3){const v=[0,1,2].map(e=>ix.getX(t+e));if(v.some(q=>/^L_(Hand|Finger|Forearm)/.test(own[q])))LT.push(v);}
 const used=new Set();for(let t=0;t<ix.count;t++)used.add(ix.getX(t));const RV=[...used].filter(i=>/^R_(Finger|Hand)/.test(own[i]));

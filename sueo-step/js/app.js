@@ -449,6 +449,7 @@ function settingsSheet() {
     ${isPC() ? '' : sw('autoFS', '자동 전체화면', '화면을 누르면 전체화면으로 바꿔요')}
     ${sw('slow', '영상 천천히 보기', '영상을 처음부터 느리게 보여 줘요')}
     ${sw('mirrorVid', '영상 좌우 뒤집어 보기', '거울을 보듯 내 손과 같은 쪽으로 보여 줘요')}
+    <div class="field"><span>아바타</span><div class="seg" id="sWho">${Object.entries(Avatar.PEOPLE).map(([k, t]) => `<button class="${Avatar.who() === k ? 'on' : ''}" data-w="${k}">${t}</button>`).join('')}</div></div>
     ${sw('mirror', '레슨에 거울 연습 넣기', '단원 끝에 카메라로 따라 해 봐요')}
     <div class="field"><span>하루 목표</span><div class="seg" id="sGoal">${[1, 2, 3, 5].map(n => `<button class="${goal() === n ? 'on' : ''}" data-n="${n}">${n}개</button>`).join('')}</div></div>
     <div class="field"><span>주로 쓰는 손</span><div class="seg" id="sHand"><button class="${S.hand === 'left' ? '' : 'on'}" data-h="right">오른손</button><button class="${S.hand === 'left' ? 'on' : ''}" data-h="left">왼손</button></div></div>
@@ -476,6 +477,7 @@ function settingsSheet() {
       if (k === 'master') { $('#sMaster', box).hidden = $('#sInbox', box).hidden = !S.master; if (S.master) toast('낱말장에서 낱말을 열면 아바타 고치기 단추가 나와요'); }
     });
     $('#sHand', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.hand = b.dataset.h; saveS(); $$('#sHand button', box).forEach(x => x.classList.toggle('on', x === b)); };
+    $('#sWho', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.person = b.dataset.w; saveS(); $$('#sWho button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sGoal', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; S.goal = +b.dataset.n; saveS(); $$('#sGoal button', box).forEach(x => x.classList.toggle('on', x === b)); renderHome(); };
     $('#sCmd', box).onclick = e => { const b = e.target.closest('button'); if (!b) return; setCmdMode(b.dataset.m); $('#sCmdTry .one', box).textContent = cmdMode() === 'sign' ? '내 동작 저장' : '따라 해 보기'; $$('#sCmd button', box).forEach(x => x.classList.toggle('on', x === b)); };
     $('#sCmdHelp', box).onclick = () => { Sheet.close(); cmdGuideSheet(); };
@@ -519,7 +521,7 @@ function creditsSheet() {
     <p><b>수어 영상</b><br>국립국어원 한국수어사전(sldict.korean.go.kr)의 영상을 그대로 보여 줍니다.</p>
     <p>한국수어사전의 영상은 <b>저작자표시-비영리-변경금지 2.0 대한민국(CC BY-NC-ND 2.0 KR)</b> 조건으로 쓸 수 있어요. 출처를 밝히고, 돈을 받지 않고, 영상을 바꾸지 않는 조건이에요. 이 앱은 비영리 교육용이고 영상을 고치지 않아요. 영상을 천천히 재생하는 것은 보는 사람의 재생 설정이에요.</p>
     <p>영상마다 저작권 조건이 따로 붙어 있어서, 국립국어원이 저작권을 가지지 않은 영상은 쓰지 않는 것이 원칙이에요. 낱말을 고를 때 일상생활 수어 영상만 골랐어요.</p>
-    <p><b>수어 아바타</b><br>pixiv VRoid Project의 AvatarSample_A를 고쳐서 썼어요. 무료로 쓰고 고칠 수 있지만, 파일을 돈 받고 나누어 줄 수는 없어요. 놀이에 나오는 인물의 손은 HairSample_Male(CC0)에서 가져왔어요.</p>
+    <p><b>수어 아바타</b><br>여자와 남자 아바타는 이 앱을 위해 준비한 그림을 보고 새로 만들었어요. 놀이에 나오는 인물의 손은 pixiv VRoid Project의 HairSample_Male(CC0)에서 가져왔어요.</p>
     <p>동작은 한국수어사전의 글 설명을 읽고 새로 만들었어요. 사전 영상에서 뽑은 것은 없어요. 동작을 만드는 도구는 sign-dictionary(MIT License)와 three-vrm(MIT License), 3D 화면은 three.js(MIT License)를 바탕으로 해요.</p>
     <p><b>배경음악</b><br>Google Flow Music으로 만든 곡 ‘Gentle Signs’를 끊김 없이 이어지게 다듬어 썼어요.</p>
     <p><b>손 인식</b><br>MediaPipe 손 랜드마크 (Google, Apache License 2.0)</p>

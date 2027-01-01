@@ -19,7 +19,7 @@ const NAME = { 편손: '편 손', 편손벌림: '벌려 편 손', 약간구부�
 const PART = { 약간벌림: '조금 벌림', 약간구부림: '조금 굽힘', 반구부림: '반쯤 굽힘', 구부림: '굽힘', 붙임: '붙임', 벌림: '벌림', 맞댐: '맞댐', 둥글게: '둥글게' };
 const nice = n => NAME[n] || n.replace(/[1-5](·[1-5])*지/g, m => (m === '1·2·3·4·5지' ? '다섯 손가락' : m.replace('지', '').split('·').map(d => FING[d]).join('·'))).split(' ').map((w, i) => (PART[w] ? ' ' + PART[w] : (i ? ', ' : '') + w)).join('');
 
-let it = null, view = null, me = null, who = 'mina', keys = [], first = '', sel = 0, hand = '오른', tab = 'pos', step = 1, all = false, more = false;
+let it = null, view = null, me = null, who = 'woman', keys = [], first = '', sel = 0, hand = '오른', tab = 'pos', step = 1, all = false, more = false;
 let info = null, past = [], token = 0, busy = false, want = null, playing = true, near = null, clip = null, ref = '', saved = true, shapes = null, alive = false, vid = null;
 const E = {}, q = s => $('#sBody ' + s);
 
@@ -27,7 +27,7 @@ const E = {}, q = s => $('#sBody ' + s);
 export async function open(item) {
   close(); alive = true; it = item; who = Avatar.who(); sel = 0; hand = '오른'; tab = 'pos'; all = false; more = false; past = []; info = null; near = null; ref = ''; saved = true; playing = true; want = null;
   const mark = ++token, on = () => alive && mark === token;
-  const [v, base, list] = await Promise.all([Avatar.load(), ask(who, 'read', { word: it.w }), shapes || fetch(new URL('shapes.json', import.meta.url)).then(r => r.json())]);
+  const [v, base, list] = await Promise.all([Avatar.load(), ask('mina', 'read', { word: it.w }), shapes || fetch(new URL('shapes.json', import.meta.url)).then(r => r.json())]);
   if (!on()) return; view = v; shapes = list;
   const mine = await Master.get(it.w).catch(() => null), draft = await Master.get(it.w, 'drafts').catch(() => null); if (!on()) return;
   first = JSON.stringify(base.keys); keys = (draft && draft.keys) || (mine && mine.keys) || base.keys; saved = !draft;
@@ -97,7 +97,7 @@ async function make() {
   if (busy) { want = true; return; }
   busy = true; const mark = token, src = JSON.stringify(keys); $('#sSave').disabled = true;
   try {
-    const r = await ask(who, 'make', { word: it.w, keys }); if (!alive || mark !== token) return;
+    const r = await ask('mina', 'make', { word: it.w, keys }); if (!alive || mark !== token) return;
     info = { ...r, src };
     if (!me) {
       me = { back() { if (alive && info) view.show(E.box, me, who, info.motion, label()).then(ready); } };
@@ -270,7 +270,7 @@ async function save() {
   try {
     /* 앱에 있던 동작과 똑같으면 고친 것을 지워 앱의 동작이 나오게 합니다. */
     if (JSON.stringify(keys) === first) await Master.remove(it.w);
-    else await Master.save(await build(it.w, keys, info && info.src === JSON.stringify(keys) ? { id: who, motion: info.motion } : null));
+    else await Master.save(await build(it.w, keys, info && info.src === JSON.stringify(keys) ? { id: 'mina', motion: info.motion } : null));
     if (mark !== token) return; saved = true; await Master.draft(it.w); toast('저장했어요. 이제 이 기기에서는 이 동작으로 나와요.');
   } catch (e) { console.warn(e); if (mark === token) toast('저장하지 못했어요. 다시 눌러 주세요.', 'err'); }
   if (mark === token && alive) { b.disabled = false; b.textContent = '저장하기'; }
@@ -281,7 +281,7 @@ function startClip(m) {
   if (view) view.seek(mid(sel)); playing = false; live();
   const main = q('.st-main'), F = $('#sFoot'), host = document.createElement('div'); main.hidden = true; F.hidden = true; $('#sUndo').hidden = $('#sMore').hidden = true; host.className = 'st-clip'; $('#sBody').appendChild(host);
   const back = () => { if (vid) vid.stop(); vid = null; host.remove(); if (!alive) return; main.hidden = false; F.hidden = false; $('#sUndo').hidden = $('#sMore').hidden = false; $('#sBody').scrollTop = 0; };
-  vid = m.start(host, { word: it.w, shapes: () => ask(who, 'shapes', {}), leave: back, done(r) {
+  vid = m.start(host, { word: it.w, shapes: () => ask('mina', 'shapes', {}), leave: back, done(r) {
     if (clip) URL.revokeObjectURL(clip.url); clip = { url: r.url, from: r.from, to: r.to }; back();
     edit(() => { keys = r.keys; near = r.near; sel = 0; info = null; }); hand = up(keys[0], '오른') && up(keys[0], '왼') ? '둘' : up(keys[0], '왼') ? '왼' : '오른'; ref = 'mine'; paintRef(); playing = true; live(); panel();
     toast('초안을 만들었어요. 영상과 견주면서 장면마다 고쳐 보세요.');

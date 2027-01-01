@@ -12,8 +12,9 @@ const Video = {
 
 /* 수어 아바타(avatar/). 동작을 만들어 둔 낱말에서만, 단추를 누를 때 불러옵니다. */
 const Avatar = {
-  PEOPLE: { mina: '단발머리' },
-  who() { return 'mina'; },
+  PEOPLE: { woman: '여자', man: '남자' },
+  /* 설정에서 고른 아바타. 처음에는 여자입니다. 두 아바타는 뼈대와 크기가 같아 동작을 함께 씁니다. */
+  who() { return S.person === 'man' ? 'man' : 'woman'; },
   /* 그림으로 만든 추리 게임과 여행 이야기 인물: 낱말 → avatar/cast/ 의 파일 이름 */
   /* 조수는 탐정 보조입니다. 쉬움 카드의 여덟 명은 카드 그림과 옷차림이 같고, 아저씨는 여행에만 나옵니다. 경찰 카드는 경찰관이 맡습니다. */
   CAST: { 조수: 'helper-1', 학생: 'student-1', 이웃: 'neighbor-1', 손님: 'granny-1', 아저씨: 'uncle-1', 선생님: 'teacher-1', 의사: 'doctor-1', 친구: 'friend-1', 환자: 'patient-1', 경찰: 'police-3', 요리사: 'cook-2', 화가: 'painter-2', 기자: 'reporter-2', 간호사: 'nurse-2', 사진사: 'photo-2', 미용사: 'hair-2', 가수: 'singer-2', 농부: 'farmer-2',
@@ -23,7 +24,7 @@ const Avatar = {
   file(it) { return it.v.split('/').pop(); },
   view: null,
   /* 보는 각도(도). 마지막에 고른 각도를 다음 낱말에도 쓰고, 앱을 다시 열면 앞에서부터 봅니다. */
-  ANGLES: [[0, '앞', '', '앞에서 보기'], [-45, '오른쪽', ' 45°', '오른쪽 45도에서 보기'], [45, '왼쪽', ' 45°', '왼쪽 45도에서 보기']],
+  ANGLES: [[0, '앞', '', '앞에서 보기'], [-30, '오른쪽', ' 30°', '오른쪽 30도에서 보기'], [30, '왼쪽', ' 30°', '왼쪽 30도에서 보기']],
   angle: 0,
   /* 한 번 실패한 모듈 주소는 브라우저가 기억하므로, 다시 부를 때는 주소를 바꿉니다. */
   tries: 0,
@@ -69,7 +70,7 @@ function makePlayer(host, opts) {
   host.plNow = () => {
     if (dead || !list.length) return null;
     const i = av && view ? view.info : null;
-    return { words: list.map(it => it.w), quiz: !!opts.quiz, who: av ? (shown || person || Avatar.who()) : 'video', at: i ? `${Math.round(i.t)}/${view.length}장면 ${Avatar.angle ? (Avatar.angle < 0 ? '오른쪽 45도' : '왼쪽 45도') : '앞'}` : `${vs[cur].currentTime.toFixed(1)}초`, slow };
+    return { words: list.map(it => it.w), quiz: !!opts.quiz, who: av ? (shown || person || Avatar.who()) : 'video', at: i ? `${Math.round(i.t)}/${view.length}장면 ${Avatar.angle ? (Avatar.angle < 0 ? '오른쪽 30도' : '왼쪽 30도') : '앞'}` : `${vs[cur].currentTime.toFixed(1)}초`, slow };
   };
   me.back = () => { if (av && !dead) showAvatar(); };
   let list = [], seq = false, idx = 0, cur = 0, slow = !opts.noSlow && !!S.slow, onEnd = null, onStep = null, onDone = null, hold = null, dead = false, base = 1;
@@ -138,7 +139,7 @@ function makePlayer(host, opts) {
       view = v; view.setSpeed(rate()); view.setFlip(!!S.mirrorVid);
       const name = opts.quiz ? '수어를 하는 아바타' : `${its.map(x => x.w).join(' ')} 수어를 하는 아바타`, go = p => { shown = p; return view.show(box, me, p, its.map(Avatar.file), name, hold); };
       const mine = () => go(Avatar.who());
-      /* 그림 인물을 열지 못하는 기기에서는 단발머리가 대신 나옵니다. */
+      /* 그림 인물을 열지 못하는 기기에서는 설정에서 고른 아바타가 대신 나옵니다. */
       const ok = await (person ? go(person).catch(e => { console.warn(e); person = ''; box.classList.remove('cast'); return n !== avRun || dead ? false : mine(); }) : mine());
       if (!ok || n !== avRun || dead) return;
       if (seq) { paintDots(0); view.onStep = k => { if (n !== avRun || dead) return; stepTo(k); if (k >= its.length && onEnd) onEnd(); }; }

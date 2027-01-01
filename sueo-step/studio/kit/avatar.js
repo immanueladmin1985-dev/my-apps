@@ -237,6 +237,9 @@ const HEAD_NLAT = 25, HEAD_NLON = 48; // 머리 윤곽의 위도·경도 칸 수
 // ---------- 몸 모양 재기 ----------
 // 아바타 메시의 꼭짓점을 본별로 나눠 몸통 단면·머리·팔 굵기를 잰다 (같은 파일은 한 번만).
 let shapeCache = null;
+// 재어 둔 숫자를 쓰던 꼴로 되돌립니다.
+const thaw = (v) => (!v || typeof v !== 'object' ? v : v.f32 ? Float32Array.from(v.f32) : v.v3 ? new THREE.Vector3().fromArray(v.v3)
+  : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, thaw(x)])));
 
 const sortedPct = (arr, p) => arr[clamp(Math.round((arr.length - 1) * p), 0, arr.length - 1)];
 
@@ -880,7 +883,10 @@ export class Avatar {
     }
     this.faceWidth = 0;
     this._faceMeshes = new Set();
-    let mouth = this._findMouth();
+    /* 몸의 생김새는 미리 재어 둔 숫자(kit/<인물>.json 의 measured)를 씁니다. 그래서 여기서 읽는 파일에는 뼈대만 있습니다. */
+    const M = globalThis.몸자료 && globalThis.몸자료.measured;
+    if (M) { this.faceWidth = M.faceWidth; if (!shapeCache) shapeCache = thaw(M.shape); }
+    let mouth = M ? new THREE.Vector3().fromArray(M.mouth) : this._findMouth();
     const guess = eyeMid.clone().add(new THREE.Vector3(0, -1.0 * eyeSep, 0.1 * eyeSep));
     const found = !!mouth;
     if (!mouth || Math.abs(mouth.x - eyeMid.x) > eyeSep || mouth.y > eyeMid.y - 0.3 * eyeSep

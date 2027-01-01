@@ -49,5 +49,6 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-3. shapes.webp: 이 앱의 단발머리 인물(avatar/mina.glb)의 손을 찍은 것. 쓰는 조건은 avatar/LICENSE.txt 와 같음.
+3. shapes.webp: 이 앱의 여자 아바타(avatar/our/)의 손을 찍은 것.
+   kit/mina.json, kit/mina.sdf, kit/bones.gltf: 동작을 셈할 때 쓰는 뼈 자리와 몸 크기를 잰 숫자. 인물의 모양과 그림은 들어 있지 않음.
 4. words.json: 국립국어원 한국수어사전의 수형 설명을 읽고 새로 적은 장면 목록. 사전 영상에서 뽑은 좌표는 없음.

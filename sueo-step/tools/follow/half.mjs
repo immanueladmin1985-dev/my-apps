@@ -2,7 +2,7 @@
 import fs from 'node:fs';import * as THREE from '../../vendor/three/three.module.min.js';
 import {pack,unpack} from '../avatar-node.mjs';
 const [,,src,out,...L]=process.argv,ID=new Map(fs.readFileSync(process.env.IDS||'allids','utf8').split('\n').filter(l=>l.includes('=')).map(l=>[l.split('=')[0],l.split('/').pop().trim()]));
-const B=JSON.parse(fs.readFileSync(new URL('../../avatar/mina.json',import.meta.url),'utf8')).bones,nb=B.length,Q=(m,i,n)=>{const a=(i*nb+B.indexOf(n))*4;return new THREE.Quaternion(m.q[a],m.q[a+1],m.q[a+2],m.q[a+3]).normalize();};
+const B=JSON.parse(fs.readFileSync(new URL('../../avatar/our/rig.json',import.meta.url),'utf8')).bones,nb=B.length,Q=(m,i,n)=>{const a=(i*nb+B.indexOf(n))*4;return new THREE.Quaternion(m.q[a],m.q[a+1],m.q[a+2],m.q[a+3]).normalize();};
 const ss=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
 /* 굽힌 만큼: 편 손가락의 둘째 마디는 거의 안 돌아가 있음 */
 const bend=q=>2*Math.acos(Math.min(1,Math.abs(q.w)));
