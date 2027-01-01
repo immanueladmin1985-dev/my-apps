@@ -1,0 +1,10 @@
+<!doctype html><meta charset="utf-8"><title>예배 리모컨 미리 보기 (가짜 자료)</title>
+<script>
+// 가짜 PC 로 리모컨 화면을 열어 봄. 실제 방에는 아무것도 보내지 않음. ?watch=0 점검 기능 전, ?pc=0 PC 꺼짐
+fetch('../index.html').then(r => r.text()).then(async h => {
+  const q = new URLSearchParams(location.search), f = await (await fetch('fake-firebase.js')).text();
+  const fake = `<script>window.FAKE={watch:${q.get('watch') !== '0'},pc:${q.get('pc') !== '0'}};<\/script><script>${f}<\/script>`;
+  h = h.replace('<head>', '<head><base href="../">').replace('<script src="js/config.js">', () => fake + '<script src="js/config.js">');
+  document.open(); document.write(h); document.close();
+});
+</script>
