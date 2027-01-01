@@ -1,0 +1,81 @@
+rules_version = '2';
+// 부부 가계부 저장 규칙. 아래 두 줄의 이메일만 두 분 구글 이메일로 바꿔서 게시합니다.
+// 이 파일은 공개 저장소에 있으니 실제 이메일을 여기에 적어 올리지 않습니다.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function ok() {
+      return request.auth != null && request.auth.token.email_verified == true && request.auth.token.email in [
+        '내이메일@gmail.com',
+        '배우자이메일@gmail.com'
+      ];
+    }
+    function me() { return request.auth.uid; }
+
+    // 내역과 한도를 쓸 때마다 같은 내용의 기록(logs)을 새로 함께 남겨야만 저장됩니다.
+    function logged(key) {
+      let id = request.resource.data.log;
+      let l = getAfter(/databases/$(db)/documents/logs/$(id)).data;
+      return !exists(/databases/$(db)/documents/logs/$(id)) && l.key == key && l.by == me()
+        && request.resource.data.diff(l.after).affectedKeys().hasOnly(['shop', 'memo', 'updatedAt', 'log']);
+    }
+    function validTx(d) {
+      return d.keys().hasOnly(['date', 'time', 'amount', 'cat', 'pay', 'inst', 'shop', 'memo', 'who', 'by', 'proxy', 'hidden', 'deleted', 'c', 'updatedAt', 'updatedBy', 'log'])
+        && d.date is string && d.date.matches('20[0-9]{2}-[01][0-9]-[0-3][0-9]') && d.time is string && d.time.size() <= 5
+        && d.amount is int && d.amount > 0 && d.amount <= 1000000000
+        && d.cat is string && d.cat.size() <= 20 && d.pay is string && d.pay.size() <= 20
+        && d.inst is int && d.inst >= 0 && d.inst <= 60
+        && d.shop is string && d.shop.size() <= 60 && d.memo is string && d.memo.size() <= 200
+        && d.who is string && d.proxy is bool && d.hidden is bool && d.deleted is bool
+        && (!d.hidden || (d.shop == '' && d.memo == ''))
+        && d.updatedBy == me() && d.updatedAt == request.time;
+    }
+
+    match /tx/{id} {
+      allow read: if ok();
+      allow create: if ok() && validTx(request.resource.data) && request.resource.data.by == me() && logged(id);
+      // 숨기기를 켜고 끄는 것은 적은 사람만
+      allow update: if ok() && validTx(request.resource.data) && request.resource.data.by == resource.data.by
+        && request.resource.data.c == resource.data.c
+        && (request.resource.data.hidden == resource.data.hidden || resource.data.by == me()) && logged(id);
+    }
+    // 숨긴 내역의 가게 이름과 메모. 적은 사람만 읽습니다.
+    match /secret/{id} {
+      allow read: if ok() && resource.data.owner == me();
+      allow create, update: if ok() && request.resource.data.owner == me()
+        && request.resource.data.keys().hasOnly(['owner', 'shop', 'memo'])
+        && request.resource.data.shop is string && request.resource.data.shop.size() <= 60
+        && request.resource.data.memo is string && request.resource.data.memo.size() <= 200
+        && getAfter(/databases/$(db)/documents/tx/$(id)).data.by == me();
+      allow delete: if ok() && resource.data.owner == me();
+    }
+    // 바뀐 기록. 더하기만 되고 아무도 고치거나 지울 수 없습니다.
+    match /logs/{id} {
+      allow read: if ok();
+      allow create: if ok() && request.resource.data.keys().hasOnly(['key', 'by', 'at', 'c', 'act', 'after', 'text'])
+        && request.resource.data.by == me() && request.resource.data.at == request.time
+        && request.resource.data.key is string && request.resource.data.after is map
+        && !('shop' in request.resource.data.after) && !('memo' in request.resource.data.after);
+    }
+    // 바뀐 기록 가운데 가게 이름과 메모. 내역이 숨김이면 적은 사람만 읽습니다.
+    match /logtext/{id} {
+      allow get: if ok() && (!txOf(resource.data.key).hidden || txOf(resource.data.key).by == me());
+      allow create: if ok() && request.resource.data.keys().hasOnly(['key', 'by', 'shop', 'memo']) && request.resource.data.by == me()
+        && request.resource.data.shop is string && request.resource.data.shop.size() <= 60
+        && request.resource.data.memo is string && request.resource.data.memo.size() <= 200;
+    }
+    function txOf(k) { return get(/databases/$(db)/documents/tx/$(k)).data; }
+
+    match /limits/{m} {
+      allow read: if ok();
+      allow create, update: if ok() && m.matches('20[0-9]{2}-[01][0-9]')
+        && request.resource.data.keys().hasOnly(['items', 'deliveryCount', 'updatedBy', 'updatedAt', 'log'])
+        && request.resource.data.items is map && request.resource.data.deliveryCount is int
+        && request.resource.data.updatedBy == me() && request.resource.data.updatedAt == request.time && logged('limit:' + m);
+    }
+    match /members/{uid} {
+      allow read: if ok();
+      allow create: if ok() && uid == me() && request.resource.data.keys().hasOnly(['name']) && request.resource.data.name is string && request.resource.data.name.size() <= 12;
+      allow update: if ok() && request.resource.data.keys().hasOnly(['name']) && request.resource.data.name is string && request.resource.data.name.size() <= 12;
+    }
+  }
+}

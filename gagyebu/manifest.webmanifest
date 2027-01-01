@@ -1,0 +1,14 @@
+{
+  "name": "부부 가계부",
+  "short_name": "부부 가계부",
+  "description": "이번 달 남은 생활비를 부부가 같은 화면으로 봅니다",
+  "lang": "ko",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#f6f6f4",
+  "theme_color": "#1f6b57",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
