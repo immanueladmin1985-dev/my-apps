@@ -79,6 +79,12 @@
 - 빌드: main 에 푸시하면 `tv-remote-build.yml` 이 서명 전 APK 를 `tv-remote-build` 브랜치에 올린다. 받기: `git fetch origin +tv-remote-build:refs/remotes/origin/tv-remote-build && git archive origin/tv-remote-build | tar -x -C <폴더>`.
 - 서명: Artifact "TV 한번에 서명 키"(https://claude.ai/artifact/3KQgLZh7twWNaF2twLVMJp)에서 `tvremote.jks.b64.txt`, `keystore.txt` 를 받아 `python3 baseball-relay/tools/sign_apk.py <입력> <출력> tvremote.jks <비밀번호>`. 키는 저장소에 넣지 않는다. APK 는 사용자에게 파일로만 준다.
 
+## 예배 리모컨 (`worship-remote/`, 교회에서 실제 예배 중에 씀)
+- 교회 컴퓨터의 예배 준비 도우미(Electron, 이 저장소에 없음)를 Firebase `wsr/{방}` 을 거쳐 조작한다. 앱 목록(`index.html`)과 `README.md`에는 넣지 않는다. 방 이름, 폰의 알림 주소, 키는 저장소와 기록에 남기지 않는다.
+- 문제 알림: 폰 화면은 `js/watch.js`, 알림 표시는 `sw.js`, 교회 컴퓨터에 넣을 부품과 약속은 `pc-kit/`(`GUIDE.md`, `watch-kit.js`), 컴퓨터가 꺼져 있을 때 보는 구글 앱스스크립트는 `pc-kit/away.gs`. 약속(명령 `watch*`, `state.watch`)을 바꾸면 네 곳과 교회 컴퓨터를 함께 고친다.
+- 시험: `node worship-remote/tests/kit.test.js`, `node worship-remote/tests/app.test.js <jsdom 이 있는 폴더> <예전 worship-remote 폴더>`(예전과 화면·명령이 같은지), 눈으로 보기는 `worship-remote/tests/preview.html?frames=1`(가짜 자료). 실제 방으로 시험하지 않는다.
+- GitHub 예약 작업은 15분마다로 적어도 실제로는 5~8시간에 한 번만 돈다(2026-12 기록). 시각이 중요한 알림에는 쓰지 않는다.
+
 ## 우리 녹음실 (`recstudio/`, 개인용 안드로이드 앱)
 - 녹음·편집·이펙트·내보내기 앱. 앱 목록(`index.html`)과 `README.md`에는 넣지 않는다. 폰 앱만 있고 인터넷 권한이 없다.
 - 소리: `app/src/main/cpp/core`(C++, 안드로이드와 무관) + `device.h`(Oboe). 화면: `app/src/main/assets/web`(WebView, `window.RecNative`). 곡 편집 규칙은 `js/song.js`, 이펙트는 트랙마다 이어 붙이는 줄(`t.chain`)이고, 값의 순서는 `js/fxdefs.js`의 `FXS`와 `core/fxlib.cpp`·`core/fxmore.cpp`가 같아야 한다. 새 이펙트를 넣으면 두 곳을 함께 고친다. 첫 버전 곡(`v:1`)은 `song.js`의 `upgrade`가 바꾼다.

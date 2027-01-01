@@ -59,12 +59,12 @@ function guessName(){ const ua = navigator.userAgent; return /iPhone/.test(ua) ?
 
 function startMain(){
   V.screen = 'main'; render();
-  listen(P('pc'), 'value', s => { V.pc = s.val(); paintPc(); });
+  listen(P('pc'), 'value', s => { V.pc = s.val(); paintPc(); if (window.Watch){ Watch.paint(); Watch.syncUp(); } });
   listen(P('state'), 'value', s => {
     const v = s.val(); let st = null; try{ st = v ? JSON.parse(v.j) : null; }catch(e){}
     const first = !V.st; V.st = st;
     if (st && st.notes){ if (first) V.noteAt = Math.max(0, ...st.notes.map(n => n.at)); else for (const n of st.notes) if (n.at > V.noteAt){ V.noteAt = n.at; toast('PC: ' + n.t, n.k); } }
-    render(); gridPaint();
+    render(); gridPaint(); if (window.Watch){ Watch.paint(); Watch.syncUp(); }
   });
   listen(P('pages'), 'value', s => { const v = s.val(); try{ V.pages = v ? JSON.parse(v.j) : []; }catch(e){ V.pages = []; } gridReset(); if (S.tab === 'show') render(); gridPaint(); });
   listen(P('thumb'), 'value', s => {
@@ -274,6 +274,7 @@ function setupHtml(st){
       ${bad.length && !U.busy ? `<button class="btn wide" style="margin-top:8px" data-c="suRun" data-a='${q({ id: sel.id, items: bad.map(x => x[0]) })}' data-ask="안 된 ${bad.length}개 항목만 다시 실행할까요?">⚠ 안 된 것 ${bad.length}개만 다시</button>` : ''}
       <div style="margin-top:8px">${its.map(x => `<div class="li"><div class="t"><b style="${x[2] ? '' : 'opacity:.55'}">${mark(x[0])} ${esc(x[1])}</b>${x[2] ? '' : '<small>꺼 둔 항목</small>'}</div><button class="btn sm" data-c="suRun" data-a='${q({ id: sel.id, items: [x[0]] })}' data-ask="'${esc(x[1])}' 항목만 실행할까요?" ${U.busy ? 'disabled' : ''}>${showRes && R[x[0]] === 'err' ? '다시' : '▶'}</button></div>`).join('')}</div>` : '<div class="dim">PC [예배 세팅]에 만든 묶음이 없습니다.</div>'}
       ${U.busy || U.log.length ? `<div class="log">${U.busy ? '<div>⏳ 켜는 중…</div>' : ''}${U.log.map(([k, t]) => `<div class="${esc(k)}">${esc(t)}</div>`).join('')}</div>` : ''}</div>
+    ${window.Watch ? Watch.card(st) : ''}
     ${pwHtml(st)}
     <div class="card"><h2>Zoom</h2><div class="grid2"><button class="btn" data-c="zoom" data-a='{"op":"start"}' data-ms="60000" data-ask="Zoom 새 회의를 열까요?">새 회의 열기</button><button class="btn" data-c="zoom" data-a='{"op":"secure"}' data-ms="60000">참가자 권한 끄기</button></div></div>
     ${nx ? `<div class="card"><h2>다음 예약</h2><div><b>${esc(nx.name)}</b> · ${esc(whenTxt(nx.at))}</div><div class="dim">${esc(nx.what || '')}</div></div>` : ''}`;
@@ -430,6 +431,7 @@ document.querySelectorAll('#tabs button').forEach(b => b.onclick = async () => {
 // 볼륨 단추·키보드(블루투스 리모컨)로도 넘김
 document.addEventListener('keydown', e => {
   if (V.screen !== 'main' || S.tab !== 'show' || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  if (window.Watch && Watch.isOpen()) return;
   if (e.key === 'Escape' && G.open){ gridClose(); return; }
   if (['ArrowRight', 'PageDown', ' '].includes(e.key)){ e.preventDefault(); act('next').catch(() => {}); }
   else if (['ArrowLeft', 'PageUp'].includes(e.key)){ e.preventDefault(); act('prev').catch(() => {}); }
@@ -456,12 +458,14 @@ function settings(){
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
       <button class="btn sm ${FS.supported() ? '' : 'hidden'}" id="sFS">${FS.on() ? '전체화면 끝내기' : '전체화면 켜기'}</button>
       <button class="btn sm ${sa ? 'hidden' : ''}" id="sInst">홈 화면에 설치하기</button>
+      ${V.screen === 'main' && window.Watch ? '<button class="btn sm" id="sWatch">문제 알림</button>' : ''}
       ${S.room ? '<button class="btn sm" id="sUnpair">이 핸드폰 연결 끊기</button>' : ''}
     </div>
     <p class="dim" style="margin-top:12px">이 핸드폰 확인 번호: ${V.uid ? code4(V.uid) : '-'}</p>`, [{ label: '닫기', val: true, cls: 'pri' }]);
   $('#sAutoFS').onclick = e => { S.autoFS = !S.autoFS; save(); e.currentTarget.classList.toggle('on', S.autoFS); };
   $('#sFS').onclick = () => { FS.toggle(); $('#modal').classList.add('hidden'); };
   $('#sInst').onclick = () => { $('#modal').classList.add('hidden'); installSheet(); };
+  const wb = $('#sWatch'); if (wb) wb.onclick = () => { $('#modal').classList.add('hidden'); Watch.open(); };
   const u = $('#sUnpair'); if (u) u.onclick = async () => {
     if (u.dataset.arm !== '1'){ u.dataset.arm = '1'; u.textContent = '한 번 더 누르면 끊음 (QR을 다시 찍어야 함)'; return; }
     $('#modal').classList.add('hidden'); stopAll(); S.room = ''; save(); V.st = null; V.screen = 'need'; render();
