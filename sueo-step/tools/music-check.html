@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>배경음악 점검 (개발용)</title>
+<meta name="robots" content="noindex">
+<style>
+  body { margin: 0; padding: 8px; font: 14px/1.5 sans-serif; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+  iframe { display: block; border: 1px solid #999; background: #fff; }
+  pre { margin: 0; max-width: 560px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<!-- 개발용: 앱이 쓰는 곡을 실제 브라우저에서 풀어 이음새를 재고, 옆 칸 앱의 음악 상태와 소리 크기를 적습니다. ?s=390x844 로 칸 크기를 고릅니다. 앱에서는 쓰지 않습니다. -->
+<div><button id="run">이음새 재기</button> <button id="hide">다른 앱으로 나간 것처럼</button><pre id="o"></pre><pre id="l"></pre></div>
+<iframe id="f" title="앱"></iframe>
+<script>
+'use strict';
+const o = document.getElementById('o'), l = document.getElementById('l'), f = document.getElementById('f');
+const [w, h] = (new URLSearchParams(location.search).get('s') || '390x844').split('x').map(Number);
+f.width = w || 390; f.height = h || 844; f.src = '../index.html';
+const db = x => (20 * Math.log10(x + 1e-9)).toFixed(1);
+/* 앱과 같은 방법으로 250초를 틀어, 이음새(119초, 239초 뒤) 둘레가 다른 곳과 다른지 잽니다. */
+document.getElementById('run').onclick = async () => {
+  o.textContent = '재는 중';
+  try {
+    const M = f.contentWindow.eval('Music'), sr = 48000, c = new OfflineAudioContext(2, sr * 250, sr);
+    const t0 = performance.now(), b = await c.decodeAudioData(await (await fetch('../' + M.FILE)).arrayBuffer()), ms = Math.round(performance.now() - t0);
+    const s = c.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = 0.5; s.loopEnd = 0.5 + M.LOOP; s.connect(c.destination); s.start(0, 1);
+    const d = (await c.startRendering()).getChannelData(0), seam = Math.round((0.5 + M.LOOP - 1) * sr);
+    const env = (a, n) => { const r = []; for (let i = 0; i < n; i++) { let q = 0; for (let k = 0; k < 2400; k++) q += d[a + i * 2400 + k] ** 2; r.push(db(Math.sqrt(q / 2400))); } return r.join(' '); };
+    const step = (a, n) => { let m = 0; for (let i = a; i < a + n; i++) m = Math.max(m, Math.abs(d[i + 1] - d[i])); return m; };
+    let e = 0, p = 0; for (let i = sr * 2; i < sr * 100; i++) { e += (d[i] - d[i + M.LOOP * sr]) ** 2; p += d[i] ** 2; }
+    let quiet = 0, run = 0; for (let i = 0; i + 480 < d.length; i += 480) { let q = 0; for (let k = 0; k < 480; k++) q += d[i + k] ** 2; if (Math.sqrt(q / 480) < 0.001) { run++; quiet = Math.max(quiet, run); } else run = 0; }
+    o.textContent = `푸는 시간 ${ms}ms, 길이 ${b.duration.toFixed(3)}초, ${b.sampleRate}Hz, 기억 공간 ${(b.length * b.numberOfChannels * 4 / 1e6).toFixed(0)}MB
+한 바퀴 뒤와의 차이 ${db(Math.sqrt(e / p))}dB (작을수록 똑같이 되풀이)
+가장 긴 무음 ${quiet * 10}ms
+되풀이하는 점에서 한 칸 튐 ${step(seam - 1, 2).toFixed(4)}, 그 둘레 1초의 가장 큰 튐 ${step(seam - sr / 2, sr).toFixed(4)}, 곡 머리와 끝이 만나는 곳 둘레 0.1초 ${step(M.LOOP * sr - 2400, 4800).toFixed(4)}, 곡 전체 ${step(0, sr * 120).toFixed(4)}
+끝 1초 크기(0.05초씩): ${env(M.LOOP * sr - sr, 20)}
+처음 1초 크기: ${env(M.LOOP * sr, 20)}`;
+  } catch (x) { o.textContent = '오류 ' + x; }
+};
+let an = null, of = null, hid = false;
+document.getElementById('hide').onclick = e => {
+  hid = !hid; const d = f.contentDocument; Object.defineProperty(d, 'visibilityState', { configurable: true, get: () => (hid ? 'hidden' : 'visible') });
+  d.dispatchEvent(new Event('visibilitychange')); e.target.textContent = hid ? '다시 돌아온 것처럼' : '다른 앱으로 나간 것처럼';
+};
+const log = []; let last = '';
+setInterval(() => {
+  try {
+    const M = f.contentWindow.eval('Music'), S = f.contentWindow.eval('S');
+    if (M.gain && of !== M.gain) { of = M.gain; an = M.ctx.createAnalyser(); an.fftSize = 32768; M.gain.connect(an); }
+    let r = 0; if (an && M.ctx) { const a = new Float32Array(an.fftSize); an.getFloatTimeDomainData(a); r = Math.sqrt(a.reduce((p, q) => p + q * q, 0) / a.length); }
+    const t = `설정 ${S.bgm !== false ? '켬' : '끔'} ${S.bgmVol}% · 장치 ${M.ctx ? M.ctx.state : '없음'} · 곡 ${M.src ? '재생' : '없음'} · 문 ${M.gain ? M.gain.gain.value.toFixed(3) : '-'}`;
+    if (t !== last) { last = t; log.push(t); if (log.length > 14) log.shift(); }
+    l.textContent = `지금 소리 ${M.ctx ? db(r) : '-'}dB · ${M.ctx ? M.ctx.currentTime.toFixed(1) : 0}초\n` + log.join('\n');
+  } catch (x) { l.textContent = String(x); }
+}, 400);
+</script>
+</body>
+</html>

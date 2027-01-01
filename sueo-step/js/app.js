@@ -445,7 +445,8 @@ const CamPage = {
 function paintVidFlip() { document.body.classList.toggle('vid-flip', !!S.mirrorVid); }
 function settingsSheet() {
   const sw = (k, t, d) => `<label class="row-set"><span class="grow"><b class="one">${t}</b>${d ? `<span class="dim">${d}</span>` : ''}</span><span class="switch"><input type="checkbox" data-k="${k}"${S[k] ? ' checked' : ''}><i></i></span></label>`;
-  Sheet.open('설정', `${isPC() ? '' : sw('autoFS', '자동 전체화면', '화면을 누르면 전체화면으로 바꿔요')}
+  Sheet.open('설정', `${Music.html()}
+    ${isPC() ? '' : sw('autoFS', '자동 전체화면', '화면을 누르면 전체화면으로 바꿔요')}
     ${sw('slow', '영상 천천히 보기', '영상을 처음부터 느리게 보여 줘요')}
     ${sw('mirrorVid', '영상 좌우 뒤집어 보기', '거울을 보듯 내 손과 같은 쪽으로 보여 줘요')}
     ${sw('mirror', '레슨에 거울 연습 넣기', '단원 끝에 카메라로 따라 해 봐요')}
@@ -466,6 +467,7 @@ function settingsSheet() {
     <button class="btn wide" id="sLogExp"${GradeLog.count() ? '' : ' disabled'}>${ic('download')}<span class="one">채점 기록 내보내기 · <span class="num">${GradeLog.count()}</span>번</span></button>
     <div class="row2"><button class="btn" id="sLogDel"${GradeLog.count() ? '' : ' disabled'}>${ic('trash-2')}<span class="one">채점 기록 지우기</span></button><button class="btn" id="sMyTpl"${MyTpl.count() ? '' : ' disabled'}>${ic('hand')}<span class="one">내 견본 지우기</span></button></div>
     <button class="btn wide danger" id="sReset">${ic('trash-2')}<span>공부 기록 지우기</span></button>`, box => {
+    Music.mount(box);
     box.addEventListener('change', e => {
       const k = e.target.dataset.k; if (!k) return;
       /* 견본 보내기는 동의 창에서 동의해야 켜집니다. */
@@ -519,6 +521,7 @@ function creditsSheet() {
     <p>영상마다 저작권 조건이 따로 붙어 있어서, 국립국어원이 저작권을 가지지 않은 영상은 쓰지 않는 것이 원칙이에요. 낱말을 고를 때 일상생활 수어 영상만 골랐어요.</p>
     <p><b>수어 아바타</b><br>pixiv VRoid Project의 AvatarSample_A를 고쳐서 썼어요. 무료로 쓰고 고칠 수 있지만, 파일을 돈 받고 나누어 줄 수는 없어요. 놀이에 나오는 인물의 손은 HairSample_Male(CC0)에서 가져왔어요.</p>
     <p>동작은 한국수어사전의 글 설명을 읽고 새로 만들었어요. 사전 영상에서 뽑은 것은 없어요. 동작을 만드는 도구는 sign-dictionary(MIT License)와 three-vrm(MIT License), 3D 화면은 three.js(MIT License)를 바탕으로 해요.</p>
+    <p><b>배경음악</b><br>Google Flow Music으로 만든 곡 ‘Gentle Signs’를 끊김 없이 이어지게 다듬어 썼어요.</p>
     <p><b>손 인식</b><br>MediaPipe 손 랜드마크 (Google, Apache License 2.0)</p>
     <p><b>아이콘</b><br>Lucide (ISC License), 추리 카드의 작은 표시는 Phosphor Icons와 Tabler Icons (MIT License)</p>
     <p><b>카메라와 기록</b><br>카메라 화면, 견본, 공부 기록은 이 기기 안에만 있고 어디로도 보내지 않아요. 랭킹에 참여할 때만 아래 것을 보내요.</p>
@@ -561,9 +564,9 @@ document.addEventListener('keydown', e => {
   const b = $('#lBtn'); if (!b.hidden && !b.disabled) { e.preventDefault(); Lesson.press(); }
 });
 paintVidFlip();
-/* 막 새 판이 올라온 때에는 예전 index.html(브라우저가 저장해 둔 것)에 낱말장·배우기 파일 줄이 없을 수 있어, 없으면 여기서 불러온 뒤 엽니다. */
+/* 막 새 판이 올라온 때에는 예전 index.html(브라우저가 저장해 둔 것)에 낱말장·배우기·배경음악 파일 줄이 없을 수 있어, 없으면 여기서 불러온 뒤 엽니다. */
 (function start() {
-  const need = typeof WB === 'undefined' ? 'wordbook' : typeof LN === 'undefined' ? 'learn' : '';
+  const need = typeof WB === 'undefined' ? 'wordbook' : typeof LN === 'undefined' ? 'learn' : typeof Music === 'undefined' ? 'music' : '';
   if (!need) { show('home'); return; }
   const w = document.createElement('script'); w.src = `js/${need}.js`; w.onload = start; document.body.appendChild(w);
 })();

@@ -1997,3 +1997,14 @@ h2 .chip { min-height: 32px; vertical-align: middle; margin-left: 4px; backgroun
   .ln .ln-c { min-height: clamp(56px, 14vh, 112px); }
 }
 @media (orientation: landscape) and (max-height: 560px) { .hero-kx, .ln .hero .btn .ic { display: none; } }
+
+/* ---------- 설정: 배경음악 ---------- */
+.bgm { display: grid; gap: 2px; }
+.bgm-v { display: flex; align-items: center; gap: 12px; }
+.bgm-i { flex: none; display: flex; color: var(--tx2); }
+.bgm-i .ic { width: 22px; height: 22px; }
+.bgm-v .range { flex: 1; min-width: 0; height: 44px; cursor: pointer; }
+.bgm-v .range::-webkit-slider-runnable-track { background: linear-gradient(to right, var(--ac) var(--p, 50%), var(--s3) var(--p, 50%)); }
+.bgm-v .range::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--ac); }
+.bgm-v .num { flex: none; width: 48px; text-align: right; font-size: 15px; }
+.bgm.off .range, .bgm.off .num { opacity: .45; }
