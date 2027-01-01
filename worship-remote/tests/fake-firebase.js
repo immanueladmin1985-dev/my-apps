@@ -25,7 +25,7 @@
 
   /* 가짜 PC */
   const B = 'wsr/' + ROOM + '/', now = Date.now();
-  const W = { v: 1, pub: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', sched: [{ d: [1, 2, 4, 6], s: '19:45', e: '22:25' }], ph: [], now: { at: now - 60000, obs: true, live: true, yt: null, cam: 'black' }, away: { at: 0 } };
+  const W = { v: 1, pub: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', sched: [{ d: [1, 2, 4, 6], s: '19:45', e: '22:25' }], ph: [], now: { at: now - 60000, obs: true, live: true, yt: null, cam: F.cam || 'black' }, away: { at: 0 } };
   const ST = { show: { showing: true, on: true, idx: 1, n: 3, cur: '찬양', sec: '경배와 찬양', next: '기도', nsec: '대표기도', title: '주일예배', black: false, rep: 0, song: true, obs: true, mute: false }, yt: { autoLive: true, cmtAfter: true, pin: false },
     setup: { groups: [{ id: 'g1', name: '기도회', n: 2, its: [['a', 'OBS', 1], ['b', '크롬', 0]] }], res: { a: 'err' }, lastG: 'g1', cur: 'g1', busy: false, log: [['ok', '켰습니다']], next: { name: '기도회', at: now + 3600000, what: 'OBS 실행' } },
     power: { pending: 0, offAt: 0, offUntil: 0 }, up: [{ id: 'u1', title: '쇼츠 하나', st: 'paused', pct: 40, at: '' }], notes: [], vm: { busy: false, results: [], n: 0 } };

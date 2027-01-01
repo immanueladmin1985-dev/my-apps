@@ -86,20 +86,27 @@ function windowAt(sched, now){
 }
 
 /* ---------- 카메라 그림 판단 ---------- */
-/* px: 픽셀 값(BGRA 또는 RGBA, 4바이트씩). Electron 이면 nativeImage 의 toBitmap() 을 그대로 넣는다.
-   답: 'black' 까만 화면 · 'flat' 한 가지 색(신호 없음 화면) · 'ok'
-   어두운 예배당을 까만 화면으로 잘못 보지 않게 아주 까만 것만 고른다. */
-const LIM = { darkMean: 10, darkTop: 26, flatSpread: 6 };
+/* px: 픽셀 값(BGRA, 4바이트씩). Windows 의 Electron 이면 nativeImage 의 toBitmap() 을 그대로 넣는다. RGBA 면 lim.rgba 를 true 로 준다.
+   답: 'black' 까만 화면(카메라 꺼짐) · 'blue' 파란 화면(순차전원기 꺼짐) · 'flat' 그 밖의 한 가지 색 · 'ok'
+   불 꺼진 예배당은 십자가 불빛만 조금 보이므로(실제 화면에서 밝은 점이 1% 남짓), 가장 밝은 0.1% 까지 어두울 때만 까만 화면으로 본다.
+   파란 화면은 "신호 없음" 같은 글자가 있어도 알아보게, 점의 85% 이상이 같은 파란색이면 그렇게 본다. */
+const LIM = { darkTop: 20, flatSpread: 6, blueShare: 0.85, blueNear: 24 };
 function judgeFrame(px, lim){
   const k = Object.assign({}, LIM, lim), n = Math.floor(px.length / 4); if (!n) return 'unknown';
-  const h = new Uint32Array(256); let sum = 0;
+  const h = new Uint32Array(256), H = [0, 1, 2].map(() => new Uint32Array(256));
   const mn = [255, 255, 255], mx = [0, 0, 0];
   for (let i = 0; i < n * 4; i += 4){
-    const y = (px[i] + px[i + 1] * 2 + px[i + 2]) >> 2; h[y]++; sum += y;
-    for (let c = 0; c < 3; c++){ const v = px[i + c]; if (v < mn[c]) mn[c] = v; if (v > mx[c]) mx[c] = v; }
+    const y = (px[i] + px[i + 1] * 2 + px[i + 2]) >> 2; h[y]++;
+    for (let c = 0; c < 3; c++){ const v = px[i + c]; H[c][v]++; if (v < mn[c]) mn[c] = v; if (v > mx[c]) mx[c] = v; }
   }
-  let left = Math.floor(n * 0.01), top = 255; while (top > 0 && (left -= h[top]) >= 0) top--;
-  if (sum / n <= k.darkMean && top <= k.darkTop) return 'black';
+  let left = Math.floor(n * 0.001), top = 255; while (top > 0 && (left -= h[top]) >= 0) top--;
+  if (top <= k.darkTop) return 'black';
+  const mid = H.map(a => { let s = 0, v = 0; while ((s += a[v]) < n / 2) v++; return v; });
+  const B = k.rgba ? mid[2] : mid[0], G = mid[1], R = k.rgba ? mid[0] : mid[2];
+  if (B >= 70 && B - R >= 50 && B - G >= 30){
+    let near = 0; for (let i = 0; i < n * 4; i += 4) if (Math.abs(px[i] - mid[0]) <= k.blueNear && Math.abs(px[i + 1] - mid[1]) <= k.blueNear && Math.abs(px[i + 2] - mid[2]) <= k.blueNear) near++;
+    if (near / n >= k.blueShare) return 'blue';
+  }
   if (Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) <= k.flatSpread) return 'flat';
   return 'ok';
 }
@@ -114,12 +121,13 @@ function createCam(lim){
 }
 
 /* ---------- 점검 순서 ---------- */
-const WAIT = { obs: 60e3, live: 60e3, yt: 180e3, cam: 30e3 };
+const WAIT = { obs: 60e3, live: 60e3, yt: 180e3, pw: 30e3, cam: 30e3 };
 const TXT = {
   obs: ['OBS가 꺼져 있습니다', '교회 컴퓨터는 켜져 있습니다. 리모컨의 세팅에서 OBS를 다시 실행해 보세요.', 'OBS가 켜졌습니다'],
   live: ['방송이 안 나가고 있습니다', 'OBS는 켜져 있는데 방송이 시작되지 않았습니다.', '방송이 나가고 있습니다'],
   cut: ['방송이 끊겼습니다', '나가던 방송이 멈췄습니다. OBS를 확인해 주세요.', '방송이 다시 나가고 있습니다'],
   yt: ['유튜브 라이브가 시작되지 않았습니다', 'OBS는 보내고 있는데 유튜브가 아직 라이브가 아닙니다. 리모컨의 유튜브에서 시작해 주세요.', '유튜브 라이브가 시작됐습니다'],
+  pw: ['순차전원기가 안 켜진 것 같습니다', '카메라 화면이 파랗게 나옵니다. 앰프도 꺼져 있을 수 있으니 순차전원기를 확인해 주세요.', '순차전원기가 켜졌습니다', '이어서 카메라가 켜졌는지 봅니다.'],
   cam: ['카메라가 안 켜진 것 같습니다', '강대상 카메라 화면이 30초 넘게 나오지 않습니다. 카메라 전원을 확인해 주세요.', '카메라 화면이 나오고 있습니다']
 };
 const END_EARLY = 15 * 60e3;   // 끝나기 15분 전부터 방송이 멈추면 예배가 끝난 것으로 본다
@@ -128,10 +136,10 @@ const MAX_EACH = 2;            // 같은 문제는 한 번의 예배에 많아�
 /* o.load() → 지난 상태(객체 또는 null), o.save(상태), o.sched() → 점검 시각 목록
    tick({ obs, live, yt, cam }, now) 을 10초마다 부른다. 돌려주는 알림 목록을 켜진 폰 모두에 보낸다.
      obs, live, yt: true 됨 · false 안 됨 · null 알 수 없음
-     cam: 'ok' · 'black' · 'flat' · 'frozen' · 'unknown' */
+     cam: 'ok' · 'black' · 'blue' · 'flat' · 'frozen' · 'unknown'. 'blue' 면 카메라 대신 순차전원기 알림 하나만 나간다 */
 function createWatch(o){
   let S = Object.assign({ win: '', k: {}, lived: false, done: false, tick: 0 }, o.load ? o.load() : null);
-  const msg = (k, i) => ({ k: i ? 'ok' : k, t: TXT[k][i ? 2 : 0], b: i ? '더 하실 일은 없습니다.' : TXT[k][1], tag: 'wr-' + (k === 'cut' ? 'live' : k) });
+  const msg = (k, i) => ({ k: i ? 'ok' : k, t: TXT[k][i ? 2 : 0], b: i ? TXT[k][3] || '더 하실 일은 없습니다.' : TXT[k][1], tag: 'wr-' + (k === 'cut' ? 'live' : k) });
   let savedAt = 0;
   const keep = (now, must) => { if (o.save && (must || now - savedAt >= 60e3)){ savedAt = now; o.save(S); } };
   function tick(p, at){
@@ -144,10 +152,10 @@ function createWatch(o){
     if (p.live === true) S.lived = true;
     if (S.lived && now >= w.e - END_EARLY && (p.live === false || p.obs === false)) S.done = true;
     if (!S.done){
-      const liveK = S.lived ? 'cut' : 'live', obsOn = p.obs === true;
-      const cond = { obs: p.obs, cam: !obsOn || p.cam == null || p.cam === 'unknown' ? null : p.cam === 'ok', yt: obsOn && p.live === true ? p.yt : null };
+      const liveK = S.lived ? 'cut' : 'live', obsOn = p.obs === true, camOn = obsOn && p.cam != null && p.cam !== 'unknown';
+      const cond = { obs: p.obs, pw: camOn ? p.cam !== 'blue' : null, cam: camOn && p.cam !== 'blue' ? p.cam === 'ok' : null, yt: obsOn && p.live === true ? p.yt : null };
       cond[liveK] = obsOn ? p.live : null;
-      for (const k of ['obs', 'live', 'cut', 'yt', 'cam']){
+      for (const k of ['obs', 'live', 'cut', 'yt', 'pw', 'cam']){
         const v = cond[k], r = S.k[k] || (S.k[k] = { bad: 0, told: false, n: 0 });
         if (v === true || (k === 'live' && S.lived)){ if (r.told) out.push(msg(k, 1)); r.bad = 0; r.told = false; continue; }
         if (v !== false){ r.bad = 0; continue; }

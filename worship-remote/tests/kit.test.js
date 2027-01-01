@@ -29,9 +29,14 @@ ok('기본 요일과 시각', () => {
 const img = f => { const b = Buffer.alloc(160 * 90 * 4); for (let i = 0; i < 160 * 90; i++){ const v = f(i % 160, i / 160 | 0); b[i * 4] = v[0]; b[i * 4 + 1] = v[1]; b[i * 4 + 2] = v[2]; b[i * 4 + 3] = 255; } return b; };
 const rnd = m => Math.random() * m | 0;
 ok('카메라 그림 가리기', () => {
-  assert.equal(K.judgeFrame(img(() => [0, 0, 0])), 'black'); assert.equal(K.judgeFrame(img(() => [rnd(8), rnd(8), rnd(8)])), 'black'); assert.equal(K.judgeFrame(img(() => [200, 30, 0])), 'flat');
+  assert.equal(K.judgeFrame(img(() => [0, 0, 0])), 'black'); assert.equal(K.judgeFrame(img(() => [rnd(8), rnd(8), rnd(8)])), 'black'); assert.equal(K.judgeFrame(img(() => [120, 120, 120])), 'flat');
   // 불을 끈 예배당: 대부분 어둡고 화면과 십자가만 밝음
   assert.equal(K.judgeFrame(img((x, y) => x > 140 && y < 25 ? [180, 190, 200] : [rnd(10), rnd(10), rnd(10)])), 'ok');
+  // 실제 화면처럼 십자가 불빛이 아주 작게(0.4%) 보이는 경우, 파란 화면(글자가 있거나 잡음이 있어도), 푸른 조명
+  assert.equal(K.judgeFrame(img((x, y) => x >= 78 && x < 82 && y < 14 ? [250, 235, 230] : [rnd(6), rnd(4), rnd(4)])), 'ok');
+  assert.equal(K.judgeFrame(img(() => [255, 0, 0])), 'blue'); assert.equal(K.judgeFrame(img((x, y) => x > 50 && x < 100 && y > 40 && y < 50 ? [255, 255, 255] : [190 + rnd(8), 20 + rnd(8), 10 + rnd(8)])), 'blue');
+  assert.equal(K.judgeFrame(img(() => [0, 0, 255])), 'flat'); assert.equal(K.judgeFrame(img(() => [0, 0, 255]), { rgba: true }), 'blue');
+  assert.equal(K.judgeFrame(img((x, y) => [90 + x, 20 + y, 10 + rnd(40)])), 'ok');
   const c = K.createCam(), still = img((x, y) => [x, y, 90]);
   assert.equal(c.look(still), 'ok'); assert.equal(c.look(still), 'frozen'); assert.equal(c.look(img((x, y) => [x + rnd(3), y, 90])), 'ok');
 });
@@ -48,6 +53,8 @@ ok('점검하지 않는 요일은 조용함', () => assert.deepEqual(sim(T(6, '1
 ok('OBS 꺼짐은 OBS만 알림', () => assert.deepEqual(sim(...D('19:40:00', '22:40:00'), () => ({ obs: false, live: false, yt: false, cam: 'black' })), ['19:46:00 wr-obs obs']));
 ok('방송 안 나감, 해결되면 한 번', () => assert.deepEqual(sim(...D('19:40:00', '21:00:00'), t => t < T(4, '19:55:00') ? { ...good, live: false, yt: null } : good), ['19:46:00 wr-live live', '19:55:00 wr-live ok']));
 ok('카메라 30초', () => assert.deepEqual(sim(...D('19:40:00', '21:00:00'), t => t < T(4, '19:50:00') ? { ...good, cam: 'black' } : good), ['19:45:30 wr-cam cam', '19:50:00 wr-cam ok']));
+ok('파란 화면은 순차전원기 알림 하나만', () => assert.deepEqual(sim(...D('19:40:00', '21:00:00'), t => t < T(4, '19:50:00') ? { ...good, cam: 'blue' } : good), ['19:45:30 wr-pw pw', '19:50:00 wr-pw ok']));
+ok('순차전원기를 켠 뒤 카메라가 꺼져 있으면 이어서 카메라 알림', () => assert.deepEqual(sim(...D('19:40:00', '20:00:00'), t => ({ ...good, cam: t < T(4, '19:50:00') ? 'blue' : 'black' })), ['19:45:30 wr-pw pw', '19:50:00 wr-pw ok', '19:50:30 wr-cam cam']));
 ok('20초만 까만 것은 조용함', () => assert.deepEqual(sim(...D('19:40:00', '21:00:00'), t => t >= T(4, '20:00:00') && t < T(4, '20:00:20') ? { ...good, cam: 'black' } : good), []));
 ok('깜빡거려도 두 번까지만', () => { const o = sim(...D('19:40:00', '22:00:00'), t => Math.floor((t - T(4, '19:40:00')) / 300e3) % 2 ? { ...good, cam: 'black' } : good); assert.equal(o.filter(x => x.endsWith(' cam')).length, 2); assert(o.length <= 4); });
 ok('방송이 중간에 끊김', () => assert.deepEqual(sim(...D('19:40:00', '21:00:00'), t => t >= T(4, '20:10:00') && t < T(4, '20:15:00') ? { ...good, live: false } : good), ['20:11:00 wr-live cut', '20:15:00 wr-live ok']));

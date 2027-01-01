@@ -69,10 +69,18 @@ watch: { v: 1, pub: keys.pub, sched, ph: Object.keys(phones).map(u => u.slice(0,
 
 1. `GetSceneList`, `GetSceneItemList` 로 이름이 "강대상"과 "확대"를 모두 담은 장면을 찾고, 그 안에서 `inputKind` 가 `dshow_input` 인 소스의 정확한 이름을 얻습니다. 여러 개이거나 없으면 사용자에게 묻고, 고른 이름을 설정에 둡니다.
 2. `GetSourceScreenshot` `{ sourceName, imageFormat: 'png', imageWidth: 160, imageHeight: 90 }` 로 그 소스만 작게 받습니다. 방송 화면은 바뀌지 않습니다.
-3. `nativeImage.createFromDataURL(imageData).toBitmap()` 을 `createCam()` 의 `look()` 에 넣은 답이 `cam` 입니다.
+3. `nativeImage.createFromDataURL(imageData).toBitmap()`(Windows 에서는 BGRA 순서) 을 `createCam()` 의 `look()` 에 넣은 답이 `cam` 입니다.
 4. 다음은 알 수 없음이므로 `'unknown'` 으로 합니다: 요청이 실패함, 소스에 "표시하지 않을 때 비활성화"(`GetInputSettings` 의 `deactivate_when_not_showing`)가 켜져 있는데 `GetSourceActive` 의 `videoShowing` 이 거짓임.
 
-기준값은 실제 카메라로 맞춥니다. 카메라를 켠 그림, 전원을 끈 그림, 예배당 불을 끄고 카메라는 켠 그림을 하나씩 받아 `judgeFrame` 답이 각각 `ok`, `black` 또는 `flat`(멈춘 그림이면 `frozen`), `ok` 인지 봅니다. 다르면 `createCam({ darkMean, darkTop, flatSpread })` 로 고칩니다. 불을 끈 예배당이 "카메라 꺼짐"이 되지 않는 것이 더 중요합니다.
+화면이 뜻하는 것(사용자 말, 2027-01-01):
+
+| 화면 | 까닭 | `look()` 의 답 | 폰 알림 |
+|---|---|---|---|
+| 까만 화면 | 리모컨 신호가 안 가서 카메라가 꺼져 있음 | `black` | 카메라가 안 켜진 것 같습니다 |
+| 파란 화면 | 순차전원기가 안 켜짐. 앰프도 꺼져 있음 | `blue` | 순차전원기가 안 켜진 것 같습니다 |
+| 불 꺼진 예배당에 십자가만 밝음 | 정상 | `ok` | 없음 |
+
+기준값은 실제 카메라로 맞춥니다. 까만 화면과 불 꺼진 예배당은 사용자가 보낸 유튜브 화면으로 확인했고, 파란 화면은 아직 실제로 보지 못했습니다. OBS에서 세 그림을 하나씩 받아 답이 위 표와 같은지 봅니다. 다르면 `createCam({ darkTop, flatSpread, blueShare, blueNear })` 로 고칩니다. 불을 끈 예배당이 "카메라 꺼짐"이 되지 않는 것이 더 중요합니다. `state.watch.now.cam` 에는 이 답을 그대로 적습니다.
 
 ## 7. 컴퓨터가 꺼져 있을 때
 
@@ -86,5 +94,5 @@ watch: { v: 1, pub: keys.pub, sched, ph: Object.keys(phones).map(u => u.slice(0,
 ## 8. 확인
 
 - `node worship-remote/tests/kit.test.js` 가 모두 통과하는 것을 먼저 봅니다.
-- 예배가 없는 시간에: 리모컨에서 알림을 켜고 **시험 알림 받기**, 점검 시각을 지금으로 바꿔 OBS를 끈 채 1분, 카메라를 끈 채 30초, 카메라를 켠 뒤 "나오고 있습니다" 알림까지 사용자와 함께 봅니다. 끝나면 시각을 되돌립니다.
+- 예배가 없는 시간에: 리모컨에서 알림을 켜고 **시험 알림 받기**, 점검 시각을 지금으로 바꿔 OBS를 끈 채 1분, 카메라를 끈 채 30초, 할 수 있으면 순차전원기를 끈 채 30초, 카메라를 켠 뒤 "나오고 있습니다" 알림까지 사용자와 함께 봅니다. 끝나면 시각을 되돌립니다.
 - 시험하지 못한 것은 못 했다고 말합니다.

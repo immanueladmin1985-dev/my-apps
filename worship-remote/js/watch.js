@@ -72,10 +72,10 @@ window.Watch = (() => {
   }
   const MARK = { true: ['ok', '정상'], false: ['bad', '문제 있음'], null: ['na', '확인 못 함'] };
   function nowHtml(w){
-    const n = w.now || {}, a = w.away || {}, camOk = n.cam === 'ok' ? true : !n.cam || n.cam === 'unknown' ? null : false;
+    const n = w.now || {}, a = w.away || {}, seen = n.cam && n.cam !== 'unknown', camOk = !seen || n.cam === 'blue' ? null : n.cam === 'ok', pwOk = seen ? n.cam !== 'blue' : null;
     const row = (t, v, x) => { const m = x || (n.at ? MARK[String(v === undefined ? null : v)] : ['na', '점검 전']) || MARK.null; return `<div class="wt-r"><span>${t}</span><b class="wt-${m[0]}">${m[1]}</b></div>`; };
     return `<div class="card"><h2>점검 결과</h2>
-      ${row('OBS 켜짐', n.obs)}${row('방송 나감', n.live)}${row('유튜브 라이브', n.yt)}${row('강대상 카메라', camOk)}
+      ${row('OBS 켜짐', n.obs)}${row('방송 나감', n.live)}${row('유튜브 라이브', n.yt)}${row('강대상 카메라', camOk)}${row('순차전원기', pwOk)}
       ${row('컴퓨터 꺼짐 알림', null, a.at ? ['ok', '켜짐'] : ['na', '준비 전'])}
       <div class="dim" style="margin-top:8px">${n.at ? '마지막 점검: ' + day(n.at) + ' ' + hm(n.at) : '정한 시각이 되면 점검합니다.'}</div></div>`;
   }
