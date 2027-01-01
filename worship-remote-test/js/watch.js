@@ -74,9 +74,9 @@ window.Watch = (() => {
   function nowHtml(w){
     const n = w.now || {}, a = w.away || {}, camOk = n.cam === 'ok' ? true : !n.cam || n.cam === 'unknown' ? null : false;
     const row = (t, v, x) => { const m = x || (n.at ? MARK[String(v === undefined ? null : v)] : ['na', '점검 전']) || MARK.null; return `<div class="wt-r"><span>${t}</span><b class="wt-${m[0]}">${m[1]}</b></div>`; };
-    return `<div class="card"><h2>무엇을 보나</h2>
+    return `<div class="card"><h2>점검 결과</h2>
       ${row('OBS 켜짐', n.obs)}${row('방송 나감', n.live)}${row('유튜브 라이브', n.yt)}${row('강대상 카메라', camOk)}
-      ${row('교회 컴퓨터 꺼짐', null, a.at ? ['ok', '밖에서 점검 중'] : ['na', '준비 전'])}
+      ${row('컴퓨터 꺼짐 알림', null, a.at ? ['ok', '켜짐'] : ['na', '준비 전'])}
       <div class="dim" style="margin-top:8px">${n.at ? '마지막 점검: ' + day(n.at) + ' ' + hm(n.at) : '정한 시각이 되면 점검합니다.'}</div></div>`;
   }
   function schedHtml(w, dis){
@@ -84,7 +84,7 @@ window.Watch = (() => {
     return `<div class="card"><h2>점검할 때</h2>
       ${L.map((r, i) => `<div class="wt-s" data-i="${i}">
         <div class="wt-d">${DAY.map((n, k) => `<button ${d} data-wd="${k}" class="${r.d.includes(k) ? 'on' : ''}" aria-pressed="${r.d.includes(k)}">${n}</button>`).join('')}</div>
-        <div class="wt-t"><input type="time" data-wk="s" value="${esc(r.s)}" aria-label="시작 시각" ${d}><span>부터</span><input type="time" data-wk="e" value="${esc(r.e)}" aria-label="끝 시각" ${d}><span>까지</span></div>
+        <div class="wt-t"><input type="time" data-wk="s" value="${esc(r.s)}" aria-label="시작 시각" ${d}><span>~</span><input type="time" data-wk="e" value="${esc(r.e)}" aria-label="끝 시각" ${d}></div>
         ${L.length > 1 ? `<button class="wt-x" data-wt="del" ${d}>이 줄 지우기</button>` : ''}</div>`).join('')}
       <button class="btn wide" data-wt="add" ${d || (L.length >= 7 ? 'disabled' : '')}>요일과 시각 추가</button>
       ${W.edit ? `<div class="grid2" style="margin-top:10px"><button class="btn" data-wt="undo">되돌리기</button><button class="btn pri" data-wt="save" ${d || (W.busy ? 'disabled' : '')}>${W.busy === 'save' ? '저장하는 중…' : '저장'}</button></div>` : ''}

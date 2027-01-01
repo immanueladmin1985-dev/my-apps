@@ -97,4 +97,13 @@ ok('1분 안에 다시 켜지면 조용함', () => { const g = ready(T(4, '19:50
 ok('점검할 시간이 아니면 인터넷도 쓰지 않음', () => { const g = ready(T(4, '17:00:00'), false); g.f.tick(); assert.equal(g.calls, 0); });
 ok('PC에 기능이 아직 없을 때', () => { const g = google({ now: T(4, '20:00:00'), pcOn: true, box }); g.watchBox = false; g.f.setup(); assert(!g.props.box); g.pcOn = false; g.f.tick(); assert.equal(g.pushes.length, 0); });
 ok('서명 50번 모두 맞음', () => { const g = ready(T(4, '20:00:00'), false); for (let i = 0; i < 50; i++) g.f.push(sub.endpoint, box); g.pushes.forEach(p => verify(p.h.Authorization)); });
+/* 폰의 알림 받는 쪽(sw.js) */
+ok('폰에 뜨는 알림', () => {
+  const on = {}, shown = [], self = { addEventListener: (k, f) => on[k] = f, registration: { scope: 'https://a.test/', showNotification: (t, o) => { if (o.silent && o.vibrate) throw new TypeError('silent+vibrate'); shown.push([t, o]); } }, location: { origin: 'https://a.test' } };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../sw.js'), 'utf8'), { self, caches: {}, URL, fetch: () => {} });
+  const push = d => on.push({ data: d && { json: () => JSON.parse(d) }, waitUntil(){} });
+  push(null); assert(/꺼져 있는 것 같습니다/.test(shown[0][0])); assert.equal(shown[0][1].tag, 'wr-pc');
+  push(JSON.stringify({ k: 'cam', t: K.TXT.cam[0], b: K.TXT.cam[1], tag: 'wr-cam' })); assert.equal(shown[1][0], '카메라가 안 켜진 것 같습니다'); assert(shown[1][1].requireInteraction);
+  push(JSON.stringify({ k: 'ok', t: '됨', b: '', tag: 'wr-cam' })); assert(shown[2][1].silent); push('{'); assert.equal(shown.length, 4);
+});
 console.log('모두 ' + n + '개 통과');
