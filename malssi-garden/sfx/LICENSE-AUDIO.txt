@@ -18,7 +18,7 @@ sfx/garden 폴더(설정의 "정원", 기본 분위기)와 배경음악 sfx/musi
 "Powered by Stability AI". 말씨정원에서는 앞뒤 빈소리를 자르고 소리 크기를 맞췄고, 배경음악은 끝과 처음이 이어지게 다듬어 mp3 로 바꿨다.
 정원에 없는 소리(뽁·합치기 등)는 sfx/cute 소리를 쓴다.
 
-sfx/music/garden2.mp3, sfx/music/garden3.mp3 는 사용자가 Google 제미나이(Lyria 3)로 만든 연주곡이다(2027-01-01).
-말씨정원에서는 곡 가운데의 되풀이되는 악절을 찾아 끝과 처음이 이어지게 자르고 소리 크기를 맞춰 mp3 로 바꿨다.
-sfx/music/ 의 계절·행사·날씨·밤 곡(newyear 설날, winter 겨울, spring 봄, rain 비, summer 여름, night 밤, autumn 가을, chuseok 추석, xmas 크리스마스)도
+sfx/music/garden2-long.mp3, sfx/music/garden3-long.mp3 는 사용자가 Google 제미나이(Lyria 3)로 만든 연주곡이다(2027-01-01).
+말씨정원에서는 앞뒤 빈소리만 자르고 소리 크기를 맞춰 mp3 로 바꿨다(원곡 길이 그대로, 2027-01-01).
+sfx/music/ 의 계절·행사·날씨·밤 곡(newyear 설날, winter 겨울, spring 봄, rain 비, summer 여름, night 밤, autumn 가을, chuseok 추석, xmas 크리스마스, 파일 이름 끝은 -long)도
 사용자가 Google 제미나이(Lyria 3)로 만든 연주곡이다(2027-01-01). 다듬은 방법은 위와 같다.

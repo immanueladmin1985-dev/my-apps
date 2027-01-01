@@ -510,32 +510,36 @@
     } catch (e) {}
   };
   // ---------- 배경음악 ----------
-  // 곡은 sfx/music/ 에 두고 TRACKS 에 적는다 (모두 끝과 처음이 이어지게 다듬은 반복용). 배우기 지도와 마을에서만 작게 반복하고,
-  // 레슨·놀이·낚시·땅굴·곤충 배틀 중, 다른 화면, 앱을 내렸을 때는 서서히 끈다. 주민이 말할 때는 소리를 줄인다.
-  // 한 곡을 두 번 돌면 다음 곡으로 3초 겹쳐 넘어간다. 다음 곡은 지금 곡이 시작할 때 미리 받아 둔다(받기 전이면 지금 곡을 더 돈다).
-  // 곡 고르기: 밤(20~5시) 곡 → 날씨 곡 → 달력(calendar.js id, 겹치면 lv 큰 것) 곡 순서로 지금 맞는 것이 있으면 4번에 3번은 그 곡, 1번은 정원 곡.
-  // mp3 앞뒤에 붙는 빈 표본은 소리가 처음·마지막으로 나는 곳을 찾아 반복 구간(loopStart·loopEnd)에서 뺀다
-  // 곡을 더할 때: { id, f, night: true } / { id, f, wx: 'rain' } / { id, f, cal: 'newyear' } 처럼 줄을 더한다 (정원 곡은 pool: 'garden', sw.js IMGS 에도 넣는다)
+  // 곡은 sfx/music/ 에 두고 TRACKS 에 적는다. 배우기 지도와 마을에서만 작게 틀고, 레슨·놀이·낚시·땅굴·곤충 배틀 중,
+  // 다른 화면, 앱을 내렸을 때는 서서히 끈다(돌아오면 듣던 자리부터). 주민이 말할 때는 소리를 줄인다.
+  // - 제미나이 곡(loop 없음): 원곡을 처음부터 끝까지 한 번 틀고, 끝이 작아지기 시작하는 때(tail 초 전)에 다음 곡을 처음부터 겹쳐 시작한다.
+  //   다음 곡이 지금 곡과 같으면 그 곡을 처음부터 다시 튼다. (사용자 말 2027-01-01: "끝까지 틀면 또 자연스레 처음부터 틀고")
+  // - loop: true 곡(garden1, 끝과 처음이 이어지게 다듬은 50초): 두 번 돌고 3초 겹쳐 넘어간다.
+  // 곡 고르기: 밤(20~5시) 곡 → 날씨 곡 → 달력(calendar.js id, 겹치면 lv 큰 것이 3번에 2번) 곡 순서로 지금 맞는 것이 있으면 4번에 3번은 그 곡, 1번은 정원 곡.
+  // 메모리: 긴 곡은 풀어 두면 크므로(32kHz 로 풀어 2분 곡 약 32MB), 다음 곡 파일은 일찍 받아 두되 푸는 것(decode)은 넘어가기 30초 전에 하고,
+  // 지금·다음 곡 말고는 버린다. 그래서 한꺼번에 풀려 있는 곡은 많아야 둘이다.
+  // 정원 곡은 sw.js IMGS 에 넣어 미리 받고, 나머지는 처음 필요할 때 받는다(파일을 바꾸면 이름을 바꾼다: 폰이 예전 파일을 계속 쓰지 않게).
   var TRACKS = [
-    { id: 'garden1', f: 'sfx/music/garden1.mp3', pool: 'garden' },   // Stable Audio 3
-    { id: 'garden2', f: 'sfx/music/garden2.mp3', pool: 'garden' },   // 제미나이(Lyria 3) 1번
-    { id: 'garden3', f: 'sfx/music/garden3.mp3', pool: 'garden' },   // 제미나이(Lyria 3) 2번
-    // 아래는 계절·행사·날씨·밤 곡 (모두 제미나이 Lyria 3, 2027-01-01). 처음 필요할 때 받는다.
+    { id: 'garden1', f: 'sfx/music/garden1.mp3', pool: 'garden', loop: true },   // Stable Audio 3
+    { id: 'garden2', f: 'sfx/music/garden2-long.mp3', pool: 'garden', tail: 5 },   // 제미나이(Lyria 3) 1번
+    { id: 'garden3', f: 'sfx/music/garden3-long.mp3', pool: 'garden', tail: 5.2 },   // 제미나이(Lyria 3) 2번
+    // 아래는 계절·행사·날씨·밤 곡 (모두 제미나이 Lyria 3, 2027-01-01)
     // lv: 달력 곡끼리 겹치면 큰 수가 3번에 2번 (행사 3·2 > 계절 1). 크리스마스 곡은 12월(xmasdeco)만, 1~2월은 설날 곡과 겨울 곡
-    { id: 'night', f: 'sfx/music/night.mp3', night: true },
-    { id: 'rain', f: 'sfx/music/rain.mp3', wx: 'rain' },
-    { id: 'newyear', f: 'sfx/music/newyear.mp3', cal: 'newyear', lv: 3 },
-    { id: 'xmas', f: 'sfx/music/xmas.mp3', cal: 'xmasdeco', lv: 2 },
-    { id: 'chuseok', f: 'sfx/music/chuseok.mp3', cal: 'songpyeon', lv: 2 },
-    { id: 'winter', f: 'sfx/music/winter.mp3', cal: 'winter', lv: 1, wx: 'snow' },   // 눈 오는 날에는 날씨 곡으로도 나온다
-    { id: 'spring', f: 'sfx/music/spring.mp3', cal: 'spring', lv: 1 },
-    { id: 'summer', f: 'sfx/music/summer.mp3', cal: 'summer', lv: 1 },
-    { id: 'autumn', f: 'sfx/music/autumn.mp3', cal: 'autumn', lv: 1 }
+    { id: 'night', f: 'sfx/music/night-long.mp3', night: true, tail: 3 },
+    { id: 'rain', f: 'sfx/music/rain-long.mp3', wx: 'rain', tail: 3.5 },
+    { id: 'newyear', f: 'sfx/music/newyear-long.mp3', cal: 'newyear', lv: 3, tail: 3 },
+    { id: 'xmas', f: 'sfx/music/xmas-long.mp3', cal: 'xmasdeco', lv: 2, tail: 3 },
+    { id: 'chuseok', f: 'sfx/music/chuseok-long.mp3', cal: 'songpyeon', lv: 2, tail: 3 },
+    { id: 'winter', f: 'sfx/music/winter-long.mp3', cal: 'winter', lv: 1, wx: 'snow', tail: 3 },   // 눈 오는 날에는 날씨 곡으로도 나온다
+    { id: 'spring', f: 'sfx/music/spring-long.mp3', cal: 'spring', lv: 1, tail: 3 },
+    { id: 'summer', f: 'sfx/music/summer-long.mp3', cal: 'summer', lv: 1, tail: 3 },
+    { id: 'autumn', f: 'sfx/music/autumn-long.mp3', cal: 'autumn', lv: 1, tail: 3 }
   ];
-  var XF = 3, LOOPS = 2;
-  var BGM = { bufs: {}, loading: {}, fails: {}, cur: null, old: null, xfUntil: 0, nextId: null, firstId: null, saved: null, unlocked: false };
+  var XF = 3, LOOPS = 2, DECODE_AHEAD = 30;
+  var BGM = { raw: {}, bufs: {}, loading: {}, decoding: {}, fails: {}, cur: null, old: null, xfUntil: 0, nextId: null, firstId: null, saved: null, unlocked: false };
   M.BGM_TRACKS = TRACKS;
   M.bgmPick = function (except) { return bgmPick(except); };   // 시험용: 지금 고를 곡
+  M.bgmState = function () { return { cur: BGM.cur && BGM.cur.id, next: BGM.nextId, decoded: Object.keys(BGM.bufs), fetched: Object.keys(BGM.raw) }; };   // 시험용
   function bgmWanted() {
     var P = M.P, bc = document.body.classList;
     if (!P || P.set.bgm === false || M.adminOnly || document.visibilityState !== 'visible' || !BGM.unlocked) return false;
@@ -550,7 +554,7 @@
     return talking ? v * 0.35 : v;
   }
   function trk(id) { for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return TRACKS[i]; return null; }
-  function usable(t) { return (BGM.fails[t.id] || 0) < 3; }
+  function usable(t) { return !!t && (BGM.fails[t.id] || 0) < 3; }
   function bgmPick(except) {
     var now = M.now ? M.now() : new Date(), h = now.getHours(), night = h >= 20 || h < 5, wx = '';
     try { wx = M.weather ? M.weather() : ''; } catch (e) {}
@@ -569,31 +573,54 @@
     var rest = list.filter(function (t) { return t.id !== except; }); if (!rest.length) rest = list;
     return rest[Math.floor(Math.random() * rest.length)].id;
   }
-  function bgmLoad(id) {
-    var c = actx(), t = trk(id); if (!c || !t || BGM.bufs[id] || BGM.loading[id] || !usable(t)) return;
-    BGM.loading[id] = true;   // 세 번 못 받으면 그 곡은 그만둔다
+  function failed(id) { BGM.fails[id] = (BGM.fails[id] || 0) + 1; setTimeout(function () { BGM.loading[id] = false; BGM.decoding[id] = false; }, 5000); }
+  // 1) 파일 받기 (압축된 mp3 그대로 둔다. 2MB 안팎)
+  function bgmFetch(id) {
+    var t = trk(id); if (!t || BGM.raw[id] || BGM.bufs[id] || BGM.loading[id] || !usable(t)) return;
+    BGM.loading[id] = true;
     fetch(t.f).then(function (r) { if (!r.ok) throw new Error('http'); return r.arrayBuffer(); })
-      .then(function (b) { return new Promise(function (ok, no) { c.decodeAudioData(b, ok, no); }); })
-      .then(function (buf) {
-        var d = buf.getChannelData(0), e = buf.numberOfChannels > 1 ? buf.getChannelData(1) : d, n = d.length, a = 0, z = n - 1, th = 0.0005;
-        while (a < n && Math.abs(d[a]) < th && Math.abs(e[a]) < th) a++;
+      .then(function (b) { BGM.raw[id] = b; BGM.loading[id] = false; }).catch(function () { failed(id); });
+  }
+  // 2) 풀기 (소리로 바꾼다). loop 곡은 앞뒤 빈 표본을 찾아 반복 구간에서 뺀다
+  function bgmDecode(id) {
+    var c = actx(), t = trk(id); if (!c || !t || BGM.bufs[id] || BGM.decoding[id] || !usable(t)) return;
+    if (!BGM.raw[id]) { bgmFetch(id); return; }
+    BGM.decoding[id] = true;
+    var data = BGM.raw[id];
+    // 긴 곡은 32kHz 로 풀어 메모리를 줄인다 (2분 곡 약 32MB, 48kHz 면 약 48MB). 안 되는 브라우저는 그냥 푼다
+    var dc = c; try { var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (OAC && !t.loop) dc = new OAC(2, 1, 32000); } catch (e) { dc = c; }
+    new Promise(function (ok, no) { var r = dc.decodeAudioData(data, ok, no); if (r && r.then) r.then(ok, no); }).then(function (buf) {
+      var a = 0, z = buf.length - 1;
+      if (t.loop) {
+        var d = buf.getChannelData(0), e = buf.numberOfChannels > 1 ? buf.getChannelData(1) : d, th = 0.0005;
+        while (a < buf.length && Math.abs(d[a]) < th && Math.abs(e[a]) < th) a++;
         while (z > a && Math.abs(d[z]) < th && Math.abs(e[z]) < th) z--;
-        BGM.bufs[id] = { buf: buf, a: a / buf.sampleRate, b: (z + 1) / buf.sampleRate }; BGM.loading[id] = false;
-      }).catch(function () { BGM.fails[id] = (BGM.fails[id] || 0) + 1; setTimeout(function () { BGM.loading[id] = false; }, 5000); });
+      }
+      BGM.bufs[id] = { buf: buf, a: a / buf.sampleRate, b: (z + 1) / buf.sampleRate }; delete BGM.raw[id]; BGM.decoding[id] = false;
+    }).catch(function () { delete BGM.raw[id]; failed(id); });
+  }
+  function bgmLoad(id) { bgmFetch(id); bgmDecode(id); }
+  // 지금·다음·겹쳐 끝나는 곡 말고는 풀어 둔 소리를 버린다 (버려도 다시 필요하면 폰에 저장된 파일로 다시 푼다)
+  function bgmTrim() {
+    var keep = {}; [BGM.cur, BGM.old].forEach(function (x) { if (x) keep[x.id] = 1; }); if (BGM.nextId) keep[BGM.nextId] = 1;
+    Object.keys(BGM.bufs).forEach(function (id) { if (!keep[id]) delete BGM.bufs[id]; });
+    Object.keys(BGM.raw).forEach(function (id) { if (!keep[id]) delete BGM.raw[id]; });
   }
   function ramp(g, to, sec) {
     var c = actx(); if (!c || !g) return;
     try { g.gain.cancelScheduledValues(c.currentTime); g.gain.setValueAtTime(Math.max(g.gain.value, 0.0001), c.currentTime); g.gain.exponentialRampToValueAtTime(Math.max(to, 0.0001), c.currentTime + sec); } catch (e) {}
   }
   function bgmStart(id, offset, fade) {
-    var c = actx(), B = BGM.bufs[id]; if (!c || !B) return;
+    var c = actx(), B = BGM.bufs[id], t = trk(id); if (!c || !B || !t) return;
     var g = c.createGain(), s = c.createBufferSource(), len = B.b - B.a;
     g.gain.value = 0.0001; g.connect(c.destination);
-    s.buffer = B.buf; s.loop = true; s.loopStart = B.a; s.loopEnd = B.b; s.connect(g);
-    s.start(0, B.a + (offset % len));
-    BGM.cur = { id: id, src: s, gain: g, at: c.currentTime - offset, len: len };
+    s.buffer = B.buf; s.connect(g);
+    if (t.loop) { s.loop = true; s.loopStart = B.a; s.loopEnd = B.b; s.start(0, B.a + (offset % len)); }
+    else { if (offset >= len - 0.5) offset = 0; s.start(0, offset); }
+    BGM.cur = { id: id, src: s, gain: g, at: c.currentTime - offset, len: len, loop: !!t.loop, tail: t.tail || XF };
     ramp(g, bgmLevel(), fade);
-    BGM.nextId = bgmPick(id); if (BGM.nextId) bgmLoad(BGM.nextId);
+    BGM.nextId = bgmPick(id); if (BGM.nextId) bgmFetch(BGM.nextId);
+    bgmTrim();
   }
   function fadeOut(x, sec) {
     var c = actx(); if (!x || !c) return;
@@ -601,7 +628,7 @@
   }
   function bgmStop() {
     var c = actx(), cur = BGM.cur; if (!cur || !c) return;
-    BGM.saved = { id: cur.id, t: c.currentTime - cur.at };   // 돌아오면 그 곡의 그 자리부터 (두 번 돌기 셈도 이어서)
+    BGM.saved = { id: cur.id, t: c.currentTime - cur.at };   // 돌아오면 그 곡의 그 자리부터
     fadeOut(cur, 0.8); if (BGM.old) fadeOut(BGM.old, 0.3);
     BGM.cur = null; BGM.old = null; BGM.xfUntil = 0;
   }
@@ -610,7 +637,7 @@
     if (!want) { if (BGM.cur) bgmStop(); return; }
     var c = actx(); if (!c) return;
     if (!BGM.cur) {
-      if (BGM.saved && !usable(trk(BGM.saved.id) || { id: '' })) BGM.saved = null;
+      if (BGM.saved && !usable(trk(BGM.saved.id))) BGM.saved = null;
       var id = BGM.saved ? BGM.saved.id : (BGM.firstId && usable(trk(BGM.firstId)) ? BGM.firstId : (BGM.firstId = bgmPick(null)));
       if (!id) return;
       if (!BGM.bufs[id]) { bgmLoad(id); return; }
@@ -618,19 +645,31 @@
       return;
     }
     var cur = BGM.cur, el = c.currentTime - cur.at;
-    if (el >= LOOPS * cur.len - XF) {
-      var nid = BGM.nextId;
-      if (!nid || !usable(trk(nid))) { BGM.nextId = nid = bgmPick(cur.id); }
-      if (nid && nid !== cur.id && BGM.bufs[nid]) {
+    var due = cur.loop ? LOOPS * cur.len - XF : cur.len - cur.tail;
+    var nid = BGM.nextId;
+    if (nid && !usable(trk(nid))) nid = BGM.nextId = bgmPick(cur.id);
+    if (nid && el >= due - DECODE_AHEAD) bgmLoad(nid);   // 넘어가기 30초 전에 다음 곡을 푼다
+    if (el >= due) {
+      if (cur.loop) {
+        if (nid && nid !== cur.id && BGM.bufs[nid]) {
+          if (BGM.old) fadeOut(BGM.old, 0.1);
+          fadeOut(cur, XF); BGM.old = cur; BGM.xfUntil = c.currentTime + XF;
+          bgmStart(nid, 0, XF); return;
+        }
+        if (!nid || nid === cur.id || (BGM.fails[nid] || 0) >= 3) { cur.at += cur.len; BGM.nextId = bgmPick(cur.id); if (BGM.nextId) bgmFetch(BGM.nextId); }   // 같은 곡이면 한 번 더 돈다
+      } else {
+        // 끝까지 트는 곡: 끝이 작아지는 동안 다음 곡을 처음부터 겹쳐 시작한다. 다음 곡이 아직 준비 안 됐으면 같은 곡을 처음부터
+        var go = nid && BGM.bufs[nid] ? nid : cur.id;
+        if (go === cur.id && nid && nid !== cur.id && el < cur.len - 0.3) { if (BGM.old && c.currentTime > BGM.xfUntil + 0.2) BGM.old = null; return; }   // 끝나기 직전까지는 기다려 본다
         if (BGM.old) fadeOut(BGM.old, 0.1);
-        fadeOut(cur, XF); BGM.old = cur; BGM.xfUntil = c.currentTime + XF;
-        bgmStart(nid, 0, XF);
+        var left = Math.max(0.3, cur.len - el);
+        BGM.old = cur; BGM.xfUntil = c.currentTime + left;   // 지금 곡은 자기 끝까지 저절로 작아지며 끝난다
+        try { cur.src.stop(c.currentTime + left + 0.1); } catch (e) {}
+        bgmStart(go, 0, 1.2);
         return;
       }
-      if (nid && !BGM.bufs[nid]) bgmLoad(nid);
-      else { cur.at += cur.len; BGM.nextId = bgmPick(cur.id); if (BGM.nextId) bgmLoad(BGM.nextId); }   // 같은 곡이 또 뽑히면 한 번 더 돌고 다시 고른다 (at 을 한 바퀴만큼 옮겨 자리는 그대로)
     }
-    if (BGM.old && c.currentTime > BGM.xfUntil + 0.2) BGM.old = null;
+    if (BGM.old && c.currentTime > BGM.xfUntil + 0.2) { BGM.old = null; bgmTrim(); }
     if (c.currentTime < BGM.xfUntil) return;   // 겹쳐 넘어가는 동안은 크기를 건드리지 않는다
     var g = cur.gain, target = Math.max(bgmLevel(), 0.0001);
     if (Math.abs(g.gain.value - target) > 0.005) ramp(g, target, 0.7);
