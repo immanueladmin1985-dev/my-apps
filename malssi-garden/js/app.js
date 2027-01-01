@@ -444,6 +444,7 @@
       '<label class="sel"><span>효과음 느낌</span><select data-sfx>' + M.SFX_THEMES.map(function (t) { return '<option value="' + t[0] + '">' + t[1] + '</option>'; }).join('') + '</select></label>' +
       tg('bgm', '배경음악', '배우기 화면과 마을에서 작게 흘러요') +
       '<label class="sel"><span>배경음악 크기</span><select data-v="bgmVol"><option value="0.1">작게</option><option value="0.2">보통</option><option value="0.35">크게</option></select></label>' +
+      tg('tapCheck', '누르면 바로 채점', '끄면 고른 뒤 확인을 눌러요') +
       tg('autoAudio', '발음 자동으로 듣기') +
       tg('furi', '한자 위에 읽기(후리가나) 표시', '일본어 한자 위에 히라가나를 작게 달아요') +
       (ml.indexOf('ne') >= 0 ? tg('neRead', '네팔 글자 아래 한글 발음', '문장에 한글 발음을 작게 달아요') : '') +

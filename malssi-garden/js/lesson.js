@@ -6,6 +6,9 @@
 (function () {
   var M = window.M, $ = M.$, esc = M.esc;
   var S = null;   // 지금 풀고 있는 레슨
+  // 화면이 막 바뀐 순간의 누르기를 잠깐 막는다 (두 번 누르거나, 저절로 넘어가는 순간에 누른 것이 새 화면의 보기·단추에 닿지 않게)
+  var quiet = 0;
+  function hush(ms) { if (!M.fast) quiet = Date.now() + ms; }
 
   // ---------- 문제 만들기 ----------
   function pool(lang, kana) {
@@ -386,6 +389,7 @@
     });
     var cbx = $('chatBox'); if (cbx) cbx.scrollTop = cbx.scrollHeight;
     if (q.type === 'teach' || q.type === 'steach' || q.type === 'rule' || q.type === 'dialog' || q.type === 'pairteach' || q.type === 'readcard') foot('<button class="btn primary wide" id="tNext">알겠어요</button>');
+    else if (q.opts && M.P.set.tapCheck) { foot(''); hush(300); }   // 누르면 바로 채점: 확인 단추가 없다
     else if (q.opts) foot('<button class="btn primary wide" id="oCheck" disabled>확인</button>');
     else if (q.type === 'build' || q.type === 'spell') foot('<button class="btn primary wide" id="bCheck" disabled>확인</button>');
     else if (q.type === 'speak') foot('<button class="btn ghost wide" id="sSkip">지금은 말할 수 없어요</button>');
@@ -422,7 +426,7 @@
     foot('<div class="fb"><div class="fbt">' + (ok ? '🎉 ' + M.pick(cheer) + (S.combo >= 3 ? ' <b>' + S.combo + '연속</b>' : '') : '😢 아쉬워요') + '</div>' +
       (info ? '<div class="fbs">' + info + (sayText && M.ttsOK() ? ' <button class="say mini" data-say="' + esc(sayText) + '">🔊</button>' : '') + '</div>' : '') +
       '</div><button class="btn wide ' + (ok ? 'primary' : 'danger') + '" id="lNext">계속</button>', ok ? 'good' : 'bad');
-    if (sayText) M.say(sayText, S.lang);
+    return sayText ? M.say(sayText, S.lang) : null;
   }
   function answerInfo(it) {
     return (it.e ? it.e + ' ' : '') + '<b class="lang-' + it.lang + '">' + (it.r ? esc(it.t) : M.tz(it.t, it.lang)) + '</b>' + (it.r ? ' <small>' + esc(it.r) + '</small>' : '') + ' = ' + esc(it.k);
@@ -443,7 +447,42 @@
     if (p1.length > 110) { var cut = p1.search(/[요다]\.\s/); if (cut > 20 && cut < 110) p1 = p1.slice(0, cut + 2); }
     return '<div class="fbtip">💡 ' + esc(p1) + '</div>';
   }
+  // 바로 채점에서 맞혔을 때: 정답을 읽어 주는 소리가 끝나고 글을 읽을 만큼 보여 준 뒤 저절로 넘어간다.
+  // 그 사이에 '계속'을 누르면 바로 넘어가고, 소리를 다시 듣거나(🔊) 다른 창이 떠 있으면 저절로 넘어가지 않는다
+  function autoNext(q, u, info, more) {
+    var s = S, tk = s.wait = {}, left = 2;
+    var len = function (h) { return h.replace(/<[^>]+>/g, '').length; };
+    var part = function () {
+      if (--left || S !== s || s.wait !== tk) return;
+      s.wait = null;
+      if (document.querySelector('.dim')) return;
+      next(); hush(400);
+    };
+    setTimeout(part, M.fast ? 0 : Math.min(8000, 800 + len(info) * 25 + len(more) * 90));
+    if (!u || M.fast) { part(); return; }
+    var said = false, end = function () { if (said) return; said = true; setTimeout(part, 250); }, t = String(u.text || '');
+    u.onend = u.onerror = end; s.utter = u;   // 붙잡아 두지 않으면 크롬이 지워서 끝났다는 소식이 안 온다
+    setTimeout(end, Math.min(6000, 700 + t.length * (/^[\x00-\x7f’]+$/.test(t) || S.lang === 'ne' ? 75 : 200) * 0.9 / (M.P.set.rate || 0.9)));   // 소식이 없을 때는 글자 수로 어림한다
+  }
+  // 고른 보기를 채점한다 (tap: 누르자마자 채점한 것)
+  function checkOpt(q, tap) {
+    var opt = document.querySelector('.opt[data-i="' + q.pick + '"]');
+    var o = q.opts[q.pick], ok = o.t === q.item.t || !!o.ok;
+    opt.classList.remove('pick');
+    opt.classList.add(ok ? 'right' : 'wrong');
+    if (!ok) Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (b) { var oo = q.opts[+b.dataset.i]; if (oo.t === q.item.t || oo.ok) b.classList.add('right'); });
+    var others = q.opts.filter(function (oo) { return (oo.t === q.item.t || oo.ok) && oo !== (ok ? o : q.item); });
+    if (q.di != null) { S.alt = S.alt || {}; S.alt[q.di] = ok ? { t: o.t, k: o.k || q.item.k, r: o.r || '', me: true } : null; }   // 고른 대답대로 다음 대화를 보여 준다
+    var shown = ok ? (o.ok ? o : q.item) : q.item;
+    var info = q.read ? '정답: <b>' + esc(q.item.t) + '</b>' : answerInfo(shown);
+    var more = q.read ? '' : xfTip(q, ok) + (others.length ? '<br><small>' + (ok ? '이렇게도 말할 수 있어요' : '이것도 정답') + ': <b class="lang-' + S.lang + '">' + M.tz(others[0].t, S.lang) + '</b> = ' + esc(others[0].k) + '</small>' : '');
+    var u = judge(ok, q, info + more, q.read ? '' : shown.say);
+    if (!tap) return;
+    hush(350);
+    if (ok) autoNext(q, u, info, more);
+  }
   function next() {
+    S.wait = null;
     S.i++;
     if (S.i >= S.qs.length) { finish(); return; }
     show();
@@ -465,9 +504,11 @@
     if (t.closest('[data-sayall]')) { M.sayList(q.stage.dlg.map(function (d) { return d.t; }), S.lang, q.stage.dlg.map(function (d) { return d.who; })); return; }
     if (t.closest('.gl[data-tip]')) { var gtb = $('gTip'); if (gtb) gtb.classList.remove('hid'); }   // 💡 낱말을 누르면 해설을 펼친다 (소리도 그대로 들려준다)
     var sayB = t.closest('[data-say]');
-    if (sayB) { if (!sayB.dataset.say) { M.sfx('tap'); return; } M.say(sayB.dataset.say, S.lang, !!sayB.dataset.slow, false, sayB.dataset.who || (q.pw && q.audio && sayB.dataset.say === q.audio ? q.pw : q.pw && sayB.dataset.say === q.p ? q.pw : undefined)); return; }
+    if (sayB) { S.wait = null; if (!sayB.dataset.say) { M.sfx('tap'); return; } M.say(sayB.dataset.say, S.lang, !!sayB.dataset.slow, false, sayB.dataset.who || (q.pw && q.audio && sayB.dataset.say === q.audio ? q.pw : q.pw && sayB.dataset.say === q.p ? q.pw : undefined)); return; }
     var opt = t.closest('.opt');
-    // 먼저 고르기만 한다. 외국어 보기는 소리를 들려주되, 듣고 고르는 문제는 보기 소리로 정답을 맞혀 볼 수 있으니 확인 뒤에만 들려준다
+    // 누르면 바로 채점 (설정 P.set.tapCheck, 기본 켬): 보기 소리는 내지 않고 채점 뒤 정답만 읽어 준다
+    if (opt && !S.answered && !$('oCheck')) { q.pick = +opt.dataset.i; checkOpt(q, true); return; }
+    // 설정을 끄면 먼저 고르기만 한다. 외국어 보기는 소리를 들려주되, 듣고 고르는 문제는 보기 소리로 정답을 맞혀 볼 수 있으니 확인 뒤에만 들려준다
     if (opt && !S.answered) {
       q.pick = +opt.dataset.i;
       Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (b) { b.classList.toggle('pick', b === opt); });
@@ -475,19 +516,7 @@
       $('oCheck').disabled = false;
       return;
     }
-    if (t.closest('#oCheck') && !S.answered && q.pick != null) {
-      opt = document.querySelector('.opt[data-i="' + q.pick + '"]');
-      var o = q.opts[q.pick], ok = o.t === q.item.t || !!o.ok;
-      opt.classList.remove('pick');
-      opt.classList.add(ok ? 'right' : 'wrong');
-      if (!ok) Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (b) { var oo = q.opts[+b.dataset.i]; if (oo.t === q.item.t || oo.ok) b.classList.add('right'); });
-      var others = q.opts.filter(function (oo) { return (oo.t === q.item.t || oo.ok) && oo !== (ok ? o : q.item); });
-      if (q.di != null) { S.alt = S.alt || {}; S.alt[q.di] = ok ? { t: o.t, k: o.k || q.item.k, r: o.r || '', me: true } : null; }   // 고른 대답대로 다음 대화를 보여 준다
-      var shown = ok ? (o.ok ? o : q.item) : q.item;
-      if (q.read) { judge(ok, q, '정답: <b>' + esc(q.item.t) + '</b>'); return; }
-      judge(ok, q, answerInfo(shown) + xfTip(q, ok) + (others.length ? '<br><small>' + (ok ? '이렇게도 말할 수 있어요' : '이것도 정답') + ': <b class="lang-' + S.lang + '">' + M.tz(others[0].t, S.lang) + '</b> = ' + esc(others[0].k) + '</small>' : ''), shown.say);
-      return;
-    }
+    if (t.closest('#oCheck') && !S.answered && q.pick != null) { checkOpt(q, false); return; }
     var tile = t.closest('.tile');
     if (tile && !S.answered && (q.type === 'build' || q.type === 'spell')) { buildTap(q, tile); return; }
     if (t.closest('#bCheck') && !S.answered && q.type === 'spell') {
@@ -683,9 +712,11 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    $('lesson').addEventListener('click', function (e) { if (Date.now() < quiet) { e.stopPropagation(); e.preventDefault(); } }, true);
     $('lesson').addEventListener('click', onTap);
     $('lQuit').addEventListener('click', function () {
       if (!S) { closeLesson(); if (M._afterLesson) M._afterLesson(); return; }
+      S.wait = null;   // 물어보는 동안 저절로 넘어가지 않게
       M.confirm('레슨을 그만할까요?', '이번 판의 별과 보상은 받지 못해요.', '그만하기', closeLesson, true);
     });
   });
@@ -700,7 +731,7 @@
       var idx = q.opts.findIndex(function (o) { return wrong ? o.t !== q.item.t : o.t === q.item.t; });
       if (idx < 0) idx = q.opts.findIndex(function (o) { return o.t === q.item.t; });
       document.querySelector('.opt[data-i="' + idx + '"]').click();
-      $('oCheck').click();
+      if ($('oCheck')) $('oCheck').click();
     } else if (q.type === 'match') {
       q.items.forEach(function (it) {
         var k = it.t.replace(/"/g, '\\"');

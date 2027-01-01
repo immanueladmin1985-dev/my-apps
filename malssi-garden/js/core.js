@@ -173,7 +173,7 @@
       admin: { pin: '', weekBonus: 30, rate: 10 },
       requests: [],
       gifts: [],
-      set: { sound: true, autoAudio: true, speak: true, furi: true, fontUI: 'jua', fontJa: 'mplus', fontZh: 'kuaile', fontSize: 'm', neRead: true, rate: 0.9, autoFS: true, wake: true, goal: 2, bgm: true, bgmVol: 0.2 },
+      set: { sound: true, autoAudio: true, tapCheck: true, speak: true, furi: true, fontUI: 'jua', fontJa: 'mplus', fontZh: 'kuaile', fontSize: 'm', neRead: true, rate: 0.9, autoFS: true, wake: true, goal: 2, bgm: true, bgmVol: 0.2 },
       ui: { installDismissed: false, seenGarden: false, seenHome: false, seenShop: false },
       stats: { lessons: 0, perfect: 0, merges: 0, harvest: 0, golden: 0, speak: 0, correct: 0 }
     };

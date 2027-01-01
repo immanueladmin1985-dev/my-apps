@@ -639,6 +639,7 @@ img.bem { width: 48px; height: 48px; object-fit: contain; }
   .lfoot .btn.wide { width: 180px; margin: 0; flex: none; }
   .lfoot:not(.good):not(.bad) { display: flex; justify-content: flex-end; background: #fff; border-top: 1px solid var(--line); }
   .lfoot:not(.good):not(.bad) > * { margin: 0; }
+  .lfoot:not(.good):not(.bad):empty { display: none; }
   .slots { min-height: 56px; margin-bottom: 10px; }
   .qcard.small { padding: 8px; margin-bottom: 8px; }
   .teach { padding: 12px; display: grid; grid-template-columns: auto 1fr; gap: 0 18px; align-items: center; text-align: left; }
