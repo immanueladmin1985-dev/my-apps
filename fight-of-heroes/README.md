@@ -57,7 +57,7 @@ python3 baseball-relay/tools/sign_apk.py <폴더>/fight-of-heroes-unsigned.apk <
 
 ## 소리 만들기
 
-- `python3 tools/gen_audio.py` 가 효과음(`assets/sounds/sfx/`)과 배경 음악(`assets/sounds/music/`)을 합성합니다. 스킬 소리 이름은 `data/skills/*.tres` 의 `sound` 값입니다.
+- `python3 tools/gen_audio.py` 가 효과음(`assets/sounds/sfx/`)과 배경 음악(`assets/sounds/music/`)을 합성합니다. 전투와 보스 음악(`battle.ogg`, `boss.ogg`)은 사용자가 만든 곡이라 합성하지 않고, 이 스크립트를 다시 돌려도 그대로 남습니다. 스킬 소리 이름은 `data/skills/*.tres` 의 `sound` 값입니다.
 
 ## 라이선스
 

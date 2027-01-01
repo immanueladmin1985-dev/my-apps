@@ -2,7 +2,7 @@ extends Node
 ## 효과음과 배경 음악.
 ## 효과음: assets/sounds/sfx/<이름>.wav (tools/gen_audio.py 가 만든다). 파일이 없으면 시작할 때 코드로 만든 소리를 쓴다.
 ## 스킬은 SkillData.sound 이름의 소리를 낸다. 플레이어 스킬은 크게, 화면 안(시야 안) 다른 유닛의 스킬은 작게.
-## 음악: assets/sounds/music/<menu|battle|boss>.wav. 지금 화면에 따라 고르고(전투 중 보스가 나오면 보스 음악), 바꿀 때 서서히 넘긴다.
+## 음악: assets/sounds/music/<menu|battle|boss>.ogg 또는 .wav (둘 다 있으면 .ogg). 지금 화면에 따라 고르고(전투 중 보스가 나오면 보스 음악), 바꿀 때 서서히 넘긴다.
 
 const RATE := 22050
 const POOL := 10
@@ -114,9 +114,16 @@ func _load_sound_files() -> void:
 func _music_stream(name: String) -> AudioStream:
 	if _music_cache.has(name):
 		return _music_cache[name]
-	var path := MUSIC_DIR.path_join(name + ".wav")
-	var s: AudioStream = load(path) if ResourceLoader.exists(path) else null
-	if s is AudioStreamWAV:
+	var s: AudioStream = null
+	for ext in [".ogg", ".wav"]:
+		var path := MUSIC_DIR.path_join(name + ext)
+		if ResourceLoader.exists(path):
+			s = load(path)
+			break
+	if s is AudioStreamOggVorbis:
+		s.loop = true
+		s.loop_offset = 0.0
+	elif s is AudioStreamWAV:
 		s.loop_mode = AudioStreamWAV.LOOP_FORWARD
 		s.loop_begin = 0
 		s.loop_end = int(s.get_length() * s.mix_rate)
@@ -137,6 +144,8 @@ func play_music(name: String) -> void:
 		cur.stream = s
 		cur.volume_db = -60.0
 		cur.play()
+		if name == "battle":
+			_music_stream("boss")  # 긴 곡이라 미리 읽어 두어, 보스가 나올 때 화면이 멈칫하지 않게 한다.
 	else:
 		cur.stop()
 	_fade_t = 0.0

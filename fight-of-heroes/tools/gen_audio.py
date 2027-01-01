@@ -7,7 +7,7 @@
 
 효과음: assets/sounds/sfx/<이름>.wav (스킬 데이터의 sound 값과 같은 이름)
 음악:   assets/sounds/music/<menu|battle|boss>.wav (게임이 끝까지 반복 재생)
-실제 소리 파일이 생기면 같은 이름으로 바꿔 넣으면 된다.
+같은 이름의 .ogg 가 있는 음악(사용자가 만든 battle, boss)은 만들지 않는다.
 """
 import sys
 import wave
@@ -312,6 +312,14 @@ def melody_from(degrees, rest_every=None):
 
 def music():
     out = ROOT / "assets/sounds/music"
+    made = []
+
+    def save_music(name, x, peak):
+        if (out / (name + ".ogg")).exists():
+            return
+        save(out / (name + ".wav"), x, peak)
+        made.append(name)
+
     # 메뉴: 느리고 차분한 A 단조 (Am F C G)
     menu_chords = [(0, True), (8, False), (3, False), (10, False)]
     menu_mel = [
@@ -321,7 +329,7 @@ def music():
         [3, "-", "-", "-", 2, "-", 1, "-", 4, "-", "-", "-", "-", "-", None, None],
     ]
     menu = song(84, 8, menu_chords, menu_mel, {0: ["kick"], 8: ["kick"], 4: ["hat"], 12: ["hat"]}, lead_gain=0.22, drum_gain=0.35, pad_gain=0.3)
-    save(out / "menu.wav", loop_wrap(reverb(menu, 0.25), len(menu)), 0.7)
+    save_music("menu", loop_wrap(reverb(menu, 0.25), len(menu)), 0.7)
     # 전투: 빠르고 힘찬 (Am F G Em)
     battle_chords = [(0, True), (8, False), (10, False), (7, True)]
     battle_mel = [
@@ -332,7 +340,7 @@ def music():
     ]
     bd = {0: ["kick", "hat"], 2: ["hat"], 4: ["snare", "hat"], 6: ["hat"], 8: ["kick", "hat"], 10: ["kick", "hat"], 12: ["snare", "hat"], 14: ["hat"]}
     battle = song(132, 16, battle_chords, battle_mel, bd)
-    save(out / "battle.wav", battle, 0.75)
+    save_music("battle", battle, 0.75)
     # 보스: 낮고 긴장감 있는 (Am Bb Am G#dim 느낌)
     boss_chords = [(0, True), (1, False), (0, True), (11, True)]
     boss_mel = [
@@ -343,8 +351,8 @@ def music():
     ]
     bossd = {0: ["kick"], 3: ["kick"], 4: ["snare"], 6: ["kick"], 8: ["kick", "tom"], 10: ["kick"], 12: ["snare"], 14: ["tom"], 15: ["tom"]}
     boss = song(146, 16, boss_chords, boss_mel, bossd, root=45, lead_oct=24, bass_gain=0.6, drum_gain=0.7)
-    save(out / "boss.wav", boss, 0.75)
-    return ["menu", "battle", "boss"]
+    save_music("boss", boss, 0.75)
+    return made
 
 
 if __name__ == "__main__":

@@ -189,7 +189,13 @@ func test_sound_files_and_skill_sounds() -> void:
 		var st = AudioManager._music_stream(m)
 		check(st != null, "음악: " + m)
 		if st != null:
-			eq(st.loop_mode, AudioStreamWAV.LOOP_FORWARD, "음악 반복: " + m)
+			if st is AudioStreamOggVorbis:
+				check(st.loop and st.loop_offset == 0.0, "음악 반복: " + m)
+			else:
+				eq(st.loop_mode, AudioStreamWAV.LOOP_FORWARD, "음악 반복: " + m)
+	for m in ["battle", "boss"]:
+		var st = AudioManager._music_stream(m)
+		check(st is AudioStreamOggVorbis and st.get_length() > 180.0, "사용자가 만든 긴 곡: " + m)
 	var h := spawn_hero("fire_mage", Enums.Team.BLUE, Vector2(400, 400))
 	h.skill_caster.setup(h.data.skills, 1)
 	AudioManager.player_unit = h
