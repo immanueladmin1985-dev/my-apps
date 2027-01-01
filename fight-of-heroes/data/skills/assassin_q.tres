@@ -42,7 +42,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("6")
 vfx = "shadow"
-sound = "dash"
+sound = "throw_knife"
 id = "assassin_q"
 display_name = "표식 단검"
 glyph = "표"

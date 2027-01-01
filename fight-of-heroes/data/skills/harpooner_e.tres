@@ -43,7 +43,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("6")
 vfx = "tide"
-sound = "spin"
+sound = "chain_spin"
 id = "harpooner_e"
 display_name = "갈고리 회전"
 glyph = "회"

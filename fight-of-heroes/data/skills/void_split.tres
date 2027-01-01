@@ -27,7 +27,7 @@ link_hp = true
 [resource]
 script = ExtResource("3")
 vfx = "dark"
-sound = "roar"
+sound = "mirror"
 id = "void_split"
 display_name = "거울 분열"
 glyph = "분"

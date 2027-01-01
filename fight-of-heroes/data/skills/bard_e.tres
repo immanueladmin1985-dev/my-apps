@@ -43,7 +43,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("6")
 vfx = "music"
-sound = "dark"
+sound = "discord"
 id = "bard_e"
 display_name = "불협화음"
 glyph = "불"

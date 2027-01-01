@@ -5,15 +5,16 @@ extends Node
 ## 음악: assets/sounds/music/<menu|battle|boss>.ogg 또는 .wav (둘 다 있으면 .ogg). 지금 화면에 따라 고르고(전투 중 보스가 나오면 보스 음악), 바꿀 때 서서히 넘긴다.
 
 const RATE := 22050
-const POOL := 16
+const POOL := 24
 const SFX_DIR := "res://assets/sounds/sfx"
 const MUSIC_DIR := "res://assets/sounds/music"
 ## 다른 유닛의 스킬 소리가 들리는 거리
 const HEAR_RANGE := 1100.0
 const FADE := 1.2
-## 같은 소리가 반복될 때 덜 질리게 바꾸는 높낮이 폭. 가락이 있는 소리와 버튼은 그대로 낸다.
+## 같은 소리가 반복될 때 덜 질리게 바꾸는 높낮이 폭. 가락이 있는 소리와 버튼, 예고가 길어 터지는 때가 어긋날 수 있는 소리는 그대로 낸다.
 const PITCH_VARY := 0.06
-const STEADY := ["level_up", "buy", "victory", "defeat", "click", "boss", "respawn", "minion_up"]
+const STEADY := ["level_up", "buy", "victory", "defeat", "click", "skill", "boss", "respawn", "minion_up", "song", "encore", "revive",
+		"boss_slam", "fire_rain", "thorn_rain", "blizzard", "ice_beam", "ice_prison", "ice_shards", "gaze", "mirror", "void_pull"]
 
 var sounds: Dictionary = {}
 var player_unit = null

@@ -33,7 +33,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("5")
 vfx = "ice"
-sound = "freeze"
+sound = "ice_prison"
 id = "frost_prison"
 display_name = "얼음 감옥"
 glyph = "감"

@@ -51,7 +51,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("AreaEffec
 [resource]
 script = ExtResource("5")
 vfx = "ki"
-sound = "fire"
+sound = "ki_wave"
 id = "ki_master_q"
 display_name = "장풍"
 glyph = "장"

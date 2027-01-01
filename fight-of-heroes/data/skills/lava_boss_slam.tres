@@ -29,7 +29,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("5")
 vfx = "fire"
-sound = "slam"
+sound = "boss_slam"
 id = "lava_boss_slam"
 display_name = "내려찍기"
 glyph = "찍"

@@ -38,7 +38,7 @@ scatter = 150.0
 [resource]
 script = ExtResource("5")
 vfx = "tech"
-sound = "meteor"
+sound = "bombard"
 id = "mechanic_r"
 display_name = "궤도 폭격"
 glyph = "궤"

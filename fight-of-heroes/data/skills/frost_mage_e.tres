@@ -13,7 +13,7 @@ style = "ice"
 [resource]
 script = ExtResource("2")
 vfx = "ice"
-sound = "ice"
+sound = "ice_wall"
 id = "frost_mage_e"
 display_name = "얼음벽"
 glyph = "벽"

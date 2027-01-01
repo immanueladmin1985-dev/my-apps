@@ -32,7 +32,7 @@ ap_ratio = 0.5
 [resource]
 script = ExtResource("5")
 vfx = "ki"
-sound = "punch"
+sound = "palm"
 id = "ki_master_w"
 display_name = "기폭장"
 glyph = "폭"

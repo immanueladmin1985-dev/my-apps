@@ -37,7 +37,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("5")
 vfx = "ice"
-sound = "freeze"
+sound = "ice_beam"
 id = "frost_beam"
 display_name = "서리 광선"
 glyph = "광"

@@ -24,7 +24,7 @@ returns = true
 [resource]
 script = ExtResource("3")
 vfx = "star"
-sound = "holy"
+sound = "star"
 id = "star_girl_q"
 display_name = "별 부메랑"
 glyph = "부"

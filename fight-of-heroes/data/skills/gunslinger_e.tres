@@ -29,7 +29,7 @@ end_effects = Array[Resource]([])
 [resource]
 script = ExtResource("5")
 vfx = "bullet"
-sound = "dash"
+sound = "roll"
 id = "gunslinger_e"
 display_name = "구르기"
 glyph = "구"

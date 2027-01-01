@@ -16,7 +16,7 @@ ap_ratio = 0.0
 [resource]
 script = ExtResource("3")
 vfx = "steel"
-sound = "shield"
+sound = "parry"
 id = "blade_master_e"
 display_name = "받아치기"
 glyph = "받"

@@ -33,7 +33,7 @@ end_effects = Array[Resource]([])
 [resource]
 script = ExtResource("5")
 vfx = "impact"
-sound = "punch"
+sound = "punch_heavy"
 id = "monk_e"
 display_name = "철산고"
 glyph = "철"

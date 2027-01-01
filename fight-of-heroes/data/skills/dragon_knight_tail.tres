@@ -35,7 +35,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("Knockback
 [resource]
 script = ExtResource("5")
 vfx = "fire"
-sound = "slash"
+sound = "tail"
 id = "dragon_knight_tail"
 display_name = "꼬리치기"
 glyph = "꼬"

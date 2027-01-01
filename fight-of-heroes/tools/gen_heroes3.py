@@ -160,12 +160,12 @@ set_passive("dragon_knight", dict(id="dragon_rage", display_name="용의 분노"
             alt_skills=["dragon_knight_tail", "dragon_knight_breath", "dragon_knight_soar"])
 patch("dragon_knight_r", res=dict(requires_gauge=100.0, description="분노가 가득 차면 쓸 수 있습니다. 8~12초 동안 용으로 변신해 체력·공격력·방어력이 크게 오르고, 기본 공격이 멀리 날아가는 화염이 되며, Q·W·E 가 꼬리치기·용의 숨결·비상으로 바뀝니다."))
 skill("dragon_knight_tail", "꼬리치기", "꼬", "꼬리를 크게 휘둘러 주변 적에게 물리 피해를 주고 멀리 밀쳐냅니다. 벽에 부딪힌 적은 기절합니다.", 0, (30,), (6, 5.5, 5, 4.5),
-      [area(0, 200, [dmg((80, 120, 160, 200), 0, ad=0.8), knock(240, wall="stun", wall_duration=1.0)])], radius=200, ai_range=190, vfx="fire", sound="slash", color=C(1, 0.5, 0.3, 1))
+      [area(0, 200, [dmg((80, 120, 160, 200), 0, ad=0.8), knock(240, wall="stun", wall_duration=1.0)])], radius=200, ai_range=190, vfx="fire", sound="tail", color=C(1, 0.5, 0.3, 1))
 skill("dragon_knight_breath", "용의 숨결", "숨", "앞으로 길고 넓게 불을 뿜어 큰 마법 피해를 주고 불태웁니다.", 2, (50,), (8, 7.5, 7, 6.5),
       [dict(cls="LineZoneEffect", length=560.0, width=220.0, delay=0.35, affects=0, color=C(1, 0.5, 0.2, 0.35),
-            effects=[dmg((120, 180, 240, 300), 1, ad=0.5, ap=0.5), status("burn", (3,), (20, 30, 40, 50))])], rng=560, width=220, vfx="fire", sound="fire", color=C(1, 0.45, 0.2, 1))
+            effects=[dmg((120, 180, 240, 300), 1, ad=0.5, ap=0.5), status("burn", (3,), (20, 30, 40, 50))])], rng=560, width=220, vfx="fire", sound="breath", color=C(1, 0.45, 0.2, 1))
 skill("dragon_knight_soar", "비상", "비", "날아올라 지정한 곳으로 뛰어들어 주변 적에게 물리 피해를 주고 밀쳐냅니다.", 3, (40,), (10, 9.5, 9, 8.5),
-      [tele(0, arrive=[area(0, 170, [dmg((90, 135, 180, 225), 0, ad=0.7), knock(160)])])], rng=550, radius=170, ai=1, vfx="fire", sound="explosion", color=C(1, 0.55, 0.25, 1))
+      [tele(0, arrive=[area(0, 170, [dmg((90, 135, 180, 225), 0, ad=0.7), knock(160)])])], rng=550, radius=170, ai=1, vfx="fire", sound="soar", color=C(1, 0.55, 0.25, 1))
 
 # ── 엘프 궁수: 멀리서 쏠수록 세고, 덫을 깔아 둔다 ──
 set_passive("elf_archer", dict(id="hawk_eye", display_name="매의 눈", description="멀리 있는 적을 맞힐수록 기본 공격 피해가 늘어납니다(사거리 끝에서 +20%). 기본 공격이 맞으면 1.5초 동안 이동 속도가 빨라집니다.",
@@ -176,7 +176,7 @@ skill("elf_archer_q", "바람 화살", "바", "멀리 날아가는 화살을 쏩
       rng=1000, width=34, ai_range=900, vfx="nature", sound="arrow", color=C(0.7, 1, 0.5, 1))
 skill("elf_archer_w", "가시 덫", "덫", "지정한 곳에 덫을 숨겨 둡니다(최대 3개, 40초). 적이 밟으면 터져 마법 피해를 주고 기절시킵니다. 적에게는 보이지 않습니다.", 3, (55,), (10, 9, 8, 7),
       [dict(cls="TrapEffect", radius=100.0, lifetime=40.0, arm_time=0.6, max_traps=3, effects=[dmg((50, 80, 110, 140), 1, ad=0.4), stun((1.1, 1.2, 1.3, 1.4))])],
-      rng=600, radius=100, vfx="nature", sound="arrow", color=C(0.6, 0.9, 0.4, 1))
+      rng=600, radius=100, vfx="nature", sound="trap", color=C(0.6, 0.9, 0.4, 1))
 
 # ── 화염술사: 화상을 터뜨리고 불바다를 남긴다 ──
 set_passive("fire_mage", dict(id="ignite", display_name="점화", description="기본 공격이 3초 동안 적을 불태웁니다. 불타는 적에게 화염구·메테오를 맞히면 화상을 터뜨려 추가 피해를 줍니다.",
@@ -186,7 +186,7 @@ patch("fire_mage_q", res=dict(description="화염구를 던집니다. 처음 맞
 skill("fire_mage_w", "불기둥", "기", "지정한 곳에 0.6초 뒤 불기둥을 세워 마법 피해를 주고 불태웁니다. 그 자리에 3초 동안 불길이 남아 계속 피해를 줍니다.", 3, (70,), (10, 9.5, 9, 8.5),
       [area(1, 110, [dmg((85, 130, 175, 220), 1, ap=0.6), status("burn", (3,), (15, 22, 29, 36), ap=0.08)], delay=0.6),
        area(1, 110, [dmg((12, 18, 24, 30), 1, ap=0.08)], delay=0.6, duration=3.0, tick=0.5, color=C(1, 0.4, 0.1, 0.25))],
-      rng=600, radius=110, vfx="fire", sound="fire", color=C(1, 0.5, 0.2, 1))
+      rng=600, radius=110, vfx="fire", sound="pillar", color=C(1, 0.5, 0.2, 1))
 patch("fire_mage_r", res=dict(description="1.1초 뒤 넓은 지역에 운석을 떨어뜨려 큰 마법 피해를 주고 기절시킵니다. 불타는 적은 화상이 터져 피해가 30% 늘어납니다."),
       subs={"DamageEffect*": dict(status_bonus_id="burn", status_bonus=0.3, status_consume=True)})
 
@@ -197,7 +197,7 @@ skill("frost_mage_q", "얼음 창", "창", "일직선의 적을 꿰뚫는 얼음
       [proj([dmg((85, 125, 165, 205), 1, ap=0.6), slow((2,), (0.4,)), stack("frost", 1, 3, 4.0, full="freeze", full_duration=1.0)], speed=1200, width=40, pierce=True)],
       rng=750, width=40, vfx="ice", sound="ice", color=C(0.6, 0.85, 1, 1))
 skill("frost_mage_e", "얼음벽", "벽", "지정한 곳에 길을 막는 얼음벽을 세웁니다. 유닛과 투사체가 지나갈 수 없습니다.", 3, (60,), (16, 15, 14, 13),
-      [dict(cls="WallEffect", length=300.0, thickness=36.0, duration=P(2.5, 3.0, 3.5, 4.0), style="ice")], rng=600, radius=150, ai=3, vfx="ice", sound="ice", color=C(0.7, 0.9, 1, 1))
+      [dict(cls="WallEffect", length=300.0, thickness=36.0, duration=P(2.5, 3.0, 3.5, 4.0), style="ice")], rng=600, radius=150, ai=3, vfx="ice", sound="ice_wall", color=C(0.7, 0.9, 1, 1))
 
 # ── 무투가: 스킬을 이어 쓸수록 세고, 철산고로 벽에 처박는다 ──
 set_passive("monk", dict(id="flurry", display_name="연타·연계", description="세 번째 공격마다 추가 물리 피해를 주고 3초 동안 공격 속도가 30% 빨라집니다. 스킬을 쓸 때마다 연계가 1 쌓여(최대 3, 2.5초) 다음 스킬 피해가 하나당 10% 늘어납니다.",
@@ -207,12 +207,12 @@ for sid in ["monk_q", "monk_w", "monk_r"]:
     patch(sid, subs={"DamageEffect*": dict(gauge_bonus=0.1)})
 skill("monk_e", "철산고", "철", "어깨로 짧게 들이받아 물리 피해를 주고 멀리 밀쳐냅니다. 벽에 부딪힌 적은 1.2초 동안 기절합니다.", 2, (45,), (11, 10, 9, 8),
       [dash(160, [dmg((70, 105, 140, 175), 0, ad=0.7, ap=0.0) | dict(gauge_bonus=0.1), knock(260, wall="stun", wall_duration=1.2)], speed=1300, width=70)],
-      rng=160, width=70, ai=0, ai_range=220, vfx="impact", sound="punch", color=C(1, 0.75, 0.4, 1))
+      rng=160, width=70, ai=0, ai_range=220, vfx="impact", sound="punch_heavy", color=C(1, 0.75, 0.4, 1))
 
 # ── 성기사: 도발로 적을 끌고, 수호로 아군의 피해를 나눠 받는다. 낙인 찍힌 적을 때리는 아군이 회복한다 ──
 BRAND_HEAL = (15, 22, 29, 36)
 skill("paladin_q", "도발", "도", "방패를 내리쳐 주변 적에게 마법 피해를 주고 성스러운 낙인을 찍으며, 1.25~2초 동안 자신만 공격하게 만듭니다.", 0, (55,), (11, 10.5, 10, 9.5),
-      [area(0, 260, [dmg((60, 90, 120, 150), 1, ad=0.2, ap=0.4), status("taunt", (1.25, 1.5, 1.75, 2.0)), status("holy_brand", (4,), BRAND_HEAL)])], radius=260, ai_range=240, vfx="holy", sound="punch", color=C(1, 0.8, 0.4, 1))
+      [area(0, 260, [dmg((60, 90, 120, 150), 1, ad=0.2, ap=0.4), status("taunt", (1.25, 1.5, 1.75, 2.0)), status("holy_brand", (4,), BRAND_HEAL)])], radius=260, ai_range=240, vfx="holy", sound="taunt", color=C(1, 0.8, 0.4, 1))
 skill("paladin_w", "수호", "수", "아군 한 명(자신 포함)에게 3초 동안 보호막을 씌우고, 4초 동안 그 아군이 받는 피해의 30%를 대신 받습니다.", 1, (60,), (12, 11, 10, 9),
       [shield((100, 150, 200, 250), (3,), ap=0.6, to_caster=False), status("guarded", (4,))], rng=600, team=1, ai=4, vfx="holy", sound="shield", color=C(1, 0.9, 0.5, 1))
 
@@ -223,7 +223,7 @@ patch("saint_w", res=dict(description="아군 한 명(자신 포함)의 체력�
 skill("saint_r", "부활의 기도", "부", "가장 최근에 쓰러진 아군 한 명을 쓰러진 자리에서 되살리고(체력 35/45/55%), 넓은 범위의 아군 모두의 체력을 크게 회복시킵니다.", 0, (120,), (110, 95, 80),
       [dict(cls="ReviveEffect", hp_ratio=P(0.35, 0.45, 0.55), radius=0.0),
        area(0, 650, [dict(heal((250, 375, 500), ap=1.0)) | dict(overheal_shield=0.6)], affects=1)],
-      radius=650, team=1, ai=4, max_rank=3, vfx="holy", sound="heal", color=C(1, 1, 0.7, 1))
+      radius=650, team=1, ai=4, max_rank=3, vfx="holy", sound="revive", color=C(1, 1, 0.7, 1))
 
 # ── 소환술사: 해골 군단을 거느리고, 근처에서 쓰러진 적 자리에서 해골을 일으킨다 ──
 set_passive("summoner", dict(id="raise_dead", display_name="망자의 부름", description="근처(700)에서 적이나 몬스터가 쓰러지면 그 자리에서 해골 전사를 일으킵니다(1.5초마다, 해골은 최대 6마리).",
@@ -268,7 +268,7 @@ status_def("parry", "받아치기", 3, (0.6, 0.85, 1, 1), visual_tint=C(0.6, 0.8
 skill("blade_master_e", "받아치기", "받", "1초 동안 받아치기 자세를 잡습니다. 그동안 처음 맞는 적의 기본 공격이나 스킬 피해를 막아 내고, 때린 적 쪽으로 짧게 파고들며 검기를 날려 물리 피해를 주고 0.5초 동안 기절시킵니다. 받아치면 검기가 2 쌓입니다.",
       0, (40, 45, 50, 55), (11, 10, 9, 8),
       [status("parry", (1.0,), (1, 2, 3, 4), to_caster=True)],
-      ai=2, vfx="steel", sound="shield", color=C(0.6, 0.8, 1, 1))
+      ai=2, vfx="steel", sound="parry", color=C(0.6, 0.8, 1, 1))
 
 # ── 무투가 Q: 붕권 돌진 → 세 번 누르는 연타 (주먹, 주먹, 올려치기) ──
 skill("monk_q", "붕권", "붕", "바로 앞을 주먹으로 쳐 물리 피해를 줍니다. 1.5초 안에 다시 누르면 한 번 더 치고, 세 번째에는 올려쳐 더 큰 피해를 주고 0.6초 동안 띄워 기절시킵니다. 연계 하나당 피해가 10% 늘어납니다.",
@@ -285,6 +285,6 @@ set_passive("paladin", dict(id="holy_brand", display_name="성스러운 낙인",
                             trigger="attack_hit", every=3, effects=[status("holy_brand", (4,), BRAND_HEAL)]))
 skill("paladin_e", "돌격", "돌", "방패를 앞세워 돌진해 지나간 적에게 물리 피해를 주고 1.5초 동안 둔화시키며 성스러운 낙인을 찍습니다.", 2, (45,), (11, 10.5, 10, 9.5),
       [dash(300, [dmg((50, 80, 110, 140), 0, ad=0.5), slow((1.5,), (0.3,)), status("holy_brand", (4,), BRAND_HEAL)], speed=1000, width=60)],
-      rng=300, width=60, ai=1, vfx="impact", sound="dash", color=C(0.9, 0.8, 0.5, 1))
+      rng=300, width=60, ai=1, vfx="impact", sound="shield_charge", color=C(0.9, 0.8, 0.5, 1))
 
 print("영웅 개성 다듬기 적용 완료")

@@ -46,7 +46,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("6")
 vfx = "holy"
-sound = "punch"
+sound = "taunt"
 id = "paladin_q"
 display_name = "도발"
 glyph = "도"

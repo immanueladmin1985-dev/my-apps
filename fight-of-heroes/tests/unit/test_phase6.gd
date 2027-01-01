@@ -213,6 +213,15 @@ func test_sound_files_and_skill_sounds() -> void:
 		var s: SkillData = DataRegistry.get_item("skills", id)
 		check(s.sound != "", "스킬 소리 이름: " + id)
 		check(AudioManager.sounds.has(s.sound), "스킬 소리 파일: %s → %s" % [id, s.sound])
+		# 코드로 만든 소리가 아니라 녹음 소리 파일이고, 예고가 있는 스킬은 터질 때까지 소리가 이어진다.
+		var wav: AudioStreamWAV = AudioManager.sounds.get(s.sound)
+		check(wav != null and wav.mix_rate == 44100, "녹음 소리: %s → %s" % [id, s.sound])
+		for e in s.effects:
+			if wav != null and e != null and e.get("delay") != null:
+				check(wav.get_length() > float(e.delay), "예고보다 긴 소리: %s (%.1f초)" % [id, e.delay])
+		for e in s.effects:
+			if e != null and e.get("shot_sound"):
+				check(AudioManager.sounds.has(e.shot_sound), "연속 사격 소리: " + id)
 	check(AudioManager.sounds.get("slash") is AudioStreamWAV, "파일에서 읽은 소리")
 	for m in ["menu", "battle", "boss"]:
 		var st = AudioManager._music_stream(m)

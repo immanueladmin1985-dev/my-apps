@@ -25,7 +25,7 @@ color = Color(1, 0.5, 0.2, 0.35)
 [resource]
 script = ExtResource("3")
 vfx = "ki"
-sound = "meteor"
+sound = "ki_blast"
 id = "ki_master_r"
 display_name = "천지 기공파"
 glyph = "파"

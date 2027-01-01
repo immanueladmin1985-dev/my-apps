@@ -55,7 +55,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2")])
 [resource]
 script = ExtResource("3")
 vfx = "dark"
-sound = "explosion"
+sound = "laser"
 id = "void_laser"
 display_name = "공허 광선"
 glyph = "선"

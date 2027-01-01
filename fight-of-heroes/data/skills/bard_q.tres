@@ -37,7 +37,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ChainEffe
 [resource]
 script = ExtResource("4")
 vfx = "music"
-sound = "holy"
+sound = "note"
 id = "bard_q"
 display_name = "음표 화살"
 glyph = "음"

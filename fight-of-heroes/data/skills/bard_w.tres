@@ -16,7 +16,7 @@ rank_power = PackedFloat32Array(1.0, 1.25, 1.5, 1.75)
 [resource]
 script = ExtResource("5")
 vfx = "music"
-sound = "heal"
+sound = "song"
 id = "bard_w"
 display_name = "노래 바꾸기"
 glyph = "노"

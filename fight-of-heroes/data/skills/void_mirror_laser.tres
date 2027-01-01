@@ -23,7 +23,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2")])
 [resource]
 script = ExtResource("3")
 vfx = "dark"
-sound = "explosion"
+sound = "mirror_laser"
 id = "void_mirror_laser"
 display_name = "거울 광선"
 glyph = "거"

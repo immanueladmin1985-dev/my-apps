@@ -27,7 +27,7 @@ link_hp = false
 [resource]
 script = ExtResource("3")
 vfx = "ice"
-sound = "freeze"
+sound = "ice_shards"
 id = "frost_shards_enrage"
 display_name = "얼음 왕관"
 glyph = "왕"

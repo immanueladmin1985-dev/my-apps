@@ -16,7 +16,7 @@ ap_ratio = 0.0
 [resource]
 script = ExtResource("3")
 vfx = "earth"
-sound = "shield"
+sound = "stone"
 id = "colossus_e"
 display_name = "바위 피부"
 glyph = "바"

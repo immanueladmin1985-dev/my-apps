@@ -24,7 +24,7 @@ to_caster = false
 [resource]
 script = ExtResource("4")
 vfx = "time"
-sound = "holy"
+sound = "time_reverse"
 id = "chronomancer_r"
 display_name = "시간 역행"
 glyph = "역"

@@ -39,7 +39,7 @@ follow_caster = true
 [resource]
 script = ExtResource("5")
 vfx = "soul"
-sound = "spin"
+sound = "scythe_storm"
 id = "reaper_r"
 display_name = "영혼의 낫 폭풍"
 glyph = "폭"

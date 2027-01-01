@@ -51,7 +51,7 @@ wall_effects = Array[Resource]([])
 [resource]
 script = ExtResource("7")
 vfx = "tide"
-sound = "arrow"
+sound = "harpoon"
 id = "harpooner_q"
 display_name = "작살 던지기"
 glyph = "작"

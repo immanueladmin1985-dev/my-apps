@@ -29,7 +29,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("5")
 vfx = "dark"
-sound = "explosion"
+sound = "burst"
 id = "dragon_burst"
 display_name = "표적 폭발"
 glyph = "폭"

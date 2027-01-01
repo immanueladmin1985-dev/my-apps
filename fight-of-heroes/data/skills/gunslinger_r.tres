@@ -39,13 +39,13 @@ interval = 0.15
 spread = 11.0
 caster_status = ExtResource("2")
 slow_caster = 0.35
-shot_sound = "arrow"
+shot_sound = "gun"
 effects = Array[Resource]([SubResource("ProjectileEffect_2")])
 
 [resource]
 script = ExtResource("6")
 vfx = "bullet"
-sound = "arrow"
+sound = "reload"
 id = "gunslinger_r"
 display_name = "총알 세례"
 glyph = "세"

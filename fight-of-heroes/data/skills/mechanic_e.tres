@@ -46,7 +46,7 @@ owned_summons_only = true
 [resource]
 script = ExtResource("6")
 vfx = "tech"
-sound = "shield"
+sound = "drone"
 id = "mechanic_e"
 display_name = "정비 드론"
 glyph = "정"

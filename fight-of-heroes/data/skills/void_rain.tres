@@ -22,7 +22,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2")])
 [resource]
 script = ExtResource("3")
 vfx = "dark"
-sound = "meteor"
+sound = "void_rain"
 id = "void_rain"
 display_name = "공허 낙하"
 glyph = "낙"

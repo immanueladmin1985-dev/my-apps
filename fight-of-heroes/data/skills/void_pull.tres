@@ -47,7 +47,7 @@ effects = Array[Resource]([SubResource("KnockbackEffect_2")])
 [resource]
 script = ExtResource("6")
 vfx = "dark"
-sound = "explosion"
+sound = "void_pull"
 id = "void_pull"
 display_name = "공허 흡입"
 glyph = "흡"

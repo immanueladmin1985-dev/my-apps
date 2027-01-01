@@ -13,7 +13,7 @@ max_alive = 3
 [resource]
 script = ExtResource("2")
 vfx = "tech"
-sound = "summon"
+sound = "turret"
 id = "mechanic_q"
 display_name = "포탑 설치"
 glyph = "포"

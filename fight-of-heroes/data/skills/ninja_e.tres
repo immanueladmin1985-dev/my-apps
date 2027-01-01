@@ -32,7 +32,7 @@ taunt = ExtResource("2")
 [resource]
 script = ExtResource("6")
 vfx = "shadow"
-sound = "teleport"
+sound = "smoke_log"
 id = "ninja_e"
 display_name = "바꿔치기"
 glyph = "바"

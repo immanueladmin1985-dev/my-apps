@@ -36,7 +36,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("5")
 vfx = "bullet"
-sound = "explosion"
+sound = "flash"
 id = "gunslinger_w"
 display_name = "섬광탄"
 glyph = "섬"

@@ -18,7 +18,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent.parent
 RATE = 22050
 # 녹음 소리로 바꾼 효과음. 다시 돌려도 덮어쓰지 않는다.
-RECORDED = {"hit", "fire", "ice", "explosion", "slash", "heal", "click"}
+RECORDED = {"arrow", "arrow_rain", "boss", "buy", "click", "crit", "dark", "dash", "death", "defeat", "explosion", "fire", "flurry", "freeze",
+            "heal", "hit", "holy", "hurt", "ice", "level_up", "meteor", "minion_up", "poison", "punch", "respawn", "roar", "shield", "slam",
+            "slash", "spin", "stab", "stealth", "summon", "teleport", "victory"}
 rng = np.random.default_rng(7)
 
 

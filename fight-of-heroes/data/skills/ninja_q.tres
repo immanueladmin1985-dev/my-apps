@@ -43,7 +43,7 @@ effects = Array[Resource]([SubResource("ProjectileEffect_2")])
 [resource]
 script = ExtResource("6")
 vfx = "shadow"
-sound = "arrow"
+sound = "shuriken"
 id = "ninja_q"
 display_name = "수리검 부채"
 glyph = "수"

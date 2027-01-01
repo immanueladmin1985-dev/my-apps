@@ -13,7 +13,7 @@ max_alive = 6
 [resource]
 script = ExtResource("2")
 vfx = "dark"
-sound = "summon"
+sound = "bones"
 id = "summoner_q"
 display_name = "해골 소환"
 glyph = "해"

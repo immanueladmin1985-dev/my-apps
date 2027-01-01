@@ -39,7 +39,7 @@ arrive_effects = Array[Resource]([SubResource("AreaEffect_2")])
 [resource]
 script = ExtResource("5")
 vfx = "fire"
-sound = "explosion"
+sound = "soar"
 id = "dragon_knight_soar"
 display_name = "비상"
 glyph = "비"

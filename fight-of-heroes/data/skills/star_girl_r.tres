@@ -27,7 +27,7 @@ scatter = 190.0
 [resource]
 script = ExtResource("3")
 vfx = "star"
-sound = "meteor"
+sound = "star_rain"
 id = "star_girl_r"
 display_name = "별빛 폭격"
 glyph = "폭"

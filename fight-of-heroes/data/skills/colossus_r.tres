@@ -42,7 +42,7 @@ land_effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("Knoc
 [resource]
 script = ExtResource("6")
 vfx = "earth"
-sound = "explosion"
+sound = "leap"
 id = "colossus_r"
 display_name = "거인의 도약"
 glyph = "도"

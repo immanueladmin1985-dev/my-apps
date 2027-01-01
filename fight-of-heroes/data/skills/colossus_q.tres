@@ -45,7 +45,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("6")
 vfx = "earth"
-sound = "slam"
+sound = "quake"
 id = "colossus_q"
 display_name = "땅 가르기"
 glyph = "땅"

@@ -34,7 +34,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("5")
 vfx = "fire"
-sound = "fire"
+sound = "breath"
 id = "dragon_knight_breath"
 display_name = "용의 숨결"
 glyph = "숨"

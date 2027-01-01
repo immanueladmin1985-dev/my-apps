@@ -36,7 +36,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("5")
 vfx = "soul"
-sound = "spin"
+sound = "scythe"
 id = "reaper_q"
 display_name = "낫 휩쓸기"
 glyph = "낫"

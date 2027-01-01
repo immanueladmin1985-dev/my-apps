@@ -23,7 +23,7 @@ mirror_slots = PackedInt32Array(0, 3)
 [resource]
 script = ExtResource("3")
 vfx = "shadow"
-sound = "summon"
+sound = "smoke"
 id = "ninja_w"
 display_name = "분신술"
 glyph = "분"

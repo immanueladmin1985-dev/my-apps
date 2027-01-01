@@ -37,7 +37,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("5")
 vfx = "dark"
-sound = "roar"
+sound = "gaze"
 id = "void_gaze"
 display_name = "응시"
 glyph = "응"

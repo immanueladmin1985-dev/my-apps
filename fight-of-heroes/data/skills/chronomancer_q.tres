@@ -44,7 +44,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("6")
 vfx = "time"
-sound = "ice"
+sound = "time_bolt"
 id = "chronomancer_q"
 display_name = "시간 탄환"
 glyph = "탄"

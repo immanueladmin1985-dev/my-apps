@@ -81,7 +81,7 @@ effects = Array[Resource]([SubResource("DamageEffect_2"), SubResource("ApplyStat
 [resource]
 script = ExtResource("10")
 vfx = "tide"
-sound = "explosion"
+sound = "harpoon_big"
 id = "harpooner_r"
 display_name = "심해의 포획"
 glyph = "포"
