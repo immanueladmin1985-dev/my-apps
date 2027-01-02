@@ -467,8 +467,9 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 
 ## 네온덱 (`neondeck/`)
 
-포커 족보로 점수를 쌓고 조커로 판을 키우는 로그라이크 카드 게임입니다. 화면, 그림, 내용을 새로 만드는 중입니다.
+비 오는 네온 야시장에서 단골을 모아 족보 점수를 키우는 카드 게임입니다. 여덟 밤을 이기면 끝나고, 그 뒤에도 계속할 수 있습니다.
 
-- 규칙과 화면은 `js/game.js`, 전체화면·설치·확인 창은 `js/shell.js`입니다.
-- css나 js를 고치면 `index.html`과 `sw.js`의 `?v=` 숫자, `sw.js`의 캐시 이름을 함께 올립니다.
-- 점검: `node neondeck/tools/play.js <화면 저장 폴더>`(휴대폰과 태블릿 크기에서 자동으로 진행하며 오류 확인).
+- 내용은 `js/data.js`(단골 96명, 무리와 짝꿍, 야식·간판·뒷골목 물건, 구역 주인 12명, 갈림길, 사건, 시작 덱, 난이도), 규칙은 `js/engine.js`, 화면은 `js/ui.js`, 소리·아이콘·끌기는 `js/ui-base.js`, 전체화면·설치·확인 창은 `js/shell.js`입니다. 일반 스크립트라 맨 위 이름이 서로 겹치면 안 됩니다.
+- 그림 더하기: `tools/prompts.html`의 프롬프트로 만든 그림을 `tools/cut.py`로 오립니다(칸 이름은 `tools/sheets.json` 순서). 그다음 `js/ui.js`의 `ART`·`BART`에 아이디를 넣고 `sw.js`의 `IMGS`와 `IMG` 숫자를 고칩니다. 물건·그림 카드 그림은 아직 화면에 잇는 코드가 없습니다.
+- css나 js를 고치면 `index.html`과 `sw.js`의 `?v=` 숫자, `sw.js`의 `CODE` 숫자를 함께 올립니다.
+- 점검: `node neondeck/tools/sim.js 60`(내용 검사와 자동 대국), `node neondeck/tools/play.js <화면 저장 폴더>`(세 가지 화면 크기에서 자동으로 진행하며 오류와 넘침 확인).

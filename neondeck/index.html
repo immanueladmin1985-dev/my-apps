@@ -16,23 +16,26 @@ d.innerHTML='<style>#ktOut{position:fixed;inset:0;z-index:2147483647;display:fle
 document.body.appendChild(d);document.getElementById('ktAgain').onclick=go;document.getElementById('ktStay').onclick=function(){d.parentNode&&d.parentNode.removeChild(d)}};
 if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#0a0816">
+<meta name="theme-color" content="#0d1722">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="NEON DECK">
-<meta name="description" content="포커 족보와 조커로 점수를 쌓는 로그라이크 카드 게임">
+<meta name="apple-mobile-web-app-title" content="네온덱">
+<meta name="description" content="네온 야시장에서 단골을 모아 점수를 키우는 카드 게임">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&display=swap" rel="stylesheet">
-<title>NEON DECK</title>
-<link rel="stylesheet" href="css/style.css?v=1">
+<title>네온덱</title>
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 <div id="app"></div><div id="bub"></div><div id="fx"></div><div id="toasts" aria-live="polite"></div>
-<script src="js/shell.js?v=1"></script>
-<script src="js/game.js?v=1"></script>
+<script src="js/shell.js?v=2"></script>
+<script src="js/data.js?v=2"></script>
+<script src="js/engine.js?v=2"></script>
+<script src="js/ui-base.js?v=2"></script>
+<script src="js/ui.js?v=2"></script>
 </body>
 </html>
