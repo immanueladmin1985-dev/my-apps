@@ -30,7 +30,14 @@ export function test(L, c, F, strict = true) {
   if (c.옮겨감) { const P = path1(c.옮겨감), u = unit(c.쪽), v = P.map(q => dot(q, u)); let d = 0, lo = 1e9; for (const x of v) { lo = Math.min(lo, x); d = Math.max(d, x - lo); } return { ok: d >= c.최소, 값: `${r1(d)}cm 옮겨감(${c.최소}cm 넘게)` }; }
   if (c.오르내림) return cnt(peaks(path1(c.오르내림).map(q => q[1]), c.최소), c.번);
   if (c.좌우) return cnt(peaks(path1(c.좌우).map(q => q[0]), c.최소), c.번);
-  if (c.모음) { const s = sd(c.모음), d = i => { const q = [1, 2, 3].map(k => at(B[i], hand(p, s), NM[k] + '끝')); return Math.max(len(sub(q[0], q[1])), len(sub(q[1], q[2]))); }, h = hold(i => d(i) < 2); return { ok: h.ok, 값: `손끝 사이 ${r1(Math.min(...J.map(d)))}cm` }; }
+  if (c.모음) { const s = sd(c.모음), d = i => { const q = NM.map(n => at(B[i], hand(p, s), n + '끝')); return Math.max(...q.flatMap(a => q.map(b => len(sub(a, b))))); }, h = hold(i => d(i) < c.사이); return { ok: h.ok, 값: `가장 먼 손끝 사이 ${r1(Math.min(...J.map(d)))}cm(${c.사이}cm 안으로), ${h.값}` }; }
+  if (c.떨어짐) { const d = i => len(sub(pt(c.떨어짐, i), pt(c.에서, i))), h = hold(i => d(i) >= c.최소); return { ok: h.ok && (!strict || Math.min(...J.map(d)) > c.최소 * 0.85), 값: `가장 가까울 때 ${r1(Math.min(...J.map(d)))}cm(${c.최소}cm 넘게)` }; }
+  /* 쥔 정도: 손끝(1~4지)이 손바닥에서 떨어진 평균 */
+  const grip = (s, i) => [1, 2, 3, 4].reduce((a, k) => a + len(sub(at(B[i], hand(p, s), NM[k] + '끝'), at(B[i], hand(p, s), '손바닥'))), 0) / 4;
+  if (c.안쥠) { const g = J.map(i => grip(sd(c.안쥠), i)), m = Math.min(...g); return { ok: m >= c.최소, 값: `손끝과 손바닥 사이 ${r1(m)}cm(${c.최소}cm 넘게)` }; }
+  if (c.쥠) { const g = J.map(i => grip(sd(c.쥠), i)); let n = 0, open = true; for (const x of g) { if (open && x < 2.7) { n++; open = false; } else if (!open && x > 6.5) open = true; } return { ok: n === c.번 && open, 값: `${n}번 쥐었다 폄(설명 ${c.번}번), 쥐었을 때 ${r1(Math.min(...g))}cm, 폈을 때 ${r1(Math.max(...g))}cm` }; }
+  if (c.높이) { const y = i => pt(c.높이, i)[1] - 124.7, h = hold(i => y(i) >= c.사이[0] && y(i) <= c.사이[1]); return { ok: h.ok, 값: `어깨에서 ${r1(Math.min(...J.map(y)))}~${r1(Math.max(...J.map(y)))}cm(${c.사이.join('~')}cm), ${h.값}` }; }
+  if (c.얼굴옆) { const x = i => Math.abs(pt(c.얼굴옆, i)[0] - B[i][p.no.Head].t[0]), h = hold(i => x(i) >= c.최소); return { ok: h.ok, 값: `얼굴 가운데에서 ${r1(Math.min(...J.map(x)))}cm(${c.최소}cm 넘게)` }; }
   if (c.위) { const h = hold(i => pt(c.위, i)[1] > pt(c.아래, i)[1] + 0.8); return { ok: h.ok, 값: h.값 }; }
   if (c.떨림) { const t = shake(path1(c.떨림)); return { ok: t < 2, 값: `잔떨림 ${t}번` }; }
   throw new Error('모르는 확인: ' + JSON.stringify(c));
