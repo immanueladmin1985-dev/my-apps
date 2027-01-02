@@ -1,5 +1,5 @@
-const CACHE = 'worship-remote-v34';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './css/look.css?v=34', './js/config.js?v=34', './js/icons.js?v=34', './js/shorts.js?v=34', './js/watch.js?v=34', './js/songs.js?v=34', './js/selah.js?v=34', './js/app.js?v=34', './img/icons.webp', './img/key.webp', './img/key-on.webp', './img/key-red.webp', './img/key-green.webp', './img/key-amber.webp', './img/key-down.webp', './img/glass.webp', './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-database-compat.js'];
+const CACHE = 'worship-remote-v35';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './css/look.css?v=35', './js/config.js?v=35', './js/icons.js?v=35', './js/shorts.js?v=35', './js/watch.js?v=35', './js/songs.js?v=35', './js/selah.js?v=35', './js/app.js?v=35', './img/icons.webp', './img/key.webp', './img/key-on.webp', './img/key-red.webp', './img/key-green.webp', './img/key-amber.webp', './img/key-down.webp', './img/glass.webp', './vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-database-compat.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
