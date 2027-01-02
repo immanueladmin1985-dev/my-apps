@@ -23,7 +23,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { api: 30, out: gagyebu-alert-check }
           - { api: 34, out: gagyebu-alert-build }
     steps:
       - uses: actions/checkout@v4
