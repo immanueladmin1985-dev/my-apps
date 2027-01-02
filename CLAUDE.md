@@ -52,6 +52,11 @@
 - 새 앱이나 화면을 크게 고칠 때는 먼저 `ui/GUIDE.md`를 읽고 따른다. 제목·이름표·버튼이 두 줄로 어색하게 넘어가지 않게 하고, 이모지 아이콘·그라데이션·직접 그린 그림 같은 "AI 티"를 내지 않는다.
 - 새 앱은 `<link rel="stylesheet" href="../ui/base.css">`로 공통 버튼·입력칸·시트·알림 모양을 가져오고, 앱 색은 `--ac`만 바꾼다. 이때 `sw.js` 캐시 목록에 `../ui/base.css`를 넣는다. 첫 예: `barocut/`.
 
+## 수어 한 걸음의 아바타 수어 (`sueo-step/`, 사용자 요청 2027-01-02)
+- 수어 동작이나 아바타의 손, 얼굴, 몸을 고칠 때는 먼저 `sueo-step/tools/sign/README.md`를 읽고 그 차례를 따른다. 예전 방법(`tools/follow/`)으로 다시 만들지 않는다.
+- 올리기 전에 `sueo-step/tools/sign/`의 `check.mjs`(설명대로인지)와 `looks.mjs`(괜찮다고 한 수어가 화면에서 그대로인지), `tools/follow/keep.mjs`가 모두 통과해야 한다. 걸리면 검사를 느슨하게 하지 말고 동작을 고친다.
+- 괜찮다고 한 수어는 건드리지 않는다. 사전 영상과 영상에서 읽은 점은 저장소에 넣지 않는다.
+
 ## 비공개 앱 (사용자 요청)
 - 사용자만 보는 앱은 이 공개 저장소에 올리지 않는다. Claude 비공개 페이지(Artifact)에 게시하고, 앱 목록(`index.html`)과 `README.md`에도 넣지 않는다.
 - 다이스바운드(DICEBOUND 운명의 주사위)가 여기에 해당한다. Artifact 목록에서 "DICEBOUND · 운명의 주사위"를 찾는다. 게임 파일과 함께 개발용 파일(README, tools, tests, 원래 index.html 은 `index.dev.html`)도 그 Artifact 에 들어 있다.
