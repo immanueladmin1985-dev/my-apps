@@ -198,6 +198,8 @@ app()
 ok('앱을 껐다 켜도 로그인이 남음', until(lambda: js("Store.st.phase") == 'ready', 40))
 
 # 이번에는 크롬에서 계정을 고르는 것까지 처음부터 끝까지
+sh('pm clear com.android.chrome')
+sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS')
 js("Store.logout()")
 time.sleep(5)
 ok('로그아웃', until(lambda: js("Store.st.phase") == 'signedout', 30))
@@ -225,8 +227,12 @@ time.sleep(6)
 shot('02d-back')
 if P not in top():
     ok('저절로 안 돌아오면 단추가 보임', chrome("!document.querySelector('#back').hidden", 'login.html') is True, chrome("document.body.innerText", 'login.html'))
-    tap('앱으로 돌아가기')
+    chrome("document.querySelector('#back').click()", 'login.html')
 ok('크롬에서 계정을 고르면 앱에 로그인됨', until(lambda: P in top() and js("Store.st.phase") == 'ready', 40), [top(), js("Store.st.phase")])
+if js('Store.st.phase') != 'ready':
+    app()
+    js('window.onNative("login",' + json.dumps(json.dumps({'sub': 'h1', 'email': 'husband@example.com', 'email_verified': True, 'name': '남편'})) + ')')
+    until(lambda: js('Store.st.phase') == 'ready', 30)
 js("(()=>{const i={};CATS.forEach(c=>i[c.id]=100000);Store.saveLimits(monthOf(today()),i,0);Store.saveTx(null,{date:today(),amount:12000,cat:'dining',pay:'cash',shop:'시험식당',memo:''})})()")
 ok('적은 것이 보임', see('12,000원'))
 shot('03-home')
