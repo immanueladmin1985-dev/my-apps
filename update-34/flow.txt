@@ -1,0 +1,10 @@
+01-02 15:30:02.760 I/FLOW    ( 3838): songs before "[{\"id\":\"smyekvjmm5684\",\"name\":\"업데이트 전에 만든 곡\",\"updated\":1798903802332,\"length\":921600,\"tracks\":2,\"size\":5531157}]"
+01-02 15:30:27.089 I/FLOW    ( 4979): refused broken: "받지 못했습니다\n\n파일이 온전하지 않습니다. 다시 받아 주세요.\n\n다시 받기"
+01-02 15:30:32.512 I/FLOW    ( 4979): refused stranger: "받지 못했습니다\n\n우리 녹음실 설치 파일이 아니어서 설치하지 않았습니다.\n\n다시 받기"
+01-02 15:30:34.987 I/FLOW    ( 4979): refused other: "받지 못했습니다\n\n우리 녹음실 설치 파일이 아니어서 설치하지 않았습니다.\n\n다시 받기"
+01-02 15:30:43.836 I/FLOW    ( 4979): installer open
+01-02 15:30:43.881 I/FLOW    ( 4979): press Update
+01-02 15:30:54.614 I/FLOW    ( 5594): now 61 was 61
+01-02 15:30:56.912 I/FLOW    ( 5594): songs after "[{\"id\":\"smyekvjmm5684\",\"name\":\"업데이트 전에 만든 곡\",\"updated\":1798903804458,\"length\":921600,\"tracks\":2,\"size\":5531813}]"
+01-02 15:31:03.272 I/FLOW    ( 5594): draw "{\"err\":[],\"dirty\":false,\"w\":412.19049072265625,\"h\":665.2857055664062,\"cw\":1082,\"vis\":\"visible\",\"raf\":1,\"clips\":[0,1],\"parts\":[\"keytrue638\",\"captrue256\"]}"
+01-02 15:31:03.431 I/FLOW    ( 5594): track drawn after 144ms colors 227 "{\"err\":[],\"dirty\":false,\"w\":412.19049072265625,\"h\":665.2857055664062,\"cw\":1082,\"vis\":\"visible\",\"raf\":11,\"clips\":[0,1],\"parts\":[\"keytrue638\",\"captrue256\"]}"
