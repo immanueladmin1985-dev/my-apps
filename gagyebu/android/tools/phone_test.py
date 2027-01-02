@@ -82,6 +82,9 @@ def until(f, t=40):
 def app():
     sh(f'am start -W -n {P}/.MainActivity')
     time.sleep(3)
+    # 가상 폰의 홈 화면이 느려서 뜨는 창은 우리 앱과 무관하니 닫는다
+    if "isn't responding" in sh('dumpsys window windows | grep -i responding') or 'Application Not Responding' in sh('dumpsys window windows'):
+        tap('Wait')
 
 
 def link(u):
