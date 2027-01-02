@@ -309,4 +309,18 @@ function soundRange(pk, off, len) {
   if (a >= b) return null;
   return [Math.max(off, (i0 + a) * 480 - 3840), Math.min(off + len, (i0 + b + 1) * 480 + 14400)];
 }
-if (typeof module !== 'undefined') module.exports = { newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, freeze, pasteClip, copyOf, pasteAll, stretchFrom, stretchSpan, trimStart, trimEnd, procSteps, songNeeds, prune, keepTake, pickTake, dropTake, takeGroup, repeatClip, soundRange, prevStart, gapAt, closeGap, playedSpans, keepSpans, versesToMarks, stateText, placeRecording, songEnd, clipEnd };
+/* 저장할 파일 이름. 따로 정하지 않았으면 곡 이름을 쓴다 */
+const AUTO_NAMES = ['녹음', '곡', '리듬', '마스터링', '속도와 키'];
+const autoName = (n) => new RegExp('^\\d{1,2}월 \\d{1,2}일 (' + AUTO_NAMES.join('|') + ')( 복사)*$').test(n);
+const cleanName = (n) => n.replace(/[\\/:*?"<>|]|\p{Cc}/gu, ' ').replace(/\s+/g, ' ').trim().replace(/\.(mp3|m4a|wav|mp4|jpg)$/i, '').replace(/^[. ]+/, '').slice(0, 60).trim();
+const fileName = (s) => s.file || cleanName(s.name) || '녹음';
+/* 곡 이름이 날짜로 저절로 붙은 그대로면 곡 이름도 같이 바꾸고 true 를 돌려준다 */
+function setFileName(s, text) {
+  const n = cleanName(text);
+  if (!n || n === cleanName(s.name)) { delete s.file; return false; }
+  if (!autoName(s.name)) { s.file = n; return false; }
+  if (s.cover && s.cover.title === s.name) s.cover.title = n;
+  s.name = n; delete s.file; return true;
+}
+
+if (typeof module !== 'undefined') module.exports = { cleanName, autoName, fileName, setFileName, newSong, upgrade, trackKind, newTrack, clipFor, splitClip, clearRange, settle, freeze, pasteClip, copyOf, pasteAll, stretchFrom, stretchSpan, trimStart, trimEnd, procSteps, songNeeds, prune, keepTake, pickTake, dropTake, takeGroup, repeatClip, soundRange, prevStart, gapAt, closeGap, playedSpans, keepSpans, versesToMarks, stateText, placeRecording, songEnd, clipEnd };

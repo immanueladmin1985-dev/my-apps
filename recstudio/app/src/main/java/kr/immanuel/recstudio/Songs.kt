@@ -77,7 +77,7 @@ class Songs(ctx: Context) {
         val j = load(id) ?: error("곡을 찾지 못했습니다")
         val to = newId("s")
         dir(id).copyRecursively(dir(to), overwrite = true)
-        save(to, j.put("name", name).put("updated", System.currentTimeMillis()).toString())
+        j.remove("file"); save(to, j.put("name", name).put("updated", System.currentTimeMillis()).toString())
         return to
     }
 

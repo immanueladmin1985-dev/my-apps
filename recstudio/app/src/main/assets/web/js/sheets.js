@@ -136,16 +136,28 @@ function calSheet() {
 
 /* 유튜브는 큰 소리를 -14 로 줄여서 튼다. 처음부터 맞춰 두면 다른 영상과 크기가 비슷하다 */
 const loudField = (o) => h('div.field', null, h('span', null, '소리 크기'), seg([[0, '만든 그대로'], [-14, '유튜브에 맞춤']], o.lufs || 0, (v) => { o.lufs = v; }));
+/* 저장할 이름을 적는 칸. take 는 적은 이름을 곡에 남긴다 */
+function nameField(ext, after) {
+  const s = app.song, tail = h('b', null, ext);
+  const i = h('input.input', { value: fileName(s), placeholder: fileName(s), maxLength: 60, enterKeyHint: 'done', ariaLabel: '파일 이름', autocomplete: 'off', onkeydown: (e) => { if (e.key === 'Enter') i.blur(); }, onfocus: () => { if (autoName(s.name)) setTimeout(() => i.select(), 60); }, onchange: () => take() });
+  const take = () => {
+    if (app.song !== s) return;
+    // 이름은 되돌리기에 걸리지 않게 지난 기록에도 함께 바꿔 둔다
+    if (setFileName(s, i.value)) { app.hist = app.hist.map((j) => JSON.stringify(Object.assign(JSON.parse(j), { name: s.name }))); renderSetup(); }
+    i.value = fileName(s); saveSoon(); if (after) after();
+  };
+  return { box: h('div.field', null, h('span', null, '파일 이름'), h('div.fname', null, i, tail)), take, ext: (t) => { tail.textContent = t; } };
+}
 function exportSheet() {
   const s = app.song, o = prefGet('export', { format: 'mp3', kbps: 256, lufs: 0 });
   if (!songEnd(s)) { toast('아직 저장할 소리가 없습니다.'); return; }
-  const go = async (stems, share) => {
+  const nm = nameField('.' + o.format.slice(0, 3)), go = async (stems, share) => {
     closeSheet(); prefSet('export', o);
     if (app.playing) { Nat.stop(); stopped(); }
     if (!(await runNeeds())) return;
     const r = await withProgress(stems ? '트랙을 저장하는 중' : '완성곡을 만드는 중', async (say) => {
       window.onImport = (i, n) => say(i + ' / ' + n);
-      const job = { format: o.format, kbps: o.kbps, name: s.name, lufs: stems ? 0 : o.lufs || 0, state: stateText(s, dir, null, irDir) };
+      const job = { format: o.format, kbps: o.kbps, name: fileName(s), lufs: stems ? 0 : o.lufs || 0, state: stateText(s, dir, null, irDir) };
       if (o.part && app.range) { job.from = Math.round(app.range.a); job.to = Math.round(app.range.b); }
       if (stems) job.tracks = s.tracks.filter((t) => t.clips.length).map((t, i) => ({ id: t.id, name: String(i + 1).padStart(2, '0') + ' ' + t.name }));
       return call('export', JSON.stringify(job));
@@ -158,13 +170,14 @@ function exportSheet() {
   const quality = () => q.replaceChildren(h('span', null, '음질'), o.format.startsWith('wav') ? seg([['wav16', '16비트'], ['wav24', '24비트']], o.format, (v) => { o.format = v; }) : seg([[128, '보통'], [192, '좋음'], [256, '아주 좋음']], o.kbps, (v) => { o.kbps = v; }));
   quality();
   sheet('내보내기', [
-    h('div.field', null, h('span', null, '형식'), seg([['mp3', 'MP3'], ['m4a', 'M4A'], ['wav', 'WAV']], o.format.slice(0, 3), (v) => { o.format = v === 'wav' ? 'wav24' : v; quality(); })),
+    nm.box,
+    h('div.field', null, h('span', null, '형식'), seg([['mp3', 'MP3'], ['m4a', 'M4A'], ['wav', 'WAV']], o.format.slice(0, 3), (v) => { o.format = v === 'wav' ? 'wav24' : v; nm.ext('.' + v); quality(); })),
     q,
     loudField(o),
     app.range ? h('div.field', null, h('span', null, '저장할 곳'), seg([[false, '곡 전체'], [true, '고른 구간만']], !!o.part, (v) => { o.part = v; })) : null,
     h('div.two', null, h('button.btn.lg', { html: ic('share') + '공유', onclick: () => go(false, true) }), h('button.btn.pri.lg', { html: ic('download') + '저장', onclick: () => go(false, false) })),
-    h('div.list', null, rowBtn('film', '유튜브 영상 만들기', '사진과 제목으로', coverSheet), rowBtn('layers', '트랙마다 따로 저장', '', () => go(true, false)), rowBtn('save', '작업 전체 백업', '', () => { closeSheet(); saveNow(); backup(app.id, s.name); })),
-  ]);
+    h('div.list', null, rowBtn('film', '유튜브 영상 만들기', '사진과 제목으로', coverSheet), rowBtn('layers', '트랙마다 따로 저장', '', () => go(true, false)), rowBtn('save', '작업 전체 백업', '', () => { closeSheet(); saveNow(); backup(app.id, fileName(s)); })),
+  ], nm.take);
 }
 async function backup(id, name) {
   const r = await withProgress('백업하는 중', () => call('backup', id, name));
@@ -173,7 +186,7 @@ async function backup(id, name) {
 
 function songMenu(s) {
   sheet(s.name, h('div.list', null,
-    rowBtn('pencil', '이름 바꾸기', '', async () => { closeSheet(); const n = await ask('곡 이름', s.name); if (!n) return; const j = upgrade(JSON.parse(Nat.load(s.id))); j.name = n; Nat.save(s.id, JSON.stringify(j)); showHome(); }),
+    rowBtn('pencil', '이름 바꾸기', '', async () => { closeSheet(); const n = await ask('곡 이름', s.name); if (!n) return; const j = upgrade(JSON.parse(Nat.load(s.id))); j.name = n; delete j.file; Nat.save(s.id, JSON.stringify(j)); showHome(); }),
     rowBtn('copy', '곡 복사', '', async () => { closeSheet(); try { await call('copy', s.id, s.name + ' 복사'); toast('복사했습니다.'); } catch (e) { toast('복사하지 못했습니다. 남은 공간을 확인해 주세요.', { err: 1 }); } showHome(); }),
     rowBtn('save', '백업 파일 만들기', sizeText(s.size), () => { closeSheet(); backup(s.id, s.name); }),
     rowBtn('trash-2', '곡 지우기', '', () => { closeSheet(); Nat.remove(s.id); showHome(); toast('곡을 지웠습니다.', { act: '되돌리기', run: () => { Nat.restore(s.id); showHome(); } }); }, 'danger')));

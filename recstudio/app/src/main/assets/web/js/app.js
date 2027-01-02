@@ -25,12 +25,12 @@ function commit(quiet) {
   saveSoon(); pushState(); showButtons();
   if (!quiet) { renderHeads(); showClipbar(); renderHint(); if (!$('mixer').hidden) renderMixer(); } redraw();
 }
-function snapText() { const p = app.song.pending, r = app.song.proc; app.song.pending = null; app.song.proc = {}; const v = app.song.cover; delete app.song.cover; const j = JSON.stringify(app.song); app.song.pending = p; app.song.proc = r; if (v) app.song.cover = v; return j; }
+function snapText() { const p = app.song.pending, r = app.song.proc; app.song.pending = null; app.song.proc = {}; const v = app.song.cover, f = app.song.file; delete app.song.cover; delete app.song.file; const j = JSON.stringify(app.song); app.song.pending = p; app.song.proc = r; if (v) app.song.cover = v; if (f) app.song.file = f; return j; }
 function travel(d) {
   if (app.rec || app.busy || !app.hist[app.hi + d]) return;
   app.hi += d;
-  const proc = app.song.proc, srcs = app.song.srcs, cover = app.song.cover;
-  app.song = JSON.parse(app.hist[app.hi]); app.song.proc = proc; app.song.srcs = Object.assign({}, srcs, app.song.srcs); if (cover) app.song.cover = cover;
+  const proc = app.song.proc, srcs = app.song.srcs, cover = app.song.cover, file = app.song.file;
+  app.song = JSON.parse(app.hist[app.hi]); app.song.proc = proc; app.song.srcs = Object.assign({}, srcs, app.song.srcs); if (cover) app.song.cover = cover; if (file) app.song.file = file;
   if (!findClip(app.song, app.clip)[1]) app.clip = 0;
   if (!track(app.song, app.sel)) app.sel = app.song.tracks[0].id;
   if (app.mode === 'auto') setMode('');

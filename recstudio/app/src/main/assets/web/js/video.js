@@ -52,30 +52,32 @@ async function coverSheet() {
   const pic = h('canvas.cover', { role: 'img', ariaLabel: '영상에 들어갈 그림. 끌어서 사진을 옮깁니다.' }), low = h('div.sheet-b', { style: 'padding:0' });
   let wait = 0; const draw = () => { cancelAnimationFrame(wait); wait = requestAnimationFrame(() => { pic.classList.toggle('tall', c.shape === 'tall'); drawCover(pic, c, coverImg); }); saveSoon(); };
   const photo = async () => { let r; try { r = await call('pickCover', id); } catch (e) { toast(e.message, { err: 1 }); return; } if (r !== true || app.id !== id) return; coverImg = await loadCover(); c.photo = !!coverImg; for (const k of ['wide', 'tall']) c[k] = { x: 0, y: 0, z: 1 }; show(); };
+  let titleRow = null; const nm = nameField('.mp4', () => { if (titleRow) titleRow.querySelector('small').textContent = c.title || '없음'; draw(); });
   const show = () => {
     const v = c[c.shape], end = o.part && app.range ? app.range.b - app.range.a : songEnd(s);
     low.replaceChildren(...[
       h('button.btn.wide' + (c.photo ? '' : '.pri'), { html: ic('image') + (c.photo ? '사진 바꾸기' : '사진 고르기'), onclick: photo }),
       c.photo ? slider('사진 크기', { min: 1, max: 3, step: 0.02, value: v.z, fmt: (q) => Math.round(q * 100) + '%', input: (q) => { v.z = q; draw(); } })
         : h('div.field', null, h('span', null, '바탕색'), h('div.colors.small', null, COVER_BG.map((b, i) => h('button' + (c.bg === b ? '.on' : ''), { style: 'background:' + b, ariaLabel: '바탕 ' + (i + 1), onclick: () => { c.bg = b; if (c.ink !== 'yellow') c.ink = i === 1 ? 'black' : 'white'; show(); } })))),
-      h('div.list', null, rowBtn('pencil', '제목', c.title || '없음', () => words('title')), rowBtn('pencil', '작은 글씨', c.sub || '없음', () => words('sub'))),
+      h('div.list', null, titleRow = rowBtn('pencil', '제목', c.title || '없음', () => words('title')), rowBtn('pencil', '작은 글씨', c.sub || '없음', () => words('sub'))),
       h('div.field', null, h('span', null, '글자 자리'), seg([['low', '왼쪽 아래'], ['mid', '가운데'], ['high', '왼쪽 위']], c.at, (q) => { c.at = q; draw(); })),
       slider('글자 크기', { min: 0.6, max: 1.5, step: 0.05, value: c.size, fmt: (q) => Math.round(q * 100) + '%', input: (q) => { c.size = q; draw(); } }),
       h('div.field', null, h('span', null, '글자 색'), seg([['white', '흰색'], ['yellow', '노란색'], ['black', '검은색']], c.ink, (q) => { c.ink = q; draw(); })),
       app.range ? h('div.field', null, h('span', null, '넣을 곳'), seg([[false, '곡 전체'], [true, '고른 구간만']], o.part, (q) => { o.part = q; show(); })) : null,
       loudField(o),
       c.shape === 'tall' && end > SR * 180 ? h('p.note', null, '쇼츠는 3분까지입니다. 구간을 정해 주세요.') : null,
-      h('div.two', null, h('button.btn.lg', { html: ic('download') + '그림 저장', onclick: savePic }), h('button.btn.pri.lg', { html: ic('film') + '영상 만들기', onclick: () => makeVideo(c, o, pic) }))].filter(Boolean));
+      nm.box,
+      h('div.two', null, h('button.btn.lg', { html: ic('download') + '그림 저장', onclick: savePic }), h('button.btn.pri.lg', { html: ic('film') + '영상 만들기', onclick: () => { nm.take(); makeVideo(c, o, pic); } }))].filter(Boolean));
     draw();
   };
   const words = async (k) => { const t = await ask(k === 'title' ? '제목' : '작은 글씨', c[k]); if (t == null) return; c[k] = t; if (k === 'sub') prefSet('coverSub', t); show(); };
-  const savePic = async () => { try { const r = await call('savePicture', coverJpg(pic), s.name + (c.shape === 'wide' ? ' 썸네일' : ' 쇼츠')); toast('갤러리의 우리 녹음실에 저장했습니다.', { act: '공유', run: () => Nat.share(JSON.stringify(r.uris), r.mime) }); } catch (e) { toast('저장하지 못했습니다. 남은 공간을 확인해 주세요.', { err: 1 }); } };
+  const savePic = async () => { nm.take(); try { const r = await call('savePicture', coverJpg(pic), fileName(s) + (c.shape === 'wide' ? ' 썸네일' : ' 쇼츠')); toast('갤러리의 우리 녹음실에 저장했습니다.', { act: '공유', run: () => Nat.share(JSON.stringify(r.uris), r.mime) }); } catch (e) { toast('저장하지 못했습니다. 남은 공간을 확인해 주세요.', { err: 1 }); } };
   // 사진을 끌어 자리를 맞춘다
   let p = null; pic.onpointerdown = (e) => { if (!c.photo) return; const v = c[c.shape]; p = [e.clientX, e.clientY, v.x, v.y]; pic.setPointerCapture(e.pointerId); };
   pic.onpointermove = (e) => { if (!p) return; const v = c[c.shape], k = pic.width / pic.getBoundingClientRect().width, z = Math.max(pic.width / coverImg.naturalWidth, pic.height / coverImg.naturalHeight) * v.z, dx = coverImg.naturalWidth * z - pic.width, dy = coverImg.naturalHeight * z - pic.height;
     if (dx > 1) v.x = clamp(p[2] - 2 * (e.clientX - p[0]) * k / dx, -1, 1); if (dy > 1) v.y = clamp(p[3] - 2 * (e.clientY - p[1]) * k / dy, -1, 1); draw(); };
   pic.onpointerup = pic.onpointercancel = () => { p = null; };
-  sheet('유튜브 영상 만들기', [seg([['wide', '가로 영상'], ['tall', '세로 쇼츠']], c.shape, (q) => { c.shape = q; show(); }), pic, low], () => { saveNow(); });
+  sheet('유튜브 영상 만들기', [seg([['wide', '가로 영상'], ['tall', '세로 쇼츠']], c.shape, (q) => { c.shape = q; show(); }), pic, low], () => { nm.take(); saveNow(); });
   show();
 }
 async function makeVideo(c, o, pic) {
@@ -86,12 +88,12 @@ async function makeVideo(c, o, pic) {
   Nat.awake(true);
   const r = await withProgress('영상을 만드는 중', async (say, stop) => {
     say('완성곡을 만들고 있습니다.'); window.onImport = (n) => say('영상으로 묶고 있습니다. ' + n + '%');
-    const x = await call('video', JSON.stringify(Object.assign({ name: s.name + (wide ? '' : ' 쇼츠'), state: stateText(s, dir, null, irDir), lufs: o.lufs, wide, picture }, part)));
+    const x = await call('video', JSON.stringify(Object.assign({ name: fileName(s) + (wide ? '' : ' 쇼츠'), state: stateText(s, dir, null, irDir), lufs: o.lufs, wide, picture }, part)));
     return stop() ? null : x;
   });
   Nat.awake(false); if (!r) return;
   window.onNoYoutube = () => toast('유튜브 앱을 찾지 못했습니다.');
   sheet('영상을 만들었습니다', [h('p.note', null, '갤러리의 우리 녹음실에 저장했습니다.'), h('button.btn.pri.lg.wide', { html: ic('upload') + '유튜브로 보내기', onclick: () => Nat.toYoutube(r.uris[0], c.title || s.name) }),
-    h('div.list', null, wide ? rowBtn('image', '썸네일도 저장', '유튜브에서 고르기', async (e) => { const b = e.currentTarget; b.disabled = true; try { await call('savePicture', picture, s.name + ' 썸네일'); b.querySelector('small').textContent = '저장됨'; } catch (x) { b.disabled = false; toast('저장하지 못했습니다.', { err: 1 }); } }) : null,
+    h('div.list', null, wide ? rowBtn('image', '썸네일도 저장', '유튜브에서 고르기', async (e) => { const b = e.currentTarget; b.disabled = true; try { await call('savePicture', picture, fileName(s) + ' 썸네일'); b.querySelector('small').textContent = '저장됨'; } catch (x) { b.disabled = false; toast('저장하지 못했습니다.', { err: 1 }); } }) : null,
       rowBtn('share', '다른 앱으로 보내기', '', () => Nat.share(JSON.stringify(r.uris), r.mime)), rowBtn('pencil', '다시 고치기', '', coverSheet))]);
 }

@@ -112,4 +112,10 @@ assert.ok(s.srcs['a.wav']); assert.equal(new Set(got.map((x) => x.id).concat(ma.
 // 절 표시
 { const k = { start: S * 2, off: S, len: S * 200 }, M = (r) => g('versesToMarks')(r, k).map((m) => m.name + m.t / S);
   assert.deepEqual(M({ start: 1, bounds: [12, 52, 92], end: 100 }), ['전주2', '1절13', '2절53', '후주93']); assert.deepEqual(M({ start: 1, bounds: [2, 42], end: 43 }), ['1절3']); assert.deepEqual(M({ start: 0, bounds: [], end: 9 }), []); }
+// 저장할 파일 이름: 저절로 붙은 곡 이름만 같이 바뀐다
+{ const F = g('fileName'), N = g('setFileName'), q = g('newSong')('1월 3일 녹음'); q.cover = { title: '1월 3일 녹음' }; assert.equal(F(q), '1월 3일 녹음'); assert.equal(N(q, ' '), false); assert.equal(q.name, '1월 3일 녹음');
+  assert.equal(N(q, ' 겨울/숲길.MP3 '), true); assert.deepEqual([q.name, q.file, F(q), q.cover.title], ['겨울 숲길', undefined, '겨울 숲길', '겨울 숲길']);
+  assert.equal(N(q, '겨울 숲길 2'), false); assert.deepEqual([q.name, F(q)], ['겨울 숲길', '겨울 숲길 2']); N(q, ''); assert.equal(F(q), '겨울 숲길'); N(q, '가'); N(q, '겨울 숲길'); assert.equal(q.file, undefined);
+  q.name = 'A/B: 연습'; assert.equal(F(q), 'A B 연습'); N(q, F(q)); assert.equal(q.file, undefined); q.name = '???'; assert.equal(F(q), '녹음');
+  const A = g('autoName'); assert.deepEqual(['12월 31일 속도와 키', '1월 1일 곡 복사', '1월 3일 연습', '녹음', '1월 3일 녹음 좋은 것'].map((x) => A(x)), [true, true, false, false, false]); }
 console.log('곡 편집 시험 통과');

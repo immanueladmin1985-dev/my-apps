@@ -171,7 +171,7 @@ function renderSetup() {
   const inn = (ins.find((x) => x.type === a.input) || { name: '자동' }).name, cal = a.cal[calKey()];
   box.replaceChildren(
     h('div.box', null, h('h2', null, '곡'),
-      setRow('곡 이름', s.name, async () => { const v = await ask('곡 이름', s.name); if (v) { s.name = v; commit(); renderSetup(); } }),
+      setRow('곡 이름', s.name, async () => { const v = await ask('곡 이름', s.name); if (v) { s.name = v; delete s.file; commit(); renderSetup(); } }),
       bpmBox(),
       setRow('박자', s.beats + '박', () => choose('박자', [[2, '한 마디에 2박'], [3, '한 마디에 3박'], [4, '한 마디에 4박'], [6, '한 마디에 6박']], s.beats, async (v) => { s.beats = v; await tempoDone(); renderSetup(); })),
       setRow('조', keyName(s.key, s.scale), () => { const u = { key: s.key, scale: s.scale }; sheet('곡의 조', [seg(SCALE_NAMES.map(([v, t]) => [v, v === 2 ? '정하지 않음' : t]), u.scale, (v) => { u.scale = v; }), keyGrid(u, () => { if (u.scale === 2) u.scale = 0; }), h('p.note', null, '여기서 정한 조가 음정 보정을 처음 켤 때 쓰입니다.'), h('button.btn.pri.wide', { onclick: () => { s.key = u.key; s.scale = u.scale; closeSheet(); commit(1); renderSetup(); } }, '정하기')]); })),

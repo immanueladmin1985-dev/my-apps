@@ -147,6 +147,22 @@ class FlowTest {
         for (c in all) { val hz = c.map { 440 * Math.pow(2.0, (it - 69) / 12.0) }; for (k in 0..3) for (i in 0 until rate / 2) { val t = i.toDouble() / rate; b.putShort((hz.sumOf { sin(2 * PI * it * t) + 0.3 * sin(4 * PI * it * t) } * Math.exp(-3 * t) * minOf(1.0, t * 200) * 4500).toInt().toShort()) } }
         f.writeBytes(b.array())
     }
+    /** 저장하는 창에서 이름을 정하면 그 이름으로 저장되는지. 저절로 붙은 곡 이름은 같이 바뀌고, 지은 이름은 그대로다 */
+    private fun names() {
+        fun saved(n: String) = ctx.contentResolver.query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, arrayOf("_display_name"), "_display_name LIKE '$n%'", null, null)!!.use { it.count }
+        fun state() = js("return JSON.stringify([app.song.name,app.song.file||'',fileName(app.song)])") as String
+        js("closeSheet();window.__n=app.song.name;app.song.name='1월 3일 녹음';app.song.cover=null;delete app.song.file;commit();prefSet('export',{format:'mp3',kbps:192,lufs:0});exportSheet()"); shot("name-export")
+        val p = mid(".fname .input"); dev.click(p.first, p.second); Thread.sleep(1500); shot("name-keyboard"); soft("이름 칸이 키보드에 안 가림", js("const r=document.querySelector('.fname .input').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight") == true)
+        ins.sendStringSync("winter wind"); Thread.sleep(400); soft("이름 적기", js("return document.querySelector('.fname .input').value") == "winter wind"); shot("name-typed")
+        ins.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_ENTER); Thread.sleep(900); val a = state(); log("name auto $a"); soft("저절로 붙은 곡 이름도 바뀜 $a", a == "[\"winter wind\",\"\",\"winter wind\"]")
+        js("[...document.querySelectorAll('.sheet .seg button')].find(b=>b.textContent==='M4A').click()"); soft("형식 꼬리", js("return document.querySelector('.fname b').textContent") == ".m4a")
+        js("[...document.querySelectorAll('.sheet .seg button')].find(b=>b.textContent==='MP3').click();const i=document.querySelector('.fname .input');i.value='겨울 바람: 최종.mp3';[...document.querySelectorAll('.sheet .two button')].find(b=>/저장/.test(b.textContent)).click()")
+        for (k in 0..40) { Thread.sleep(500); if (saved("겨울 바람 최종.mp3") > 0) break }; val b = state(); log("name own $b"); soft("정한 이름으로 저장됨", saved("겨울 바람 최종.mp3") == 1); soft("지은 곡 이름은 그대로 $b", b == "[\"winter wind\",\"겨울 바람 최종\",\"겨울 바람 최종\"]"); Thread.sleep(800); shot("name-saved")
+        js("travel(-1)"); val c = state(); js("travel(1);exportSheet()"); val d = js("return document.querySelector('.fname .input').value"); log("name undo $c again $d"); soft("되돌려도 이름은 그대로 $c", c == b); soft("다음에도 적혀 있음 $d", d == "겨울 바람 최종"); shot("name-again")
+        js("closeSheet();saveNow()"); val cp = JSONObject(js("const id=await call('copy',app.id,'복사한 곡');const j=Nat.load(id);Nat.remove(id);return j") as String); soft("복사한 곡은 새 이름", cp.getString("name") == "복사한 곡" && !cp.has("file"))
+        js("await coverSheet();document.querySelector('.sheet').scrollTop=9999"); shot("name-video"); js("const i=document.querySelector('.fname .input');i.value='영상 이름';closeSheet()"); soft("영상 창에서 정한 이름", js("return app.song.file") == "영상 이름")
+        js("app.song.name=window.__n;delete app.song.file;app.song.cover=null;commit()")
+    }
     /** 썸네일을 꾸미고 영상으로 만들어, 나온 파일을 다시 풀어 본다 */
     private fun youtube(id: String) {
         // 사진 대신 쓸 그림: 왼쪽은 파랑, 오른쪽은 노랑
@@ -302,7 +318,7 @@ class FlowTest {
         val jl = js("return JSON.stringify(app.song.tracks[1].clips.map(c=>[c.start,c.len]))"); log("join $jl"); assertEquals("[[0,${got.getLong("frames")}]]", jl)
         js("const [t,c]=clipNow();repeatClip(app.song,t,c,3,beatF());commit()"); assertEquals(3, (js("return app.song.tracks[1].clips.length") as Number).toInt()); js("travel(-1)")
         js("app.song.marks=[{t:0,name:'전주'},{t:192000,name:'1절'},{t:400000,name:'후렴'}];commit();setPos(150000);selectClip(app.song.tracks[1].clips[0].id)"); shot("marks"); js("markSheet()"); shot("mark-sheet"); js("closeSheet();selectClip(0)")
-        val mk = at("xOf(192000)+14", "RH+12"); dev.click(mk.first, mk.second); Thread.sleep(400); soft("표시를 눌러 가기", (js("return app.pos") as Number).toLong() == 192000L); js("setPos(0)"); holds(); gaps(); youtube(id)
+        val mk = at("xOf(192000)+14", "RH+12"); dev.click(mk.first, mk.second); Thread.sleep(400); soft("표시를 눌러 가기", (js("return app.pos") as Number).toLong() == 192000L); js("setPos(0)"); holds(); gaps(); names(); youtube(id)
 
         // 이펙트와 오래 걸리는 처리. 실제 소리가 있는 반주 트랙에 건다
         js("app.sel=app.song.tracks[1].id;renderHeads();openFx()"); shot("fx")
