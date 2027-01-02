@@ -14,7 +14,7 @@ const rowBtn = (attr, name, sub, amt, side, cls) => `<button class="tx ${cls || 
 
 function planView() {
   const st = Store.st;
-  if (st.planState === 'denied') return `<div class="top"><h1>예정</h1></div><div class="empty"><p>예정 화면을 쓰려면 Firebase 규칙을 한 번 다시 게시해야 합니다. 두 분 가운데 한 분만 하시면 됩니다.</p><a class="btn pri" href="setup.html#rules">규칙 다시 게시하기</a><button class="btn" data-act="replan">다시 확인</button></div>`;
+  if (st.planState === 'denied') return `<div class="top"><h1>예정</h1></div><div class="empty"><p>예정 화면을 쓰려면 Firebase 규칙을 한 번 다시 게시해야 합니다. Firebase를 만드신 분이 한 번만 하시면 됩니다.</p><a class="btn pri" href="setup.html#rules">규칙 다시 게시하기</a><button class="btn" data-act="replan">다시 확인</button></div>`;
   if (st.planState === 'error') return `<div class="top"><h1>예정</h1></div><div class="empty"><p>예정을 불러오지 못했습니다.</p><button class="btn" data-act="replan">다시 확인</button></div>`;
   if (st.planState !== 'ready') return `<div class="top"><h1>예정</h1></div><p class="dim">불러오는 중입니다</p>`;
   const c = Store.ctx(), segs = [['flow', '현금 흐름'], ['card', '카드값'], ['inst', '할부'], ['recv', '받을 돈']];

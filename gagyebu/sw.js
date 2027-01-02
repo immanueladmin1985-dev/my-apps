@@ -1,4 +1,4 @@
-const CACHE = 'gagyebu-v3';
+const CACHE = 'gagyebu-v4';
 const CORE = ['./', './index.html', './css/app.css', '../ui/base.css', './js/icons.js', './js/calc.js', './js/plan.js', './js/plan-ui.js', './js/util.js', './js/store.js', './js/app.js',
   './js/firebase-config.js', './vendor/firebase/firebase.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
