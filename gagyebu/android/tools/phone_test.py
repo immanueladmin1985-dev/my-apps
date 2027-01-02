@@ -200,38 +200,42 @@ sh(f'am force-stop {P}')
 app()
 ok('앱을 껐다 켜도 로그인이 남음', until(lambda: js("Store.st.phase") == 'ready', 40))
 
-# 이번에는 크롬에서 계정을 고르는 것까지 처음부터 끝까지
-sh('pm clear com.android.chrome')
-sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS')
-js("Store.logout()")
-time.sleep(5)
-ok('로그아웃', until(lambda: js("Store.st.phase") == 'signedout', 30))
-
-
 def chrome(e, part):
     adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote')
     r = subprocess.run(['node', f'{T}/cdp.mjs', e, '9333', part], capture_output=True, text=True, timeout=25)
+    if r.stderr:
+        print('   ', r.stderr[:300])
     try:
         return json.loads(r.stdout or 'null')
     except ValueError:
         return None
 
 
-press('[data-act=login]')
-ok('로그인 쪽이 열림', until(lambda: chrome("!document.querySelector('#go').hidden", 'login.html') is True, 40))
-shot('02b-chrome')
-chrome("document.querySelector('#go').click()", 'login.html')
-ok('계정 고르는 창이 뜸', until(lambda: chrome("!!document.querySelector('.js-reuse-account')", ':9099/') is True, 40), chrome("document.body.innerText", 'login.html'))
-shot('02c-pick')
-time.sleep(3)
-# 누르는 순간 창이 닫혀 답이 안 오기도 하니, 창이 사라졌는지로 본다
-until(lambda: chrome("(()=>{const e=document.querySelector('.js-reuse-account');if(e)e.click();return !!e})()", ':9099/') is None, 30)
-time.sleep(6)
-shot('02d-back')
-if P not in top():
-    ok('저절로 안 돌아오면 단추가 보임', chrome("!document.querySelector('#back').hidden", 'login.html') is True, chrome("document.body.innerText", 'login.html'))
-    chrome("document.querySelector('#back').click()", 'login.html')
-ok('크롬에서 계정을 고르면 앱에 로그인됨', until(lambda: P in top() and js("Store.st.phase") == 'ready', 40), [top(), js("Store.st.phase")])
+# 안드로이드 14 가상 폰의 크롬은 창을 띄우면 스스로 꺼져서(2027-01 확인) 11에서만 본다
+if sh('getprop ro.build.version.sdk').strip() == '30':
+    # 이번에는 크롬에서 계정을 고르는 것까지 처음부터 끝까지
+    sh('pm clear com.android.chrome')
+    sh('pm grant com.android.chrome android.permission.POST_NOTIFICATIONS')
+    js("Store.logout()")
+    time.sleep(5)
+    ok('로그아웃', until(lambda: js("Store.st.phase") == 'signedout', 30))
+    press('[data-act=login]')
+    ok('로그인 쪽이 열림', until(lambda: chrome("!document.querySelector('#go').hidden", 'login.html') is True, 40))
+    shot('02b-chrome')
+    chrome("document.querySelector('#go').click()", 'login.html')
+    ok('계정 고르는 창이 뜸', until(lambda: chrome("!!document.querySelector('.js-reuse-account')", ':9099/') is True, 40), chrome("document.body.innerText", 'login.html'))
+    shot('02c-pick')
+    time.sleep(3)
+    # 손가락으로 누르는 것과 같게 화면의 글자를 누른다
+    if not tap('husband@example.com'):
+        print('    화면에서 못 찾아 스크립트로 누름')
+        chrome("document.querySelector('.js-reuse-account').click()", ':9099/')
+    time.sleep(6)
+    shot('02d-back')
+    if P not in top():
+        ok('저절로 안 돌아오면 단추가 보임', chrome("!document.querySelector('#back').hidden", 'login.html') is True, chrome("document.body.innerText", 'login.html'))
+        chrome("document.querySelector('#back').click()", 'login.html')
+    ok('크롬에서 계정을 고르면 앱에 로그인됨', until(lambda: P in top() and js("Store.st.phase") == 'ready', 40), [top(), js("Store.st.phase")])
 if js('Store.st.phase') != 'ready':
     app()
     js('window.onNative("login",' + json.dumps(json.dumps({'sub': 'h1', 'email': 'husband@example.com', 'email_verified': True, 'name': '남편'})) + ')')
