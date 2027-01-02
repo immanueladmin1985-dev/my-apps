@@ -53,7 +53,7 @@ const Selah = (() => {
 
   /* ---------- 상태와 기록 ---------- */
   // off 안 이어짐 · opening · waiting 인사 보냄 · ready · silent 답 없음 · other 다른 기종 · lost 끊겨서 다시 잇는 중
-  const X = { st: 'off', port: null, want: false, turn: 0, wr: null, rd: null, fw: '', kind: -1, head: '', why: '', got: 0, unknown: 0, last: '', q: Promise.resolve(), view: 'remote', at: -1, run: 0, running: false, paused: false, wl: null };
+  const X = { st: 'off', port: null, want: false, turn: 0, wr: null, rd: null, fw: '', kind: -1, head: '', why: '', got: 0, unknown: 0, last: '', q: Promise.resolve(), view: 'remote', at: -1, run: 0, running: false, paused: false, wl: null, tip: false };
   const LOG = [];
   const hex = d => Array.from(d, b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
   const asc = d => Array.from(d, b => b >= 32 && b < 127 ? String.fromCharCode(b) : '.').join('');
@@ -65,14 +65,15 @@ const Selah = (() => {
   function set(st){ X.st = st; paint(); }
 
   /* ---------- 연결 ---------- */
-  // 단추를 누른 순간에만 크롬이 기기 고르는 창을 띄워 줌
+  // 단추를 누른 순간에만 크롬이 기기 고르는 창을 띄워 줌.
+  // allowedBluetoothServiceClassIds가 같이 있어야 크롬이 블루투스만 찾는 것으로 알고 근처 기기 권한을 물어봄. 없으면 권한이 없어도 말없이 빈 목록만 나옴
   async function choose(){
-    let port;
-    try{ port = await navigator.serial.requestPort({ filters: [{ bluetoothServiceClassId: SPP }] }); }
-    catch(e){
-      if (e && e.name === 'TypeError') try{ port = await navigator.serial.requestPort(); }catch(x){ e = x; }
-      if (!port){ note('기기를 고르지 않음: ' + (e && e.name)); if (e && e.name !== 'NotFoundError') say('기기 고르는 창을 열지 못했습니다. 크롬의 근처 기기 권한을 허용해 주세요.', 'err'); return; }
+    let port, err; const filters = [{ bluetoothServiceClassId: SPP }]; X.tip = false; paint();
+    for (const o of [{ filters, allowedBluetoothServiceClassIds: [SPP] }, { filters }, {}]){
+      try{ port = await navigator.serial.requestPort(o); break; }
+      catch(e){ err = e; if (e && e.name === 'NotFoundError') break; note('기기 고르는 창을 열지 못함: ' + (e && e.name) + ' ' + (e && e.message)); }
     }
+    if (!port){ if (err && err.name === 'NotFoundError') note('기기를 고르지 않음'); else say('기기 고르는 창을 열지 못했습니다.', 'err'); X.tip = true; paint(); return; }
     await use(port);
   }
   async function use(port){ await close(); X.port = port; X.want = true; keep(port, ++X.turn); }
@@ -196,6 +197,7 @@ const Selah = (() => {
     return `<div id="se-root">
   <div class="card se-top"><span class="dot" id="seDot"></span><div class="se-st"><b id="seSt"></b><span class="dim" id="seSub"></span></div><button class="btn sm" data-se="conn" id="seConn"></button></div>
   <div id="seNo" class="card hidden"></div>
+  <div id="seTip" class="card hidden"><h2>목록에 반주기가 없을 때</h2><ol class="se-ol"><li>휴대폰 블루투스 설정에서 반주기를 등록하세요.</li><li>설정의 앱에서 Chrome을 찾아 권한을 누르세요.</li><li>근처 기기를 허용하세요.</li><li>크롬을 완전히 닫았다가 다시 여세요.</li></ol></div>
   <div id="seMain">
     <div class="card"><div class="se-r se-3 se-seg">${Object.keys(BOOKS).map(k => `<button class="btn sm" data-bk="${k}">${BOOKS[k]}</button>`).join('')}</div>
       <div class="se-num"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="seN" placeholder="번호" autocomplete="off" aria-label="곡 번호"><span id="seNm"></span></div>
@@ -243,6 +245,7 @@ const Selah = (() => {
     const c = q('#seConn'); c.textContent = X.want ? '끊기' : '연결하기'; c.classList.toggle('pri', !X.want); c.classList.toggle('hidden', !ok);
     const no = q('#seNo'), and = /Android/.test(navigator.userAgent); no.classList.toggle('hidden', ok);
     if (!ok && !no.firstChild) no.innerHTML = and ? '<p class="dim" style="margin-top:0">안드로이드폰의 크롬에서만 됩니다. 크롬이 오래됐으면 업데이트해 주세요.</p><button class="btn pri wide" data-se="chrome">크롬으로 열기</button>' : '<p class="dim" style="margin:0">안드로이드폰의 크롬에서만 됩니다.</p>';
+    q('#seTip').classList.toggle('hidden', !ok || !X.tip || X.want);
     q('#seMain').classList.toggle('hidden', !ok || X.view !== 'remote'); q('#seFind').classList.toggle('hidden', !ok || X.view !== 'find');
     root.querySelectorAll('[data-sb]').forEach(b => { b.disabled = !on; });
     root.querySelectorAll('[data-bk]').forEach(b => b.classList.toggle('on', b.dataset.bk === O.book));
