@@ -181,7 +181,7 @@ async function grpSet(g){
   if (S.tab === 'snd') render(); setTimeout(() => sndLoad(true), 700);
 }
 // 한 화면에 들어가는 만큼만 보이고 나머지는 쪽을 넘겨서 봄
-const sndRows = () => Math.max(3, Math.floor((window.innerHeight - ($('#main').getBoundingClientRect().top + window.scrollY) - 196) / 62));
+const sndRows = () => { const h = window.innerHeight - ($('#main').getBoundingClientRect().top + window.scrollY), land = window.innerWidth > window.innerHeight; return land ? 2 * Math.max(1, Math.floor((h - 152) / 62)) : Math.max(3, Math.floor((h - 196) / 62)); };
 function sndHtml(){
   const L = SND.list;
   if (!L) return `<div class="pair"><p class="dim">${SND.err ? '<span class="bad">' + esc(SND.err) + '</span>' : '채널을 읽는 중입니다'}</p>${SND.err ? '<button class="btn" data-x="sndLoad">다시 읽기</button>' : ''}</div>`;
@@ -433,7 +433,7 @@ function qHtml(){
     body = `<div class="dim">${L.init ? `지금 ${L.days}일 창 · 대기 ${L.waiting}개` : '아직 7일 창으로 바꾸기 전입니다'}</div>
       ${L.items.slice(0, 40).map(x => `<div class="li"><div class="t"><b>${esc(x.title)}</b><small>${esc(x.label || '')}${x.label ? ' · ' : ''}${x.at ? esc(w(x.at)) : '대기'}</small></div></div>`).join('') || '<div class="dim">공개 예약이 걸린 쇼츠가 없습니다.</div>'}`;
   }
-  const btns = Q.loading ? '' : `<div class="grid2" style="margin-top:10px"><button class="btn" data-x="qPlanShuffle">섞어서 다시 짜기 미리 보기</button><button class="btn" data-x="qPlanKeep">그대로 다시 짜기</button></div>`;
+  const btns = Q.loading ? '' : `<div class="grid2" style="margin-top:10px"><button class="btn" data-x="qPlanShuffle">섞어서 미리 보기</button><button class="btn" data-x="qPlanKeep">그대로 미리 보기</button></div>`;
   return `<div class="card"><h2>공개 대기열<span style="flex:1"></span><button class="btn sm" data-x="qLoad">${L ? '새로 고침' : '지금 모습 보기'}</button></h2>
     <div class="dim" style="margin-bottom:10px">쇼츠를 7일치만 공개 예약하고 나머지는 대기시킵니다. 먼저 미리 보고, 확인한 뒤에 적용합니다.</div>
     ${Q.err ? `<div class="warnbox">${esc(Q.err)}</div>` : ''}${body}${btns}</div>`;
