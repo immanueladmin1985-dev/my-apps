@@ -17,8 +17,8 @@ function draw() {
   nav.hidden = st.phase !== 'ready';
   if (st.phase !== 'ready') { v.innerHTML = gate(st); paintInstall(); return; }
   if (document.activeElement && document.activeElement.id === 'q') { $('#res').innerHTML = results(); return; } // 글자를 적는 동안에는 입력칸을 다시 그리지 않음(한글 조합이 끊기지 않게)
-  v.innerHTML = UI.tab === 'home' ? home() : UI.tab === 'list' ? listView() : settings();
-  nav.innerHTML = [['home', 'house', '홈'], ['add', 'plus', '입력'], ['list', 'list', '내역'], ['set', 'settings', '설정']]
+  v.innerHTML = UI.tab === 'home' ? home() : UI.tab === 'list' ? listView() : UI.tab === 'plan' ? planView() : settings();
+  nav.innerHTML = [['home', 'house', '홈'], ['add', 'plus', '입력'], ['list', 'list', '내역'], ['plan', 'calendar-days', '예정'], ['set', 'settings', '설정']]
     .map(([k, i, t]) => `<button data-tab="${k}" class="${UI.tab === k ? 'on' : ''}" ${UI.tab === k ? 'aria-current="page"' : ''}>${ic(i)}${t}</button>`).join('');
   paintInstall();
 }
@@ -42,7 +42,7 @@ function monthBar(max) {
 }
 function home() {
   const s = summary(Store.all(), Store.st.limits, UI.month, today()), nextM = addMonth(monthOf(today()), 1);
-  let h = monthBar(nextM);
+  const pc = Store.ctx(); let h = monthBar(nextM) + (s.isNow ? planAlert(pc) : '');
   if (s.limit == null) h += `<div class="empty"><p>${UI.month < monthOf(today()) ? '이 달에는 정한 한도가 없습니다.' : '한도를 정하면 남은 생활비가 나옵니다.'}</p>${UI.month < monthOf(today()) ? '' : '<button class="btn pri" data-act="limits">한도 정하기</button>'}<p class="num">쓴 돈 ${won(s.used)}</p></div>`;
   else {
     const over = s.left < 0;
@@ -56,6 +56,7 @@ function home() {
       <div class="bar"><i style="width:${pct(c.used, c.limit)}%"></i></div>
       <div class="l2 num"><span>${c.maxN ? `${c.n}회 / ${c.maxN}회` : `${c.n}건`}</span><span>${c.used.toLocaleString('ko-KR')} / ${won(c.limit)}</span></div></button>`).join('');
   }
+  if (s.isNow) h += reserveRow(pc);
   const rec = sortTx(Store.all().filter(t => !t.deleted && monthOf(t.date) === UI.month)).slice(0, 5);
   h += `<div class="sec"><h2>최근 내역</h2>${rec.length ? '<button class="btn sm quiet" data-tab="list">모두 보기</button>' : ''}</div>`;
   h += rec.length ? rec.map(t => row(t, true)).join('') : `<div class="empty"><p>아직 적은 내역이 없습니다.</p><button class="btn" data-tab="add">내역 입력</button></div>`;
@@ -91,15 +92,21 @@ function results() {
 }
 function settings() {
   const u = Store.st.user, lim = limitFor(Store.st.limits, monthOf(today())), tot = lim ? won(CATS.reduce((a, c) => a + (lim.items[c.id] || 0), 0)) : '정하지 않음';
-  const other = Object.keys(Store.st.members).filter(k => k !== u.uid), trash = Store.all().filter(t => t.deleted).length;
+  const other = Object.keys(Store.st.members).filter(k => k !== u.uid), trash = Store.all().filter(t => t.deleted).length + Array.from(Store.st.plan.values()).filter(p => p.deleted).length;
   const b = (act, i, t, s) => `<button data-act="${act}">${ic(i)}<b class="one">${t}</b>${s != null ? `<span class="num">${esc(s)}</span>` : ''}</button>`;
   return `<div class="top"><h1>설정</h1><button class="ibtn" id="hFS" hidden></button></div>
   <div class="menu">${b('limits', 'wallet', '생활비 한도', tot)}${b('limhist', 'history', '한도 바뀐 기록')}
   ${[u.uid].concat(other).map(k => `<button data-name="${k}">${ic('user-round')}<b class="one">${k === u.uid ? '내 이름' : '배우자 이름'}</b><span>${esc(Store.nameOf(k))}</span></button>`).join('')}</div>
-  <div class="sec"><h2>자료</h2></div><div class="menu">${b('trash', 'trash-2', '휴지통', trash ? trash + '건' : '비어 있음')}${b('import', 'upload', '설정 파일 불러오기')}${b('export', 'download', '내역 파일로 받기')}</div>
+  ${planMenu(b)}<div class="sec"><h2>자료</h2></div><div class="menu">${b('trash', 'trash-2', '휴지통', trash ? trash + '건' : '비어 있음')}${b('import', 'upload', '설정 파일 불러오기')}${b('export', 'download', '내역 파일로 받기')}</div>
   <div class="sec"><h2>이 폰</h2></div><div class="menu">${isStandalone() ? '' : b('install', 'smartphone', '홈 화면에 설치하기')}${b('logout', 'log-out', '로그아웃')}</div>
   ${isPC() ? '' : sw('autoFS', S.autoFS, '자동 전체화면')}
   <p class="dim pad">${esc(u.email)}<br>아이콘 Lucide, 글꼴 Pretendard</p>`;
+}
+
+/* 수입·고정비·카드 메뉴 */
+function planMenu(b) {
+  if (Store.st.planState !== 'ready') return ''; const c = Store.ctx(), m = monthOf(today()), sum = t => ofType(c, t).filter(p => !p.v.tx).reduce((a, p) => { const x = monthly(p.v, m); return a + (x && (t !== 'inc' || p.v.sure) ? x.amount : 0); }, 0);
+  return `<div class="sec"><h2>매달 오가는 돈</h2></div><div class="menu">${b('incs', 'banknote', '수입', won(sum('inc')))}${b('fixes', 'calendar-days', '고정비', won(sum('fix')))}${b('recvs', 'rotate-ccw', '매달 받을 돈', won(sum('recv')))}${b('cards', 'credit-card', '카드 결제일')}</div>`;
 }
 
 /* ---------- 내역 입력·고치기 ---------- */
@@ -111,7 +118,8 @@ function form(id) {
   const people = [me].concat(Object.keys(Store.st.members).filter(k => k !== me));
   const html = `
     <label class="field"><span>금액</span><div class="amt"><input class="input num" id="fAmt" inputmode="numeric" autocomplete="off" placeholder="0" value="${comma(v.amount)}"><i>원</i></div></label>
-    <div class="field"><span>항목</span><div class="pick" data-g="cat">${CATS.map(c => `<button type="button" data-v="${c.id}">${c.name}</button>`).join('')}</div></div>
+    <div class="field"><span>항목</span><div class="pick" data-g="cat">${CATS.concat(v.cat === RESERVE.id || reserve(Store.ctx()) ? [RESERVE] : []).map(c => `<button type="button" data-v="${c.id}">${c.name}</button>`).join('')}</div></div>
+    <p class="dim" id="fRes" hidden>비상금에서 쓴 돈은 생활비 한도에서 빼지 않습니다.</p>
     <div class="field"><span>결제수단</span><div class="pick" data-g="pay">${PAYS.map(c => `<button type="button" data-v="${c.id}">${c.name}</button>`).join('')}</div></div>
     <label class="field" id="fInstBox"><span>할부</span><select class="input" id="fInst">${[0].concat(Array.from({ length: 35 }, (_, i) => i + 2)).map(n => `<option value="${n}" ${n === v.inst ? 'selected' : ''}>${n ? n + '개월' : '일시불'}</option>`).join('')}</select></label>
     <div class="alert" id="fInstWarn" hidden>${ic('triangle-alert')}<span></span></div>
@@ -126,13 +134,13 @@ function form(id) {
   sheet(old ? '내역 고치기' : '내역 입력', html, (box, h) => {
     const marks = () => {
       $$('.pick', box).forEach(g => $$('button', g).forEach(b => { const on = b.dataset.v === v[g.dataset.g]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }));
-      const card = payOf(v.pay).card; $('#fInstBox', box).hidden = !card; if (!card) v.inst = 0;
-      const w = $('#fInstWarn', box); w.hidden = !(v.inst > 1); $('span', w).textContent = `할부 ${v.inst}개월입니다. 이번 달 한도에서 전체 금액을 뺍니다.`;
+      $('#fRes', box).hidden = v.cat !== RESERVE.id; const card = payOf(v.pay).card; $('#fInstBox', box).hidden = !card; if (!card) v.inst = 0;
+      const w = $('#fInstWarn', box); w.hidden = !(v.inst > 1); $('span', w).textContent = `할부 ${v.inst}개월입니다. ${v.cat === RESERVE.id || v.proxy ? '카드값은 나눠서 나갑니다.' : '이번 달 한도에서 전체 금액을 뺍니다.'}`;
     };
     box.addEventListener('click', e => { const b = e.target.closest('.pick button'); if (b) { v[b.parentNode.dataset.g] = b.dataset.v; marks(); } });
     const a = $('#fAmt', box); a.oninput = () => { v.amount = num(a.value); a.value = comma(v.amount); };
     $('#fInst', box).onchange = e => { v.inst = +e.target.value; marks(); };
-    $$('[data-k]', box).forEach(i => { i.onchange = () => { v[i.dataset.k] = i.checked; }; });
+    $$('[data-k]', box).forEach(i => { i.onchange = () => { v[i.dataset.k] = i.checked; marks(); }; });
     marks(); if (!old) setTimeout(() => a.focus(), 60);
     if (old) { $('#fDel', box).onclick = () => { h.close(); remove(id); }; $('#fHist', box).onclick = () => showHistory(id, '바뀐 기록'); }
     $('#fSave', box).onclick = async () => {
@@ -142,7 +150,7 @@ function form(id) {
       if (!/^20\d\d-\d\d-\d\d$/.test(v.date)) { toast('날짜를 골라 주세요', 'err'); return; }
       if ($('#fShop', box)) { v.shop = $('#fShop', box).value; v.memo = $('#fMemo', box).value; }
       if (v.inst > 1 && (!old || old.inst !== v.inst)) {
-        const r = await ask(`<h2 class="one">새 할부를 만들까요?</h2><p>${won(v.amount)}을 ${v.inst}개월로 나눕니다. 이번 달 한도에서는 전체 금액이 빠지고, 카드값은 ${v.inst}개월 동안 나갑니다.</p>`, [{ label: '할부로 저장', val: 'inst' }, { label: '일시불로 저장', val: 'one', cls: 'pri' }]);
+        const r = await ask(`<h2 class="one">새 할부를 만들까요?</h2><p>${won(v.amount)}을 ${v.inst}개월로 나눕니다. ${v.cat === RESERVE.id || v.proxy ? '' : '이번 달 한도에서는 전체 금액이 빠지고, '}카드값은 ${v.inst}개월 동안 나갑니다.</p>`, [{ label: '할부로 저장', val: 'inst' }, { label: '일시불로 저장', val: 'one', cls: 'pri' }]);
         if (!r) return; if (r === 'one') v.inst = 0;
       }
       const m = monthOf(v.date), before = summary(Store.all(), Store.st.limits, m, today()), hit = [v.shop, v.memo].some(x => scrub(x).hit);
@@ -170,10 +178,11 @@ async function showHistory(key, title) {
   const h = sheet(title, '<p class="dim">불러오는 중입니다</p>'); let logs;
   try { logs = await Store.history(key); } catch (e) { $('.sheet-b', h.box).innerHTML = '<p>기록을 불러오지 못했습니다. 인터넷을 확인해 주세요.</p>'; return; }
   const F = { amount: ['금액', won], cat: ['항목', catName], pay: ['결제수단', x => payOf(x).name], inst: ['할부', x => (x > 1 ? x + '개월' : '일시불')], date: ['날짜', x => x], time: ['시각', x => x || '없음'], who: ['쓴 사람', Store.nameOf], proxy: ['대신 결제', x => (x ? '켬' : '끔')], hidden: ['숨기기', x => (x ? '켬' : '끔')] };
-  const A = { create: '적음', edit: '고침', delete: '지움', restore: '되살림', limit: '한도 정함' }, out = []; let p = null, pt = null;
+  const A = { create: '적음', edit: '고침', delete: '지움', restore: '되살림', limit: '한도 정함' }, out = [], plan = key.startsWith('plan:'); let p = null, pt = null;
   for (const l of logs) {
     const ch = [];
-    if (l.act === 'limit') CATS.forEach(c => { const n = l.after.items[c.id] || 0, o = p ? p.items[c.id] || 0 : null; if (o !== n) ch.push(o == null ? `${c.name} ${won(n)}` : `${c.name} ${won(o)} → ${won(n)}`); }), (!p || p.deliveryCount !== l.after.deliveryCount) && ch.push(`배달 ${p ? p.deliveryCount + '회 → ' : ''}${l.after.deliveryCount}회`);
+    if (plan) ch.push(...planDiff(p && p.v, l.after.v));
+    else if (l.act === 'limit') CATS.forEach(c => { const n = l.after.items[c.id] || 0, o = p ? p.items[c.id] || 0 : null; if (o !== n) ch.push(o == null ? `${c.name} ${won(n)}` : `${c.name} ${won(o)} → ${won(n)}`); }), (!p || p.deliveryCount !== l.after.deliveryCount) && ch.push(`배달 ${p ? p.deliveryCount + '회 → ' : ''}${l.after.deliveryCount}회`);
     else if (p) { for (const k in F) if (p[k] !== l.after[k]) ch.push(`${F[k][0]} ${F[k][1](p[k])} → ${F[k][1](l.after[k])}`); if (l.txt && pt) for (const [k, n] of [['shop', '가게'], ['memo', '메모']]) if (l.txt[k] !== pt[k]) ch.push(`${n} ${pt[k] || '없음'} → ${l.txt[k] || '없음'}`); }
     else ch.push(`${won(l.after.amount)} · ${catName(l.after.cat)}`);
     const d = new Date(l.c);
@@ -187,7 +196,7 @@ async function showHistory(key, title) {
 function filterSheet() {
   const f = Object.assign({}, UI.f), me = Store.st.user.uid, people = [me].concat(Object.keys(Store.st.members).filter(k => k !== me));
   const sel = (k, arr, all) => `<select class="input" data-s="${k}"><option value="">${all}</option>${arr.map(([a, b]) => `<option value="${a}" ${f[k] === a ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>`;
-  sheet('조건으로 찾기', `<label class="field"><span>항목</span>${sel('cat', CATS.map(c => [c.id, c.name]), '모든 항목')}</label>
+  sheet('조건으로 찾기', `<label class="field"><span>항목</span>${sel('cat', CATS.concat([RESERVE]).map(c => [c.id, c.name]), '모든 항목')}</label>
     <label class="field"><span>결제수단</span>${sel('pay', PAYS.map(c => [c.id, c.name]), '모든 결제수단')}</label>
     <label class="field"><span>쓴 사람</span>${sel('who', people.map(k => [k, Store.nameOf(k)]), '두 사람 모두')}</label>
     <div class="field"><span>기간 (비우면 달마다 봄)</span><div class="two"><input class="input" type="date" data-s="from" aria-label="시작 날짜" value="${f.from || ''}"><input class="input" type="date" data-s="to" aria-label="끝 날짜" value="${f.to || ''}"></div></div>
@@ -213,14 +222,15 @@ function limitSheet(preset) {
 }
 function trashSheet() {
   Store.need('2000-01-01');
-  const html = () => { const l = sortTx(Store.all().filter(t => t.deleted)); return l.length ? `<div>${l.map(t => `<div class="tx"><div class="m"><b class="one">${esc(t.open ? t.shop || catName(t.cat) : '숨긴 내역')}</b><span class="one">${esc(dLabel(t.date))} · ${catName(t.cat)}</span></div><div class="a num"><b>${won(t.amount)}</b></div><button class="btn sm" data-re="${t.id}">되살리기</button></div>`).join('')}</div>` : '<p class="dim">휴지통이 비어 있습니다.</p>'; };
+  const html = () => { const l = sortTx(Store.all().filter(t => t.deleted)), pl = Array.from(Store.st.plan.values()).filter(p => p.deleted); return l.length || pl.length ? `<div>${l.map(t => `<div class="tx"><div class="m"><b class="one">${esc(t.open ? t.shop || catName(t.cat) : '숨긴 내역')}</b><span class="one">${esc(dLabel(t.date))} · ${catName(t.cat)}</span></div><div class="a num"><b>${won(t.amount)}</b></div><button class="btn sm" data-re="${t.id}">되살리기</button></div>`).join('')}${pl.map(p => `<div class="tx"><div class="m"><b class="one">${esc(p.v.name || '이름 없음')}</b><span class="one">${KIND[p.type] || '할부'}</span></div><div class="a num"><b>${won(p.v.amount || p.v.principal || p.v.monthly)}</b></div><button class="btn sm" data-rp="${p.id}">되살리기</button></div>`).join('')}</div>` : '<p class="dim">휴지통이 비어 있습니다.</p>'; };
   const h = sheet('휴지통', html()); const re = () => { if (h.box.isConnected) $('.sheet-b', h.box).innerHTML = html(); }; Store.on(re);
-  h.box.addEventListener('click', e => { const b = e.target.closest('[data-re]'); if (b) { Store.setDeleted(b.dataset.re, false); toast('되살렸습니다'); } });
+  h.box.addEventListener('click', e => { const b = e.target.closest('[data-re]'); if (b) { Store.setDeleted(b.dataset.re, false); toast('되살렸습니다'); } const q = e.target.closest('[data-rp]'); if (q) { Store.delPlan(q.dataset.rp, false); toast('되살렸습니다'); } });
 }
 function pickFile(fn) { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = () => { if (i.files[0]) i.files[0].text().then(fn); }; i.click(); }
 function importFile() {
   pickFile(t => {
     let d = null; try { d = JSON.parse(t); } catch (e) {}
+    if (d && d.app === 'gagyebu' && Array.isArray(d.plan)) { importPlan(d.plan); return; }
     const it = d && d.app === 'gagyebu' && d.limits && d.limits.items;
     if (!it || CATS.some(c => !Number.isInteger(it[c.id]) || it[c.id] < 0)) { toast('가계부 설정 파일이 아닙니다', 'err'); return; }
     limitSheet({ items: it, deliveryCount: d.limits.deliveryCount | 0 }); toast('파일을 읽었습니다. 확인하고 저장을 눌러 주세요');
@@ -250,7 +260,8 @@ async function rename(uid) {
 const ACT = {
   login: b => { b.disabled = true; Store.login().catch(e => { if (!/popup-closed|cancelled-popup/.test(e.code || '')) toast(e.code === 'auth/unauthorized-domain' ? '이 주소가 Firebase 허용 목록에 없습니다' : '로그인하지 못했습니다. 다시 눌러 주세요', 'err'); }).finally(() => { b.disabled = false; }); },
   logout, reload: () => location.reload(), limits: () => limitSheet(), limhist: () => showHistory('limit:' + (Object.keys(Store.st.limits).filter(k => k <= monthOf(today())).sort().pop() || monthOf(today())), '한도 바뀐 기록'),
-  filter: filterSheet, trash: trashSheet, import: importFile, export: exportFile, install: installSheet
+  filter: filterSheet, trash: trashSheet, import: importFile, export: exportFile, install: installSheet,
+  balance: balanceSheet, incs: () => listSheet('inc'), fixes: () => listSheet('fix'), recvs: () => listSheet('recv'), cards: cardSheet, recvall: () => { PU.all = true; paint(); }, replan: () => { Store.listenPlan(); paint(); }
 };
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab],[data-act],[data-mon],[data-cat],[data-tx],[data-unf],[data-name],#hFS'); if (!t || t.closest('#layer')) return;
@@ -266,7 +277,7 @@ document.addEventListener('click', e => {
   else if (d.name) rename(d.name);
 });
 document.addEventListener('input', e => { if (e.target.id === 'q') { UI.f.q = e.target.value; paint(); } });
-document.addEventListener('change', e => { if (e.target.dataset.k === 'autoFS') { S.autoFS = e.target.checked; saveS(); } });
+document.addEventListener('change', e => { const k = e.target.dataset.k; if ((k === 'autoFS' || k === 'flowUnsure') && !e.target.closest('#layer')) { S[k] = e.target.checked; saveS(); paint(); } });
 $('#bInst').onclick = installSheet; $('#bFs').onclick = FS.toggle;
 $('#bLater').onclick = () => { S.installDismissed = true; saveS(); paintInstall(); toast('설정에서 언제든 설치할 수 있습니다'); };
 window.addEventListener('online', paint); window.addEventListener('offline', paint);

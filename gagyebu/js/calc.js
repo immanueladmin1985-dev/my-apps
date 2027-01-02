@@ -4,11 +4,13 @@ const CATS = [
   { id: 'dining', name: '외식·카페' }, { id: 'delivery', name: '배달', count: true }, { id: 'shopping', name: '쇼핑·장보기' },
   { id: 'cvs', name: '편의점' }, { id: 'fuel', name: '주유' }, { id: 'medical', name: '병원·약국' }, { id: 'etc', name: '기타' }
 ];
+/* 생활비 한도와 따로 세는 항목 */
+const RESERVE = { id: 'reserve', name: '비상금' };
 const PAYS = [
   { id: 'cash', name: '현금' }, { id: 'transfer', name: '송금' },
   { id: 'kb', name: 'KB', card: true }, { id: 'samsung', name: '삼성', card: true }, { id: 'woori', name: '우리', card: true }
 ];
-const catName = id => (CATS.find(c => c.id === id) || { name: '기타' }).name;
+const catName = id => (id === RESERVE.id ? RESERVE : CATS.find(c => c.id === id) || { name: '기타' }).name;
 const payOf = id => PAYS.find(p => p.id === id) || PAYS[0];
 
 const pad2 = n => String(n).padStart(2, '0');
@@ -24,8 +26,8 @@ function limitFor(limits, m) {
   return best ? limits[best] : null;
 }
 
-/* 생활비 한도에서 빼는 내역인지. 대신 결제한 것과 지운 것은 빼지 않음. 할부는 산 달에 전체 금액 */
-const inLiving = t => !t.deleted && !t.proxy;
+/* 생활비 한도에서 빼는 내역인지. 대신 결제한 것, 비상금에서 쓴 것, 지운 것은 빼지 않음. 할부는 산 달에 전체 금액 */
+const inLiving = t => !t.deleted && !t.proxy && t.cat !== RESERVE.id;
 
 function level(used, limit) { if (!(limit > 0)) return used > 0 && limit === 0 ? 'over' : ''; if (used > limit) return 'over'; return used >= limit * 0.8 ? 'warn' : ''; }
 
@@ -77,4 +79,4 @@ function filterTx(list, f) {
 const sortTx = list => list.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')) || (b.c || 0) - (a.c || 0));
 
 const won = n => `${Math.round(n || 0).toLocaleString('ko-KR')}원`;
-if (typeof module !== 'undefined') module.exports = { CATS, PAYS, catName, payOf, ymd, monthOf, addMonth, daysIn, limitFor, inLiving, level, summary, scrub, MASK, filterTx, sortTx, won };
+if (typeof module !== 'undefined') module.exports = { CATS, RESERVE, pad2, PAYS, catName, payOf, ymd, monthOf, addMonth, daysIn, limitFor, inLiving, level, summary, scrub, MASK, filterTx, sortTx, won };

@@ -1,5 +1,5 @@
-const CACHE = 'gagyebu-v2';
-const CORE = ['./', './index.html', './css/app.css', '../ui/base.css', './js/icons.js', './js/calc.js', './js/util.js', './js/store.js', './js/app.js',
+const CACHE = 'gagyebu-v3';
+const CORE = ['./', './index.html', './css/app.css', '../ui/base.css', './js/icons.js', './js/calc.js', './js/plan.js', './js/plan-ui.js', './js/util.js', './js/store.js', './js/app.js',
   './js/firebase-config.js', './vendor/firebase/firebase.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('gagyebu-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

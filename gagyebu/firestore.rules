@@ -72,6 +72,16 @@ service cloud.firestore {
         && request.resource.data.items is map && request.resource.data.deliveryCount is int
         && request.resource.data.updatedBy == me() && request.resource.data.updatedAt == request.time && logged('limit:' + m);
     }
+    // 수입, 고정비, 카드, 할부, 받을 돈, 통장 잔액. 지우지 못하고 지운 표시만 남깁니다.
+    match /plan/{id} {
+      allow read: if ok();
+      allow create, update: if ok() && id.size() <= 60
+        && request.resource.data.keys().hasOnly(['type', 'v', 'deleted', 'c', 'updatedBy', 'updatedAt', 'log'])
+        && request.resource.data.type is string && request.resource.data.type.size() <= 12 && request.resource.data.v is map && request.resource.data.v.size() <= 40
+        && request.resource.data.deleted is bool && request.resource.data.c is int
+        && (resource == null || (request.resource.data.type == resource.data.type && request.resource.data.c == resource.data.c))
+        && request.resource.data.updatedBy == me() && request.resource.data.updatedAt == request.time && logged('plan:' + id);
+    }
     match /members/{uid} {
       allow read: if ok();
       allow create: if ok() && uid == me() && request.resource.data.keys().hasOnly(['name']) && request.resource.data.name is string && request.resource.data.name.size() <= 12;

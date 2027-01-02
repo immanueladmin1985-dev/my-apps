@@ -144,4 +144,5 @@
 - 실제 금액, 수입, 고정비, 이름, 이메일, 카드번호는 코드·예시·시험·커밋 메시지에 적지 않는다. 시험 숫자는 지어낸 값만 쓴다.
 - 저장소는 Firestore(무료 요금제). 규칙은 `firestore.rules`이고, 두 이메일 자리는 빈 예시로 둔다. 진짜 이메일은 사용자가 `setup.html`에서 적어 콘솔에 게시한다. 규칙을 고치면 사용자가 다시 게시해야 한다.
 - 내역과 한도를 쓸 때는 `logs`에 같은 내용의 기록을 함께 남겨야 규칙을 통과한다. 숨긴 내역의 가게 이름과 메모는 `secret`, 옛 이름은 `logtext`에만 둔다.
+- 2단계 '예정' 화면(현금 흐름, 카드값, 할부, 받을 돈)의 수입·고정비·카드·할부·잔액은 `plan` 문서함에 `{type, v, deleted}` 꼴로 둔다. 새 설정은 `v`에 칸을 더하면 규칙을 다시 게시하지 않아도 된다. 계산은 `js/plan.js`(시험: `node gagyebu/tools/plan-test.js`), 화면은 `js/plan-ui.js`. 공휴일 표 `HOLIDAYS`는 해마다 한국천문연구원 달력자료로 더한다(지금은 2027, 2028년).
 - 계산은 `js/calc.js`(시험: `node gagyebu/tools/calc-test.js`), 저장은 `js/store.js`, 화면은 `js/app.js`. Firebase는 모듈판에서 쓰는 것만 esbuild로 묶은 `vendor/firebase/firebase.js`(13.5.1, 전역 `FB`).
