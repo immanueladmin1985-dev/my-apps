@@ -196,6 +196,7 @@ js("(()=>{const i={};CATS.forEach(c=>i[c.id]=100000);Store.saveLimits(monthOf(to
 ok('적은 것이 보임', see('12,000원'))
 shot('03-home')
 db('conf/hook', {'url': URL, 'v': 1})
+ok('받는 주소를 읽음', until(lambda: js('Store.st.hook') == URL, 30), js('JSON.stringify([Store.st.hook,Store.st.inboxState])'))
 
 # 카드 알림 켜기
 until(lambda: js('Store.st.phase') == 'ready', 40)
