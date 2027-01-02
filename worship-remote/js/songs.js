@@ -104,18 +104,19 @@ const SelahSongs = (() => {
   // 띄어쓰기와 기호를 빼고 견줌
   const plain = s => s.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
   const first = s => s.replace(/[가-힣]/g, c => CHO[Math.floor((c.charCodeAt(0) - 0xAC00) / 588)]);
-  const X = { list: [], by: new Map(), ready: false };
+  const X = { list: [], num: [], by: new Map(), ready: false }, ORDER = ['new', 'old', 'gospel'], ko = new Intl.Collator('ko');
   function use(list){
     X.list = list.filter(s => NAMES[s[1]]).map(s => { const t = plain(s[3] || s[4]), all = t + ' ' + plain(s[4]), c = first(t); return { w: s[0], book: s[1], n: s[2], title: s[3] || s[4], line: s[3] ? s[4] : '', t, all, c, h: SOFT[c[0]] || (/[ㄱ-ㅎ]/.test(c[0]) ? c[0] : '1') }; });
+    X.list.sort((a, b) => ko.compare(a.title, b.title) || a.w - b.w); X.num = X.list.slice().sort((a, b) => ORDER.indexOf(a.book) - ORDER.indexOf(b.book) || a.n - b.n);
     X.by = new Map(X.list.map(s => [s.w, s])); X.ready = true;
   }
-  // 번호, 제목, 첫 글자(ㄴㄱㅇ), 첫 가사로 찾음. 제목이 그 말로 시작하는 곡이 먼저
-  function find(q, book, head, max){
-    const L = X.list, out = [], low = [], ok = s => (!book || s.book === book) && (!head || s.h === head), num = /^\s*(\d{1,6})\s*(장|번)?\s*$/.exec(q), k = plain(q);
+  // 번호, 제목, 첫 글자(ㄴㄱㅇ), 첫 가사로 찾음. sort 가 'num' 이면 숫자순, 'abc' 면 가나다순으로만 늘어놓고, 없으면 제목이 그 말로 시작하는 곡이 먼저. 번호로 찾으면 그 번호가 맨 앞
+  function find(q, book, head, max, sort){
+    const L = sort === 'num' ? X.num : X.list, out = [], low = [], ok = s => (!book || s.book === book) && (!head || s.h === head), num = /^\s*(\d{1,6})\s*(장|번)?\s*$/.exec(q), k = plain(q);
     if (!k){ let n = 0; for (const s of L) if (ok(s)){ if (out.length < max) out.push(s); n++; } return { list: out, n }; }
-    if (num){ const order = ['new', 'old', 'gospel']; for (const s of L) if (s.n === +num[1] && ok(s)) out.push(s); out.sort((a, b) => order.indexOf(a.book) - order.indexOf(b.book)); }
+    if (num) for (const s of X.num) if (s.n === +num[1] && ok(s)) out.push(s);
     const cho = /^[ㄱ-ㅎ]+$/.test(k);
-    for (const s of L){ if (!ok(s) || num && s.n === +num[1]) continue; const t = cho ? s.c : s.t, a = t.indexOf(k); if (!a) out.push(s); else if (a > 0 || !cho && s.all.includes(k)) low.push(s); }
+    for (const s of L){ if (!ok(s) || num && s.n === +num[1]) continue; const t = cho ? s.c : s.t, a = t.indexOf(k); if (!a) out.push(s); else if (a > 0 || !cho && s.all.includes(k)) (sort ? out : low).push(s); }
     const all = out.concat(low); return { list: all.slice(0, max), n: all.length };
   }
 

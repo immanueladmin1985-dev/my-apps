@@ -4,8 +4,8 @@
    이어진 상태는 이 안에 남아 있어서, 다른 탭에 다녀와도 끊기지 않습니다. */
 const Selah = (() => {
   const SPP = '00001101-0000-1000-8000-00805f9b34fb', KEY = 'worshipRemote.selah';
-  const O = Object.assign({ book: 'new', pane: 'tune', num: '', view: 'one', pad: false, tap: 'play', shot: true }, (() => { try{ return JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ return {}; } })());
-  const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({ book: O.book, pane: O.pane, view: O.view, pad: O.pad, tap: O.tap, shot: O.shot })); }catch(e){} };
+  const O = Object.assign({ book: 'new', pane: 'tune', num: '', view: 'one', pad: false, tap: 'play', shot: true, sort: 'num' }, (() => { try{ return JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ return {}; } })());
+  const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({ book: O.book, pane: O.pane, view: O.view, pad: O.pad, tap: O.tap, shot: O.shot, sort: O.sort })); }catch(e){} };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const T = { hello: 1500, retry: 3000, gap: 20, start: 700, shot: 2500 };
@@ -208,6 +208,7 @@ const Selah = (() => {
     <div class="se-b">${O.view === 'one' ? one() : tabs()}</div></div>
   <div id="seFind" class="se-find hidden">
     <div class="se-seg" id="seB">${[['', '전체'], ['new', '새찬송가'], ['old', '통일'], ['gospel', '복음성가']].map(([k, t]) => `<button data-fb="${k}">${t}</button>`).join('')}</div>
+    <div class="se-seg" id="seO">${[['num', '숫자순'], ['abc', '가나다순']].map(([k, t]) => `<button data-so="${k}">${t}</button>`).join('')}</div>
     <div class="se-heads" id="seH">${HEADS.map(h => `<button data-hd="${h}">${h === '1' ? 'A1' : h}</button>`).join('')}</div>
     <div class="se-rows" id="seRows"></div>
     <div id="seLoad" class="se-load"><b>제목으로 찾으려면 곡 목록이 필요합니다</b><p>처음 한 번만 하시면 됩니다.</p>
@@ -238,6 +239,7 @@ const Selah = (() => {
       else if (d.k){ O.num = d.k === 'C' ? '' : d.k === '<' ? O.num.slice(0, -1) : (O.num === '0' ? '' : O.num) + d.k; if (O.num.length > 4) O.num = d.k; paint(); }
       else if (d.sg){ const w = SelahSongs.wire(O.book, +O.num); if (w && sing(d.sg, w) && d.sg === 'play') panel(''); }
       else if (d.bk){ O.book = d.bk; save(); paint(); }
+      else if (d.so){ O.sort = d.so; save(); F.max = 60; rows(true); }
       else if ('fb' in d){ F.book = d.fb; F.max = 60; rows(true); }
       else if (d.hd){ F.head = F.head === d.hd ? '' : d.hd; F.max = 60; rows(true); }
       else if (d.w){ if (sing(O.tap, +d.w)) panel(''); }
@@ -287,7 +289,7 @@ const Selah = (() => {
   function rows(top){
     if (!root || !root.isConnected) return; const box = root.querySelector('#seRows'), q = F.q.trim(), on = SelahSongs.ready, v = /^교독문?\s*(\d{1,3})\s*번?$/.exec(q); let h = '', n = 0, L = [];
     if (v && +v[1] >= 1 && +v[1] <= verses()) h = `<div class="se-i"><button data-vs="${+v[1]}"><b>교독문 ${+v[1]}번</b><span>누르면 바로 나옵니다</span></button></div>`;
-    else if (on){ const r = SelahSongs.find(F.q, F.book, F.head, F.max); L = r.list; n = r.n; }
+    else if (on){ const r = SelahSongs.find(F.q, F.book, F.head, F.max, O.sort); L = r.list; n = r.n; }
     // 목록이 없어도 번호로는 찾음
     else { const m = /^(\d{1,4})\s*(장|번)?$/.exec(q); if (m) L = ['new', 'old', 'gospel'].filter(b => !F.book || b === F.book).map(b => SelahSongs.wire(b, +m[1])).filter(Boolean).map(w => { const k = SelahSongs.read(w); return { w, book: k[0], n: k[1], title: SelahSongs.label(k[0], k[1]), line: '', bare: true }; }); n = L.length; }
     const cur = now().w;
@@ -296,7 +298,8 @@ const Selah = (() => {
     else if (!h && q && on) h = '<p class="se-none">찾는 곡이 없습니다.</p>';
     if (!q && on && !F.head) h = '<p class="se-none">교독문은 "교독문 12"처럼 적어 주세요.</p>' + h;
     box.innerHTML = h; box.classList.toggle('hidden', !h);
-    root.querySelector('#seH').classList.toggle('hidden', !!q || !on); root.querySelector('#seB').classList.toggle('hidden', !on && !h);
+    root.querySelector('#seH').classList.toggle('hidden', !!q || !on); root.querySelector('#seB').classList.toggle('hidden', !on && !h); root.querySelector('#seO').classList.toggle('hidden', !on);
+    root.querySelectorAll('[data-so]').forEach(b => { const a = b.dataset.so === O.sort; b.classList.toggle('on', a); b.setAttribute('aria-pressed', a); });
     root.querySelectorAll('[data-hd]').forEach(b => b.classList.toggle('on', b.dataset.hd === F.head)); root.querySelectorAll('[data-fb]').forEach(b => b.classList.toggle('on', b.dataset.fb === F.book));
     if (top) box.scrollTop = 0;
   }
