@@ -6,8 +6,8 @@ const D = Math.PI / 180;
 /* ---------- 손 모양 ----------
    손가락: [뿌리, 가운데, 끝] 굽힘(도). 벌림: 검지~새끼가 옆으로 벌어진 도수(+ 가 엄지 쪽).
    엄지 { 벌림: 손바닥 면에서 검지와 벌어진 각, 앞: 손바닥 앞으로 나온 각, 굽힘: [가운데, 끝], 돌림 } */
-const FIST = [87, 106, 76], UP = [2, 4, 3], F = (a, b, c, d) => [a, b, c, d], W0 = [-5.5, -0.8, 2.6, 6.5], W1 = [11, 1, -8, -17], W2 = [7, -7, 0, 0];
-const TH = { 폄: { 벌림: 52, 앞: 8, 굽힘: [0, 0] }, 붙임: { 벌림: 14, 앞: 14, 굽힘: [4, 8] }, 감쌈: { 벌림: 22, 앞: 31, 굽힘: [47, 33], 돌림: 15 }, 감쌈2: { 벌림: 0, 앞: 31, 굽힘: [52, 0], 돌림: 20 }, 덮음: { 벌림: 23, 앞: 58, 굽힘: [62, 30], 돌림: 47 }, 옆붙임: { 벌림: 37, 앞: 8, 굽힘: [48, 76], 돌림: 12 }, 접음: { 벌림: 6, 앞: 52, 굽힘: [38, 40] }, 세움: { 벌림: 66, 앞: 0, 굽힘: [-4, -8] } };
+const FIST = [87, 110, 80], UP = [2, 4, 3], F = (a, b, c, d) => [a, b, c, d], W0 = [-5.5, -0.8, 2.6, 6.5], W1 = [11, 1, -8, -17], W2 = [7, -7, 0, 0];
+const TH = { 폄: { 벌림: 52, 앞: 8, 굽힘: [0, 0] }, 붙임: { 벌림: 14, 앞: 14, 굽힘: [4, 8] }, 감쌈: { 벌림: 20, 앞: 54, 굽힘: [56, 34], 돌림: 40 }, 감쌈2: { 벌림: 0, 앞: 31, 굽힘: [52, 0], 돌림: 20 }, 덮음: { 벌림: 23, 앞: 58, 굽힘: [62, 30], 돌림: 47 }, 옆붙임: { 벌림: 37, 앞: 8, 굽힘: [48, 76], 돌림: 12 }, 접음: { 벌림: 6, 앞: 52, 굽힘: [38, 40] }, 세움: { 벌림: 66, 앞: 6, 굽힘: [4, -20], 돌림: 12 } };
 export const SHAPES = {
   편손: { 손가락: F(UP, UP, UP, UP), 벌림: W0, 엄지: TH.붙임 }, 편손벌림: { 손가락: F(UP, UP, UP, UP), 벌림: W1, 엄지: TH.폄 }, 편손엄지: { 손가락: F(UP, UP, UP, UP), 벌림: W0, 엄지: TH.폄 },
   주먹: { 손가락: F(FIST, FIST, FIST, FIST), 벌림: [0, 0, 0, 0], 엄지: TH.덮음 }, 가벼운주먹: { 손가락: F([62, 78, 42], [66, 82, 44], [68, 84, 44], [68, 82, 42]), 벌림: [0, 0, 0, 0], 엄지: { 벌림: 24, 앞: 40, 굽힘: [24, 30] } },
@@ -30,14 +30,16 @@ export function shape(x) {
 }
 /* 섞기 쉬운 숫자 줄로 */
 export const flat = s => { const e = s.엄지; return [...s.손가락.flat(), ...s.벌림, e.벌림, e.앞, e.굽힘[0], e.굽힘[1], e.돌림 || 0]; };
+/* 깊이 접으면 손가락이 서로 모여 붙습니다(도). 사람 손처럼 사이가 벌어지지 않게 */
+const CLOSE = [0, 6.5, 1, -3, -7];
 /* 손가락 뼈의 돌림(손 뼈 기준). 손가락 이름마다 */
 export function fingers(p, s, v) {
   const g = s === 'R' ? -1 : 1, o = {}, zx = [0, 0, -g]; /* 손바닥 쪽으로 굽히는 축 */
-  for (let k = 1; k < 5; k++) { const a = v.slice((k - 1) * 3, (k - 1) * 3 + 3), w = v[12 + k - 1] * clamp(1 - a[0] / 75, 0, 1); o[`${s}_Finger${k}`] = Q.mul(Q.axis([0, 1, 0], -g * w * D), Q.axis(zx, a[0] * D)); o[`${s}_Finger${k}1`] = Q.axis(zx, a[1] * D); o[`${s}_Finger${k}2`] = Q.axis(zx, a[2] * D); }
+  for (let k = 1; k < 5; k++) { const a = v.slice((k - 1) * 3, (k - 1) * 3 + 3), w = v[12 + k - 1] * clamp(1 - a[0] / 75, 0, 1); o[`${s}_Finger${k}`] = Q.mul(Q.axis([1, 0, 0], CLOSE[k] * ss(40, 85, a[0]) * D), Q.mul(Q.axis([0, 1, 0], -g * w * D), Q.axis(zx, a[0] * D))); o[`${s}_Finger${k}1`] = Q.axis(zx, a[1] * D); o[`${s}_Finger${k}2`] = Q.axis(zx, a[2] * D); }
   const R = n => p.rest[p.no[`${s}_${n}`]].t, d0 = unit(sub(R('Finger01'), R('Finger0'))), d1 = unit(sub(R('Finger02'), R('Finger01'))), [al, be, m, i, ro] = v.slice(16), f = [g, 0, 0], n = [0, -1, 0], e = [0, 0, 1];
   const d = unit(add(mul(add(mul(f, Math.cos(al * D)), mul(e, Math.sin(al * D))), Math.cos(be * D)), mul(n, Math.sin(be * D))));
   /* 쉬는 자세의 엄지 지문은 손바닥 쪽과 새끼손가락 쪽 사이를 봅니다. 앞으로 나올수록 새끼손가락 쪽으로 더 돕니다. */
-  const pad0 = padOf(g, d0), padT = unit((() => { const w = add(mul(n, Math.cos((be * 0.9 + 32 + ro) * D)), mul(e, -Math.sin((be * 0.9 + 32 + ro) * D))); return sub(w, mul(d, dot(w, d))); })());
+  const pad0 = padOf(g, d0), padT = unit((() => { const w = add(mul(n, Math.cos((be * 0.9 + 32 + ro) * D)), mul(add(mul(f, Math.sin(al * D)), mul(e, -Math.cos(al * D))), Math.sin((be * 0.9 + 32 + ro) * D))); return sub(w, mul(d, dot(w, d))); })());
   const q0 = Q.mul(Q.basis(d, padT, cross(d, padT)), Q.inv(Q.basis(d0, pad0, cross(d0, pad0)))), hx = unit(cross(d1, padOf(g, d1)));
   o[`${s}_Finger0`] = q0; o[`${s}_Finger01`] = Q.axis(hx, m * D); o[`${s}_Finger02`] = Q.axis(hx, i * D); return o;
 }

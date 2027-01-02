@@ -6,7 +6,7 @@ const lerp = (T, V, t) => { if (t <= T[0]) return V[0]; for (let i = 1; i < T.le
 const smin = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h); };
 /* 관절 자리. 손가락 관절은 손가락 굵기의 가운데 가까이에 두어 굽혔을 때 손마디가 둥글게 나옵니다. */
 export const J = {
-  0: [[1.6, -0.7, 1.75], [3.40, -0.80, 3.48], [4.50, -0.80, 4.58], [5.30, -0.52, 5.72]],
+  0: [[1.5, -0.7, 1.55], [3.18, -0.80, 3.22], [4.38, -0.80, 4.48], [5.22, -0.45, 5.64]],
   1: [[5.417, 0.26, 1.876], [8.2, 0.30, 2.321], [9.923, 0.28, 2.519], [12.09, 0.14, 2.76]],
   2: [[5.609, 0.42, 0.405], [8.739, 0.36, 0.610], [10.664, 0.20, 0.685], [12.79, -0.04, 0.76]],
   3: [[5.481, 0.42, -0.984], [8.544, 0.42, -0.979], [10.224, 0.46, -0.962], [12.08, 0.46, -0.95]],
@@ -15,11 +15,11 @@ export const J = {
 /* 반너비(옆), 반두께, 가운데 줄을 관절에서 아래로 내린 길이. 차례: 뿌리, 첫마디 가운데, 둘째 관절, 둘째 마디 가운데, 끝 관절, 살집, 끝 가까이 */
 const KN = [0, 0.5, 1, 1.5, 2, 2.45, 3];
 const PROF = {
-  1: { w: [0.80, 0.735, 0.735, 0.655, 0.640, 0.625, 0.50], h: [0.86, 0.84, 0.74, 0.690, 0.590, 0.590, 0.40], d: [0.14, 0.20, 0.06, 0.12, 0.03, 0.08, 0.05] },
-  2: { w: [0.82, 0.755, 0.755, 0.675, 0.660, 0.640, 0.51], h: [0.88, 0.86, 0.76, 0.710, 0.605, 0.600, 0.41], d: [0.14, 0.20, 0.06, 0.12, 0.03, 0.08, 0.05] },
-  3: { w: [0.78, 0.710, 0.705, 0.630, 0.615, 0.595, 0.48], h: [0.84, 0.81, 0.71, 0.665, 0.565, 0.565, 0.38], d: [0.14, 0.20, 0.06, 0.12, 0.03, 0.08, 0.05] },
-  4: { w: [0.70, 0.620, 0.610, 0.545, 0.530, 0.515, 0.41], h: [0.74, 0.700, 0.610, 0.570, 0.490, 0.490, 0.33], d: [0.12, 0.17, 0.05, 0.10, 0.03, 0.07, 0.04] },
-  0: { w: [1.20, 1.05, 0.90, 0.735, 0.745, 0.660, 0.36], h: [1.20, 1.08, 0.88, 0.700, 0.640, 0.530, 0.28], d: [0.05, 0.05, 0.02, 0.0, 0.0, 0.05, 0.03] }
+  1: { w: [0.80, 0.735, 0.735, 0.685, 0.655, 0.630, 0.50], h: [0.86, 0.86, 0.74, 0.725, 0.590, 0.590, 0.40], d: [0.14, 0.20, 0.06, 0.12, 0.03, 0.08, 0.05] },
+  2: { w: [0.82, 0.755, 0.755, 0.700, 0.670, 0.645, 0.51], h: [0.88, 0.88, 0.76, 0.745, 0.605, 0.600, 0.41], d: [0.14, 0.20, 0.06, 0.12, 0.03, 0.08, 0.05] },
+  3: { w: [0.78, 0.710, 0.710, 0.665, 0.635, 0.605, 0.48], h: [0.84, 0.83, 0.71, 0.700, 0.565, 0.565, 0.38], d: [0.14, 0.20, 0.06, 0.12, 0.03, 0.08, 0.05] },
+  4: { w: [0.70, 0.625, 0.620, 0.585, 0.560, 0.530, 0.41], h: [0.74, 0.73, 0.620, 0.620, 0.490, 0.490, 0.33], d: [0.12, 0.17, 0.05, 0.10, 0.03, 0.07, 0.04] },
+  0: { w: [0.86, 0.92, 0.86, 0.700, 0.760, 0.725, 0.44], h: [1.00, 1.00, 0.84, 0.680, 0.655, 0.570, 0.32], d: [0.05, 0.05, 0.02, 0.0, 0.0, 0.07, 0.05] }
 };
 /* 만들 때만 손가락을 조금 벌려 둠(도): 손가락 사이가 붙지 않게 */
 const SPREAD = { 0: 0, 1: 7, 2: 1, 3: -6, 4: -15 };
@@ -45,18 +45,18 @@ function palm(P) {
   let H = 9; for (const [k, z, x, ra, rb] of M) { const e = J[k][0]; H = smin(H, bar(P, [x, -0.1, z], [e[0] - 0.05, e[1] - 0.2, e[2] * 0.97], ra, rb), 0.75); }
   D = smin(D, H, 1.0);
   /* 엄지 두덩, 새끼 두덩, 손가락 밑 살 */
-  D = smin(D, bar(P, [1.2, -0.75, 1.15], [3.3, -0.72, 2.55], 1.02, 0.85), 0.9);
+  D = smin(D, bar(P, [1.2, -0.75, 1.0], [2.6, -0.78, 1.95], 0.98, 0.86), 0.9);
   D = smin(D, bar(P, [0.9, -0.72, -1.15], [3.6, -0.62, -2.05], 0.98, 0.80), 0.8);
   D = smin(D, bar(P, [5.7, -0.42, 1.7], [5.4, -0.45, -2.1], 0.62, 0.52), 0.6);
   /* 엄지와 검지 사이 */
-  D = smin(D, bar(P, [3.0, -0.5, 2.65], [4.5, -0.1, 2.05], 0.46, 0.50), 0.8);
+  D = smin(D, bar(P, [2.2, -0.5, 1.9], [3.7, -0.25, 1.6], 0.45, 0.45), 0.6);
   /* 손가락 사이 갈퀴 */
-  for (const [a, b, t] of [[1, 2, 0.44], [2, 3, 0.44], [3, 4, 0.42]]) { const p = mix(CH[a][0].c, CH[b][0].c, 0.5), q = mix(CH[a][Math.round(t * 10)].c, CH[b][Math.round(t * 10)].c, 0.5); D = smin(D, bar(P, p, q, 0.55, 0.34), 0.35); }
+  for (const [a, b, t] of [[1, 2, 0.44], [2, 3, 0.44], [3, 4, 0.36]]) { const p = mix(CH[a][0].c, CH[b][0].c, 0.5), q = mix(CH[a][Math.round(t * 10)].c, CH[b][Math.round(t * 10)].c, 0.5); p[1] -= 0.10; q[1] -= 0.48; D = smin(D, bar(P, p, q, 0.50, 0.20), 0.25); }
   /* 손바닥 가운데는 살짝 오목하게 */
   if (P[1] < 0) D += 0.20 * Math.exp(-(((P[0] - 3.9) / 1.35) ** 2) - ((P[2] - 0.1) / 1.0) ** 2);
   return D;
 }
-export function field(P) { const F = [0, 1, 2, 3, 4].map(k => tube(k, P)); let D = palm(P); for (let k = 1; k < 5; k++) D = smin(D, F[k][0], 0.30 * (1 - 0.8 * ss(0.35, 0.75, F[k][1])) + 0.02); D = smin(D, F[0][0], 0.12 + 0.68 * ss(1.15, 0.4, F[0][1])); return { D: Math.max(D, -7.4 - P[0]), F }; }
+export function field(P) { const F = [0, 1, 2, 3, 4].map(k => tube(k, P)); let D = palm(P); for (let k = 1; k < 5; k++) D = smin(D, F[k][0], 0.30 * (1 - 0.8 * ss(0.35, 0.75, F[k][1])) + 0.02); D = smin(D, F[0][0], 0.10 + 0.60 * ss(1.05, 0.3, F[0][1])); return { D: Math.max(D, -7.4 - P[0]), F }; }
 const sd = P => field(P).D, grad = (P, e = 0.03) => unit([0, 1, 2].map(i => { const a = P.slice(), b = P.slice(); a[i] += e; b[i] -= e; return sd(a) - sd(b); }));
 /* 겉면 만들기: 칸마다 점 하나씩 두고 이음 */
 function skinOf(h) {
@@ -97,8 +97,8 @@ export function weights(P) {
   for (let k = 0; k < 5; k++) {
     const l = L(k), at = F[k][1], cm = at <= 1 ? (at < 0.04 ? Math.min(at, along(k, P)) : at) * l[0] : at <= 2 ? l[0] + (at - 1) * l[1] : l[0] + l[1] + (at - 2) * l[2];
     const o = Math.min(...[0, 1, 2, 3, 4].filter(x => x !== k).map(x => F[x][0] + (x === 0 || k === 0 ? 0.15 : 0))), inn = 1 / (1 + Math.exp((F[k][0] - o) / (k > 1 ? 0.07 : k ? 0.07 + 0.25 * ss(0.5, 0, F[1][1]) : 0.10 + 0.28 * ss(1.5, 0.8, F[0][1]))));
-    const q = k ? inn * ss(-0.55, 0.75, cm) * ss(1.1, 0.25, F[k][0]) : inn * ss(-0.6, 2.2, cm) * ss(1.9, 0.10, F[0][0]);
-    const r = k ? 0.50 : 0.55, a = ss(l[0] - r, l[0] + r, cm), b = ss(l[0] + l[1] - r * 0.9, l[0] + l[1] + r * 0.9, cm), i = 2 + k * 3; w[i] += q * (1 - a); w[i + 1] += q * a * (1 - b); w[i + 2] += q * a * b;
+    const q = k ? inn * ss(-0.55, 0.75, cm) * ss(1.1, 0.25, F[k][0]) : inn * ss(-1.1, 1.6, cm) * (out => ss(1.05 + 1.55 * out, 0.10 + 0.50 * out, F[0][0]))(ss(-0.3, 0.5, dot(sub(P, mix(J[0][0], J[0][1], clamp(at, 0, 1))), [-0.7, 0, 0.7])));
+    const r = k ? 0.50 : 0.70, a = ss(l[0] - r, l[0] + r, cm), b = ss(l[0] + l[1] - r * 0.9, l[0] + l[1] + r * 0.9, cm), i = 2 + k * 3; w[i] += q * (1 - a); w[i + 1] += q * a * (1 - b); w[i + 2] += q * a * b;
   }
   const s = w.reduce((a, b) => a + b, 0); if (s > 1) w.forEach((x, i) => { w[i] = x / s; }); const r = Math.max(0, 1 - s), f = ss(0.9, -1.1, P[0]); w[0] = r * f; w[1] = r * (1 - f);
   const top = [...w].map((x, i) => [x, i]).sort((a, b) => b[0] - a[0]).slice(0, 4), t = top.reduce((a, b) => a + b[0], 0); return top.map(([x, i]) => [i, x / t]);
@@ -112,14 +112,14 @@ function paint() {
   const rest = (k, q) => add(J[k][0], Q.rot(Q.axis([0, 1, 0], SPREAD[k] * Math.PI / 180), sub(q, J[k][0]))), BASE = [252, 200, 186], img = Buffer.alloc(NT * NT * 3);
   const at = (k, t) => { const C = CH[k], i = clamp(Math.round(t * 10), 0, C.length - 1), q = C[i], r = Q.axis([0, 1, 0], SPREAD[k] * Math.PI / 180), d = Q.rot(r, q.d); return { c: rest(k, q.c), d: unit([d[0], 0, d[2]]), w: q.w }; };
   const nail = [0, 1, 2, 3, 4].map(k => { const a = at(k, k ? 2.62 : 2.60), e = CH[k][30], tip = rest(k, e.c), L = k ? 0.50 : 0.60; return { c: add(tip, mul(a.d, k ? -0.16 : -0.20)), d: a.d, l: L, w: a.w * (k ? 0.66 : 0.70) }; });
-  const fold = []; for (let k = 1; k < 5; k++) for (const [t, s, n] of [[0.50, 0.9, 1], [1, 1, 2], [2, 0.8, 1]]) for (let j = 0; j < n; j++) { const a = at(k, t); fold.push({ c: add(a.c, mul(a.d, n > 1 ? (j - 0.5) * 0.20 : 0)), d: a.d, w: a.w * 0.72, s: s * (n > 1 ? 0.8 : 1) }); } { const a = at(0, 2), b = at(0, 1.02); fold.push({ c: a.c, d: a.d, w: a.w * 0.72, s: 0.9 }, { c: b.c, d: b.d, w: b.w * 0.6, s: 0.6 }); }
+  const fold = []; for (let k = 1; k < 5; k++) for (const [t, s, n] of [[0.46, 0.7, 1], [1, 1, 1], [2, 0.8, 1]]) for (let j = 0; j < n; j++) { const a = at(k, t); fold.push({ c: add(a.c, mul(a.d, n > 1 ? (j - 0.5) * 0.20 : 0)), d: a.d, w: a.w * 0.72, s: s * (n > 1 ? 0.8 : 1) }); } { const a = at(0, 2), b = at(0, 1.02); fold.push({ c: a.c, d: a.d, w: a.w * 0.72, s: 0.9 }, { c: b.c, d: b.d, w: b.w * 0.6, s: 0.6 }); }
   const LINES = [[[4.55, -2.75], [4.75, -1.2], [4.9, 0.3], [6.1, 0.95]], [[4.75, 2.35], [4.45, 1.0], [3.9, -0.4], [3.1, -1.7]], [[4.8, 2.4], [4.1, 0.9], [2.6, 0.45], [0.9, 0.75]]].map(L => { const o = []; for (let i = 0; i <= 40; i++) { const t = i / 40, a = (1 - t) ** 3, b = 3 * t * (1 - t) ** 2, c = 3 * t * t * (1 - t), d = t ** 3; o.push([0, 1].map(q => a * L[0][q] + b * L[1][q] + c * L[2][q] + d * L[3][q])); } return o; });
   for (let y = 0; y < NT; y++) for (let x = 0; x < NT; x++) {
     const u = (x + 0.5) / NT, v = 1 - (y + 0.5) / NT, top = u < 0.5, X = (v - 0.02) / 0.96 * XL + X0, Z = (u - 0.01 - (top ? 0 : 0.5)) / 0.48 * ZL + Z0; let red = 0, line = 0, nl = 0, ed = 0, hi = 0; const g = (c, r, r2 = r) => Math.exp(-(((X - c[0]) / r) ** 2) - ((Z - c[2]) / r2) ** 2);
     for (let k = 0; k < 5; k++) { const e = at(k, 2.75); red += 0.55 * g(e.c, 0.62); if (top) { red += 0.42 * g(at(k, 1).c, 0.5); red += 0.22 * g(at(k, 2).c, 0.42); if (k) red += 0.38 * g(at(k, 0).c, 0.62); } }
     if (top) {
       for (const n of nail) { const dx = X - n.c[0], dz = Z - n.c[2], a = (dx * n.d[0] + dz * n.d[2]) / n.l, b = (-dx * n.d[2] + dz * n.d[0]) / n.w, r = (Math.abs(a) ** 2.8 + Math.abs(b) ** 2.8) ** (1 / 2.8), q = (r - 1) * n.w; nl = Math.max(nl, ss(0.03, -0.03, q)); ed = Math.max(ed, Math.exp(-((q / 0.035) ** 2)) * (a > 0.55 ? 0.55 : 1)); if (a > 0.62 && r < 1) hi = Math.max(hi, ss(0.62, 0.78, a)); }
-      for (let k = 1; k < 5; k++) for (const o of [-0.13, 0.03, 0.18]) { const a = at(k, 1), c = add(a.c, mul(a.d, o)), dx = X - c[0], dz = Z - c[2], f = dx * a.d[0] + dz * a.d[2], s = -dx * a.d[2] + dz * a.d[0]; line = Math.max(line, 0.42 * Math.exp(-(((f + (o < 0 ? 0.10 : -0.10) * (s / a.w) ** 2) / 0.030) ** 2)) * ss(a.w * 0.50, a.w * 0.22, Math.abs(s))); }
+      for (let k = 1; k < 5; k++) for (const o of [0.03]) { const a = at(k, 1), c = add(a.c, mul(a.d, o)), dx = X - c[0], dz = Z - c[2], f = dx * a.d[0] + dz * a.d[2], s = -dx * a.d[2] + dz * a.d[0]; line = Math.max(line, 0.42 * Math.exp(-(((f + (o < 0 ? 0.10 : -0.10) * (s / a.w) ** 2) / 0.030) ** 2)) * ss(a.w * 0.50, a.w * 0.22, Math.abs(s))); }
     } else {
       for (const c of fold) { const dx = X - c.c[0], dz = Z - c.c[2], f = dx * c.d[0] + dz * c.d[2], s = -dx * c.d[2] + dz * c.d[0]; line = Math.max(line, 0.75 * c.s * Math.exp(-((f / 0.040) ** 2)) * ss(c.w, c.w * 0.55, Math.abs(s))); }
       for (const L of LINES) { let m = 9, e = 0; for (let i = 0; i < 40; i++) { const a = L[i], b = L[i + 1], px = b[0] - a[0], pz = b[1] - a[1], q = clamp(((X - a[0]) * px + (Z - a[1]) * pz) / (px * px + pz * pz), 0, 1), d = Math.hypot(X - a[0] - px * q, Z - a[1] - pz * q); if (d < m) { m = d; e = (i + q) / 40; } } line = Math.max(line, 0.9 * Math.exp(-((m / 0.048) ** 2)) * ss(0, 0.12, e) * ss(1, 0.75, e)); }
@@ -136,7 +136,7 @@ import { execFileSync } from 'node:child_process';
 import { gunzipSync } from 'node:zlib';
 import { ROOT } from './body.mjs';
 export function build(src, out, h = 0.21) {
-  const { P: P0, F } = make(h, +process.env.FACES || 9000), W = P0.map(weights), P = P0.map((v, i) => back(v, W[i])), N = P.map(() => [0, 0, 0]); for (const f of F) { const m = cross(sub(P[f[1]], P[f[0]]), sub(P[f[2]], P[f[0]])); for (const i of f) N[i] = add(N[i], m); } N.forEach((v, i) => { N[i] = unit(v); });
+  const { P: P0, F } = make(h, +process.env.FACES || 12000), W = P0.map(weights), P = P0.map((v, i) => back(v, W[i])), N = P.map(() => [0, 0, 0]); for (const f of F) { const m = cross(sub(P[f[1]], P[f[0]]), sub(P[f[2]], P[f[0]])); for (const i of f) N[i] = add(N[i], m); } N.forEach((v, i) => { N[i] = unit(v); });
   /* 손등과 손바닥으로 나눠 펼침 */
   const V = [], ID = new Map(), I = []; for (const f of F) { const t = f.reduce((a, i) => a + N[i][1], 0) >= 0; for (const i of f) { const k = i * 2 + (t ? 1 : 0); if (!ID.has(k)) { ID.set(k, V.length); V.push([i, t]); } I.push(ID.get(k)); } }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'hand-')); fs.writeFileSync(tmp + '/t.rgb', paint()); execFileSync('python3', ['-I', '-c', 'import sys;from PIL import Image;Image.frombytes("RGB",(int(sys.argv[3]),)*2,open(sys.argv[1],"rb").read()).save(sys.argv[2],"WEBP",quality=90,method=6)', tmp + '/t.rgb', tmp + '/t.webp', String(NT)]); const tex = fs.readFileSync(tmp + '/t.webp');
