@@ -21,7 +21,7 @@ class H(BaseHTTPRequestHandler):
         m = self.path.rsplit('/', 1)[-1]
         self.send_response(200)
         self.end_headers()
-        self.wfile.write({'ok': b'GAGYEBU OK', 'no': b'GAGYEBU NO'}.get(m, b'<html>error</html>'))
+        self.wfile.write({'ok': b'GAGYEBU OK', 'no': b'GAGYEBU NO', 'skip': b'GAGYEBU SKIP'}.get(m, b'<html>error</html>'))
 
 
 HTTPServer(('0.0.0.0', 8123), H).serve_forever()

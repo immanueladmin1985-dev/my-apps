@@ -1,6 +1,7 @@
 package kr.immanuel.gagyebu.alert
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
@@ -14,6 +15,7 @@ class Box(private val c: Context) {
     val url get() = p.getString("url", "") ?: ""
     val key get() = p.getString("key", "") ?: ""
     val linked get() = url.isNotEmpty() && key.isNotEmpty() && !p.getBoolean("refused", false)
+    val sent get() = p.getInt("n", 0)
     fun waiting() = dir.listFiles { f -> f.name.endsWith(".json") }?.size ?: 0
 
     /** 같은 알림이 여러 번 떠도(다시 그려져도) 한 번만 담는다. */
@@ -37,12 +39,16 @@ class Box(private val c: Context) {
             val r = post(Filter.packet(key, o.getString("app"), o.getLong("at"), o.getString("title"), o.getString("text")))
             when {
                 r.contains("GAGYEBU NO") -> { p.edit().putBoolean("refused", true).commit(); return false }
-                r.contains("GAGYEBU") -> { f.delete(); p.edit().putLong("sent", System.currentTimeMillis()).putInt("n", p.getInt("n", 0) + 1).commit() }
+                r.contains("GAGYEBU") -> { if (r.contains("GAGYEBU SKIP") && o.getString("app") == Filter.KBPAY) skip(o.getString("title") + "\n" + o.getString("text")); f.delete(); p.edit().putLong("sent", System.currentTimeMillis()).putInt("n", p.getInt("n", 0) + 1).commit() }
                 else -> return false
             }
         }
         true
     }
+
+    /** 서버가 읽지 못한 KB Pay 알림은 폰에만 다섯 개까지 남긴다. 번호와 이름은 이미 지운 글이다. */
+    private fun skip(s: String) { val a = skips(); p.edit().putString("skips", JSONArray((listOf(s) + a).distinct().take(5)).toString()).commit() }
+    fun skips(): List<String> = JSONArray(p.getString("skips", "[]")).let { a -> (0 until a.length()).map { a.getString(it) } }
 
     fun test(): Boolean = post(Filter.packet(key, "app", System.currentTimeMillis(), "", "연결 시험")).contains("GAGYEBU OK")
 

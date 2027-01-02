@@ -112,3 +112,5 @@ a.btn { text-decoration: none; }
 .alert small { font-size: 13px; font-weight: 500; color: var(--tx2); }
 .kw { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; } .kw b { font-weight: 600; } .kw div { display: flex; flex-wrap: wrap; gap: 8px; }
 .im .btn { margin: 8px 0 4px; }
+/* 이 폰의 카드 알림 */
+.stp { padding-top: 16px; border-top: 1px solid var(--line); } .stp:first-child { border: 0; padding-top: 0; } .stp > div { display: flex; justify-content: space-between; gap: 12px; } .stp p { margin: 4px 0 0; } .stp .ok { color: var(--ac); } .stp .no { color: var(--warn); }

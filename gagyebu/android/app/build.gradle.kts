@@ -14,9 +14,13 @@ android {
         minSdk = 27
         targetSdk = 34
         versionCode = vc
-        versionName = "1.0.$vc"
+        versionName = "2.0.$vc"
     }
-    buildTypes { release { isMinifyEnabled = false } }
+    buildTypes {
+        // 가상 폰 시험에서는 컴퓨터에 띄운 가짜 가계부를 연다
+        debug { buildConfigField("String", "HOME", "\"http://127.0.0.1:5600/gagyebu/\"") }
+        release { isMinifyEnabled = false; buildConfigField("String", "HOME", "\"https://immanueladmin1985-dev.github.io/my-apps/gagyebu/\"") }
+    }
     buildFeatures { buildConfig = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

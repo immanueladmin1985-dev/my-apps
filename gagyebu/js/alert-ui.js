@@ -78,7 +78,7 @@ function shopEdit(id, name, cat) {
 function alertMenu(b) {
   const st = Store.st, d = Store.myDevice(), n = st.inbox.size;
   if (st.inboxState === 'denied') return `<div class="sec"><h2>카드 알림</h2></div><div class="menu">${b('alertguide', 'message-square-text', '카드 알림 연결하기')}</div>`;
-  return `<div class="sec"><h2>카드 알림</h2></div><div class="menu">${b('checks', 'triangle-alert', '확인 필요', n ? n + '건' : '없음')}${b('link', 'message-square-text', '이 폰의 카드 알림', d ? (d.last ? '받는 중' : '첫 알림 기다림') : '연결 안 됨')}${b('got', 'list', '받은 알림')}${b('shops', 'store', '가게 분류')}${b('push', 'bell', '한도와 잔액 알림', S.push ? '켬' : '끔')}</div>`;
+  return `<div class="sec"><h2>카드 알림</h2></div><div class="menu">${b('checks', 'triangle-alert', '확인 필요', n ? n + '건' : '없음')}${b('link', 'message-square-text', '이 폰의 카드 알림', linkState())}${b('got', 'list', '받은 알림')}${b('shops', 'store', '가게 분류')}${b('push', 'bell', '한도와 잔액 알림', (Native.on ? Native.st.push : S.push) ? '켬' : '끔')}</div>`;
 }
 const ago = t => { const d = t && t.toDate ? t.toDate() : null; return d ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${pad2(d.getHours())}:${pad2(d.getMinutes())}` : ''; };
 function gotSheet() {
@@ -87,36 +87,45 @@ function gotSheet() {
     $('.sheet-b', h.box).innerHTML = `<p class="dim">내 폰에서 보낸 카드 알림입니다. 배우자에게는 확인이 필요한 것만 보입니다. 카드번호와 이름은 지우고 저장합니다.</p>` + (l.length ? l.map(x => `<div class="hist"><b class="one">${esc(itName(x))}${x.p ? ' · ' + won(x.p.amount) : ''}</b><span>${itWhen(x)} · ${x.app === 'kakao' ? '카톡' : '문자'} · ${x.state === 'new' ? '확인 필요' : WHAT[x.state === 'skip' && x.what !== 'cancel' ? 'skip' : x.what] || ''}</span>${quote(x)}</div>`).join('') : '<p>아직 받은 알림이 없습니다.</p>');
   }).catch(() => { $('.sheet-b', h.box).innerHTML = '<p>불러오지 못했습니다. 인터넷을 확인해 주세요.</p>'; });
 }
+const clock = ms => { const d = new Date(ms); return ms ? `${d.getMonth() + 1}월 ${d.getDate()}일 ${pad2(d.getHours())}:${pad2(d.getMinutes())}` : '아직 없음'; };
+const linkState = () => { const n = Native.st, d = Store.myDevice(); return !Native.on ? (d ? (d.last ? '받는 중' : '첫 알림 기다림') : '연결 안 됨') : !n.listen ? '알림 읽기 꺼짐' : !(n.linked && d) ? '연결 안 됨' : n.last ? '받는 중' : '첫 알림 기다림'; };
 function linkSheet() {
-  const st = Store.st, url = st.hook; let open = '';
+  const st = Store.st, url = st.hook;
   if (st.inboxState === 'denied' || !url) { location.href = 'alert.html'; return; }
+  const row = (t, ok, on, off, sub) => `<div class="stp"><div><b class="one">${t}</b><b class="${ok ? 'ok' : 'no'}">${ok ? on : off}</b></div><p class="dim">${sub}</p></div>`, btn = (k, t, pri) => `<button class="btn lg wide${pri ? ' pri' : ''}" data-n="${k}">${t}</button>`;
   const html = () => {
-    const d = Store.myDevice();
-    return `${d ? `<div>${line('연결 시험', d.test ? '됨' : '아직', d.test ? ago(d.test) : '')}${line('마지막으로 받은 알림', d.last ? ago(d.last) : '아직 없음', d.n ? `모두 ${d.n}건` : '')}${d.drop ? line('카드 알림이 아니라서 버린 것', `${d.drop}건`, '글은 어디에도 남기지 않았습니다') : ''}</div>` : ''}
-      ${open ? '<p>‘가계부 카드 알림’ 앱이 열리면 <b>연결</b>을 눌러 주세요. 저절로 열리지 않으면 아래를 눌러 주세요.</p>' : `<p>${d ? '앱을 다시 설치했거나 폰을 바꾸셨으면 다시 연결해 주세요. 지난 연결은 끊깁니다.' : '이 폰에 ‘가계부 카드 알림’ 앱을 먼저 설치한 뒤 눌러 주세요. 문자와 카톡에 온 카드 알림만 가계부로 보냅니다.'}</p>`}
-      ${open ? `<a class="btn lg wide pri" href="${esc(open)}">카드 알림 앱 열기</a>` : `<button class="btn lg wide pri" data-mk>${d ? '다시 연결하기' : '연결하기'}</button>`}${d && !open ? '<button class="btn wide" data-off>이 폰 연결 끊기</button>' : ''}`;
+    const d = Store.myDevice(), n = Native.st, linked = n.linked && d, off = d ? '<button class="btn wide" data-off>카드 알림 연결 끊기</button>' : '';
+    if (!Native.on) return `${d ? `<div>${line('마지막으로 받은 알림', d.last ? ago(d.last) : '아직 없음', d.n ? `모두 ${d.n}건` : '')}</div>` : ''}<p>카드 알림은 안드로이드 폰에 설치한 <b>부부 가계부 앱</b>에서만 받을 수 있습니다. 그 앱을 열고 이 화면으로 오시면 켤 수 있습니다.</p>${off}`;
+    return `${row('알림 읽기', n.listen, '켜짐', '꺼짐', '문자, 카톡, KB Pay에 온 카드 승인과 취소 알림만 고릅니다. 인증번호와 대화는 보내지 않습니다.')}
+      ${n.listen ? '' : btn('listen', '알림 읽기 켜기', 1) + (n.sdk >= 33 ? '<p class="dim">‘제한된 설정’이라고 나오면 앱 정보를 열고, 오른쪽 위 점 세 개에서 ‘제한된 설정 허용’을 먼저 눌러 주세요.</p>' + btn('info', '앱 정보 열기') : '')}
+      ${row('가계부 연결', linked, '됨', '안 됨', linked ? '카드 알림이 오면 바로 가계부에 적습니다.' : '누르시면 이 폰의 카드 알림을 가계부에 적기 시작합니다.')}${linked ? '' : btn('link', '연결하기', n.listen)}
+      ${row('배터리 제한 없음', n.free, '켜짐', '꺼짐', '폰이 앱을 쉬게 하면 알림을 놓칠 수 있습니다. 배터리는 거의 쓰지 않습니다.')}${n.free ? '' : btn('battery', '배터리 제한 풀기')}
+      <div>${line('마지막 카드 알림', clock(n.last))}${line('가계부에 보낸 것', `${n.n || 0}건`)}${line('보내기를 기다리는 것', `${n.waiting || 0}건`)}</div>${n.waiting && linked ? btn('send', '지금 보내기') : ''}
+      ${(n.skips || []).length ? `<div class="sec"><h2>읽지 못한 KB Pay 알림</h2></div><p class="dim">이 폰에만 있습니다. 카드 결제 알림이면 복사해서 Claude에게 보내 주세요. 읽을 수 있게 고치겠습니다.</p>${n.skips.map((s, i) => `<div class="quote">${esc(s)}</div><button class="btn wide" data-cp="${i}">복사</button>`).join('')}` : ''}${off}`;
   };
-  const h = sheet('이 폰의 카드 알림', html()), redraw = () => { if (h.box.isConnected) $('.sheet-b', h.box).innerHTML = html(); }; live(h, html);
+  if (Native.on) Native.read();
+  const h = sheet('이 폰의 카드 알림', html()), redraw = () => { if (h.box.isConnected) $('.sheet-b', h.box).innerHTML = html(); }; live(h, html); Native.redraw = redraw;
   h.box.addEventListener('click', async e => {
-    const b = e.target.closest('[data-mk],[data-off]'); if (!b) return;
-    if (b.hasAttribute('data-mk') && !/Android/i.test(navigator.userAgent)) { toast('카드 알림을 받는 안드로이드 폰에서 눌러 주세요', 'err'); return; }
+    const b = e.target.closest('[data-n],[data-off],[data-cp]'); if (!b) return; const k = b.dataset.n;
+    if (b.dataset.cp) { Native.call('copy', Native.st.skips[+b.dataset.cp]); toast('복사했습니다'); return; }
+    if (k && k !== 'link') { Native.call(k); return; }
     b.disabled = true;
     try {
-      if (b.hasAttribute('data-off')) { if (await ask('<h2 class="one">연결을 끊을까요?</h2><p>이 폰의 카드 알림을 더 받지 않습니다. 적은 내역은 그대로 있습니다.</p>', [{ label: '취소', val: 0 }, { label: '연결 끊기', val: 1, cls: 'pri' }])) { await Store.offDevices(); toast('연결을 끊었습니다'); } return; }
+      if (b.hasAttribute('data-off')) { if (await ask('<h2 class="one">연결을 끊을까요?</h2><p>이 폰의 카드 알림을 더 받지 않습니다. 적은 내역은 그대로 있습니다.</p>', [{ label: '취소', val: 0 }, { label: '연결 끊기', val: 1, cls: 'pri' }])) { await Store.offDevices(); Native.call('unlink'); toast('연결을 끊었습니다'); } return; }
       const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-      open = appLink(url, key); await Store.addDevice(await sha(key)); redraw(); location.href = open;
-    } catch (x) { open = ''; redraw(); toast('연결하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요', 'err'); } finally { b.disabled = false; }
+      await Store.addDevice(await sha(key)); const r = Native.call('link', { url, key }); if (!r || !r.ok) throw 0;
+    } catch (x) { toast('연결하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요', 'err'); } finally { b.disabled = false; if (Native.on) Native.read(); redraw(); }
   });
 }
-/* 폰에 깔린 '가계부 카드 알림' 앱(android/)에만 주소와 비밀키를 넘긴다. 앱이 없으면 안내의 6단계로 간다 */
-const appLink = (url, key) => `intent://link?u=${encodeURIComponent(url)}&k=${key}#Intent;scheme=gagyebu-alert;package=kr.immanuel.gagyebu.alert;S.browser_fallback_url=${encodeURIComponent(new URL('alert.html#6', location.href).href)};end`;
 const sha = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(b => pad2(b.toString(16))).join('');
 
 /* ---------- 폰 알림 ---------- */
 async function pushToggle() {
-  if (S.push) { await Store.pushOff(S.push).catch(() => {}); S.push = ''; saveS(); paint(); toast('이 폰에는 알림을 보내지 않습니다'); return; }
-  if (!('Notification' in window) || !('serviceWorker' in navigator)) { toast('이 브라우저에서는 폰 알림을 쓸 수 없습니다', 'err'); return; }
+  if (Native.on && Native.st.push) { Native.call('push', '0'); Native.read(); paint(); toast('이 폰에는 알림을 보내지 않습니다'); return; }
+  if (!Native.on && S.push) { await Store.pushOff(S.push).catch(() => {}); S.push = ''; saveS(); paint(); toast('이 폰에는 알림을 보내지 않습니다'); return; }
+  if (!Native.on && (!('Notification' in window) || !('serviceWorker' in navigator))) { toast('이 브라우저에서는 폰 알림을 쓸 수 없습니다', 'err'); return; }
   if (!await ask('<h2 class="one">한도와 잔액 알림</h2><p>항목 한도의 80%와 100%에 닿을 때, 카드 출금 3일 전부터 통장이 모자랄 때 이 폰에 알립니다.</p>', [{ label: '다음에', val: 0 }, { label: '켜기', val: 1, cls: 'pri' }])) return;
+  if (Native.on) { Native.call('push', '1'); return; }
   if (await Notification.requestPermission() !== 'granted') { toast('폰 설정에서 이 앱의 알림을 허용해 주세요', 'err'); return; }
   try { S.push = await Store.pushOn(await navigator.serviceWorker.ready); saveS(); paint(); toast('이 폰에 알림을 보냅니다'); } catch (e) { toast('알림을 켜지 못했습니다. 화면을 사진으로 보내 주세요 (' + (e.code || e.message || '') + ')', 'err'); }
 }

@@ -3,10 +3,13 @@ package kr.immanuel.gagyebu.alert
 /** 카드 알림만 고르고, 카드번호와 이름을 지운다. 안드로이드와 무관해서 컴퓨터에서 시험한다(FilterTest). */
 object Filter {
     const val KAKAO = "com.kakao.talk"
-    val APPS = setOf("com.samsung.android.messaging", "com.google.android.apps.messaging", "com.android.mms", KAKAO)
+    const val KBPAY = "com.kbcard.cxh.appcard"
+    val APPS = setOf("com.samsung.android.messaging", "com.google.android.apps.messaging", "com.android.mms", KAKAO, KBPAY)
 
     private val SECRET = Regex("인증\\s*(번호|코드)|비밀\\s*번호|보안\\s*코드|OTP", RegexOption.IGNORE_CASE)
     private val KIND = Regex("승인|취소|자동결제")
+    private val PAID = Regex("승인|취소|결제|이용|사용")
+    private val AD = Regex("\\(광고\\)|\\[광고]")
     private val MONEY = Regex("\\d\\s*(원|USD|달러)|\\$\\s*\\d")
     private val CARD = Regex("삼성|KB|국민|우리", RegexOption.IGNORE_CASE)
     private val CARD_ROOM = Regex("카드|KB국민")
@@ -14,9 +17,14 @@ object Filter {
     fun pass(app: String, title: String, text: String): Boolean {
         if (app !in APPS) return false
         val t = "$title\n$text"
+        // KB Pay 는 실제 알림 글을 아직 몰라 넓게 받고, 광고와 인증번호만 뺀다. 서버가 읽지 못하면 폰에 남겨 둔다
+        if (app == KBPAY) return !SECRET.containsMatchIn(t) && !AD.containsMatchIn(t) && PAID.containsMatchIn(t) && MONEY.containsMatchIn(t)
         if (SECRET.containsMatchIn(t) || !KIND.containsMatchIn(t) || !MONEY.containsMatchIn(t) || !CARD.containsMatchIn(t)) return false
         return app != KAKAO || CARD_ROOM.containsMatchIn(title)
     }
+
+    /** 어느 카드인지 제목으로 아는 서버에, KB Pay 앱에서 온 것임을 알려 준다 */
+    fun titleOf(app: String, title: String) = if (app == KBPAY && !Regex("KB|국민", RegexOption.IGNORE_CASE).containsMatchIn(title)) "KB Pay $title".trim() else title
 
     private val LONG_CARD = Regex("\\d{4}[- ]?[\\d*xX]{4}[- ]?[\\d*xX]{4}[- ]?[\\d*]{1,7}")
     private val DASHED = Regex("\\d{2,6}(?:-\\d{1,7}){1,4}")

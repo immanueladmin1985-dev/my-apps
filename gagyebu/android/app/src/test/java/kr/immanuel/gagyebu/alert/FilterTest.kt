@@ -14,6 +14,12 @@ class FilterTest {
         assertFalse(Filter.pass(sms, "", "[삼성카드] 인증번호 123456 50,000원 승인")); assertFalse(Filter.pass(sms, "", "[KB국민카드] 인증 코드 [1234] 승인 1원")); assertFalse(Filter.pass(sms, "엄마", "저녁 먹었니")); assertFalse(Filter.pass(sms, "", "택배 배송 완료 3,000원"))
     }
 
+    @Test fun KB_Pay_앱() {
+        val kb = Filter.KBPAY
+        assertTrue(Filter.pass(kb, "KB Pay", "시험가게에서 9,900원 결제")); assertTrue(Filter.pass(kb, "", "승인 9,900원 시험가게")); assertFalse(Filter.pass(kb, "KB Pay", "(광고) 5,000원 할인 이용하세요")); assertFalse(Filter.pass(kb, "KB Pay", "인증번호 [123456] 5,000원 결제")); assertFalse(Filter.pass(kb, "KB Pay", "포인트가 쌓였어요"))
+        assertEquals("KB Pay 결제 알림", Filter.titleOf(kb, "결제 알림")); assertEquals("KB국민카드", Filter.titleOf(kb, "KB국민카드")); assertEquals("삼성카드", Filter.titleOf(Filter.KAKAO, "삼성카드"))
+    }
+
     @Test fun 번호와_이름_지우기() {
         val m = Filter.mask(ok); assertFalse(m.contains("1234")); assertFalse(m.contains("홍")); assertTrue(m.contains("삼성####승인 이름")); assertTrue(m.contains("5,000원")); assertTrue(m.contains("01/02 10:00 시험가게"))
         assertEquals("KB국민카드(####) 승인", Filter.mask("KB국민카드(1234) 승인")); assertEquals("[번호 지움] 출금", Filter.mask("110-123-456789 출금")); assertEquals("[번호 지움]", Filter.mask("1234-5678-9012-3456")); assertEquals("삼성 5000원", Filter.mask("삼성 5000원"))

@@ -60,7 +60,7 @@ function sheet(title, html, mount, full) {
 /* ---------- 홈 화면 설치·전체화면 (CLAUDE.md 공통 규칙) ---------- */
 document.querySelectorAll('body meta, body link[rel]').forEach(n => document.head.appendChild(n));
 const BOOT_SA = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || matchMedia('(display-mode: minimal-ui)').matches || navigator.standalone === true;
-function isStandalone() { if (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) return true; if (document.fullscreenElement || document.webkitFullscreenElement) return BOOT_SA; return BOOT_SA || matchMedia('(display-mode: fullscreen)').matches; }
+function isStandalone() { if (/ GagyebuApp\//.test(navigator.userAgent) || navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) return true; if (document.fullscreenElement || document.webkitFullscreenElement) return BOOT_SA; return BOOT_SA || matchMedia('(display-mode: fullscreen)').matches; }
 // PC(마우스가 주 입력인 기기)에서는 전체화면 버튼과 자동 전체화면을 쓰지 않습니다(사용자 요청 2026-12-14).
 function isPC() { try { return !matchMedia('(pointer: coarse)').matches && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent)); } catch (e) { return false; } }
 const FS = {
