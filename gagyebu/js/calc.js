@@ -68,6 +68,9 @@ function scrub(s) {
   return { text: out, hit };
 }
 
+/* 가게 이름을 견줄 때 쓰는 모양 (backup/Alert.gs 도 씀) */
+const shopKey = s => String(s || '').toLowerCase().replace(/주식회사|\(주\)|㈜|\(유\)|[\s().,·_\-\/&*]/g, '');
+
 function filterTx(list, f) {
   const q = (f.q || '').trim().toLowerCase();
   return list.filter(t => (f.trash ? t.deleted : !t.deleted)
@@ -79,4 +82,4 @@ function filterTx(list, f) {
 const sortTx = list => list.slice().sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')) || (b.c || 0) - (a.c || 0));
 
 const won = n => `${Math.round(n || 0).toLocaleString('ko-KR')}원`;
-if (typeof module !== 'undefined') module.exports = { CATS, RESERVE, pad2, PAYS, catName, payOf, ymd, monthOf, addMonth, daysIn, limitFor, inLiving, level, summary, scrub, MASK, filterTx, sortTx, won };
+if (typeof module !== 'undefined') module.exports = { CATS, RESERVE, pad2, PAYS, catName, payOf, ymd, monthOf, addMonth, daysIn, limitFor, inLiving, level, summary, scrub, MASK, shopKey, filterTx, sortTx, won };

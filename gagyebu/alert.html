@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>/* 카카오톡 안에서 열리면 기본 브라우저로 바로 넘깁니다(사용자 요청 2026-12-14, CLAUDE.md 참고). */
+(function(){try{var ua=navigator.userAgent||'';if(!/KAKAOTALK/i.test(ua)||!/^https?:$/.test(location.protocol)||window.top!==window)return;
+var go=function(){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)};
+var n=0;try{n=+(sessionStorage.getItem('kt-out')||0);sessionStorage.setItem('kt-out',String(n+1))}catch(e){}
+if(n<3)go();
+var bs='min-height:48px;padding:0 20px;border-radius:12px;font:700 16px system-ui,sans-serif;white-space:nowrap;cursor:pointer;';
+var show=function(){if(document.getElementById('ktOut'))return;var d=document.createElement('div');d.id='ktOut';
+d.innerHTML='<style>#ktOut{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:24px;background:#fff;color:#16131a;font:16px/1.6 system-ui,-apple-system,sans-serif;text-align:center}#ktOut .kb{border:1.5px solid #ccc;background:#fff;color:#16131a}#ktOut .kp{border:0;background:#fee500;color:#191600}@media (prefers-color-scheme:dark){#ktOut{background:#141116;color:#f3eff2}#ktOut .kb{background:#1f1b21;color:#f3eff2;border-color:#3a343c}}</style>'
++'<div style="max-width:340px;display:grid;gap:14px"><b style="font-size:20px;white-space:nowrap">기본 브라우저에서 열었어요</b>'
++'<span style="word-break:keep-all">열린 브라우저에서 이어서 쓰세요. 카카오톡 창은 닫아도 됩니다.</span>'
++'<button type="button" class="kp" id="ktAgain" style="'+bs+'">브라우저로 다시 열기</button><button type="button" class="kb" id="ktStay" style="'+bs+'">여기서 계속 쓰기</button></div>';
+document.body.appendChild(d);document.getElementById('ktAgain').onclick=go;document.getElementById('ktStay').onclick=function(){d.parentNode&&d.parentNode.removeChild(d)}};
+if(document.body)show();else document.addEventListener('DOMContentLoaded',show)}catch(e){}})();</script>
+<script>try { if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark'; } catch (e) {}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="icon-192.png">
+<title>가계부 카드 알림 설정</title>
+<link rel="stylesheet" href="../ui/base.css">
+<link rel="stylesheet" href="css/app.css">
+<style>
+body { padding: 0; }
+main { max-width: 560px; margin: 0 auto; padding: 24px 16px 120px; }
+.dim.st { font-weight: 600; } h1 { margin: 4px 0 16px; }
+ol { padding-left: 24px; margin: 16px 0; } ol li { margin: 12px 0; }
+.copy { display: flex; gap: 8px; align-items: center; margin-top: 8px; } .copy code { flex: 1; min-width: 0; padding: 10px 12px; border-radius: var(--r1); background: var(--s2); font: 600 14px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; word-break: normal; }
+.stack { display: grid; gap: 12px; margin: 16px 0; } .note { padding: 12px; border-radius: var(--r1); background: var(--s2); font-size: 14px; margin: 16px 0; }
+.foot > * { max-width: 268px; } .foot { justify-content: center; }
+</style>
+</head>
+<body>
+<main id="m"></main>
+<div class="foot"><button class="btn lg wide" id="prev">이전</button><button class="btn lg wide pri" id="next">다음</button></div>
+<div id="toasts" class="toast-wrap" role="status" aria-live="polite"></div>
+<script src="js/firebase-config.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s), PID = (window.GAGYEBU_FIREBASE || {}).projectId || '';
+const STEPS = [
+  ['규칙 다시 게시하기', `<p>카드 알림을 담을 칸이 새로 생겨서, Firebase 규칙을 한 번 더 게시합니다. 지난번과 같은 방법입니다.</p>
+    <p class="note">컴퓨터에서 하시는 편이 쉽습니다. 가계부를 만든 개인 구글 계정으로 해 주세요.</p><a class="btn lg wide pri" href="setup.html#rules" style="text-decoration:none">규칙 게시 화면 열기</a><p>게시를 마치면 이 안내의 2단계로 이어집니다.</p>`],
+  ['코드 바꾸기', `<p>백업에 쓰신 코드에 카드 알림을 받는 부분을 더합니다.</p>
+    <ol><li>아래 <b>코드 복사</b>를 눌러 주세요.</li><li><b>가계부 백업</b> 시트에서 <b>확장 프로그램</b>, <b>Apps Script</b>를 차례로 눌러 주세요.</li><li><b>Code.gs</b>에 적혀 있는 글을 모두 지우고 붙여 넣어 주세요.</li><li><b>Ctrl+S</b>로 저장해 주세요.</li></ol><button class="btn lg wide pri" data-file="backup/Code.gs backup/Alert.gs js/calc.js js/plan.js">코드 복사</button>`],
+  ['권한 목록 바꾸기', `<ol><li>아래 <b>권한 목록 복사</b>를 눌러 주세요.</li><li><b>appsscript.json</b>을 누르고, 적혀 있는 글을 모두 지운 뒤 붙여 넣어 주세요.</li><li><b>Ctrl+S</b>로 저장해 주세요.</li></ol><button class="btn lg wide pri" data-file="backup/appsscript.json">권한 목록 복사</button>
+    <p class="note">새로 더해지는 권한은 하나입니다. 한도와 잔액 알림을 두 분 폰으로 보내는 데 씁니다.</p>`],
+  ['한 번 실행하기', `<ol><li><b>Code.gs</b>를 누르고, 위쪽 함수 목록에서 <b>start</b>를 골라 <b>실행</b>을 눌러 주세요.</li><li><b>권한 검토</b>가 나오면 지난번처럼 개인 구글 계정을 고르고, <b>고급</b>, <b>이동</b>을 차례로 눌러 주세요.</li><li>권한 내용을 읽어 보시고 <b>허용</b>을 눌러 주세요.</li><li>아래쪽에 <b>끝났습니다</b>가 나오면 됩니다.</li></ol>
+    <p class="note">이제 이 코드는 알림을 적기 위해 가계부에 쓰기도 합니다. 가계부 밖의 자료는 건드리지 않습니다.</p>`],
+  ['받는 주소 만들기', `<ol><li>오른쪽 위 <b>배포</b>, <b>새 배포</b>를 차례로 눌러 주세요.</li><li>유형 선택 옆의 톱니바퀴를 누르고 <b>웹 앱</b>을 골라 주세요.</li><li>실행 계정은 <b>나</b>, 액세스 권한은 <b>모든 사용자</b>인지 보고 <b>배포</b>를 눌러 주세요.</li><li>나온 <b>웹 앱 URL</b>을 눌러 여세요. <b>준비됐습니다</b>가 보이면 됩니다.</li></ol>
+    <p class="note">폰이 구글 로그인 없이 알림을 보내야 해서 ‘모든 사용자’로 둡니다. 비밀키가 맞지 않는 것은 읽지 않고 버립니다. 그래도 이 주소는 다른 사람에게 알려 주지 마세요.</p>`],
+  ['폰 연결하기', `<p>여기부터는 카드 알림을 받는 본인 폰에서 합니다.</p>
+    <ol><li>폰에서 가계부를 완전히 닫았다가 다시 여세요.</li><li><b>설정</b>의 카드 알림에서 <b>이 폰의 카드 알림</b>을 눌러 주세요.</li><li>그 화면에 나온 대로 MacroDroid를 설치하고 연결 파일을 가져오세요.</li></ol>
+    <p>빨간 오류가 나오거나 화면이 안내와 다르면, 사진으로 찍어 Claude에게 보내 주세요.</p><a class="btn lg wide" href="./" style="text-decoration:none">가계부로 가기</a>`]
+];
+let i = 0; try { i = Math.min(STEPS.length - 1, Math.max(0, +localStorage.getItem('gagyebu.alert') || 0)); } catch (e) {}
+if (location.hash === '#2') { i = 1; history.replaceState(null, '', location.pathname); }
+function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; $('#toasts').replaceChildren(d); setTimeout(() => d.remove(), 3000); }
+async function copy(t, ok) { try { await navigator.clipboard.writeText(t); } catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); } toast(ok); }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-file]'); if (!b) return; let t;
+  try { if (!PID) throw 0; t = (await Promise.all(b.dataset.file.split(' ').map(async f => { const q = await fetch(f, { cache: 'no-store' }); if (!q.ok) throw 0; return q.text(); }))).join('\n'); } catch (x) { toast('불러오지 못했습니다. 인터넷을 확인해 주세요'); return; }
+  copy(t.replace('FIREBASE_PROJECT_ID', PID), '복사했습니다');
+});
+function draw() {
+  $('#m').innerHTML = `<p class="dim st num">${i + 1} / ${STEPS.length} 단계</p><h1 class="one">${STEPS[i][0]}</h1>${STEPS[i][1]}`;
+  $('#prev').disabled = !i; $('#next').hidden = i === STEPS.length - 1; scrollTo(0, 0); try { localStorage.setItem('gagyebu.alert', i); } catch (e) {}
+}
+$('#prev').onclick = () => { i--; draw(); }; $('#next').onclick = () => { i++; draw(); }; draw();
+</script>
+</body>
+</html>

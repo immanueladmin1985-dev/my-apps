@@ -147,5 +147,6 @@
 - 저장소는 Firestore(무료 요금제). 규칙은 `firestore.rules`이고, 두 이메일 자리는 빈 예시로 둔다. 진짜 이메일은 사용자가 `setup.html`에서 적어 콘솔에 게시한다. 규칙을 고치면 사용자가 다시 게시해야 한다.
 - 내역과 한도를 쓸 때는 `logs`에 같은 내용의 기록을 함께 남겨야 규칙을 통과한다. 숨긴 내역의 가게 이름과 메모는 `secret`, 옛 이름은 `logtext`에만 둔다.
 - 2단계 '예정' 화면(현금 흐름, 카드값, 할부, 받을 돈)의 수입·고정비·카드·할부·잔액은 `plan` 문서함에 `{type, v, deleted}` 꼴로 둔다. 새 설정은 `v`에 칸을 더하면 규칙을 다시 게시하지 않아도 된다. 계산은 `js/plan.js`(시험: `node gagyebu/tools/plan-test.js`), 화면은 `js/plan-ui.js`. 공휴일 표 `HOLIDAYS`는 해마다 한국천문연구원 달력자료로 더한다(지금은 2027, 2028년).
+- 카드 알림은 폰의 MacroDroid → `backup/Alert.gs`(사용자 시트의 Apps Script, `js/calc.js`·`js/plan.js`와 이어 붙여 복사) → Firestore `inbox`·`tx`. 화면과 매크로 파일은 `js/alert-ui.js`, 안내는 `alert.html`. 알림 형식은 `backup/formats.json`에만 더하고 `v`를 올리면 사용자가 다시 붙여 넣지 않아도 된다(실제로 받은 형식만, 번호와 이름은 지운 모양으로). 비밀키는 폰에만 있고 저장소에는 SHA-256만 있다. `vendor/firebase/firebase.js`는 메시징과 updateDoc·deleteDoc를 넣어 다시 묶음.
 - 시트 자동 백업은 `backup/Code.gs`(사용자 시트에 붙은 Apps Script, 날마다 새벽 3시쯤 Firestore를 읽어 사본을 적음)이고 안내는 `backup.html`. 고치면 사용자가 다시 붙여 넣어야 한다.
 - 계산은 `js/calc.js`(시험: `node gagyebu/tools/calc-test.js`), 저장은 `js/store.js`, 화면은 `js/app.js`. Firebase는 모듈판에서 쓰는 것만 esbuild로 묶은 `vendor/firebase/firebase.js`(13.5.1, 전역 `FB`).

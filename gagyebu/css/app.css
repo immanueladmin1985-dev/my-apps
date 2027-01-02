@@ -106,3 +106,9 @@ select.input { padding-right: 40px; background-repeat: no-repeat; background-pos
 .alert.act { width: 100%; border: 0; text-align: left; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; margin-bottom: 8px; }
 .crd { display: grid; gap: 8px; } .crd h3 { margin: 0; font-size: 16px; } .im { margin: 8px 0; padding-left: 20px; }
 a.btn { text-decoration: none; }
+
+/* 카드 알림 */
+.quote { padding: 12px; border-radius: var(--r1); background: var(--s2); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.alert small { font-size: 13px; font-weight: 500; color: var(--tx2); }
+.kw { padding: 12px 0; border-bottom: 1px solid var(--line); display: grid; gap: 8px; } .kw b { font-weight: 600; } .kw div { display: flex; flex-wrap: wrap; gap: 8px; }
+.im .btn { margin: 8px 0 4px; }

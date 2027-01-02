@@ -146,7 +146,7 @@ function recvSheet(key) {
 }
 
 /* ---------- 목록과 적기: 수입, 고정비, 카드, 매달 받을 돈 ---------- */
-const KIND = { inc: '수입', fix: '고정비', recv: '매달 받을 돈' };
+const KIND = { inc: '수입', fix: '고정비', recv: '매달 받을 돈', shop: '가게 분류' };
 function live(h, html) { const r = () => { if (h.box.isConnected) $('.sheet-b', h.box).innerHTML = html(); }; Store.on(r); }
 function listSheet(type) {
   const html = () => {
@@ -283,7 +283,7 @@ function reserveRow(c) {
   return `<div class="sec"><h2>비상금</h2></div><div class="cat ${r.left < 0 ? 'over' : ''}"><div class="l1"><b class="one">모은 돈에서 남은 돈</b><span class="lv num">${won(r.left)}</span></div><div class="l2 num"><span>쓴 돈 ${won(r.used)}</span>${r.nextDate ? `<span>${mdLabel(r.nextDate)}에 ${won(r.next)}</span>` : ''}</div></div>`;
 }
 /* 바뀐 기록에서 쓰는 이름 */
-const PL = { name: ['이름', x => x], amount: ['금액', won], day: ['날짜', x => (x ? dayName(x) : '모름')], shift: ['쉬는 날', x => shiftName(x) || '그대로'], from: ['시작', moFull], to: ['끝', x => moFull(x) || '없음'], sure: ['확정', x => (x ? '확정' : '미확정')], pay: ['나가는 곳', payName], flag: ['표시', x => ({ review: '해지 검토', cancel: '해지 예정' }[x] || '계속')], save: ['비상금', x => (x ? '켬' : '끔')], discount: ['할인', x => won(x || 0)], principal: ['원금', won], months: ['회차', x => (x ? x + '회' : '모름')], monthly: ['한 달', won], first: ['1회차', x => moFull(x) || '모름'], last: ['끝나는 달', x => moFull(x) || '모름'], rate: ['수수료율', x => `${x || 0}%`], feeFrom: ['신청한 날', x => x || '없음'], prepay: ['선결제', x => x || '없음'], payDay: ['결제일', dayName], start: ['사용 기간', x => `${x}일부터`], due: ['받을 날', x => x || '없음'] };
+const PL = { name: ['이름', x => x], cat: ['항목', catName], amount: ['금액', won], day: ['날짜', x => (x ? dayName(x) : '모름')], shift: ['쉬는 날', x => shiftName(x) || '그대로'], from: ['시작', moFull], to: ['끝', x => moFull(x) || '없음'], sure: ['확정', x => (x ? '확정' : '미확정')], pay: ['나가는 곳', payName], flag: ['표시', x => ({ review: '해지 검토', cancel: '해지 예정' }[x] || '계속')], save: ['비상금', x => (x ? '켬' : '끔')], discount: ['할인', x => won(x || 0)], principal: ['원금', won], months: ['회차', x => (x ? x + '회' : '모름')], monthly: ['한 달', won], first: ['1회차', x => moFull(x) || '모름'], last: ['끝나는 달', x => moFull(x) || '모름'], rate: ['수수료율', x => `${x || 0}%`], feeFrom: ['신청한 날', x => x || '없음'], prepay: ['선결제', x => x || '없음'], payDay: ['결제일', dayName], start: ['사용 기간', x => `${x}일부터`], due: ['받을 날', x => x || '없음'] };
 function planDiff(a, b) {
   const o = []; for (const k in PL) { const x = a ? a[k] : undefined, y = b[k]; if (y === undefined && x === undefined) continue; if (!a) { if (y && ['name', 'amount', 'principal', 'monthly'].includes(k)) o.push(`${PL[k][0]} ${PL[k][1](y)}`); } else if (x !== y) o.push(`${PL[k][0]} ${x === undefined ? '없음' : PL[k][1](x)} → ${y === undefined ? '없음' : PL[k][1](y)}`); }
   if (a) { const A = a.over || {}, B = b.over || {}; for (const m of new Set(Object.keys(A).concat(Object.keys(B)))) if (JSON.stringify(A[m]) !== JSON.stringify(B[m])) o.push(`${moFull(m)}만 ${B[m] ? [B[m].a != null ? won(B[m].a) : '', B[m].d ? mdLabel(B[m].d) : ''].filter(Boolean).join(', ') : '원래대로'}`); if (typeof b.got === 'object') { const G = a.got || {}; for (const m in b.got) if (!G[m]) o.push(`${moFull(m)}분 받음`); for (const m in G) if (!b.got[m]) o.push(`${moFull(m)}분 받음 지움`); } }

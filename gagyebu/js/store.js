@@ -1,8 +1,8 @@
 'use strict';
 /* 저장소: Firestore 읽기·쓰기. 화면은 Store.on 으로 바뀐 것을 듣고 다시 그립니다. */
 const Store = (() => {
-  const st = { phase: 'loading', user: null, members: {}, limits: {}, tx: new Map(), more: {}, secret: new Map(), plan: new Map(), planState: 'loading', from: '', limitsReady: false, txReady: false, err: '' };
-  const subs = []; let auth, db, unsub = {}, onErr = () => {};
+  const st = { phase: 'loading', user: null, members: {}, limits: {}, tx: new Map(), more: {}, secret: new Map(), plan: new Map(), planState: 'loading', inbox: new Map(), inboxState: 'loading', devices: new Map(), hook: '', from: '', limitsReady: false, txReady: false, err: '' };
+  const subs = []; let app, auth, db, unsub = {}, onErr = () => {};
   const emit = () => subs.forEach(f => f(st));
   const phase = (p, err) => { st.phase = p; st.err = err || ''; emit(); };
   const newId = () => FB.doc(FB.collection(db, 'tx')).id;
@@ -11,7 +11,7 @@ const Store = (() => {
   function init(cfg, errFn) {
     onErr = errFn || onErr;
     if (!cfg || !cfg.apiKey) { phase('noconfig'); return; }
-    const app = FB.initializeApp(cfg);
+    app = FB.initializeApp(cfg);
     auth = FB.getAuth(app); auth.useDeviceLanguage();
     try { db = FB.initializeFirestore(app, { localCache: FB.persistentLocalCache({ tabManager: FB.persistentMultipleTabManager() }) }); }
     catch (e) { db = FB.initializeFirestore(app, {}); }
@@ -22,7 +22,7 @@ const Store = (() => {
     FB.getRedirectResult(auth).catch(() => {});
     FB.onAuthStateChanged(auth, u => { stop(); st.user = u; if (!u) { phase('signedout'); return; } phase('loading'); start(); });
   }
-  function stop() { Object.values(unsub).forEach(f => f()); unsub = {}; st.members = {}; st.limits = {}; st.tx = new Map(); st.more = {}; st.plan = new Map(); st.planState = 'loading'; st.secret = new Map(); st.limitsReady = st.txReady = false; }
+  function stop() { Object.values(unsub).forEach(f => f()); unsub = {}; st.members = {}; st.limits = {}; st.tx = new Map(); st.more = {}; st.plan = new Map(); st.planState = 'loading'; st.inbox = new Map(); st.inboxState = 'loading'; st.devices = new Map(); st.hook = ''; st.secret = new Map(); st.limitsReady = st.txReady = false; }
   const denied = e => { if (e && e.code === 'permission-denied') phase('denied'); else phase('denied', String(e && e.code || e)); };
 
   function start() {
@@ -40,7 +40,14 @@ const Store = (() => {
     /* 오래된 내역이라도 카드값, 받을 돈, 비상금 계산에 필요한 것 */
     for (const [k, w] of [['inst', FB.where('inst', '>', 1)], ['proxy', FB.where('proxy', '==', true)], ['reserve', FB.where('cat', '==', RESERVE.id)]])
       unsub['m' + k] = FB.onSnapshot(FB.query(FB.collection(db, 'tx'), w), { includeMetadataChanges: true }, s => { st.more[k] = new Map(); s.forEach(d => st.more[k].set(d.id, readTx(d))); emit(); }, denied);
-    listenPlan();
+    listenPlan(); listenAlert();
+  }
+  /* 카드 알림. 규칙을 아직 다시 게시하지 않았으면 이것만 쉼 */
+  function listenAlert() {
+    const no = () => { st.inboxState = 'denied'; emit(); };
+    unsub.inbox = FB.onSnapshot(FB.query(FB.collection(db, 'inbox'), FB.where('state', '==', 'new')), s => { st.inbox = new Map(); s.forEach(d => st.inbox.set(d.id, Object.assign({}, d.data(), { id: d.id }))); st.inboxState = 'ready'; emit(); }, no);
+    unsub.devices = FB.onSnapshot(FB.collection(db, 'devices'), s => { st.devices = new Map(); s.forEach(d => st.devices.set(d.id, Object.assign({ id: d.id }, d.data()))); emit(); }, no);
+    unsub.hook = FB.onSnapshot(ref('conf', 'hook'), s => { const u = s.exists() && s.data().url; st.hook = /^https:\/\/script\.google\.com\/[\w\/.-]+\/exec$/.test(u || '') ? u : ''; emit(); }, no);
   }
   /* 규칙을 아직 다시 게시하지 않았으면 이것만 막히고 나머지는 그대로 씀 */
   function listenPlan() {
@@ -82,7 +89,7 @@ const Store = (() => {
   }
   /* v: 화면에서 적은 값. id 가 없으면 새 내역 */
   function saveTx(id, v, act) {
-    const old = id ? getTx(id) : null; if (id && !old) return null;
+    const old = id ? getTx(id) : null; if (id && !old) return null; const src = old ? old.src : v.src; // 알림에서 온 내역
     const u = st.user.uid, isNew = !old; id = id || newId();
     const own = isNew || old.by === u, hidden = own ? !!v.hidden : old.hidden, canText = own || !old.hidden;
     const shop = canText ? scrub(v.shop).text.trim().slice(0, 60) : '', memo = canText ? scrub(v.memo).text.trim().slice(0, 200) : '';
@@ -91,6 +98,7 @@ const Store = (() => {
       shop: hidden ? '' : shop, memo: hidden ? '' : memo, who: v.who || u, by: isNew ? u : old.by, proxy: !!v.proxy, hidden, deleted: !!v.deleted,
       c: isNew ? Date.now() : old.c, updatedAt: FB.serverTimestamp(), updatedBy: u
     };
+    if (src) d.src = src;
     /* 바꾼 것이 없으면 기록도 남기지 않음 */
     if (old && !act) {
       const was = textOf(old), same = ['date', 'time', 'amount', 'cat', 'pay', 'inst', 'who', 'proxy', 'hidden', 'deleted'].every(k => old[k] === d[k]);
@@ -120,6 +128,16 @@ const Store = (() => {
     b.set(ref('plan', id), d); b.commit().catch(fail); return id;
   }
   const delPlan = (id, del) => { const p = st.plan.get(id); if (p) savePlan(id, p.type, p.v, del); };
+  /* 확인 필요를 끝냄 */
+  const doneCheck = (id, state, what, tx) => FB.updateDoc(ref('inbox', id), { state, what, tx, updatedBy: st.user.uid, updatedAt: FB.serverTimestamp() }).catch(fail);
+  const myInbox = async () => { const s = await FB.getDocs(FB.query(FB.collection(db, 'inbox'), FB.where('owner', '==', st.user.uid))), o = []; s.forEach(d => o.push(Object.assign({}, d.data(), { id: d.id }))); return o.sort((a, b) => b.c - a.c).slice(0, 100); };
+  const mineOn = () => Array.from(st.devices.values()).filter(d => d.owner === st.user.uid && d.on).sort((a, b) => b.c - a.c);
+  const myDevice = () => mineOn()[0] || null;
+  const offDevices = () => Promise.all(mineOn().map(d => FB.updateDoc(ref('devices', d.id), { on: false })));
+  async function addDevice(hash) { await offDevices(); await FB.setDoc(ref('devices', hash), { owner: st.user.uid, on: true, c: Date.now() }); }
+  /* 폰 알림을 받을 기기 */
+  async function pushOn(reg) { const token = await FB.getToken(FB.getMessaging(app), { serviceWorkerRegistration: reg }), id = (await sha(token)).slice(0, 32); await FB.setDoc(ref('push', id), { owner: st.user.uid, token, c: Date.now() }); return id; }
+  const pushOff = id => FB.deleteDoc(ref('push', id));
   const ctx = () => ({ tx: all(), limits: st.limits, plan: Array.from(st.plan.values()), today: ymd(new Date()) });
   const saveName = (uid, name) => FB.setDoc(ref('members', uid), { name }).catch(fail);
 
@@ -141,5 +159,5 @@ const Store = (() => {
   /* 로그아웃하면 이 폰에 남은 사본도 지움 */
   async function logout() { stop(); await FB.signOut(auth); try { await FB.terminate(db); await FB.clearIndexedDbPersistence(db); } catch (e) {} location.reload(); }
   const nameOf = uid => (st.members[uid] && st.members[uid].name) || (st.user && uid === st.user.uid ? '나' : '배우자');
-  return { st, on: f => subs.push(f), init, login, logout, settled, need, all, textOf, saveTx, setDeleted, saveLimits, savePlan, delPlan, ctx, listenPlan, saveName, history, everyTx, nameOf };
+  return { st, on: f => subs.push(f), init, login, logout, settled, need, all, textOf, saveTx, setDeleted, saveLimits, savePlan, delPlan, ctx, listenPlan, doneCheck, myInbox, myDevice, offDevices, addDevice, pushOn, pushOff, saveName, history, everyTx, nameOf };
 })();

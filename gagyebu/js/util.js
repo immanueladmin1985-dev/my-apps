@@ -28,10 +28,12 @@ const Back = {
   stack: [],
   at() { return (history.state && history.state.n) || 0; },
   push(close) { const o = { close }; Back.stack.push(o); const n = Back.stack.length; if (Back.at() >= n) history.replaceState({ n }, ''); else history.pushState({ n }, ''); return o; },
-  drop(o) { const i = Back.stack.indexOf(o); if (i < 0) return; Back.stack.splice(i, 1); setTimeout(() => { const d = Back.at() - Back.stack.length; if (d > 0) history.go(-d); }, 0); }
+  drop(o) { const i = Back.stack.indexOf(o); if (i < 0) return; Back.stack.splice(i, 1); Back.sync(); },
+  /* 창 여러 개를 한꺼번에 닫아도 한 번만 뒤로 감 */
+  sync() { if (Back.t) return; Back.t = setTimeout(() => { Back.t = 0; const d = Back.at() - Back.stack.length; if (d <= 0) return; Back.t = setTimeout(() => { Back.t = 0; Back.sync(); }, 400); history.go(-d); }, 0); }
 };
 if (Back.at()) history.replaceState({ n: 0 }, '');
-window.addEventListener('popstate', () => { while (Back.stack.length > Back.at()) Back.stack.pop().close(); });
+window.addEventListener('popstate', () => { if (Back.t) { clearTimeout(Back.t); Back.t = 0; if (Back.at() > Back.stack.length) Back.sync(); } while (Back.stack.length > Back.at()) Back.stack.pop().close(); });
 
 /* 가운데 창: 버튼 [{label, val, cls}] 중 누른 val을 돌려줌 */
 function ask(html, buttons) {

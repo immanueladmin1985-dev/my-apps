@@ -5,13 +5,14 @@ var PROJECT = 'FIREBASE_PROJECT_ID';
 var BASE = 'https://firestore.googleapis.com/v1/projects/' + PROJECT + '/databases/(default)/documents';
 var CAT = { dining: '외식·카페', delivery: '배달', shopping: '쇼핑·장보기', cvs: '편의점', fuel: '주유', medical: '병원·약국', etc: '기타', reserve: '비상금' };
 var PAY = { cash: '현금', transfer: '송금', kb: 'KB', samsung: '삼성', woori: '우리', bank: '통장', card: '카드 미정' };
-var TYPE = { inc: '수입', fix: '고정비', card: '카드 결제일', bill: '카드값', inst: '할부', recv: '받을 돈', bal: '통장 잔액' };
+var TYPE = { inc: '수입', fix: '고정비', card: '카드 결제일', bill: '카드값', inst: '할부', recv: '받을 돈', bal: '통장 잔액', shop: '가게 분류' };
 var ACT = { create: '적음', edit: '고침', 'delete': '지움', restore: '되살림', limit: '한도 정함' };
 
 function start() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'backup') ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (['backup', 'daily'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); });
   backup();
   ScriptApp.newTrigger('backup').timeBased().everyDays(1).atHour(3).inTimezone('Asia/Seoul').create();
+  if (typeof daily === 'function') ScriptApp.newTrigger('daily').timeBased().everyDays(1).atHour(9).inTimezone('Asia/Seoul').create();
   Logger.log('끝났습니다. 시트에 사본이 생겼고, 날마다 새벽 3시쯤 저절로 백업합니다.');
 }
 function onOpen() { try { SpreadsheetApp.getActiveSpreadsheet().addMenu('가계부', [{ name: '지금 백업하기', functionName: 'backup' }]); } catch (e) {} }
