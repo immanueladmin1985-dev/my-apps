@@ -88,7 +88,7 @@ namespace SelahRemote
             return w;
         }
         static string Called(int w) { Book b; int n; return Numbers.Read(w, out b, out n) ? Numbers.Name(b, n) : w.ToString(CultureInfo.InvariantCulture); }
-        void Send(object id, byte[] d, string what) { if (p.Send(d, what)) Yes(id, "did", what); else No(id, "반주기와 연결되어 있지 않음"); }
+        void Send(object id, byte[] d, string what, params object[] more) { if (p.Send(d, what)) { var r = new List<object> { "did", what }; r.AddRange(more); Yes(id, r.ToArray()); } else No(id, "반주기와 연결되어 있지 않음"); }
 
         void Handle(object id, Dictionary<string, object> q)
         {
@@ -99,7 +99,7 @@ namespace SelahRemote
                 case "disconnect": p.Disconnect(); Yes(id); break;
                 case "units": Units(id, l => { var a = new List<object>(); foreach (var d in l) a.Add(D("addr", d.Addr.ToString("X12", CultureInfo.InvariantCulture), "name", d.Name, "paired", d.Paired, "likely", Rank(d) > 0)); Yes(id, "units", a); }); break;
                 case "do": { KeyValuePair<string, byte[]> k; if (!Keys.TryGetValue(Str(q, "k"), out k)) throw new FormatException("없는 단추"); Send(id, k.Value, k.Key); break; }
-                case "pick": { int w = Wire(q); Send(id, Proto.Pick(w), "선곡 " + Called(w)); break; }
+                case "pick": { int w = Wire(q); Send(id, Proto.Pick(w), "선곡 " + Called(w), "wire", w, "title", book == null || book.Get(w) == null ? "" : book.Get(w).Title); break; }
                 case "reserve": { int w = Wire(q); Send(id, Proto.Reserve(w), "예약 " + Called(w)); break; }
                 case "first": { int w = Wire(q); Send(id, Proto.ReserveFirst(w), "우선예약 " + Called(w)); break; }
                 case "reading": { int n = Num(q, "no"); if (n < 1 || n > p.Readings) throw new FormatException("없는 교독문 번호"); Send(id, Proto.Reading(n), "교독문 " + n); break; }
@@ -107,6 +107,12 @@ namespace SelahRemote
                     {
                         int max = Num(q, "max"); if (max < 1 || max > 500) max = 50; var l = new List<object>();
                         foreach (var s in SongBook.Find(book, Str(q, "q"), Kind(Str(q, "book")), max)) l.Add(One(s)); Yes(id, "songs", l); break;
+                    }
+                case "list":
+                    {
+                        int from = Num(q, "from"), max = Num(q, "max"); if (max < 1 || max > 1000) max = 400; var l = new List<object>();
+                        for (int i = from; book != null && i < book.All.Count && l.Count < max; i++) { var s = book.All[i]; l.Add(new object[] { s.Wire, Kind(s.Book), s.Number, s.Title ?? "", s.Line ?? "" }); }
+                        Yes(id, "n", book == null ? 0 : book.All.Count, "list", l); break;
                     }
                 case "songs": GetSongs(id); break;
                 case "log": Yes(id, "text", Words.Report("예배준비도우미 부품 1", p)); break;

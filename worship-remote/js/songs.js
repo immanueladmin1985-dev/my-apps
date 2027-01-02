@@ -131,7 +131,9 @@ const SelahSongs = (() => {
     const list = j.list.filter(s => Array.isArray(s) && typeof s[3] === 'string' && read(s[0])).map(s => { const k = read(s[0]); return [s[0], k[0], k[1], s[3].slice(0, 120), String(s[4] || '').slice(0, 80)]; });
     if (!list.length) throw bad('곡을 찾지 못함'); return list;
   }
+  // 교회 컴퓨터에서 나눠 받은 목록
+  async function put(list){ const l = unpack(new TextEncoder().encode(JSON.stringify({ selahSongs: 1, list }))); use(l); try{ await save(l); }catch(e){} return l.length; }
   async function take(file, tell){ const buf = await file.arrayBuffer(), list = new Uint8Array(buf, 0, 1)[0] === 0x7b ? unpack(buf) : await parse(buf, tell); use(list); let kept = true; try{ await save(list); }catch(e){ kept = false; } return { n: list.length, kept }; }
-  return { ADDRESS, NAMES, label, wire, read, load, take, pack, find, get: w => X.by.get(w), get ready(){ return X.ready; }, get count(){ return X.list.length; }, _: { parse, use, plain, first, X } };
+  return { ADDRESS, NAMES, label, wire, read, load, take, put, pack, find, get: w => X.by.get(w), get ready(){ return X.ready; }, get count(){ return X.list.length; }, _: { parse, use, plain, first, X } };
 })();
 if (typeof window !== 'undefined') window.SelahSongs = SelahSongs;

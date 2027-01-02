@@ -108,9 +108,12 @@ async function act(c, a, o = {}){
 const TABS = { show: '화면 넘기기', yt: '유튜브', setup: '예배 세팅', snd: '소리', up: '영상', shorts: '쇼츠 만들기', selah: '반주기' };
 // PC와 잇지 않아도 쓰는 탭
 const SOLO = ['shorts', 'selah'];
+// 반주기 탭이 교회 컴퓨터를 거쳐 조작할 때 쓰는 길
+const SELAH = { st: () => V.screen === 'main' && V.pc && V.pc.on && V.st && V.st.selah || null, send: (c, a, ms) => send(c, a, ms),
+  ask: (t, l) => modal(`<p class="msg">${esc(t)}</p>`, [{ label: '닫기', val: false }, { label: l, val: true, cls: 'red' }]) };
 function paintPc(){
   const box = $('#pcSt'); box.classList.toggle('hidden', V.screen !== 'main');
-  const on = !!(V.pc && V.pc.on); $('#pcDot').className = 'dot ' + (on ? 'on' : 'off'); $('#pcTxt').textContent = on ? 'PC 켜짐' : 'PC 꺼짐';
+  const on = !!(V.pc && V.pc.on); $('#pcDot').className = 'dot ' + (on ? 'on' : 'off'); $('#pcTxt').textContent = on ? 'PC 켜짐' : 'PC 꺼짐'; if (window.Selah) Selah.refresh();
 }
 function render(){
   const ae = document.activeElement; if (ae && ae.dataset && ae.dataset.pw && V.screen === 'main' && S.tab === 'setup') return;
@@ -123,7 +126,7 @@ function render(){
   const m = $('#main');
   if (shortsOn){ if (!m.querySelector('#sh-root')){ m.innerHTML = Shorts.html(); Shorts.mount(m.querySelector('#sh-root').parentNode, toast); } return; }
   // 반주기 탭은 폰이 반주기와 바로 이어지므로, PC 상태가 바뀌어도 다시 그리지 않음
-  if (selahOn){ if (!m.querySelector('#se-root')){ m.innerHTML = Selah.html(); Selah.mount(m, toast); } return; }
+  if (selahOn){ if (!m.querySelector('#se-root')){ m.innerHTML = Selah.html(); Selah.mount(m, toast, SELAH); } return; }
   if (V.screen === 'boot'){ m.innerHTML = '<div class="pair"><p class="dim">연결하는 중…</p></div>'; return; }
   if (V.screen === 'err'){ m.innerHTML = `<div class="pair"><h2>연결하지 못했습니다</h2><p class="dim">${esc(V.err)}</p><button class="btn pri" data-x="retry">다시 해 보기</button></div>`; return; }
   if (V.screen === 'need'){ m.innerHTML = `<div class="pair"><h2>PC와 연결하기</h2><p class="dim">PC의 <b>예배 준비 도우미</b> 왼쪽 아래 <b>[핸드폰]</b> 단추를 누르고<br>[켜기]를 누른 뒤 나오는 <b>QR 코드를 핸드폰 카메라로 찍어</b> 주세요.</p>${shortsLink()}</div>`; return; }
@@ -461,13 +464,12 @@ function modal(html, btns){
 }
 function settings(){
   const sa = isStandalone();
-  modal(`<h3>설정</h3>
+  modal(`<h3>설정</h3>${S.tab === 'selah' ? Selah.settings.html() : ''}
     <div class="sw${isPC() ? ' hidden' : ''}"><span class="t">자동 전체화면<br><small class="dim">화면을 처음 누르면 전체화면으로</small></span><button class="tg ${S.autoFS ? 'on' : ''}" id="sAutoFS"></button></div>
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
       <button class="btn sm ${FS.supported() ? '' : 'hidden'}" id="sFS">${FS.on() ? '전체화면 끝내기' : '전체화면 켜기'}</button>
       <button class="btn sm ${sa ? 'hidden' : ''}" id="sInst">홈 화면에 설치하기</button>
       ${V.screen === 'main' && window.Watch ? '<button class="btn sm" id="sWatch">문제 알림</button>' : ''}
-      ${S.tab === 'selah' ? `${Selah.tools.songs ? '<button class="btn sm" id="sSongs">반주기 곡 목록 보내기</button><button class="btn sm" id="sRenew">반주기 곡 목록 바꾸기</button>' : ''}<button class="btn sm" id="sLog">반주기 신호 기록 보내기</button>` : ''}
       ${S.room ? '<button class="btn sm" id="sUnpair">이 핸드폰 연결 끊기</button>' : ''}
     </div>
     <p class="dim" style="margin-top:12px">이 핸드폰 확인 번호: ${V.uid ? code4(V.uid) : '-'}</p>`, [{ label: '닫기', val: true, cls: 'pri' }]);
@@ -475,7 +477,7 @@ function settings(){
   $('#sFS').onclick = () => { FS.toggle(); $('#modal').classList.add('hidden'); };
   $('#sInst').onclick = () => { $('#modal').classList.add('hidden'); installSheet(); };
   const wb = $('#sWatch'); if (wb) wb.onclick = () => { $('#modal').classList.add('hidden'); Watch.open(); };
-  for (const [id, f] of [['#sSongs', 'sendList'], ['#sRenew', 'renew'], ['#sLog', 'share']]){ const e = $(id); if (e) e.onclick = () => { $('#modal').classList.add('hidden'); Selah.tools[f](); }; }
+  if (S.tab === 'selah') Selah.settings.bind($('#modalBox'), () => $('#modal').classList.add('hidden'));
   const u = $('#sUnpair'); if (u) u.onclick = async () => {
     if (u.dataset.arm !== '1'){ u.dataset.arm = '1'; u.textContent = '한 번 더 누르면 끊음 (QR을 다시 찍어야 함)'; return; }
     $('#modal').classList.add('hidden'); stopAll(); S.room = ''; save(); V.st = null; V.screen = 'need'; render();

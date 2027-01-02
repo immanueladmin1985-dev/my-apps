@@ -19,7 +19,7 @@ const until = async (f, ms = 8000) => { const t = Date.now(); while (!f()){ if (
   execFileSync('mcs', ['-langversion:5', '-define:TEST', '-r:System.Core.dll', '-r:System.Web.Extensions.dll', '-out:' + exe, ...['Core.cs', 'Win.cs', 'Songs.cs', 'Bridge.cs'].map(f => path.join(kit, f)), path.join(__dirname, 'selah-fake.cs')]);
   fs.writeFileSync(got, ''); Object.assign(process.env, { GOT: got, XDG_DATA_HOME: dir, MODE: '' });
   const sent = () => fs.readFileSync(got, 'utf8').trim().split('\n').filter(Boolean).map(h => Buffer.from(h.replace(/-/g, ''), 'hex')), last = () => sent().pop().toString('latin1');
-  const seen = [], s = createSelah({ exe: 'mono', args: [exe], onState: x => seen.push(x), playGap: 150, retry: 200 });
+  let shots = 0; const seen = [], s = createSelah({ shot: async () => { shots++; return 'data:image/jpeg;base64,AAAA'; }, exe: 'mono', args: [exe], onState: x => seen.push(x), playGap: 150, retry: 200 });
   await ok('꺼져 있을 때는 거절', () => assert.rejects(s.press('start'), /꺼져/));
   s.start(); await until(() => s.state.run);
   await ok('연결 전에는 보내지 않음', async () => { assert.equal(s.state.state, 'off'); await assert.rejects(s.press('start'), /연결되어 있지/); });
@@ -42,6 +42,17 @@ const until = async (f, ms = 8000) => { const t = Date.now(); while (!f()){ if (
     const c = sent().length; await s.play({ book: 'new', no: 1 }); await until(() => sent().length === c + 2); assert.deepEqual(sent().slice(c).map(String), ['SONGCURR079001\n', 'SONGSTART\n']);
     await Promise.all([s.play({ book: 'new', no: 2 }), s.play({ book: 'new', no: 3 })]); await sleep(200); assert.deepEqual(sent().slice(c + 2).map(String), ['SONGCURR079002\n', 'SONGCURR079003\n', 'SONGSTART\n']);
   });
+  await ok('지금 상태를 세어 기억하고 폰에 줄 상태를 만듦', async () => {
+    await s.pick({ book: 'new', no: 305 }); for (const k of ['keyUp', 'keyUp', 'tempoDown', 'repChorus', 'bothShort']) await s.press(k); let b = s.brief();
+    assert.deepEqual([b.s, b.can, b.v, b.r, b.shot, b.list], ['ready', true, '01.29s', 137, true, 0]); assert.deepEqual([b.now.w, b.now.t, b.now.k, b.now.s, b.now.rep, b.now.int, b.now.did], [79305, '새찬송가 305장', 2, -1, 2, 3, '전간주 짧게']);
+    await s.press('tempoOrg'); assert.equal(s.now.s, 0); await s.pick(168001); assert.deepEqual([s.now.w, s.now.k, s.now.rep], [168001, 0, 2]); await s.reading(12); assert.equal(s.now.t, '교독문 12번');
+  });
+  await ok('폰의 명령', async () => {
+    assert.equal(s.phone('next', {}), undefined); assert.equal(s.phone('selah', {}), undefined); await sleep(700); let c = sent().length; assert.equal(await s.phone('selahDo', { k: 'keyUp' }), ''); await until(() => sent().length > c); assert.equal(last(), 'SNGKEYUP\n');
+    c = sent().length; await s.phone('selahSong', { how: 'play', w: 79001 }); await until(() => sent().length === c + 2); await sleep(100); c = sent().length; await s.phone('selahSong', { how: 'reserve', w: 70405 }); await until(() => sent().length > c); assert.equal(last(), 'RESVSONG070405\n'); await s.phone('selahRead', { no: 1 });
+    for (const [x, a] of [['selahDo', { k: 'reset' }], ['selahDo', null], ['selahSong', { how: 'play', w: 1234 }], ['selahSong', { how: 'constructor', w: 'x' }], ['selahRead', { no: 999 }], ['selahRead', {}], ['selahNope', {}]]) await assert.rejects(s.phone(x, a), x);
+    const d = await Promise.all([1, 2, 3].map(() => s.phone('selahShot', {}))); assert.equal(d[2].d, 'data:image/jpeg;base64,AAAA'); assert.equal(shots, 1); assert.deepEqual(await s.phone('selahList', {}), { n: 0, list: [] });
+  });
   await ok('목록 없이 번호로 찾기', async () => { const l = await s.find('23'); assert.equal(l.length, 2); assert.equal(l[0].wire, 79023); assert.equal((await s.find('은혜')).length, 0); });
   await ok('끊기면 저절로 다시 연결', async () => { const c = seen.length; await s.press('keyOrg'); await until(() => seen.slice(c).some(x => x.state === 'failed')); await until(() => s.state.state === 'ready'); });
   await ok('신호 기록', async () => assert((await s.log()).includes('SONGCURR079305')));
@@ -50,7 +61,7 @@ const until = async (f, ms = 8000) => { const t = Date.now(); while (!f()){ if (
   s.stop(); await until(() => !s.state.run);
   await ok('끄면 다시 안 뜸', async () => { await sleep(600); assert(!s.state.run); });
   const db = process.env.SELAH_DB;
-  if (db){ fs.mkdirSync(path.join(dir, 'SelahRemote'), { recursive: true }); fs.copyFileSync(db, path.join(dir, 'SelahRemote/songs.db')); s.start(); await until(() => s.state.run && s.state.songs); await ok('곡 목록으로 제목, 첫 글자 찾기', async () => { assert.equal((await s.find('만복의근원'))[0].wire, 79001); assert.equal((await s.find('ㅁㅂㅇㄱㅇ', 'new'))[0].title, '만복의 근원 하나님'); }); s.stop(); await until(() => !s.state.run); }
+  if (db){ fs.mkdirSync(path.join(dir, 'SelahRemote'), { recursive: true }); fs.copyFileSync(db, path.join(dir, 'SelahRemote/songs.db')); s.start(); await until(() => s.state.run && s.state.songs); await ok('곡 목록으로 제목, 첫 글자 찾기', async () => { assert.equal((await s.find('만복의근원'))[0].wire, 79001); assert.equal((await s.find('ㅁㅂㅇㄱㅇ', 'new'))[0].title, '만복의 근원 하나님'); const a = await s.phone('selahList', { from: 0 }), b = await s.phone('selahList', { from: 400 }); assert.equal(a.list.length, 400); assert.equal(a.n, s.brief().list); assert.deepEqual(a.list[0], [79001, 'new', 1, '만복의 근원 하나님', '온 백성 찬송 드리고']); assert.equal(b.list[0][0], 79401); }); s.stop(); await until(() => !s.state.run); }
   fs.rmSync(path.join(dir, 'SelahRemote/unit.txt'), { force: true }); process.env.MODE = 'none'; const z = createSelah({ exe: 'mono', args: [exe] }); z.start(); await until(() => z.state.run);
   await ok('블루투스가 없을 때', () => assert.rejects(z.connect(), /블루투스가 없음/)); z.stop(); await until(() => !z.state.run);
   process.env.MODE = 'away'; z.start(); await until(() => z.state.run); await ok('반주기가 꺼져 있을 때', () => assert.rejects(z.connect(), /찾지 못함/)); z.stop(); await until(() => !z.state.run);

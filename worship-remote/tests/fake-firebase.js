@@ -29,7 +29,10 @@
   const ST = { show: { showing: true, on: true, idx: 1, n: 3, cur: '찬양', sec: '경배와 찬양', next: '기도', nsec: '대표기도', title: '주일예배', black: false, rep: 0, song: true, obs: true, mute: false }, yt: { autoLive: true, cmtAfter: true, pin: false },
     setup: { groups: [{ id: 'g1', name: '기도회', n: 2, its: [['a', 'OBS', 1], ['b', '크롬', 0]] }], res: { a: 'err' }, lastG: 'g1', cur: 'g1', busy: false, log: [['ok', '켰습니다']], next: { name: '기도회', at: now + 3600000, what: 'OBS 실행' } },
     power: { pending: 0, offAt: 0, offUntil: 0 }, up: [{ id: 'u1', title: '쇼츠 하나', st: 'paused', pct: 40, at: '' }], notes: [], vm: { busy: false, results: [], n: 0 } };
-  const pub = () => { const s = JSON.parse(JSON.stringify(ST)); if (F.watch) s.watch = W; put(B + 'state', { j: JSON.stringify(s) }); };
+  // 반주기: FAKE.selah 이면 교회 컴퓨터가 반주기와 이어진 것처럼 답함
+  const SE = { s: 'ready', can: true, v: '01.29s', r: 137, shot: true, list: 1, now: { w: 79305, t: '나 같은 죄인 살리신', l: '새찬송가 305장', k: 1, s: -2, rep: 0, int: 0, did: '시작' } };
+  const shot = () => { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 320; c.height = 180; g.fillStyle = '#1e3a8a'; g.fillRect(0, 0, 320, 180); g.fillStyle = '#fff'; g.font = '700 22px sans-serif'; g.textAlign = 'center'; g.fillText('가짜 반주기 화면', 160, 98); return c.toDataURL('image/jpeg', .7); };
+  const pub = () => { const s = JSON.parse(JSON.stringify(ST)); if (F.watch) s.watch = W; if (F.selah) s.selah = SE; put(B + 'state', { j: JSON.stringify(s) }); };
   function pc(p, v){
     const a = JSON.parse(v.a); F.log.push({ c: v.c, a }); put(p, null); if (!F.pc) return;
     let m = '했습니다', ok = true; const me = UID.slice(0, 8);
@@ -40,6 +43,11 @@
     else if (v.c === 'vmQList') m = { init: true, days: 7, waiting: 1, items: [{ title: '쇼츠', at: '2027-01-05T09:00:00Z' }] };
     else if (v.c === 'vmQPlan') m = { id: 'q1', init: true, fill: 1, move: 0, release: 0, waiting: 0, changes: 1, items: [{ title: '쇼츠', action: 'fill', to: '2027-01-05T09:00:00Z' }] };
     else if (v.c === 'vmTargets') m = { list: [{ key: 'k', label: '주일예배' }] };
+    else if (/^selah/.test(v.c)){
+      if (!F.selah){ ok = false; m = '모르는 명령입니다.'; }
+      else if (v.c === 'selahList') m = { n: 1, list: [[79305, 'new', 305, '나 같은 죄인 살리신', '']] }; else if (v.c === 'selahShot') m = { d: shot() };
+      else { m = ''; if (a.k === 'keyUp') SE.now.k++; if (a.k === 'keyDown') SE.now.k--; setTimeout(pub, 20); }
+    }
     else if (/^watch/.test(v.c)){
       if (!F.watch){ ok = false; m = '모르는 명령입니다.'; }
       else if (v.c === 'watchOn') W.ph = [me]; else if (v.c === 'watchOff') W.ph = []; else if (v.c === 'watchSet') W.sched = a.sched;
