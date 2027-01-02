@@ -149,8 +149,12 @@ const Selah = (() => {
   /* ---------- 지금 상태 ---------- */
   // 반주기는 버전 말고는 답하지 않아서, 보낸 것을 세어 기억함. 선곡하면 음정과 템포는 처음으로.
   // w 번호 · t 제목 · l 책과 번호 · k 음정 · s 템포 · rep 반복(0 없음 1 절 2 후렴 3 한 곡) · int 전간주(0 모두 1 전주 2 간주 3 둘 다) · did 마지막으로 보낸 것
-  const NEW = { w: 0, t: '', l: '', k: 0, s: 0, rep: 0, int: 0, did: '', at: 0 }, NKEY = 'worshipRemote.selahNow';
+  const NEW = { w: 0, t: '', l: '', k: 0, s: 0, rep: 0, int: 0, did: '', at: 0, q: [] }, NKEY = 'worshipRemote.selahNow';
   const NOW = Object.assign({}, NEW, (() => { try{ const n = JSON.parse(localStorage.getItem(NKEY) || '{}'); return Date.now() - n.at < 6 * 3600000 ? n : {}; }catch(e){ return {}; } })());
+  // 보낸 예약 { w 번호, at 보낸 때, f 우선예약이면 1 }. 반주기가 답하지 않아 나온 곡도 남으므로 사람이 지우고, 6시간이 지나면 저절로 빠짐
+  const queue = (w, f) => n => { const e = { w, at: Math.max(Date.now(), ...n.q.map(x => x.at + 1)), f }; n.q = f ? [e, ...n.q] : [...n.q, e]; };
+  const booked = () => now().q.filter(x => Date.now() - x.at < 6 * 3600000);
+  function unbook(at){ if (viaPc()) byPc('selahQ', at ? { at } : {}); else { NOW.q = at ? NOW.q.filter(x => x.at !== at) : []; try{ localStorage.setItem(NKEY, JSON.stringify(NOW)); }catch(e){} } paint(); }
   const MOVE = { keyDn: n => { n.k--; }, keyUp: n => { n.k++; }, keyOrg: n => { n.k = 0; }, tmpDn: n => { n.s--; }, tmpUp: n => { n.s++; }, tmpOrg: n => { n.s = 0; },
     rOff: n => { n.rep = 0; }, rVerse: n => { n.rep = 1; }, rChorus: n => { n.rep = 2; }, rOne: n => { n.rep = 3; }, allP: n => { n.int = 0; }, preS: n => { n.int = 1; }, intS: n => { n.int = 2; }, allS: n => { n.int = 3; } };
   for (const [k, t, l] of [['svc', '예배찬송', '찬송'], ['in1', '인도찬송 1', '찬송'], ['in2', '인도찬송 2', '찬송'], ['lord', '주기도문', '낭독'], ['creed', '사도신경', '낭독']]) MOVE[k] = n => Object.assign(n, { w: 0, t, l, k: 0, s: 0 });
@@ -172,7 +176,7 @@ const Selah = (() => {
     const k = SelahSongs.read(w); if (!k) return false; if (!ready()){ say('반주기를 먼저 연결해 주세요.', 'err'); return false; }
     const s = SelahSongs.get(w), l = SelahSongs.label(k[0], k[1]), t = s ? s.title : l, h = how === 'play' ? 'pick' : how; buzz(); clearTimeout(later);
     if (viaPc()) byPc('selahSong', { how, w });
-    else { send(song(HOW[h][0], w), `${how === 'play' ? '틀기' : HOW[h][1]}: ${t}`); did(HOW[h][1], h === 'pick' ? n => Object.assign(n, { w, t, l: s ? l : '', k: 0, s: 0 }) : null); if (how === 'play') later = setTimeout(() => { if (send(text('SONGSTART\n'), '시작')) did('시작'); paint(); }, T.start); }
+    else { send(song(HOW[h][0], w), `${how === 'play' ? '틀기' : HOW[h][1]}: ${t}`); did(HOW[h][1], h === 'pick' ? n => Object.assign(n, { w, t, l: s ? l : '', k: 0, s: 0 }) : queue(w, h === 'first' ? 1 : 0)); if (how === 'play') later = setTimeout(() => { if (send(text('SONGSTART\n'), '시작')) did('시작'); paint(); }, T.start); }
     if (h !== 'pick') say(`${HOW[h][1]}했습니다: ${t}`, 'ok'); paint(); return true;
   }
   function recite(n){ if (!(n >= 1 && n <= verses())) return; if (!ready()){ say('반주기를 먼저 연결해 주세요.', 'err'); return; } buzz(); const t = `교독문 ${n}번`; if (viaPc()) byPc('selahRead', { no: n }); else if (send(text('VERSCCURR' + pad(n - 1, 3)), t)) did(t, m => Object.assign(m, { w: 0, t, l: '낭독', k: 0, s: 0 })); panel(''); }
@@ -200,7 +204,7 @@ const Selah = (() => {
   const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${k === 'pad' ? 3.4 : 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
   function html(){
     return `<div id="se-root" class="se-v-${O.view}">
-  <div class="se-q"><label>${ico('look')}<input type="search" id="seQ" placeholder="제목, 번호, 첫 글자로 곡 찾기" autocomplete="off" enterkeyhint="search" aria-label="곡 찾기"></label>${O.pad ? `<button class="se-i2" data-se="pad" id="sePadB" aria-label="번호판">${ico('pad')}</button>` : ''}<button class="se-i2 hidden" data-se="x" id="seX" aria-label="닫기">${ico('x')}</button></div>
+  <div class="se-q"><label>${ico('look')}<input type="search" id="seQ" placeholder="제목, 번호, 첫 글자로 곡 찾기" autocomplete="off" enterkeyhint="search" aria-label="곡 찾기"></label>${O.pad ? `<button class="se-i2" data-se="pad" id="sePadB" aria-label="번호판">${ico('pad')}</button>` : ''}<button class="se-i2 se-rb hidden" data-se="res" id="seResB"></button><button class="se-i2 hidden" data-se="x" id="seX" aria-label="닫기">${ico('x')}</button></div>
   <div id="seTip" class="card hidden"><h2>목록에 반주기가 없을 때</h2><ol class="se-ol"><li>반주기의 리모컨을 켠 채 휴대폰에 등록하세요.</li><li>휴대폰 설정의 앱에서 Chrome을 누르세요.</li><li>권한에서 근처 기기를 허용하세요.</li><li>강제 중지를 누르고 크롬을 다시 여세요.</li></ol><button class="btn wide" data-se="tip">알겠습니다</button></div>
   <div id="seMain"><div class="se-a">
     <div class="se-now"><img id="sePic" class="hidden" alt="반주기 화면"><div class="se-ti"><b id="seT"></b><span id="seL"></span><span id="seD"></span></div><button class="btn pri hidden" data-se="conn" id="seConn">연결하기</button></div>
@@ -213,6 +217,7 @@ const Selah = (() => {
     <div class="se-rows" id="seRows"></div>
     <div id="seLoad" class="se-load"><b>제목으로 찾으려면 곡 목록이 필요합니다</b><p>처음 한 번만 하시면 됩니다.</p>
       <a class="btn pri wide" href="${SelahSongs.ADDRESS}" id="seGet">1. 셀라 홈페이지에서 목록 받기</a><button class="btn wide" data-se="file">2. 받은 파일 넣기</button><p>다른 폰에서 보낸 작은 목록 파일도 됩니다.</p><p id="seBusy"></p></div></div>
+  <div id="seRes" class="se-find hidden"><div class="se-rows" id="seResL"></div><p class="se-none se-wrap">반주기가 알려 주지 않아 이미 나온 곡도 남아 있습니다. 여기서 지워도 반주기의 예약은 그대로입니다.</p><button class="btn wide" data-se="resx">목록 모두 지우기</button></div>
   <div id="sePad" class="se-pad hidden">
     <div class="se-seg">${['new', 'old', 'gospel'].map(k => `<button data-bk="${k}">${SelahSongs.NAMES[k]}</button>`).join('')}</div>
     <div class="se-show"><b id="seN"></b><span id="seNm"></span></div>
@@ -246,6 +251,9 @@ const Selah = (() => {
       else if (d.rv) sing('reserve', +d.rv);
       else if (d.vs) recite(+d.vs);
       else if (d.more){ F.max += 200; rows(); }
+      else if (d.rx) unbook(+d.rx);
+      else if (d.se === 'res') panel('res');
+      else if (d.se === 'resx'){ unbook(); panel(''); }
       else if (d.se === 'x') panel('');
       else if (d.se === 'pad') panel(F.at === 'pad' ? '' : 'pad');
       else if (d.se === 'conn') connect();
@@ -315,7 +323,9 @@ const Selah = (() => {
     const on = ready(), p = viaPc(), n = now(), ok = supported() || !!p, tip = X.tip && !X.want && !p, s = p ? ['교회 컴퓨터가 연결하지 않았습니다', '반주기의 리모컨과 블루투스를 켜 주세요'] : ok ? ST[X.st] || ST.off : ['크롬에서 열어 주세요', '안드로이드폰의 크롬에서만 됩니다'];
     put('#seT', on ? n.t || '곡을 골라 주세요' : s[0]); put('#seL', on ? n.l || (n.t ? '' : '위에서 찾아 누르면 됩니다') : s[1]); put('#seD', on && n.did ? '보낸 것  ' + n.did : on && !p && X.st === 'silent' ? '반주기가 답하지 않지만 눌러 보실 수 있습니다' : ''); q('.se-now').classList.toggle('no', !on);
     hide('#seConn', on || X.want || !ok && !/Android/.test(navigator.userAgent)); put('#seConn', ok ? '연결하기' : '크롬으로 열기');
-    hide('#seTip', !tip); hide('#seMain', tip || F.at); hide('#seFind', F.at !== 'find'); hide('#sePad', F.at !== 'pad'); hide('#seX', !F.at); hide('#sePadB', F.at);
+    hide('#seTip', !tip); hide('#seMain', tip || F.at); hide('#seFind', F.at !== 'find'); hide('#sePad', F.at !== 'pad'); hide('#seRes', F.at !== 'res');
+    const bk = booked(); hide('#seResB', F.at || !bk.length); put('#seResB', '예약 ' + bk.length);
+    if (F.at === 'res') q('#seResL').innerHTML = bk.map((x, i) => { const k = SelahSongs.read(x.w), s = SelahSongs.get(x.w), l = k ? SelahSongs.label(k[0], k[1]) : '', d = new Date(x.at); return `<div class="se-i"><button disabled><b>${i + 1}. ${esc(s ? s.title : l)}</b><span>${esc(s ? l + ', ' : '')}${d.getHours()}:${pad(d.getMinutes(), 2)}에 보냄${x.f ? ', 우선예약' : ''}</span></button><button class="btn sm" data-rx="${x.at}">지우기</button></div>`; }).join('') || '<p class="se-none">보낸 예약이 없습니다.</p>'; hide('#seX', !F.at); hide('#sePadB', F.at);
     root.querySelectorAll('[data-sb]').forEach(b => { b.disabled = !on; });
     const sg = v => v ? (v > 0 ? '+' : '−') + Math.abs(v) : '원래'; put('#seK', sg(n.k)); put('#seS', sg(n.s));
     for (const [k, ids] of [['rep', ['rOff', 'rVerse', 'rChorus', 'rOne']], ['int', ['allP', 'preS', 'intS', 'allS']]]) root.querySelectorAll(`[data-seg=${k}] button`).forEach(b => { const a = ids.indexOf(b.dataset.sb) === n[k]; b.classList.toggle('on', a); b.setAttribute('aria-pressed', a); });

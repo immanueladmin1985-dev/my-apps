@@ -39,7 +39,7 @@ selah.start();
 - `connect(addr)`: 주소가 없으면 전에 쓰던 반주기, 없으면 이름이 셀라로 보이는 기기에 연결합니다. 끊기면 저절로 다시 연결합니다. `units()` 는 주변 기기 목록(10초쯤), `disconnect()` 는 끊기.
 - `play(곡)`: 선곡하고 0.7초 뒤 시작. `pick`, `reserve`, `first`: 선곡, 예약, 우선예약. 곡은 `{ book: 'new' | 'old' | 'gospel', no: 305 }` 이거나 `find` 가 준 것.
 - `press(k)`: `start pause stop keyDown keyOrg keyUp tempoDown tempoOrg tempoUp verse1 verseNext back beatBack beatNext next repVerse repChorus repSong repOff introShort interShort bothShort interAll worship invite1 invite2 lord creed`
-- `now`: 지금 상태 `{ w, t, l, k, s, rep, int, did, at }`. 곡 번호, 제목, 책과 번호, 음정, 템포, 반복(0 없음, 1 절, 2 후렴, 3 한 곡), 전간주(0 모두, 1 전주 짧게, 2 간주 짧게, 3 둘 다 짧게), 마지막으로 보낸 것. 반주기가 답하지 않으므로 **보낸 것을 센 값**입니다. 새 곡을 고르면 음정과 템포는 0으로 돌아갑니다. 바뀔 때마다 `onState` 를 부릅니다.
+- `now`: 지금 상태 `{ w, t, l, k, s, rep, int, did, at, q }`. 곡 번호, 제목, 책과 번호, 음정, 템포, 반복(0 없음, 1 절, 2 후렴, 3 한 곡), 전간주(0 모두, 1 전주 짧게, 2 간주 짧게, 3 둘 다 짧게), 마지막으로 보낸 것. 반주기가 답하지 않으므로 **보낸 것을 센 값**입니다. 새 곡을 고르면 음정과 템포는 0으로 돌아갑니다. 바뀔 때마다 `onState` 를 부릅니다.
 - `brief()`, `phone(c, a)`: 폰 리모컨용(아래 3번).
 - `reading(번호)`: 교독문. `1` 부터 `state.readings` 까지.
 - `find(글, 책, 몇 개)`: 번호, 제목, 첫 글자(ㄴㄱㅇ), 가사로 찾습니다. 목록이 없으면 번호만 됩니다. `getSongs()` 는 회사 홈페이지에서 목록(120MB 안팎)을 한 번 받아 둡니다. 사용자가 [곡 목록 받기]를 눌렀을 때만 부릅니다.
@@ -74,6 +74,7 @@ const r = selah.phone(c, a); if (r !== undefined) return r; // 약속(Promise). 
 | `selahDo` | `{ k }` | 빈 글 |
 | `selahSong` | `{ how: 'play'\|'pick'\|'reserve'\|'first', w }` | 빈 글 |
 | `selahRead` | `{ no }` | 빈 글 |
+| `selahQ` | `{ at }` (없으면 모두) | 빈 글. 보낸 예약 목록 `now.q`(`{ w, at, f }`)에서만 지움 |
 | `selahLink` | `{ on }` | 빈 글 |
 | `selahList` | `{ from }` | `{ n, list }` 400곡씩, 25KB 안팎 |
 | `selahShot` | `{}` | `{ d: 'data:image/jpeg;base64,...' }` |

@@ -10,7 +10,10 @@ const KEYS = ['start', 'pause', 'stop', 'keyDown', 'keyOrg', 'keyUp', 'tempoDown
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // 반주기는 버전 말고는 답하지 않아서, 보낸 것을 세어 지금 상태를 기억함. 폰의 js/selah.js 와 같은 모양
 // w 번호 · t 제목 · l 책과 번호 · k 음정 · s 템포 · rep 반복(0 없음 1 절 2 후렴 3 한 곡) · int 전간주(0 모두 1 전주 2 간주 3 둘 다) · did 마지막으로 보낸 것
-const NOW = { w: 0, t: '', l: '', k: 0, s: 0, rep: 0, int: 0, did: '', at: 0 };
+const NOW = { w: 0, t: '', l: '', k: 0, s: 0, rep: 0, int: 0, did: '', at: 0, q: [] };
+// 보낸 예약 { w 번호, at 보낸 때, f 우선예약이면 1 }. 반주기가 답하지 않아 나온 곡도 남으므로 사람이 지우고, 6시간이 지나면 저절로 빠짐
+const queue = (w, f) => n => { const e = { w, at: Math.max(Date.now(), ...n.q.map(x => x.at + 1)), f }; n.q = f ? [e, ...n.q] : [...n.q, e]; };
+const recent = n => ({ ...n, q: n.q.filter(x => Date.now() - x.at < 6 * 3600000) });
 const fresh = (t, l, w) => n => Object.assign(n, { w: w || 0, t, l, k: 0, s: 0 });
 const MOVE = { keyDown: n => { n.k--; }, keyUp: n => { n.k++; }, keyOrg: n => { n.k = 0; }, tempoDown: n => { n.s--; }, tempoUp: n => { n.s++; }, tempoOrg: n => { n.s = 0; },
   repOff: n => { n.rep = 0; }, repVerse: n => { n.rep = 1; }, repChorus: n => { n.rep = 2; }, repSong: n => { n.rep = 3; }, interAll: n => { n.int = 0; }, introShort: n => { n.int = 1; }, interShort: n => { n.int = 2; }, bothShort: n => { n.int = 3; },
@@ -68,7 +71,7 @@ function createSelah({ exe, args = [], onState = () => {}, shot = null, playGap 
   const did = (what, f) => { if (f) f(now); now.did = what; now.at = Date.now(); set(state); };
   async function press(k){ if (!KEYS.includes(k)) throw new Error('없는 단추입니다.'); const m = await call('do', { k }); did(m.did, MOVE[k]); return m; }
   async function pick(s){ const m = await call('pick', song(s)), name = m.did.replace(/^선곡 /, ''); did('선곡', fresh(m.title || name, m.title ? name : '', m.wire)); return m; }
-  async function put(c, s){ const m = await call(c, song(s)); did(c === 'first' ? '우선예약' : '예약'); return m; }
+  async function put(c, s){ const m = await call(c, song(s)); did(c === 'first' ? '우선예약' : '예약', queue(m.wire, c === 'first' ? 1 : 0)); return m; }
   async function reading(n){ const m = await call('reading', { no: n }); did(m.did, fresh(m.did + '번', '낭독')); return m; }
   // 선곡한 다음 바로 시작. 그사이 다른 곡을 누르면 앞의 시작은 보내지 않는다
   async function play(s){ const me = ++lastPlay, m = await pick(s); await wait(playGap); if (me === lastPlay) await press('start'); return m; }
@@ -81,7 +84,7 @@ function createSelah({ exe, args = [], onState = () => {}, shot = null, playGap 
     connect(addr){ linked = true; return call('connect', addr ? { addr } : {}, 40000).catch(e => { linked = false; throw e; }); },
     disconnect(){ linked = false; return call('disconnect'); },
     units: () => call('units', {}, 40000).then(m => m.units),
-    get now(){ return { ...now }; },
+    get now(){ return recent(now); },
     press, pick, reading, play,
     reserve: s => put('reserve', s),
     first: s => put('first', s),
@@ -89,7 +92,7 @@ function createSelah({ exe, args = [], onState = () => {}, shot = null, playGap 
     getSongs: () => call('songs', {}, 180000).then(m => m.count),
     log: () => call('log').then(m => m.text),
     // 폰의 state 에 넣을 것. 부품이 안 떠 있으면 undefined 라서 폰은 블루투스만 씀
-    brief(){ return state.run ? { s: state.state, can: state.can, v: state.version, r: state.readings, shot: !!shot, list: state.songs, now: { ...now } } : undefined; },
+    brief(){ return state.run ? { s: state.state, can: state.can, v: state.version, r: state.readings, shot: !!shot, list: state.songs, now: recent(now) } : undefined; },
     // 폰의 명령. selah 로 시작하지 않으면 undefined 를 돌려주므로 지금 있는 명령 처리 앞에 둠. 실패하면 한국어 오류를 냄
     phone(c, a){
       if (!/^selah[A-Z]/.test(c)) return undefined;
@@ -99,6 +102,8 @@ function createSelah({ exe, args = [], onState = () => {}, shot = null, playGap 
         if (c === 'selahDo'){ await press(String(a.k)); return ''; }
         if (c === 'selahSong'){ const f = { play, pick, reserve: s => put('reserve', s), first: s => put('first', s) }[['play', 'pick', 'reserve', 'first'].includes(a.how) ? a.how : 'pick']; await f({ wire: w || -1 }); return ''; }
         if (c === 'selahRead'){ await reading(Number.isInteger(a.no) ? a.no : 0); return ''; }
+        // 보낸 예약 목록에서만 지움 (반주기의 예약은 그대로). at 이 없으면 모두
+        if (c === 'selahQ'){ now.q = a.at ? now.q.filter(x => x.at !== a.at) : []; set(state); return ''; }
         if (c === 'selahLink'){ if (a.on) await this.connect(); else await this.disconnect(); return ''; }
         if (c === 'selahList'){ const m = await call('list', { from: Number.isInteger(a.from) && a.from > 0 ? a.from : 0, max: 400 }); return { n: m.n, list: m.list }; }
         if (c === 'selahShot'){

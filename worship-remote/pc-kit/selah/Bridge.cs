@@ -100,8 +100,8 @@ namespace SelahRemote
                 case "units": Units(id, l => { var a = new List<object>(); foreach (var d in l) a.Add(D("addr", d.Addr.ToString("X12", CultureInfo.InvariantCulture), "name", d.Name, "paired", d.Paired, "likely", Rank(d) > 0)); Yes(id, "units", a); }); break;
                 case "do": { KeyValuePair<string, byte[]> k; if (!Keys.TryGetValue(Str(q, "k"), out k)) throw new FormatException("없는 단추"); Send(id, k.Value, k.Key); break; }
                 case "pick": { int w = Wire(q); Send(id, Proto.Pick(w), "선곡 " + Called(w), "wire", w, "title", book == null || book.Get(w) == null ? "" : book.Get(w).Title); break; }
-                case "reserve": { int w = Wire(q); Send(id, Proto.Reserve(w), "예약 " + Called(w)); break; }
-                case "first": { int w = Wire(q); Send(id, Proto.ReserveFirst(w), "우선예약 " + Called(w)); break; }
+                case "reserve": { int w = Wire(q); Send(id, Proto.Reserve(w), "예약 " + Called(w), "wire", w); break; }
+                case "first": { int w = Wire(q); Send(id, Proto.ReserveFirst(w), "우선예약 " + Called(w), "wire", w); break; }
                 case "reading": { int n = Num(q, "no"); if (n < 1 || n > p.Readings) throw new FormatException("없는 교독문 번호"); Send(id, Proto.Reading(n), "교독문 " + n); break; }
                 case "find":
                     {
