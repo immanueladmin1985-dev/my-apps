@@ -247,7 +247,8 @@ ok('카드 알림 화면', see('알림 읽기 켜기', 20))
 shot('05-card')
 press('[data-n=listen]')
 time.sleep(3)
-ok('알림 읽기 설정이 열림', '부부 가계부' in ui())
+ok('알림 읽기 설정이 열림', until(lambda: '부부 가계부' in ui() and P not in top(), 30), top())
+shot('05b-listen')
 sh(f'cmd notification allow_listener {P}/{P}.AlertService')
 # 연결 전에 온 것은 쌓아 둔다
 post('a1', '15880000', card(1, '5,000', '시험가게일'))
@@ -271,7 +272,7 @@ ok('비밀키는 화면에 없음', KEY not in (js('document.documentElement.out
 shot('06-linked')
 sh('input keyevent KEYCODE_BACK')
 time.sleep(2)
-ok('뒤로 누르면 창만 닫힘', P in top() and js("document.querySelectorAll('.sheet').length") == 0, top())
+ok('뒤로 누르면 창만 닫힘', until(lambda: js("document.querySelectorAll('.sheet').length") == 0, 10) and P in top(), [top(), js("JSON.stringify([history.state,Back.stack.length,document.querySelectorAll('.sheet').length,document.hasFocus()])")])
 
 # 한도 알림: 켤 때 이미 넘은 것은 조용히, 그 뒤에 넘은 것만
 sh(f'pm grant {P} android.permission.POST_NOTIFICATIONS')
