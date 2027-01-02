@@ -35,9 +35,11 @@
 | `watchOff` | `{}` | `phones[by]` 지움 | 짧은 글 |
 | `watchSet` | `{ sched }` | `cleanSched(sched)` 결과를 저장. 오류면 그 글로 실패 답 | 짧은 글 |
 | `watchTest` | `{}` | 보낸 폰에만 `{ k:'test', t:'시험 알림입니다', b:'교회 컴퓨터가 보낸 알림이 잘 도착했습니다.', tag:'wr-test' }` 를 `sendPush`. 실패면 실패로 답함 | 짧은 글 |
-| `watchBox` | `{}` | **허락할 때 이름이 `교회 밖 점검` 이었던 기기에만** `{ pub, priv, subs:[endpoint…], sched }` 를 답하고 `awayAt` 을 지금으로 적음. 다른 기기에는 실패로 답함 | 객체 |
+| `watchBox` | `{}` | **허락할 때 이름이 `교회 밖 점검` 이었던 기기에만** `{ pub, priv, subs:[endpoint…], sched, off:['2027-01-02'…] }` (`off`: 기도회 쉬는 날) 를 답하고 `awayAt` 을 지금으로 적음. 다른 기기에는 실패로 답함 | 객체 |
 
 폰 연결을 빼면(`allow` 삭제) `phones` 에서도 지웁니다.
+
+폰 권한: `allow/{uid}/role` 이 `manager` 면 관리자(예배 PPT, 반주기, 소리만), 없으면 마스터입니다. PC가 명령을 막고 폰은 단추를 숨깁니다. 관리자로 바꾼 폰도 `phones` 에서 지웁니다. `교회 밖 점검` 은 `watchBox` 만 됩니다.
 
 ## 4. 폰에 보여 줄 상태
 
@@ -57,7 +59,7 @@ watch: { v: 1, pub: keys.pub, sched, ph: Object.keys(phones).map(u => u.slice(0,
 
 - `obs`: obs-websocket 에 연결되면 `true`. 연결이 안 되면 `obs64.exe` 가 있는지 봅니다. 프로세스도 없으면 `false`, 프로세스는 있는데 연결만 안 되면 `null`.
 - `live`: `GetStreamStatus` 의 `outputActive` 가 참이고 `outputBytes` 가 지난번보다 늘었으면 `true`. `outputActive` 가 거짓이거나 `outputBytes` 가 그대로면 `false`. 처음 한 번은 `outputActive` 만 봅니다.
-- `yt`: 오늘 유튜브 방송 목록(지금의 `ytList`)에 라이브 중인 것이 있으면 `true`, 예정된 방송만 있으면 `false`, 방송이 없거나 못 읽으면 `null`. 사용량 제한이 있으므로 `live` 가 참인데 아직 라이브를 못 봤을 때만 1분에 한 번 읽고, 한 번 `true` 가 되면 그 예배에서는 더 읽지 않습니다.
+- `yt`: 오늘 유튜브 방송 목록(지금의 `ytList`)에 라이브 중인 것이 있으면 `true`, 예정된 방송만 있으면 `false`, 못 읽으면 `null`. 기도회는 예약 없이 바로 켜지므로 읽었는데 방송이 없으면 `false`. 사용량 제한이 있으므로 `live` 가 참인데 아직 라이브를 못 봤을 때만 1분에 한 번 읽고, 한 번 `true` 가 되면 그 예배에서는 더 읽지 않습니다.
 - `cam`: 아래 6번.
 
 돌아온 `out` 의 알림을 `phones` 모두에 `sendPush(sub, 알림, keys)` 로 보냅니다. 답의 `gone` 이 참이면 그 폰을 `phones` 에서 지웁니다. 실패했고 `gone` 이 아니면 10초 뒤 한 번만 다시 보냅니다.

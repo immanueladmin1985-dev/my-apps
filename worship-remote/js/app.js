@@ -45,7 +45,8 @@ async function boot(){
   try{ await fb(); }catch(e){ V.screen = 'err'; V.err = /admin-restricted|operation-not-allowed/.test(e.code || '') ? 'Firebase 익명 로그인이 꺼져 있습니다.' : '인터넷에 연결하지 못했습니다.'; render(); setTimeout(boot, 8000); return; }
   // 허락받았는지
   listen(P('allow/' + V.uid), 'value', s => {
-    const ok = !!s.val();
+    const ok = !!s.val(); V.mgr = ok && s.val().role === 'manager';
+    if (ok && V.screen === 'main'){ mgrTab(); if (V.mgr && window.Watch) Watch.close(); render(); }
     if (ok && V.screen !== 'main') startMain();
     else if (!ok && V.screen === 'main'){ stopAll(); V.screen = 'pair'; V.req = null; toast('PC에서 이 핸드폰 연결을 뺐습니다. 다시 요청해 주세요.', 'warn'); boot(); }
     else if (!ok && V.screen !== 'pair' && V.screen !== 'main'){ V.screen = 'pair'; render(); }
@@ -61,7 +62,7 @@ async function askJoin(){
 function guessName(){ const ua = navigator.userAgent; return /iPhone/.test(ua) ? '아이폰' : /iPad/.test(ua) ? '아이패드' : /SM-|Samsung/i.test(ua) ? '갤럭시' : /Android/.test(ua) ? '안드로이드 핸드폰' : '핸드폰'; }
 
 function startMain(){
-  V.screen = 'main'; render();
+  V.screen = 'main'; mgrTab(); render();
   listen(P('pc'), 'value', s => { V.pc = s.val(); paintPc(); if (window.Watch){ Watch.paint(); Watch.syncUp(); } });
   listen(P('state'), 'value', s => {
     const v = s.val(); let st = null; try{ st = v ? JSON.parse(v.j) : null; }catch(e){}
@@ -108,6 +109,9 @@ async function act(c, a, o = {}){
 const TABS = { show: '화면 넘기기', yt: '유튜브', setup: '예배 세팅', snd: '소리', up: '영상', shorts: '쇼츠 만들기', selah: '반주기' };
 // PC와 잇지 않아도 쓰는 탭
 const SOLO = ['shorts', 'selah'];
+// 관리자 폰(PC에서 정함)은 예배 PPT, 반주기, 소리만 보임. 실제로 막는 것은 PC 프로그램
+const MGR_TABS = ['show', 'snd', 'selah'];
+function mgrTab(){ if (V.mgr && !MGR_TABS.includes(S.tab)){ S.tab = 'show'; save(); } }
 // 반주기 탭이 교회 컴퓨터를 거쳐 조작할 때 쓰는 길
 const SELAH = { st: () => V.screen === 'main' && V.pc && V.pc.on && V.st && V.st.selah || null, pic: () => !!(V.screen === 'main' && V.pc && V.pc.on && V.st && (V.st.mgShot || V.st.selah && V.st.selah.shot)), send: (c, a, ms) => send(c, a, ms),
   ask: (t, l) => modal(`<p class="msg">${esc(t)}</p>`, [{ label: '닫기', val: false }, { label: l, val: true, cls: 'red' }]) };
@@ -122,7 +126,8 @@ function render(){
   const shortsOn = S.tab === 'shorts' && (V.screen === 'main' || V.shortsOnly);
   const selahOn = S.tab === 'selah';
   $('#tabs').classList.toggle('hidden', V.screen !== 'main' && !V.shortsOnly && !selahOn);
-  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
+  const mgr = V.mgr && V.screen === 'main'; $('#tabs').classList.toggle('mgr', mgr);
+  document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === S.tab); b.classList.toggle('hidden', mgr && !MGR_TABS.includes(b.dataset.tab)); });
   const m = $('#main');
   if (shortsOn){ if (!m.querySelector('#sh-root')){ m.innerHTML = Shorts.html(); Shorts.mount(m.querySelector('#sh-root').parentNode, toast); } return; }
   // 반주기 탭은 폰이 반주기와 바로 이어지므로, PC 상태가 바뀌어도 다시 그리지 않음
@@ -469,7 +474,7 @@ function settings(){
     <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
       <button class="btn sm ${FS.supported() ? '' : 'hidden'}" id="sFS">${FS.on() ? '전체화면 끝내기' : '전체화면 켜기'}</button>
       <button class="btn sm ${sa ? 'hidden' : ''}" id="sInst">홈 화면에 설치하기</button>
-      ${V.screen === 'main' && window.Watch ? '<button class="btn sm" id="sWatch">문제 알림</button>' : ''}
+      ${V.screen === 'main' && !V.mgr && window.Watch ? '<button class="btn sm" id="sWatch">문제 알림</button>' : ''}
       ${S.room ? '<button class="btn sm" id="sUnpair">이 핸드폰 연결 끊기</button>' : ''}
     </div>
     <p class="dim" style="margin-top:12px">이 핸드폰 확인 번호: ${V.uid ? code4(V.uid) : '-'}</p>`, [{ label: '닫기', val: true, cls: 'pri' }]);

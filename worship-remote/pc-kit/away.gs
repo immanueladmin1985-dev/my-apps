@@ -31,7 +31,8 @@ function tick() {
 }
 function look() {
   var P = props(), now = Date.now(), box = JSON.parse(P.getProperty('box') || 'null'), age = now - Number(P.getProperty('boxAt') || 0);
-  var w = box ? windowAt(box.sched, now) : null;
+  // off: 기도회 쉬는 날(한국 날짜)에는 보지 않는다
+  var w = box && (box.off || []).indexOf(new Date(now + KST).toISOString().slice(0, 10)) < 0 ? windowAt(box.sched, now) : null;
   // 점검할 시간이 아니면 여섯 시간에 한 번만 새 설정을 받으러 간다
   if (!w && box && age < 6 * 3600000) return;
   var A = login();
@@ -58,7 +59,7 @@ function fetchBox(A, P) {
     db(A, 'res/' + A.uid + '/' + id, 'delete');
     if (!v.ok) { console.log('교회 컴퓨터 프로그램에 아직 점검 기능이 없습니다.'); return; }
     var b = JSON.parse(v.m);
-    if (b && b.pub && b.priv && b.sched) P.setProperties({ box: JSON.stringify({ pub: b.pub, priv: b.priv, subs: b.subs || [], sched: b.sched }), boxAt: String(Date.now()) });
+    if (b && b.pub && b.priv && b.sched) P.setProperties({ box: JSON.stringify({ pub: b.pub, priv: b.priv, subs: b.subs || [], sched: b.sched, off: b.off || [] }), boxAt: String(Date.now()) });
     return;
   }
 }

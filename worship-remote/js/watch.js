@@ -54,7 +54,7 @@ window.Watch = (() => {
   }
   // 앱을 열 때: 알림 주소가 바뀌었거나 PC 목록에서 빠졌으면 조용히 맞춘다
   async function syncUp(){
-    const w = info(), m = mine(); if (!w || !pcOn()) return;
+    const w = info(), m = mine(); if (!w || !pcOn() || V.mgr) return;
     const k = [w.pub, listed(w), !!m.off, !!m.ep].join('|'); if (W.sync === k || Date.now() - W.fail < 60000) return; W.sync = k;
     try{
       if (m.off){ await send('watchOff', {}); m.off = false; save(); return; }
