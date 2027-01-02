@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ac">#1F6B57</color><color name="on_ac">#FFFFFF</color><color name="bg">#F6F6F3</color><color name="tx">#1B1D1A</color>
+    <color name="tx2">#5C615A</color><color name="line">#DEDFD9</color><color name="warn">#B85A00</color>
+    <color name="icon">#1F6B57</color>
+</resources>
