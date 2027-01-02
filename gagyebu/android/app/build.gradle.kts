@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId = "kr.immanuel.gagyebu.alert"
-        minSdk = 26
+        minSdk = 27
         targetSdk = 34
         versionCode = vc
         versionName = "1.0.$vc"
