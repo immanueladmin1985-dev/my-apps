@@ -1,4 +1,4 @@
-name: 가계부 카드 알림 APK 빌드
+name: 부부 가계부 앱 빌드
 
 on:
   workflow_dispatch:
@@ -31,6 +31,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.14.3'
@@ -41,6 +44,8 @@ jobs:
             :app:testDebugUnitTest :app:assembleRelease :app:assembleDebug 2>&1 | tee dist/build.txt
           cp gagyebu/android/app/build/outputs/apk/release/*.apk dist/phone-unsigned.apk
           echo "${{ github.run_number }}" > dist/version.txt
+      - name: 시험에 쓸 Firebase 에뮬레이터
+        run: mkdir -p /tmp/gg && npm --prefix /tmp/gg i --no-audit --no-fund firebase-tools@14.27.0 > /dev/null
       - name: 가상 폰 준비
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

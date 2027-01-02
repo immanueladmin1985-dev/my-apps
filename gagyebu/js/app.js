@@ -100,8 +100,8 @@ function settings() {
   ${[u.uid].concat(other).map(k => `<button data-name="${k}">${ic('user-round')}<b class="one">${k === u.uid ? '내 이름' : '배우자 이름'}</b><span>${esc(Store.nameOf(k))}</span></button>`).join('')}</div>
   ${planMenu(b)}${alertMenu(b)}<div class="sec"><h2>자료</h2></div><div class="menu">${b('trash', 'trash-2', '휴지통', trash ? trash + '건' : '비어 있음')}${b('import', 'upload', '설정 파일 불러오기')}${b('export', 'download', '내역 파일로 받기')}</div>
   <div class="sec"><h2>이 폰</h2></div><div class="menu">${isStandalone() ? '' : b('install', 'smartphone', '홈 화면에 설치하기')}${b('logout', 'log-out', '로그아웃')}</div>
-  ${isPC() ? '' : sw('autoFS', S.autoFS, '자동 전체화면')}
-  <p class="dim pad">${esc(u.email)}<br>아이콘 Lucide, 글꼴 Pretendard</p>`;
+  ${isPC() || Native.on ? '' : sw('autoFS', S.autoFS, '자동 전체화면')}
+  <p class="dim pad">${esc(u.email)}${Native.on ? `<br>앱 버전 ${APP_VER}` : ''}<br>아이콘 Lucide, 글꼴 Pretendard</p>`;
 }
 
 /* 수입·고정비·카드 메뉴 */
@@ -148,7 +148,7 @@ function form(id, it) {
     if (it) {
       $('#fSkip', box).onclick = () => { Store.doneCheck(it.id, 'skip', 'skip', ''); h.close(); toast('적지 않았습니다'); };
       if ($('#fFix', box)) $('#fFix', box).onclick = () => pickFix(it, () => h.close());
-      if ($('#fCopy', box)) $('#fCopy', box).onclick = () => navigator.clipboard.writeText(it.text).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다', 'err'));
+      if ($('#fCopy', box)) $('#fCopy', box).onclick = () => copyText(it.text).then(() => toast('복사했습니다'), () => toast('복사하지 못했습니다', 'err'));
     }
     marks(); if (!old && !(it && it.p)) setTimeout(() => a.focus(), 60);
     if (old) { $('#fDel', box).onclick = () => { h.close(); remove(id); }; $('#fHist', box).onclick = () => showHistory(id, '바뀐 기록'); }
@@ -247,11 +247,13 @@ function importFile() {
     limitSheet({ items: it, deliveryCount: d.limits.deliveryCount | 0 }); toast('파일을 읽었습니다. 확인하고 저장을 눌러 주세요');
   });
 }
+const copyText = t => (Native.on ? Promise.resolve(Native.call('copy', t)) : navigator.clipboard.writeText(t));
 async function exportFile() {
   let l; try { l = await Store.everyTx(); } catch (e) { toast('내역을 모두 불러오지 못했습니다', 'err'); return; }
   const q = x => { x = String(x == null ? '' : x); if (/^[=+\-@\t]/.test(x)) x = "'" + x; return `"${x.replace(/"/g, '""')}"`; };
   const rows = [['날짜', '시각', '금액', '항목', '결제수단', '할부', '가게', '메모', '쓴 사람', '적은 사람', '대신 결제', '지움']].concat(sortTx(l).map(t => [t.date, t.time, t.amount, catName(t.cat), payOf(t.pay).name, t.inst || '', t.open ? t.shop : '숨김', t.open ? t.memo : '숨김', Store.nameOf(t.who), Store.nameOf(t.by), t.proxy ? 'O' : '', t.deleted ? 'O' : '']));
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' })); a.download = `가계부_${today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(`${l.length}건을 파일로 받았습니다`);
+  const csv = '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n'); if (Native.on) { Native.call('save', { name: `가계부_${today()}.csv`, text: csv }); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `가계부_${today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(`${l.length}건을 파일로 받았습니다`);
 }
 async function logout() {
   if (Store.st.phase === 'ready') {
@@ -298,8 +300,12 @@ let day = today();
 function tick() { if (today() === day) return; if (UI.month === monthOf(day)) UI.month = monthOf(today()); day = today(); paint(); }
 setInterval(tick, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 
-/* '가계부 카드 알림' 앱에서 넘어오면(#link) 로그인하고 자료를 읽은 뒤 연결 창을 연다 */
-let wantLink = location.hash === '#link'; if (wantLink) history.replaceState(null, '', location.pathname);
-Store.on(() => { if (!wantLink || Store.st.phase !== 'ready' || !Store.st.hook) return; wantLink = false; linkSheet(); });
+/* 앱이 부르는 것: 로그인 표, 바뀐 상태, 파일 저장 결과 */
+window.onNative = (name, d) => {
+  if (name === 'login') Store.loginToken(d).catch(e => toast(`로그인하지 못했습니다. 다시 눌러 주세요 (${e.code || ''})`, 'err'));
+  else if (name === 'state') { Native.st = d || {}; paint(); if (Native.redraw) Native.redraw(); }
+  else if (name === 'say') toast(d.msg, d.err ? 'err' : '');
+};
+watchNotices();
 Store.on(paint); paint();
 Store.init(window.GAGYEBU_FIREBASE, m => toast(m, 'err'));

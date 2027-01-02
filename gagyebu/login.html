@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>try { if (matchMedia('(prefers-color-scheme: dark)').matches) document.documentElement.dataset.theme = 'dark'; } catch (e) {}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="icon-192.png">
+<title>부부 가계부 로그인</title>
+<link rel="stylesheet" href="../ui/base.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<main id="view"><div class="gate"><h1>부부 가계부</h1><p id="msg">구글 계정을 고르면 앱으로 돌아갑니다.</p><button class="btn lg wide pri" id="go">구글로 로그인</button><a class="btn lg wide pri" id="back" hidden>앱으로 돌아가기</a></div></main>
+<script src="vendor/firebase/firebase.js"></script>
+<script src="js/firebase-config.js"></script>
+<script>
+'use strict';
+/* 구글은 앱 안 화면(WebView)에서의 로그인을 막습니다. 앱이 이 쪽을 브라우저로 열고, 받은 로그인 표를 그 앱에만 돌려줍니다.
+   이 브라우저의 가계부 로그인은 건드리지 않습니다(따로 쓰고 바로 지움). */
+const $ = s => document.querySelector(s), nonce = (/^#n=([0-9a-f]{32})$/.exec(location.hash) || [])[1], cfg = window.GAGYEBU_FIREBASE;
+history.replaceState(null, '', location.pathname);
+if (!nonce || !cfg) { $('#msg').textContent = '부부 가계부 앱에서 구글로 로그인을 눌러 주세요.'; $('#go').hidden = true; }
+else {
+  const auth = FB.getAuth(FB.initializeApp(cfg, 'login')); auth.useDeviceLanguage();
+  if (cfg.emulator && location.hostname === '127.0.0.1') FB.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+  $('#go').onclick = async () => {
+    const b = $('#go'), pr = new FB.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' }); b.disabled = true;
+    try {
+      const c = FB.GoogleAuthProvider.credentialFromResult(await FB.signInWithPopup(auth, pr)); if (!c || !c.idToken) throw new Error('no-token');
+      const u = `intent://login?n=${nonce}&t=${encodeURIComponent(c.idToken)}#Intent;scheme=gagyebu-alert;package=kr.immanuel.gagyebu.alert;end`;
+      FB.signOut(auth).catch(() => {});
+      b.hidden = true; $('#back').hidden = false; $('#back').href = u; $('#msg').textContent = '로그인했습니다. 저절로 돌아가지 않으면 아래를 눌러 주세요.'; location.href = u;
+    } catch (e) {
+      b.disabled = false; if (/popup-closed|cancelled-popup/.test(e.code || '')) return;
+      $('#msg').textContent = /popup-blocked/.test(e.code || '') ? '팝업이 막혔습니다. 팝업을 허용하고 다시 눌러 주세요.' : `로그인하지 못했습니다. 이 화면을 사진으로 보내 주세요. (${e.code || e.message || ''})`;
+    }
+  };
+}
+</script>
+</body>
+</html>

@@ -21,7 +21,7 @@ class AlertService : NotificationListenerService() {
         work.execute { if (take(sbn)) send() }
     }
 
-    private fun send() { SendJob.plan(this); if (Box(this).flush()) SendJob.cancel(this) }
+    private fun send() { SendJob.plan(this); val b = Box(this); val n = b.sent; if (b.flush()) SendJob.cancel(this); if (b.sent > n) NoticeJob.soon(this); MainActivity.changed() }
 
     private fun watched(app: String) = app in Filter.APPS || (BuildConfig.DEBUG && app == "com.android.shell")
 
@@ -29,9 +29,9 @@ class AlertService : NotificationListenerService() {
         if (!watched(sbn.packageName) || sbn.notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return false
         val x = sbn.notification.extras; val title = x.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
         // 가상 폰 시험: 제목이 카드로 끝나면 카톡, 아니면 문자로 본다
-        val app = if (sbn.packageName != "com.android.shell") sbn.packageName else if (title.startsWith("카톡")) Filter.KAKAO else "com.samsung.android.messaging"
+        val app = if (sbn.packageName != "com.android.shell") sbn.packageName else if (title.startsWith("카톡")) Filter.KAKAO else if (title.startsWith("케이비")) Filter.KBPAY else "com.samsung.android.messaging"
         val at = sbn.notification.`when`.takeIf { it > 0 } ?: sbn.postTime; val box = Box(this); var any = false
-        for ((time, text) in texts(x)) if (Filter.pass(app, title, text) && box.put(app, if (time > 0) time else at, title, text)) any = true
+        for ((time, text) in texts(x)) if (Filter.pass(app, title, text) && box.put(app, if (time > 0) time else at, Filter.titleOf(app, title), text)) any = true
         return any
     }
 

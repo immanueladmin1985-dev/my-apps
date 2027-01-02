@@ -150,7 +150,10 @@ const Store = (() => {
   }
   async function everyTx() { const s = await FB.getDocs(FB.collection(db, 'tx')), out = []; s.forEach(d => { const t = Object.assign({ id: d.id }, d.data()), x = textOf(t); out.push(Object.assign(t, { shop: x.shop, memo: x.memo, open: x.open })); }); return out; }
 
+  /* 안드로이드 앱: 브라우저에서 받은 구글 로그인 표로 앱 안에서 로그인 */
+  const loginToken = t => FB.signInWithCredential(auth, FB.GoogleAuthProvider.credential(t));
   async function login() {
+    if (Native.on) { Native.call('login'); return; }
     const pr = new FB.GoogleAuthProvider(); pr.setCustomParameters({ prompt: 'select_account' });
     try { await FB.signInWithPopup(auth, pr); }
     catch (e) { if (/popup-blocked|operation-not-supported/.test(e.code || '')) { await FB.signInWithRedirect(auth, pr); return; } throw e; }
@@ -159,5 +162,5 @@ const Store = (() => {
   /* 로그아웃하면 이 폰에 남은 사본도 지움 */
   async function logout() { stop(); await FB.signOut(auth); try { await FB.terminate(db); await FB.clearIndexedDbPersistence(db); } catch (e) {} location.reload(); }
   const nameOf = uid => (st.members[uid] && st.members[uid].name) || (st.user && uid === st.user.uid ? '나' : '배우자');
-  return { st, on: f => subs.push(f), init, login, logout, settled, need, all, textOf, saveTx, setDeleted, saveLimits, savePlan, delPlan, ctx, listenPlan, doneCheck, myInbox, myDevice, offDevices, addDevice, pushOn, pushOff, saveName, history, everyTx, nameOf };
+  return { st, on: f => subs.push(f), init, login, loginToken, logout, settled, need, all, textOf, saveTx, setDeleted, saveLimits, savePlan, delPlan, ctx, listenPlan, doneCheck, myInbox, myDevice, offDevices, addDevice, pushOn, pushOff, saveName, history, everyTx, nameOf };
 })();
