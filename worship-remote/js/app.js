@@ -435,7 +435,7 @@ $('#main').addEventListener('click', async e => {
 });
 $('#main').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.pw; if (k) V.pw[k] = e.target.value; });
 $('#main').addEventListener('change', e => { if (e.target.id === 'suRun' || e.target.id === 'suSel'){ V.suSel = e.target.value; render(); } });
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = async () => { if (S.tab === 'shorts' && b.dataset.tab !== 'shorts' && Shorts.busy){ if (!(await modal('<p class="msg">쇼츠를 만드는 중입니다. 그만둘까요?</p>', [{ label: '계속 만들기', val: false }, { label: '그만두기', val: true, cls: 'pri' }]))) return; Shorts.stop(); } if (S.tab === 'selah' && b.dataset.tab !== 'selah') Selah.leave(); if (SOLO.includes(b.dataset.tab) && V.screen !== 'main') V.shortsOnly = true; if (!SOLO.includes(b.dataset.tab) && V.shortsOnly && V.screen !== 'main'){ V.shortsOnly = false; S.tab = 'show'; save(); render(); return; } S.tab = b.dataset.tab; save(); render(); window.scrollTo(0, 0); if (S.tab === 'yt' && !V.yt.list && !V.yt.loading) ytLoad(); if (S.tab === 'snd') sndLoad(); });
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = async () => { if (S.tab === 'shorts' && b.dataset.tab !== 'shorts' && Shorts.busy){ if (!(await modal('<p class="msg">쇼츠를 만드는 중입니다. 그만둘까요?</p>', [{ label: '계속 만들기', val: false }, { label: '그만두기', val: true, cls: 'pri' }]))) return; Shorts.stop(); } if (SOLO.includes(b.dataset.tab) && V.screen !== 'main') V.shortsOnly = true; if (!SOLO.includes(b.dataset.tab) && V.shortsOnly && V.screen !== 'main'){ V.shortsOnly = false; S.tab = 'show'; save(); render(); return; } S.tab = b.dataset.tab; save(); render(); window.scrollTo(0, 0); if (S.tab === 'yt' && !V.yt.list && !V.yt.loading) ytLoad(); if (S.tab === 'snd') sndLoad(); });
 // 볼륨 단추·키보드(블루투스 리모컨)로도 넘김
 document.addEventListener('keydown', e => {
   if (V.screen !== 'main' || S.tab !== 'show' || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
@@ -467,6 +467,7 @@ function settings(){
       <button class="btn sm ${FS.supported() ? '' : 'hidden'}" id="sFS">${FS.on() ? '전체화면 끝내기' : '전체화면 켜기'}</button>
       <button class="btn sm ${sa ? 'hidden' : ''}" id="sInst">홈 화면에 설치하기</button>
       ${V.screen === 'main' && window.Watch ? '<button class="btn sm" id="sWatch">문제 알림</button>' : ''}
+      ${S.tab === 'selah' ? `${Selah.tools.songs ? '<button class="btn sm" id="sSongs">반주기 곡 목록 보내기</button><button class="btn sm" id="sRenew">반주기 곡 목록 바꾸기</button>' : ''}<button class="btn sm" id="sLog">반주기 신호 기록 보내기</button>` : ''}
       ${S.room ? '<button class="btn sm" id="sUnpair">이 핸드폰 연결 끊기</button>' : ''}
     </div>
     <p class="dim" style="margin-top:12px">이 핸드폰 확인 번호: ${V.uid ? code4(V.uid) : '-'}</p>`, [{ label: '닫기', val: true, cls: 'pri' }]);
@@ -474,6 +475,7 @@ function settings(){
   $('#sFS').onclick = () => { FS.toggle(); $('#modal').classList.add('hidden'); };
   $('#sInst').onclick = () => { $('#modal').classList.add('hidden'); installSheet(); };
   const wb = $('#sWatch'); if (wb) wb.onclick = () => { $('#modal').classList.add('hidden'); Watch.open(); };
+  for (const [id, f] of [['#sSongs', 'sendList'], ['#sRenew', 'renew'], ['#sLog', 'share']]){ const e = $(id); if (e) e.onclick = () => { $('#modal').classList.add('hidden'); Selah.tools[f](); }; }
   const u = $('#sUnpair'); if (u) u.onclick = async () => {
     if (u.dataset.arm !== '1'){ u.dataset.arm = '1'; u.textContent = '한 번 더 누르면 끊음 (QR을 다시 찍어야 함)'; return; }
     $('#modal').classList.add('hidden'); stopAll(); S.room = ''; save(); V.st = null; V.screen = 'need'; render();

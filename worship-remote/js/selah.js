@@ -5,10 +5,10 @@
 const Selah = (() => {
   const SPP = '00001101-0000-1000-8000-00805f9b34fb', KEY = 'worshipRemote.selah';
   const O = Object.assign({ book: 'new', pane: 'num', num: '' }, (() => { try{ return JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ return {}; } })());
-  const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({ book: O.book, pane: O.pane === 'test' ? 'num' : O.pane })); }catch(e){} };
+  const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({ book: O.book, pane: O.pane })); }catch(e){} };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const T = { hello: 1500, retry: 3000, gap: 20, speed: 1, start: 700 };
+  const T = { hello: 1500, retry: 3000, gap: 20, start: 700 };
 
   /* ---------- 신호 ---------- */
   const text = s => Uint8Array.from(s, c => c.charCodeAt(0));
@@ -29,21 +29,9 @@ const Selah = (() => {
   };
   const bytesOf = d => typeof d === 'string' ? text(d) : key(d[0], d[1]);
 
-  /* ---------- 숨은 신호 ---------- */
-  // 지우기, 초기화, 업데이트, 전원으로 보이는 말은 넣지 않음
-  const ASK = 'SONGREQ CURRREQ CURRSONG SONGINFO SONGNUMREQ NOWSONG STATREQ STATUS STATUSREQ STATEREQ SNGSTATUS SNGSTATE SNGINFO SNGREQ SNGTEMPO SNGKEY TEMPOREQ KEYREQ PLAYREQ PLAYSTAT RESVREQ RESVLIST RESVINFO VERSEREQ JEOLREQ MODELREQ MACHREQ MACHINFO MACHVERS TIMEREQ VOLREQ VOLUMEREQ SETTREQ CONFREQ HELP LISTREQ VERSIONREQ';
-  const DO = 'RESVCNL RESVNEXT SONGNEXT SONGPREV NEXTSONG PREVSONG SNGNEXT SNGPREV SONGCNL SONGRESUME SNGRESUME SONGPAUSE VOLUP VOLDN SNGVOLUP SNGVOLDN VOLUMEUP VOLUMEDN MICVOLUP MICVOLDN ECHOUP ECHODN SNGMAN SNGWOMAN SNGMALE SNGFEMALE SNGMANKEY SNGWOMANKEY SNGMELODY MELODYON MELODYUP MELODYDN SNGCHORUS SNGRHYTHM SNGJEOLUP SNGJEOLDN JEOLUP JEOLDN NEXTJEOL SNGINTERLUDE LYRICON SCOREON SHEETON BIBLENEXT BIBLEPREV VERSCNEXT VERSCPREV PAGEUP PAGEDN MENU HOME BACK ENTER';
-  const TRY = (() => {
-    const known = [1, 2, 4, 5, 0x19, 0x219, 0x437], a = [];
-    for (const w of ASK.split(' ')) a.push({ n: w, d: text(w + '\n'), ms: 1000 });
-    for (const w of DO.split(' ')) a.push({ n: w, d: text(w + '\n'), ms: 1400 });
-    for (const [s, e] of [[0, 0x40], [0x200, 0x240], [0x420, 0x450]]) for (let i = s; i < e; i++) if (!known.includes(i)) a.push({ n: '번호 ' + i, d: key(i, 0), ms: 1400 });
-    return a;
-  })();
-
   /* ---------- 상태와 기록 ---------- */
   // off 안 이어짐 · opening · waiting 인사 보냄 · ready · silent 답 없음 · other 다른 기종 · lost 끊겨서 다시 잇는 중
-  const X = { st: 'off', port: null, want: false, turn: 0, wr: null, rd: null, fw: '', kind: -1, head: '', why: '', got: 0, unknown: 0, last: '', q: Promise.resolve(), at: -1, run: 0, running: false, paused: false, wl: null, tip: false };
+  const X = { st: 'off', port: null, want: false, turn: 0, wr: null, rd: null, fw: '', kind: -1, head: '', why: '', got: 0, unknown: 0, last: '', q: Promise.resolve(), wl: null, tip: false };
   const LOG = [];
   const hex = d => Array.from(d, b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
   const asc = d => Array.from(d, b => b >= 32 && b < 127 ? String.fromCharCode(b) : '.').join('');
@@ -69,7 +57,7 @@ const Selah = (() => {
   }
   async function use(port){ await close(); X.port = port; X.want = true; keep(port, ++X.turn); }
   async function close(){
-    const was = X.want; X.want = false; X.turn++; stopFind();
+    const was = X.want; X.want = false; X.turn++;
     const p = X.port, rd = X.rd; X.port = null; X.wr = null;
     try{ if (rd) await rd.cancel(); }catch(e){}
     try{ if (p) await p.close(); }catch(e){}
@@ -111,7 +99,6 @@ const Selah = (() => {
           const { value, done } = await rd.read(); if (done){ end = true; break; }
           if (!value || !value.length) continue;
           X.got++; add({ d: value }); parse(value);
-          if (X.running && X.at >= 0){ TRY[X.at].ans = true; }
           if (X.st === 'other'){ end = true; break; }
           paint();
         }
@@ -143,47 +130,26 @@ const Selah = (() => {
     }catch(e){}
   }
 
-  /* ---------- 숨은 신호 찾기 ---------- */
-  async function find(){
-    if (X.running || !canSend()) return;
-    const me = ++X.run, from = X.at < 0 || X.at >= TRY.length - 1 ? 0 : X.at + 1; X.running = true;
-    if (!from) TRY.forEach(t => { t.ans = false; t.mv = false; });
-    note(`숨은 신호 찾기를 시작함, ${from + 1}번째부터`);
-    for (let i = from; i < TRY.length; i++){
-      while (!canSend()){ if (X.run !== me) return; if (!X.paused){ X.paused = true; paint(); } await sleep(200); }
-      if (X.run !== me) return; X.paused = false; X.at = i; paint();
-      send(TRY[i].d, '찾기 ' + TRY[i].n); await sleep(TRY[i].ms * T.speed); if (X.run !== me) return;
-    }
-    X.running = false; note('숨은 신호 찾기를 마침. ' + found()); paint();
-  }
-  function stopFind(){ if (!X.running) return; X.run++; X.running = false; X.paused = false; note('숨은 신호 찾기를 멈춤. ' + found()); paint(); }
-  function mark(){
-    if (!X.running || X.at < 0) return; TRY[X.at].mv = true;
-    note('사용자 표시: 반주기가 움직임. 방금 ' + TRY[X.at].n + (X.at ? ', 바로 앞 ' + TRY[X.at - 1].n : ''));
-    if (navigator.vibrate) try{ navigator.vibrate(20); }catch(e){}
-    paint();
-  }
-  const pick = k => TRY.filter(t => t[k]).map(t => t.n);
-  const found = () => `답이 온 것: ${pick('ans').join(', ') || '없음'} / 움직인 것: ${pick('mv').join(', ') || '없음'}`;
-
   function report(){
     const p2 = n => pad(n, 2), now = new Date(), day = `${now.getFullYear()}-${p2(now.getMonth() + 1)}-${p2(now.getDate())} ${p2(now.getHours())}:${p2(now.getMinutes())}`;
     const ver = (/(Chrome|SamsungBrowser)\/[\d.]+/.exec(navigator.userAgent) || [''])[0], os = (/Android [\d.]+/.exec(navigator.userAgent) || [''])[0];
-    return ['셀라 반주기 신호 기록 (예배 리모컨)', `${day}, ${os} ${ver}`, `반주기 버전 ${X.fw || '모름'}, 교독문 종류 ${X.kind}`, `받은 신호 ${X.got}개, 그 가운데 모르는 신호 ${X.unknown}개`, found(), '']
+    return ['셀라 반주기 신호 기록 (예배 리모컨)', `${day}, ${os} ${ver}`, `반주기 버전 ${X.fw || '모름'}, 교독문 종류 ${X.kind}`, `받은 신호 ${X.got}개, 그 가운데 모르는 신호 ${X.unknown}개`, '']
       .concat(LOG.map(e => { const t = e.at, h = `${p2(t.getHours())}:${p2(t.getMinutes())}:${p2(t.getSeconds())}.${pad(t.getMilliseconds(), 3)}  `; return h + (e.d ? `${e.out ? '보냄  ' + e.n : '받음'}  ${hex(e.d)}  |${asc(e.d)}|` : '* ' + e.n); })).join('\r\n') + '\r\n';
   }
-  async function share(){
-    const d = new Date(), name = `셀라 신호 기록 ${pad(d.getMonth() + 1, 2)}${pad(d.getDate(), 2)}-${pad(d.getHours(), 2)}${pad(d.getMinutes(), 2)}.txt`;
-    const f = new File(['\ufeff' + report()], name, { type: 'text/plain' });
+  const share = () => { const d = new Date(); return give(`셀라 신호 기록 ${pad(d.getMonth() + 1, 2)}${pad(d.getDate(), 2)}-${pad(d.getHours(), 2)}${pad(d.getMinutes(), 2)}.txt`, '\ufeff' + report()); };
+  // 다른 기기로 옮길 작은 곡 목록
+  const sendList = () => give('셀라 곡 목록.txt', SelahSongs.pack());
+  async function give(name, body){
+    const f = new File([body], name, { type: 'text/plain' });
     try{ if (navigator.canShare && navigator.canShare({ files: [f] })){ await navigator.share({ files: [f], title: name }); return; } }
     catch(e){ if (e && e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); say('내려받기 폴더에 저장했습니다.', 'ok');
   }
 
   /* ---------- 화면 ---------- */
-  // 안쪽 탭: 번호 · 찾기 · 조절 · 진행 · 예배 · 시험. 시작과 정지는 늘 아래에 있고, 한 화면에 맞춰 스크롤이 없음
+  // 안쪽 탭: 번호 · 찾기 · 조절 · 진행 · 예배. 시작과 정지는 늘 아래에 있고, 한 화면에 맞춰 스크롤이 없음
   let root = null, say = () => {}, later = 0, flash = 0;
-  const PANES = { num: '번호', find: '찾기', tune: '조절', move: '진행', svc: '예배', test: '시험' };
+  const PANES = { num: '번호', find: '찾기', tune: '조절', move: '진행', svc: '예배' };
   const HEADS = [...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', '1'];
   const F = { q: '', book: '', head: '', max: 60, cur: 0, busy: '' };
   const btn = (k, cls) => `<button class="btn ${cls || ''}" data-sb="${k}"${B[k][2] ? ` aria-label="${B[k][2]}"` : ''}>${B[k][0]}</button>`;
@@ -203,7 +169,7 @@ const Selah = (() => {
     </div>
     <div class="se-pane hidden" data-pane="find">
       <div id="seLoad" class="se-load"><b>제목으로 찾으려면 곡 목록이 필요합니다</b><p>처음 한 번만 하시면 됩니다.</p>
-        <a class="btn pri wide" href="${SelahSongs.ADDRESS}" id="seGet">1. 셀라 홈페이지에서 목록 받기</a><button class="btn wide" data-se="file">2. 받은 파일 넣기</button><p id="seBusy"></p></div>
+        <a class="btn pri wide" href="${SelahSongs.ADDRESS}" id="seGet">1. 셀라 홈페이지에서 목록 받기</a><button class="btn wide" data-se="file">2. 받은 파일 넣기</button><p>다른 폰에서 보낸 작은 목록 파일도 됩니다.</p><p id="seBusy"></p></div>
       <div id="seList" class="se-find"><div class="se-q"><input type="search" id="seQ" placeholder="제목, 가사, 번호, ㄴㄱㅇ" autocomplete="off" enterkeyhint="search" aria-label="곡 찾기"><select id="seB" aria-label="책">${[['', '전체'], ...Object.entries(SelahSongs.NAMES)].map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
         <div class="se-heads" id="seH">${HEADS.map(h => `<button data-hd="${h}">${h === '1' ? 'A1' : h}</button>`).join('')}</div>
         <div class="se-rows" id="seRows"></div></div>
@@ -212,9 +178,6 @@ const Selah = (() => {
     <div class="se-pane hidden" data-pane="tune">${grp('음정', 3, ['keyDn', 'keyOrg', 'keyUp'])}${grp('템포', 3, ['tmpDn', 'tmpOrg', 'tmpUp'])}${grp('절', 2, ['v1', 'vNext'])}</div>
     <div class="se-pane hidden" data-pane="move">${grp('건너뛰기', 4, ['back', 'beatB', 'beatN', 'fwd'])}${grp('반복', 4, ['rVerse', 'rChorus', 'rOne', 'rOff'])}${grp('전주와 간주', 4, ['preS', 'intS', 'allS', 'allP'])}</div>
     <div class="se-pane hidden" data-pane="svc">${grp('찬송', 3, ['svc', 'in1', 'in2'])}${grp('낭독', 2, ['lord', 'creed'])}<div class="se-g"><h3>교독문</h3><div class="se-r se-2"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="seR" placeholder="번호" autocomplete="off" aria-label="교독문 번호"><button class="btn" data-se="read">교독문</button></div></div></div>
-    <div class="se-pane hidden" data-pane="test"><div class="se-test"><h3>숨은 신호 찾기</h3><ol class="se-ol"><li>예배가 없을 때 곡을 틀고 시작하세요.</li><li>반주기가 답하면 저절로 적습니다.</li><li>끝나면 신호 기록을 보내 주세요.</li><li>이상하면 멈추고 반주기를 껐다 켜세요.</li></ol>
-      <div class="se-run"><b id="seF2"></b><span id="seF1"></span></div><div class="se-bar"><i id="seF3"></i></div><p id="seF4"></p></div>
-      <div class="se-r se-2"><button class="btn pri" data-se="go" id="seGo"></button><button class="btn" data-se="mark">움직였음</button><button class="btn" data-se="share">신호 기록 보내기</button><button class="btn" data-se="renew">곡 목록 바꾸기</button></div></div>
     <div class="se-play">${btn('start', 'pri')}${btn('pause')}${btn('stop', 'red')}</div>
   </div>
 </div>`;
@@ -241,11 +204,7 @@ const Selah = (() => {
       else if (d.se === 'conn'){ if (X.want) close(); else choose(); }
       else if (d.se === 'tip'){ X.tip = false; paint(); }
       else if (d.se === 'read'){ const n = num('#seR'); if (n >= 1 && n <= readings()) fire(text('VERSCCURR' + pad(n - 1, 3)), `교독문 ${n}번`); }
-      else if (d.se === 'go'){ if (X.running) stopFind(); else find(); }
-      else if (d.se === 'mark') mark();
-      else if (d.se === 'share') share();
       else if (d.se === 'file') root.querySelector('#seFile').click();
-      else if (d.se === 'renew'){ F.renew = true; go('find'); }
       else if (d.se === 'chrome') location.href = `intent://${location.host}${location.pathname}?selah#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.android.chrome')};end`;
     };
     root.oninput = e => {
@@ -296,17 +255,12 @@ const Selah = (() => {
     put('#seN', O.num || '번호'); q('#seN').classList.toggle('no', !O.num); put('#seNm', !O.num ? '' : !w ? '없는 번호입니다' : t ? t.title : O.book === 'gospel' ? '번' : '장');
     const r = num('#seR'); q('[data-se=read]').disabled = !on || !(r >= 1 && r <= readings());
     const need = !SelahSongs.ready || F.renew; hide('#seLoad', !need); hide('#seList', need); put('#seBusy', F.busy); q('[data-se=file]').disabled = !!F.busy;
-    const N = TRY.length, a = X.at, left = TRY.slice(Math.max(0, a + 1)).reduce((t, x) => t + x.ms, 0);
-    put('#seF1', X.running ? `${a + 1} / ${N}` : a < 0 ? `신호 ${N}개, ${Math.max(1, Math.ceil(left / 60000))}분쯤` : a >= N - 1 ? '끝' : `${a + 1} / ${N}에서 멈춤`);
-    put('#seF2', X.running ? (X.paused ? '다시 연결 중' : TRY[a] ? TRY[a].n : '') : a < 0 ? (on ? '준비됐습니다' : '먼저 연결해 주세요') : a >= N - 1 ? '다 보냈습니다' : '멈췄습니다');
-    q('#seF3').style.width = Math.round((a + 1) / N * 100) + '%'; put('#seF4', `답이 온 신호 ${pick('ans').length}개, 받은 신호 ${X.got}개`);
-    q('[data-se=mark]').disabled = !X.running; const g = q('#seGo'); g.textContent = X.running ? '멈추기' : a >= 0 && a < N - 1 ? '이어서 찾기' : '찾기 시작'; g.disabled = !X.running && !on; g.classList.toggle('red', X.running);
     fit();
   }
   if (typeof window !== 'undefined') window.addEventListener('resize', fit);
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && canSend()) lock(true); });
-  // 다른 탭으로 가면 숨은 신호 찾기만 멈추고, 연결은 그대로 둠
-  const leave = () => stopFind();
-  return { html, mount, leave, get busy(){ return X.running; }, _: { X, T, B, TRY, LOG, O, F, key, bytesOf, report, use, close } };
+  // 설정 창에 넣을 것. 다른 탭으로 가도 연결은 그대로 둠
+  const tools = { share, sendList, renew(){ F.renew = true; go('find'); }, get songs(){ return SelahSongs.count; } };
+  return { html, mount, tools, _: { X, T, B, LOG, O, F, key, bytesOf, report, use, close } };
 })();
 if (typeof window !== 'undefined') window.Selah = Selah;

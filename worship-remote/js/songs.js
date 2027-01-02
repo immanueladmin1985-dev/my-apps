@@ -4,7 +4,7 @@
 const SelahSongs = (() => {
   const ADDRESS = 'https://www.elf.co.kr/pds/choice/new_sellasqldb.db';
   const GOSPEL = [[1001, 5800, 70000], [7801, 8000, 70000], [8921, 8928, 70000], [8941, 8943, 70000], [8951, 8954, 70000], [8961, 8965, 70000], [8001, 8009, 160000], [8101, 8139, 160000], [8151, 8164, 160000], [8301, 8364, 160000]];
-  const NAMES = { new: '새찬송가', old: '통일찬송가', gospel: '복음성가', etc: '그 밖의 곡' };
+  const NAMES = { new: '새찬송가', old: '통일찬송가', gospel: '복음성가' };
   const label = (book, n) => `${NAMES[book]} ${n}${book === 'new' || book === 'old' ? '장' : '번'}`;
   // 책에 적힌 번호를 반주기에 보내는 번호로. 없는 번호면 0
   function wire(book, n){
@@ -86,8 +86,9 @@ const SelahSongs = (() => {
     const db = open(buf), by = new Map(); let n = 0;
     for (const r of db.read('TB_Song')){
       if (++n % 4000 === 0){ if (tell) tell(n); await rest(); }
-      const w = int(r('number')); if (!w) continue; const o = int(r('idxno')) || 1e9, had = by.get(w); if (had && had.o <= o) continue;
-      const k = read(w) || ['etc', int(r('dispnumber')) || w], title = str(r('kortitle')) || str(r('title')), sub = str(r('subtitle'));
+      // 파일에는 다른 기계의 곡도 모두 들어 있어서, 셀라가 쓰는 세 책의 번호만 남김
+      const w = int(r('number')), k = read(w); if (!k) continue; const o = int(r('idxno')) || 1e9, had = by.get(w); if (had && had.o <= o) continue;
+      const title = str(r('kortitle')) || str(r('title')), sub = str(r('subtitle'));
       by.set(w, { o, s: [w, k[0], k[1], (title || sub).slice(0, 120), str(r('main')).slice(0, 80)] });
     }
     for (const r of db.read('TB_FmList')){
@@ -105,14 +106,14 @@ const SelahSongs = (() => {
   const first = s => s.replace(/[가-힣]/g, c => CHO[Math.floor((c.charCodeAt(0) - 0xAC00) / 588)]);
   const X = { list: [], by: new Map(), ready: false };
   function use(list){
-    X.list = list.map(s => { const t = plain(s[3] || s[4]), all = t + ' ' + plain(s[4]), c = first(t); return { w: s[0], book: s[1], n: s[2], title: s[3] || s[4], line: s[3] ? s[4] : '', t, all, c, h: SOFT[c[0]] || (/[ㄱ-ㅎ]/.test(c[0]) ? c[0] : '1') }; });
+    X.list = list.filter(s => NAMES[s[1]]).map(s => { const t = plain(s[3] || s[4]), all = t + ' ' + plain(s[4]), c = first(t); return { w: s[0], book: s[1], n: s[2], title: s[3] || s[4], line: s[3] ? s[4] : '', t, all, c, h: SOFT[c[0]] || (/[ㄱ-ㅎ]/.test(c[0]) ? c[0] : '1') }; });
     X.by = new Map(X.list.map(s => [s.w, s])); X.ready = true;
   }
   // 번호, 제목, 첫 글자(ㄴㄱㅇ), 첫 가사로 찾음. 제목이 그 말로 시작하는 곡이 먼저
   function find(q, book, head, max){
     const L = X.list, out = [], low = [], ok = s => (!book || s.book === book) && (!head || s.h === head), num = /^\s*(\d{1,6})\s*(장|번)?\s*$/.exec(q), k = plain(q);
     if (!k){ let n = 0; for (const s of L) if (ok(s)){ if (out.length < max) out.push(s); n++; } return { list: out, n }; }
-    if (num){ const order = ['new', 'old', 'gospel', 'etc']; for (const s of L) if (s.n === +num[1] && ok(s)) out.push(s); out.sort((a, b) => order.indexOf(a.book) - order.indexOf(b.book)); }
+    if (num){ const order = ['new', 'old', 'gospel']; for (const s of L) if (s.n === +num[1] && ok(s)) out.push(s); out.sort((a, b) => order.indexOf(a.book) - order.indexOf(b.book)); }
     const cho = /^[ㄱ-ㅎ]+$/.test(k);
     for (const s of L){ if (!ok(s) || num && s.n === +num[1]) continue; const t = cho ? s.c : s.t, a = t.indexOf(k); if (!a) out.push(s); else if (a > 0 || !cho && s.all.includes(k)) low.push(s); }
     const all = out.concat(low); return { list: all.slice(0, max), n: all.length };
@@ -122,7 +123,15 @@ const SelahSongs = (() => {
   const db = () => new Promise((ok, no) => { const r = indexedDB.open('worshipRemote.selahSongs', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   async function save(list){ const d = await db(); await new Promise((ok, no) => { const t = d.transaction('s', 'readwrite'); t.objectStore('s').put(list, 'list'); t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); }); d.close(); }
   async function load(){ if (X.ready) return true; try{ const d = await db(), list = await new Promise((ok, no) => { const r = d.transaction('s').objectStore('s').get('list'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); d.close(); if (list && list.length) use(list); }catch(e){} return X.ready; }
-  async function take(file, tell){ const list = await parse(await file.arrayBuffer(), tell); use(list); let kept = true; try{ await save(list); }catch(e){ kept = false; } return { n: list.length, kept }; }
-  return { ADDRESS, NAMES, label, wire, read, load, take, find, get: w => X.by.get(w), get ready(){ return X.ready; }, get count(){ return X.list.length; }, _: { parse, use, plain, first, X } };
+  // 다른 기기로 옮길 작은 목록 파일. 120MB 파일 대신 이것을 넣어도 됨
+  const pack = () => JSON.stringify({ selahSongs: 1, list: X.list.map(s => [s.w, s.book, s.n, s.title, s.line]) });
+  function unpack(buf){
+    let j; try{ j = JSON.parse(new TextDecoder().decode(buf)); }catch(e){ throw bad('곡 목록 파일이 아님'); }
+    if (!j || j.selahSongs !== 1 || !Array.isArray(j.list)) throw bad('곡 목록 파일이 아님');
+    const list = j.list.filter(s => Array.isArray(s) && typeof s[3] === 'string' && read(s[0])).map(s => { const k = read(s[0]); return [s[0], k[0], k[1], s[3].slice(0, 120), String(s[4] || '').slice(0, 80)]; });
+    if (!list.length) throw bad('곡을 찾지 못함'); return list;
+  }
+  async function take(file, tell){ const buf = await file.arrayBuffer(), list = new Uint8Array(buf, 0, 1)[0] === 0x7b ? unpack(buf) : await parse(buf, tell); use(list); let kept = true; try{ await save(list); }catch(e){ kept = false; } return { n: list.length, kept }; }
+  return { ADDRESS, NAMES, label, wire, read, load, take, pack, find, get: w => X.by.get(w), get ready(){ return X.ready; }, get count(){ return X.list.length; }, _: { parse, use, plain, first, X } };
 })();
 if (typeof window !== 'undefined') window.SelahSongs = SelahSongs;
