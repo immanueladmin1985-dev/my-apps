@@ -251,13 +251,13 @@ main:has(#se-root){padding-bottom:calc(72px + env(safe-area-inset-bottom))}
 @media (max-height:600px){.se-show{height:38px;line-height:38px}.se-show b{font-size:30px}#se-root .se-play .btn{min-height:48px}#se-root .se-act .btn{min-height:40px}#se-root,#seMain{gap:8px}}
 @media (orientation:landscape) and (max-height:500px){
   main:has(#se-root){padding-bottom:calc(52px + env(safe-area-inset-bottom))}
-  #se-root{min-height:230px}
+  #se-root{min-height:200px;gap:6px}.se-st{flex-direction:row;align-items:baseline;gap:10px}#se-root .btn.sm{min-height:32px;padding:2px 12px}.se-tabs button{height:30px}.se-g h3{margin-bottom:4px}.se-g .se-r,#se-root .se-4{grid-template-columns:1fr;gap:5px}.se-pane[data-pane=move] .se-4{grid-template-columns:1fr 1fr}
   #seMain{display:grid;grid-template-columns:minmax(0,1fr) 128px;grid-template-rows:auto minmax(0,1fr)}
   .se-play{grid-column:2;grid-row:1/3;grid-template-columns:1fr;grid-template-rows:1.4fr 1fr 1fr;margin:0}
   .se-pane[data-pane=num]{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1fr) auto;gap:8px 12px}
   .se-pane[data-pane=num] .se-keys{grid-column:2;grid-row:1/3;max-height:none}
   .se-pane[data-pane=tune],.se-pane[data-pane=move],.se-pane[data-pane=svc]{flex-direction:row}
-  .se-g .se-r{grid-template-columns:1fr}.se-g{max-height:none}
+  .se-g{max-height:none}.se-q input,.se-q select{height:38px}.se-heads button{height:26px}
   .se-pane[data-pane=test]{flex-direction:row}.se-pane[data-pane=test]>.se-r{flex:1}.se-pane[data-pane=test] .se-ol{display:none}
 }
 @media (min-width:700px){main{max-width:680px;margin:0 auto;width:100%}}

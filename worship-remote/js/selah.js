@@ -222,9 +222,9 @@ const Selah = (() => {
   // 머리와 아래 탭 사이에 꼭 맞춤
   function fit(){
     if (!root || !root.isConnected) return; const m = root.parentElement, top = root.getBoundingClientRect().top + (window.scrollY || 0) + m.scrollTop, pad = parseFloat(getComputedStyle(m).paddingBottom) || 0;
-    root.style.setProperty('--se-h', Math.max(330, Math.floor(window.innerHeight - top - pad)) + 'px');
+    root.style.setProperty('--se-h', Math.max(window.innerWidth > window.innerHeight ? 200 : 330, Math.floor(window.innerHeight - top - pad)) + 'px');
   }
-  function go(pane){ O.pane = pane; save(); paint(); if (pane === 'find' && !SelahSongs.ready) SelahSongs.load().then(paint); window.scrollTo(0, 0); }
+  function go(pane){ O.pane = pane; save(); paint(); if (pane === 'find') rows(); window.scrollTo(0, 0); }
   function mount(el, toast){
     root = el.querySelector('#se-root'); if (toast) say = toast;
     root.onclick = e => {
