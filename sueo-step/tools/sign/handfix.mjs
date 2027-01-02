@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { ROOT, add, sub, mul, dot, cross, unit, len, clamp, ss, Q } from './body.mjs';
 /* 손목에서 잰 cm: [손끝 쪽, 위, 엄지 쪽] */
-export const SHAPE = { 뿌리: [1.0, -0.7, 1.75], 첫: { 쪽: [0.72, -0.05, 0.69], 길이: 3.0, 굵기: 1 }, 둘: { 쪽: [0.735, -0.05, 0.68], 길이: 2.0, 굵기: 1 }, 셋: { 길이: 1.5, 굵기: 1 }, 물림: [0, 0, 0, 0.18, 0.55], 늘림: [0, 0, 0, 0.15, 0.4], 손목: [0.8, 0.9], 모서리: 0.3, 마루: 0.16 };
+export const SHAPE = { 뿌리: [1.0, -0.7, 1.75], 첫: { 쪽: [0.72, -0.05, 0.69], 길이: 3.0, 굵기: 1 }, 둘: { 쪽: [0.735, -0.05, 0.68], 길이: 2.0, 굵기: 1 }, 셋: { 길이: 1.5, 굵기: 1 }, 물림: [0, 0, 0, 0.18, 0.55], 늘림: [0, 0, 0, 0.15, 0.4], 손목: [0.8, 0.9], 모서리: 0.3, 마루: 0.16, 소매: 0.78 };
 const src = process.argv[2]; if (!src) { console.log('고치기 전 파일 폴더를 적어 주세요'); process.exit(1); }
 for (const who of ['woman', 'man']) for (const part of ['head', 'body']) {
   const raw = Buffer.from(gunzipSync(fs.readFileSync(`${src}/${part}-${who}.bin`))), n = raw.readUInt32LE(12), js = JSON.parse(raw.subarray(20, 20 + n).toString()), o0 = 28 + n, no = Object.fromEntries(js.nodes.map((x, i) => [x.name, i])), up = {}; js.nodes.forEach((x, i) => (x.children || []).forEach(c => { up[c] = i; }));
@@ -31,6 +31,11 @@ for (const who of ['woman', 'man']) for (const part of ['head', 'body']) {
       X.forEach((v, i) => v.forEach((x, k) => P.put(i, k, x))); P.c.min = [0, 1, 2].map(k => Math.min(...X.map(v => v[k]))); P.c.max = [0, 1, 2].map(k => Math.max(...X.map(v => v[k])));
       const key = V.map(v => v.map(x => x.toFixed(3)).join()), sum = {}; for (let i = 0; i < ix.n; i += 3) { const [a, b, c] = [0, 1, 2].map(k => ix.get(i + k, 0)), m = cross(sub(X[b], X[a]), sub(X[c], X[a])); for (const k of [a, b, c]) sum[key[k]] = add(sum[key[k]] || [0, 0, 0], m); } key.forEach((k, i) => unit(sum[k]).forEach((x, c) => R.put(i, c, x)));
       console.log(who, s, '엄지 끝마디', top.toFixed(2), '→', SHAPE.셋.길이);
+    }
+    /* 소매 끝을 손목에 맞게 조금 조임: 헐렁하면 손목이 꺾일 때 손이 소매에서 떨어져 보임 */
+    const E = to(world(no[s + '_Forearm'])), arm = unit(E); for (const m of part === 'body' ? js.meshes.filter(x => /CLOTH/.test(x.name)) : []) for (const pr of m.primitives) {
+      const A = pr.attributes, P = view(A.POSITION); if (P.c.componentType !== 5126) continue; const X = []; for (let i = 0; i < P.n; i++) { const w = [0, 1, 2].map(k => P.get(i, k)), v = to(w), t = dot(v, arm), c = mul(arm, t), r = sub(v, c); if (t < -2 || t > 8 || len(r) > 7) { X.push(w); continue; } const q = back(add(c, mul(r, 1 - (1 - SHAPE.소매) * ss(8, 2.5, t)))); q.forEach((x, k) => P.put(i, k, x)); X.push(q); }
+      P.c.min = [0, 1, 2].map(k => Math.min(...X.map(v => v[k]))); P.c.max = [0, 1, 2].map(k => Math.max(...X.map(v => v[k])));
     }
     const sets = []; for (const k in nw) sets.push([no[N(k)], back(nw[k])]); const pw = Object.fromEntries(sets); for (const [i, t] of sets) { const u = up[i]; js.nodes[i].translation = sub(t, pw[u] || world(u)).map(x => Math.round(x * 1e6) / 1e6); }
     for (const sk of js.skins) { const M = view(sk.inverseBindMatrices); sk.joints.forEach((j, i) => { if (pw[j]) pw[j].forEach((x, k) => M.put(i, 12 + k, -x)); }); }
