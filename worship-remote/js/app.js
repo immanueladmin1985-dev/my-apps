@@ -109,7 +109,7 @@ const TABS = { show: '화면 넘기기', yt: '유튜브', setup: '예배 세팅'
 // PC와 잇지 않아도 쓰는 탭
 const SOLO = ['shorts', 'selah'];
 // 반주기 탭이 교회 컴퓨터를 거쳐 조작할 때 쓰는 길
-const SELAH = { st: () => V.screen === 'main' && V.pc && V.pc.on && V.st && V.st.selah || null, send: (c, a, ms) => send(c, a, ms),
+const SELAH = { st: () => V.screen === 'main' && V.pc && V.pc.on && V.st && V.st.selah || null, pic: () => !!(V.screen === 'main' && V.pc && V.pc.on && V.st && (V.st.mgShot || V.st.selah && V.st.selah.shot)), send: (c, a, ms) => send(c, a, ms),
   ask: (t, l) => modal(`<p class="msg">${esc(t)}</p>`, [{ label: '닫기', val: false }, { label: l, val: true, cls: 'red' }]) };
 function paintPc(){
   const box = $('#pcSt'); box.classList.toggle('hidden', V.screen !== 'main');

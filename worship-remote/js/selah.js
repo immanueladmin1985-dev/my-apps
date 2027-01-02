@@ -162,7 +162,7 @@ const Selah = (() => {
 
   /* ---------- 보내는 길: 이 폰의 블루투스, 아니면 교회 컴퓨터 ---------- */
   // 교회 컴퓨터가 반주기와 이어져 있으면 state.selah = { s, can, v, r, shot, list, now } 가 옴 (약속은 pc-kit/selah/GUIDE.md)
-  let H = { st: () => null, send: () => Promise.reject(new Error('PC와 연결되어 있지 않습니다.')), ask: async () => true };
+  let H = { st: () => null, pic: () => false, send: () => Promise.reject(new Error('PC와 연결되어 있지 않습니다.')), ask: async () => true };
   const PK = { start: 'start', pause: 'pause', stop: 'stop', keyDn: 'keyDown', keyOrg: 'keyOrg', keyUp: 'keyUp', tmpDn: 'tempoDown', tmpOrg: 'tempoOrg', tmpUp: 'tempoUp', v1: 'verse1', vNext: 'verseNext', rVerse: 'repVerse', rChorus: 'repChorus', rOne: 'repSong', rOff: 'repOff', preS: 'introShort', intS: 'interShort', allS: 'bothShort', allP: 'interAll', back: 'back', beatB: 'beatBack', beatN: 'beatNext', fwd: 'next', svc: 'worship', in1: 'invite1', in2: 'invite2', lord: 'lord', creed: 'creed' };
   const HOW = { pick: ['SONGCURR', '선곡'], reserve: ['RESVSONG', '예약'], first: ['FIRSTSONG', '우선예약'] };
   const viaPc = () => { const p = H.st(); return !X.want && p ? p : null; };
@@ -281,15 +281,15 @@ const Selah = (() => {
     catch(e){ note('곡 목록을 받지 못함: ' + e.message); }
     F.busy = ''; paint(); if (F.at === 'find') rows(true); setTimeout(() => { pulling = false; }, 20000);
   }
-  // 교회 컴퓨터가 보내 주는 반주기 화면. 이 탭을 보고 있을 때만 받음
+  // 교회 컴퓨터가 보내 주는 반주기 화면. 이 탭을 보고 있을 때만 받음. 컴퓨터가 반주기와 이어져 있지 않아도 state.mgShot 이 있으면 받음
   let shooting = false, bad = 0;
   async function shoot(){
     if (shooting) return; shooting = true;
     while (root && root.isConnected){
-      const p = H.st(), want = O.shot && p && p.shot && document.visibilityState === 'visible' && !F.at; let ok = false;
+      const can = H.pic(), want = O.shot && can && document.visibilityState === 'visible' && !F.at; let ok = false;
       if (want) try{ const r = await H.send('selahShot', {}, 8000); const im = root.querySelector('#sePic'); if (r && typeof r.d === 'string' && r.d.length < 200000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(r.d)){ im.src = r.d; im.classList.remove('hidden'); ok = true; } }catch(e){}
       if (want) bad = ok ? 0 : bad + 1;
-      if (!O.shot || !p || !p.shot || bad > 2){ const im = root && root.querySelector('#sePic'); if (im) im.classList.add('hidden'); }
+      if (!O.shot || !can || bad > 2){ const im = root && root.querySelector('#sePic'); if (im) im.classList.add('hidden'); }
       await sleep(bad > 2 ? 10 * T.shot : want ? T.shot : 500);
     }
     shooting = false;
@@ -343,7 +343,7 @@ const Selah = (() => {
   /* ---------- 설정 창에 넣을 것 ---------- */
   const SETS = [['view', '화면', [['one', '한 페이지'], ['tabs', '탭']]], ['pad', '번호판', [[true, '보이기'], [false, '숨기기']]], ['tap', '곡을 누르면', [['play', '바로 틀기'], ['pick', '선곡만']]], ['shot', '반주기 화면', [[true, '보이기'], [false, '숨기기']]]];
   const settings = {
-    html: () => `<div class="se-set"><h4>반주기</h4>${SETS.filter(s => s[0] !== 'shot' || (H.st() || {}).shot).map(([k, t, L]) => `<div><span>${t}</span><div class="se-seg">${L.map(([v, x], i) => `<button data-set="${k}" data-i="${i}" class="${O[k] === v ? 'on' : ''}">${x}</button>`).join('')}</div></div>`).join('')}
+    html: () => `<div class="se-set"><h4>반주기</h4>${SETS.filter(s => s[0] !== 'shot' || H.pic()).map(([k, t, L]) => `<div><span>${t}</span><div class="se-seg">${L.map(([v, x], i) => `<button data-set="${k}" data-i="${i}" class="${O[k] === v ? 'on' : ''}">${x}</button>`).join('')}</div></div>`).join('')}
       ${H.st() && !X.want && supported() ? '<button class="btn sm" data-tool="direct">이 폰을 반주기와 바로 연결하기</button>' : ''}${SelahSongs.ready ? '<button class="btn sm" data-tool="sendList">곡 목록 보내기</button><button class="btn sm" data-tool="renew">곡 목록 바꾸기</button>' : ''}<button class="btn sm" data-tool="share">신호 기록 보내기</button></div>`,
     bind(box, shut){
       box.querySelectorAll('[data-set]').forEach(b => b.onclick = () => { const k = b.dataset.set; O[k] = SETS.find(s => s[0] === k)[2][+b.dataset.i][0]; save(); b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); redraw(); });
