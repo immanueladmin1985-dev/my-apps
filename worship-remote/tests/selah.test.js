@@ -18,10 +18,26 @@ function machine(reply, split){
 function page(M){
   const d = new JSDOM('<main></main><div id="t"></div>', { url: 'https://app.test/', runScripts: 'outside-only', pretendToBeVisual: true }), w = d.window;
   if (M) Object.defineProperty(w.navigator, 'serial', { value: M.serial }); w.scrollTo = () => {}; w.ReadableStream = ReadableStream; w.Uint8Array = Uint8Array; w.DataView = DataView;
-  w.eval(fs.readFileSync(path.join(__dirname, '../js/selah.js'), 'utf8').replace(/^'use strict';/, '')); const S = w.Selah; Object.assign(S._.T, { hello: 100, retry: 60, gap: 1, speed: 0.01 });
+  w.TextDecoder = TextDecoder; for (const f of ['songs', 'selah']) w.eval(fs.readFileSync(path.join(__dirname, `../js/${f}.js`), 'utf8').replace(/^'use strict';/, '')); const S = w.Selah; Object.assign(S._.T, { hello: 100, retry: 60, gap: 1, speed: 0.01, start: 30 });
   w.toasts = []; w.document.querySelector('main').innerHTML = S.html(); S.mount(w.document.querySelector('main'), t => w.toasts.push(t)); return w;
 }
 const $ = (w, s) => w.document.querySelector(s), type = (w, s, v) => { const e = $(w, s); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); };
+// 곡 목록 파일을 만들어 넣고, 찾고, 눌러서 틀어 봄
+async function songs(w, M, S, ok){
+  const { DatabaseSync } = require('node:sqlite'), dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'selah-'));
+  for (const enc of ['UTF-8', 'UTF-16le']){
+    const f = path.join(dir, enc + '.db'), db = new DatabaseSync(f); db.exec(`PRAGMA page_size=1024; PRAGMA encoding='${enc}'; CREATE TABLE [TB_Song] ([Number] INTEGER, "DispNumber" INTEGER, IdxNO INTEGER, Title TEXT(200), SubTitle TEXT, KorTitle TEXT, Main TEXT, x REAL, PRIMARY KEY (Number, IdxNO)); CREATE TABLE TB_FmList (Number INTEGER, Title TEXT)`);
+    const add = db.prepare('INSERT INTO TB_Song VALUES (?,?,?,?,?,?,?,?)'); db.exec('BEGIN'); for (let i = 1; i <= 645; i++) add.run(79000 + i, 79000 + i, 1, i === 305 ? '나 같은 죄인 살리신' : '시험 찬송 ' + i, '', '', i === 305 ? '주 은혜 놀라워' : '', 1.5);
+    add.run(79305, 79305, 2, '다른 이름', '', '', '', null); add.run(74474, 74474, 1, '<b>은혜</b> 아니면', '', '', '', 0); add.run(168001, 168001, 1, '주의 은혜라', '', '', '', 0); add.run(1234, 1234, 1, '고향의 봄', '', '', 'ㄱ'.repeat(5000), 0); db.exec('COMMIT'); db.close();
+    const raw = fs.readFileSync(f), file = { arrayBuffer: async () => raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length) }, inp = $(w, '#seFile'); Object.defineProperty(inp, 'files', { value: [file], configurable: true }); w.SelahSongs._.X.ready = false; w.toasts.length = 0;
+    inp.onchange({ target: { files: [file], value: '' } }); await wait(() => w.toasts.length, '목록 읽기'); assert(/곡 648개/.test(w.toasts[0]), w.toasts[0]);
+  }
+  ok('곡 목록 파일 읽기'); const Q = (q, b, h) => w.SelahSongs.find(q, b || '', h || '', 20).list.map(x => x.w);
+  assert.equal(Q('죄인')[0], 79305); assert.equal(Q('ㄴㄱㅇㅈㅇ')[0], 79305); assert.equal(Q('은혜 놀라워')[0], 79305); assert.deepEqual([...Q('305장')].slice(0, 1), [79305]); assert.equal(Q('은혜').length, 3); assert.equal(Q('은혜')[0], 74474); assert.equal(Q('', 'gospel').length, 2); assert.equal(Q('', '', 'ㄱ')[0], 1234); assert.equal(Q('없는 노래').length, 0); ok('제목, 첫 글자, 가사, 번호, 책으로 찾기');
+  $(w, '[data-pn=find]').click(); assert($(w, '#seLoad').classList.contains('hidden')); type(w, '#seQ', '은혜'); assert.equal(w.document.querySelectorAll('.se-i').length, 3); assert(!$(w, '.se-i b b')); let c = M.got.length; $(w, '[data-w="79305"]').click(); await wait(() => M.got.length > c + 1, '틀기'); assert.deepEqual(M.got.slice(c, c + 2), ['SONGCURR079305\n', 'SONGSTART\n']);
+  c = M.got.length; $(w, '[data-rv="168001"]').click(); await wait(() => M.got.length > c, '예약'); assert.equal(M.got[c], 'RESVSONG168001\n'); c = M.got.length; $(w, '[data-w="74474"]').click(); $(w, '[data-sb=stop]').click(); await sleep(80); assert.deepEqual(M.got.slice(c), ['SONGCURR074474\n', 'SONGSTOP\n']); ok('찾은 곡을 누르면 바로 틀기, 예약, 바로 멈추기');
+  w.toasts.length = 0; $(w, '#seFile').onchange({ target: { files: [{ arrayBuffer: async () => new ArrayBuffer(900) }], value: '' } }); await wait(() => w.toasts.length, '다른 파일'); assert(/목록 파일이 아닙니다/.test(w.toasts[0]) && w.SelahSongs.count === 648); $(w, '[data-pn=num]').click(); $(w, '[data-bk=new]').click(); for (const k of 'C305') $(w, `[data-k="${k}"]`).click(); assert.equal($(w, '#seNm').textContent, '나 같은 죄인 살리신'); ok('다른 파일을 넣으면 그대로, 번호에 제목 표시');
+}
 (async () => {
   let n = 0; const ok = t => { n++; console.log('통과', t); };
   let w = page(null); assert(/크롬에서 열어 주세요/.test($(w, '#seSt').textContent) && $(w, '#seMain').classList.contains('hidden')); ok('지원하지 않는 브라우저 안내');
@@ -32,13 +48,16 @@ const $ = (w, s) => w.document.querySelector(s), type = (w, s, v) => { const e =
   const want = { start: 'SONGSTART\n', pause: 'SNGPAUSE\n', stop: 'SONGSTOP\n', keyDn: 'SNGKEYDN\n', keyOrg: 'SNGORGKEY\n', keyUp: 'SNGKEYUP\n', tmpDn: 'SNGTEMPODN\n', tmpOrg: 'SNGORGTEMPO\n', tmpUp: 'SNGTEMPOUP\n', v1: key(0x219), vNext: key(0x19), rVerse: 'RPTJEL\n', rChorus: 'RPTREF\n', rOne: 'RPTONE\n', rOff: 'RPTCNL\n', preS: key(0x437, 1), intS: key(0x437, 2), allS: key(0x437, 3), allP: key(0x437, 0), back: key(1), beatB: key(2), beatN: key(4), fwd: key(5), svc: 'SNGSERVICE\n', in1: 'SNGINDSERV1\n', in2: 'SNGINDSERV2\n', lord: 'LORDPCURR', creed: 'SYMBOCURR' };
   const bs = [...w.document.querySelectorAll('[data-sb]')]; assert.deepEqual(bs.map(b => b.dataset.sb).sort(), Object.keys(want).sort());
   for (const b of bs){ const c = M.got.length; b.click(); await wait(() => M.got.length > c, b.dataset.sb); assert.equal(M.got[c], want[b.dataset.sb], b.textContent); } ok(`단추 ${bs.length}개가 보내는 신호`);
-  const sg = async (book, no, word, out) => { $(w, `[data-bk=${book}]`).click(); type(w, '#seN', no); const c = M.got.length; $(w, `[data-sg=${word}]`).click(); await wait(() => M.got.length > c, out); assert.equal(M.got[c], out); };
+  const dial = no => { $(w, '[data-k=C]').click(); for (const k of no) $(w, `[data-k="${k}"]`).click(); };
+  const sg = async (book, no, word, out) => { $(w, `[data-bk=${book}]`).click(); dial(no); const c = M.got.length; $(w, `[data-sg=${word}]`).click(); await wait(() => M.got.length > c, out); assert.equal(M.got[c], out); };
   await sg('new', '23', 'SONGCURR', 'SONGCURR079023\n'); await sg('old', '558', 'RESVSONG', 'RESVSONG070558\n'); await sg('gospel', '8001', 'FIRSTSONG', 'FIRSTSONG168001\n'); await sg('gospel', '1001', 'SONGCURR', 'SONGCURR071001\n');
-  $(w, '[data-bk=new]').click(); type(w, '#seN', '646'); assert($(w, '[data-sg=SONGCURR]').disabled && /없는 번호/.test($(w, '#seNm').textContent)); ok('곡 번호와 없는 번호');
+  $(w, '[data-bk=new]').click(); dial('646'); assert($(w, '[data-sg=SONGCURR]').disabled && /없는 번호/.test($(w, '#seNm').textContent)); dial('40'); $(w, '[data-k="<"]').click(); assert.equal($(w, '#seN').textContent, '4'); dial('12345'); assert.equal($(w, '#seN').textContent, '5'); ok('숫자판, 곡 번호와 없는 번호');
+  for (const p of ['num', 'find', 'tune', 'move', 'svc', 'test']){ $(w, `[data-pn=${p}]`).click(); assert.deepEqual([...w.document.querySelectorAll('[data-pane]')].filter(x => !x.classList.contains('hidden')).map(x => x.dataset.pane), [p]); assert($(w, '.se-play [data-sb=stop]')); } ok('안쪽 탭 여섯 개');
+  await songs(w, M, S, ok);
   type(w, '#seR', '137'); let c = M.got.length; $(w, '[data-se=read]').click(); await wait(() => M.got.length > c, '교독문'); assert.equal(M.got[c], 'VERSCCURR136'); type(w, '#seR', '138'); assert($(w, '[data-se=read]').disabled); ok('교독문');
   M.say('TEMPO132\n'); await wait(() => S.X.unknown === 1, '모르는 신호'); assert(/TEMPO132/.test(S.report())); ok('모르는 신호 기록');
   M.refuse = true; M.drop(); await wait(() => S.X.st === 'lost', '끊김'); assert($(w, '[data-sb=start]').disabled); M.refuse = false; await wait(() => S.X.st === 'ready' && M.opens === 2, '다시 연결'); assert.equal(M.asks, 1); ok('끊기면 묻지 않고 다시 연결');
-  $(w, '[data-se=finder]').click(); c = M.got.length; $(w, '#seGo').click(); await wait(() => S.X.at >= 15, '찾기'); $(w, '[data-se=mark]').click(); $(w, '#seGo').click(); const at = S.X.at; await sleep(60); assert.equal(S.X.at, at); assert.equal($(w, '#seGo').textContent, '이어서 찾기'); $(w, '#seGo').click(); await wait(() => !S.X.running && S.X.at === S.TRY.length - 1, '끝'); await wait(() => M.got.length - c >= S.TRY.length, '모두 보냄');
+  $(w, '[data-pn=test]').click(); c = M.got.length; $(w, '#seGo').click(); await wait(() => S.X.at >= 15, '찾기'); $(w, '[data-se=mark]').click(); $(w, '#seGo').click(); const at = S.X.at; await sleep(60); assert.equal(S.X.at, at); assert.equal($(w, '#seGo').textContent, '이어서 찾기'); $(w, '#seGo').click(); await wait(() => !S.X.running && S.X.at === S.TRY.length - 1, '끝'); await wait(() => M.got.length - c >= S.TRY.length, '모두 보냄');
   assert(S.TRY.find(t => t.n === 'TEMPOREQ').ans); assert.equal(S.TRY.filter(t => t.mv).length, 1); assert(!S.TRY.some(t => t.n !== 'MODELREQ' && /DEL|ERASE|FORMAT|RESET|INIT|UPDATE|UPGRADE|FIRM|POWER|OFF|REMOVE|CLEAR/.test(t.n))); assert(/답이 온 것: .*TEMPOREQ/.test(S.report())); ok(`숨은 신호 ${S.TRY.length}개, 멈추고 이어 하기, 표시`);
   const o = M.opens; $(w, '#seConn').click(); await wait(() => S.X.st === 'off', '끊기'); await sleep(150); assert.equal(M.opens, o); ok('끊기');
   M = machine('MACHVERS150 1.0'); w = page(M); $(w, '#seConn').click(); await wait(() => w.Selah._.X.st === 'other', '다른 기종'); await sleep(150); assert.equal(M.opens, 1); assert($(w, '[data-sb=start]').disabled); ok('다른 기종이면 막음');

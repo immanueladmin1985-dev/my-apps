@@ -4,11 +4,11 @@
    이어진 상태는 이 안에 남아 있어서, 다른 탭에 다녀와도 끊기지 않습니다. */
 const Selah = (() => {
   const SPP = '00001101-0000-1000-8000-00805f9b34fb', KEY = 'worshipRemote.selah';
-  const O = Object.assign({ book: 'new' }, (() => { try{ return JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ return {}; } })());
-  const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({ book: O.book })); }catch(e){} };
+  const O = Object.assign({ book: 'new', pane: 'num', num: '' }, (() => { try{ return JSON.parse(localStorage.getItem(KEY) || '{}'); }catch(e){ return {}; } })());
+  const save = () => { try{ localStorage.setItem(KEY, JSON.stringify({ book: O.book, pane: O.pane === 'test' ? 'num' : O.pane })); }catch(e){} };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sleep = ms => new Promise(r => setTimeout(r, ms));
-  const T = { hello: 1500, retry: 3000, gap: 20, speed: 1 };
+  const T = { hello: 1500, retry: 3000, gap: 20, speed: 1, start: 700 };
 
   /* ---------- 신호 ---------- */
   const text = s => Uint8Array.from(s, c => c.charCodeAt(0));
@@ -16,16 +16,6 @@ const Selah = (() => {
   // "RMTCMD" 뒤에 네 바이트 숫자 셋: 번호, 값, 0
   function key(id, value){ const b = new Uint8Array(18), v = new DataView(b.buffer); b.set(text('RMTCMD')); v.setUint32(6, id); v.setUint32(10, value || 0); return b; }
   const song = (word, wire) => text(word + pad(wire, 6) + '\n');
-  const BOOKS = { new: '새찬송가', old: '통일찬송가', gospel: '복음성가' };
-  const GOSPEL = [[1001, 5800, 70000], [7801, 8000, 70000], [8921, 8928, 70000], [8941, 8943, 70000], [8951, 8954, 70000], [8961, 8965, 70000], [8001, 8009, 160000], [8101, 8139, 160000], [8151, 8164, 160000], [8301, 8364, 160000]];
-  // 책에 적힌 번호를 반주기에 보내는 번호로. 없는 번호면 0
-  function wire(book, n){
-    if (!Number.isInteger(n)) return 0;
-    if (book === 'new') return n >= 1 && n <= 645 ? 79000 + n : 0;
-    if (book === 'old') return n >= 1 && n <= 558 ? 70000 + n : 0;
-    const r = GOSPEL.find(g => n >= g[0] && n <= g[1]); return r ? n + r[2] : 0;
-  }
-  const songName = (book, n) => `${BOOKS[book]} ${n}${book === 'gospel' ? '번' : '장'}`;
   const B = {
     start: ['시작', 'SONGSTART\n'], pause: ['일시정지', 'SNGPAUSE\n'], stop: ['정지', 'SONGSTOP\n'],
     keyDn: ['내리기', 'SNGKEYDN\n', '음정 내리기'], keyOrg: ['원래 음정', 'SNGORGKEY\n'], keyUp: ['올리기', 'SNGKEYUP\n', '음정 올리기'],
@@ -53,7 +43,7 @@ const Selah = (() => {
 
   /* ---------- 상태와 기록 ---------- */
   // off 안 이어짐 · opening · waiting 인사 보냄 · ready · silent 답 없음 · other 다른 기종 · lost 끊겨서 다시 잇는 중
-  const X = { st: 'off', port: null, want: false, turn: 0, wr: null, rd: null, fw: '', kind: -1, head: '', why: '', got: 0, unknown: 0, last: '', q: Promise.resolve(), view: 'remote', at: -1, run: 0, running: false, paused: false, wl: null, tip: false };
+  const X = { st: 'off', port: null, want: false, turn: 0, wr: null, rd: null, fw: '', kind: -1, head: '', why: '', got: 0, unknown: 0, last: '', q: Promise.resolve(), at: -1, run: 0, running: false, paused: false, wl: null, tip: false };
   const LOG = [];
   const hex = d => Array.from(d, b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
   const asc = d => Array.from(d, b => b >= 32 && b < 127 ? String.fromCharCode(b) : '.').join('');
@@ -67,6 +57,7 @@ const Selah = (() => {
   /* ---------- 연결 ---------- */
   // 단추를 누른 순간에만 크롬이 기기 고르는 창을 띄워 줌.
   // allowedBluetoothServiceClassIds가 같이 있어야 크롬이 블루투스만 찾는 것으로 알고 근처 기기 권한을 물어봄. 없으면 권한이 없어도 말없이 빈 목록만 나옴
+  // 크롬은 켜진 뒤 등록된 기기를 한 번만 읽어서, 나중에 등록한 반주기는 크롬을 강제 중지했다가 열어야 나옴
   async function choose(){
     let port, err; const filters = [{ bluetoothServiceClassId: SPP }]; X.tip = false; paint();
     for (const o of [{ filters, allowedBluetoothServiceClassIds: [SPP] }, { filters }, {}]){
@@ -190,78 +181,132 @@ const Selah = (() => {
   }
 
   /* ---------- 화면 ---------- */
-  let root = null, say = () => {};
+  // 안쪽 탭: 번호 · 찾기 · 조절 · 진행 · 예배 · 시험. 시작과 정지는 늘 아래에 있고, 한 화면에 맞춰 스크롤이 없음
+  let root = null, say = () => {}, later = 0, flash = 0;
+  const PANES = { num: '번호', find: '찾기', tune: '조절', move: '진행', svc: '예배', test: '시험' };
+  const HEADS = [...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', '1'];
+  const F = { q: '', book: '', head: '', max: 60, cur: 0, busy: '' };
   const btn = (k, cls) => `<button class="btn ${cls || ''}" data-sb="${k}">${B[k][0]}</button>`;
   const grp = (t, n, ks) => `<div class="se-g"><h3>${t}</h3><div class="se-r se-${n}">${ks.map(k => btn(k)).join('')}</div></div>`;
   function html(){
     return `<div id="se-root">
-  <div class="card se-top"><span class="dot" id="seDot"></span><div class="se-st"><b id="seSt"></b><span class="dim" id="seSub"></span></div><button class="btn sm" data-se="conn" id="seConn"></button></div>
+  <div class="se-top"><span class="dot" id="seDot"></span><div class="se-st"><b id="seSt"></b><span id="seSub"></span></div><button class="btn sm" data-se="conn" id="seConn"></button></div>
   <div id="seNo" class="card hidden"></div>
-  <div id="seTip" class="card hidden"><h2>목록에 반주기가 없을 때</h2><ol class="se-ol"><li>휴대폰 블루투스 설정에서 반주기를 등록하세요.</li><li>설정의 앱에서 Chrome을 찾아 권한을 누르세요.</li><li>근처 기기를 허용하세요.</li><li>크롬을 완전히 닫았다가 다시 여세요.</li></ol></div>
+  <div id="seTip" class="card hidden"><h2>목록에 반주기가 없을 때</h2><ol class="se-ol"><li>반주기의 리모컨을 켠 채 휴대폰에 등록하세요.</li><li>휴대폰 설정의 앱에서 Chrome을 누르세요.</li><li>권한에서 근처 기기를 허용하세요.</li><li>강제 중지를 누르고 크롬을 다시 여세요.</li></ol><button class="btn wide" data-se="tip">알겠습니다</button></div>
   <div id="seMain">
-    <div class="card"><div class="se-r se-3 se-seg">${Object.keys(BOOKS).map(k => `<button class="btn sm" data-bk="${k}">${BOOKS[k]}</button>`).join('')}</div>
-      <div class="se-num"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" id="seN" placeholder="번호" autocomplete="off" aria-label="곡 번호"><span id="seNm"></span></div>
-      <div class="se-r se-3"><button class="btn pri" data-sg="SONGCURR">선곡</button><button class="btn" data-sg="RESVSONG">예약</button><button class="btn" data-sg="FIRSTSONG">우선예약</button></div></div>
-    <div class="card"><div class="se-play">${btn('start', 'pri')}${btn('pause')}${btn('stop', 'red')}</div><p class="dim se-last">방금 보낸 것 <b id="seLast">없음</b></p></div>
-    <div class="card">${grp('음정', 3, ['keyDn', 'keyOrg', 'keyUp'])}${grp('템포', 3, ['tmpDn', 'tmpOrg', 'tmpUp'])}${grp('절', 2, ['v1', 'vNext'])}${grp('건너뛰기', 4, ['back', 'beatB', 'beatN', 'fwd'])}${grp('반복', 4, ['rVerse', 'rChorus', 'rOne', 'rOff'])}${grp('전주와 간주', 4, ['preS', 'intS', 'allS', 'allP'])}</div>
-    <div class="card">${grp('예배', 3, ['svc', 'in1', 'in2'])}${grp('낭독', 2, ['lord', 'creed'])}<div class="se-read"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="seR" placeholder="교독문 번호" autocomplete="off" aria-label="교독문 번호"><button class="btn" data-se="read">교독문</button></div></div>
-    <div class="card"><h2>시험과 기록</h2><div class="grid2"><button class="btn" data-se="finder">숨은 신호 찾기</button><button class="btn" data-se="share">신호 기록 보내기</button></div><p class="dim" id="seRec"></p></div>
+    <div class="se-tabs">${Object.keys(PANES).map(k => `<button data-pn="${k}">${PANES[k]}</button>`).join('')}</div>
+    <div class="se-pane" data-pane="num">
+      <div class="se-pick"><div class="se-seg">${['new', 'old', 'gospel'].map(k => `<button data-bk="${k}">${SelahSongs.NAMES[k]}</button>`).join('')}</div>
+      <div class="se-show"><b id="seN"></b><span id="seNm"></span></div></div>
+      <div class="se-keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '<'].map(k => `<button data-k="${k}"${k > '9' || k === '<' ? ` class="t" aria-label="${k === 'C' ? '모두 지우기' : '하나 지우기'}"` : ''}>${k === 'C' ? '모두 지움' : k === '<' ? '지움' : k}</button>`).join('')}</div>
+      <div class="se-r se-3 se-act"><button class="btn pri" data-sg="SONGCURR">선곡</button><button class="btn" data-sg="RESVSONG">예약</button><button class="btn" data-sg="FIRSTSONG">우선예약</button></div>
+    </div>
+    <div class="se-pane hidden" data-pane="find">
+      <div id="seLoad" class="se-load"><b>제목으로 찾으려면 곡 목록이 필요합니다</b><p>처음 한 번만 하시면 됩니다.</p>
+        <a class="btn pri wide" href="${SelahSongs.ADDRESS}" id="seGet">1. 셀라 홈페이지에서 목록 받기</a><button class="btn wide" data-se="file">2. 받은 파일 넣기</button><p id="seBusy"></p></div>
+      <div id="seList" class="se-find"><div class="se-q"><input type="search" id="seQ" placeholder="제목, 가사, 번호, ㄴㄱㅇ" autocomplete="off" enterkeyhint="search" aria-label="곡 찾기"><select id="seB" aria-label="책">${[['', '전체'], ...Object.entries(SelahSongs.NAMES)].map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select></div>
+        <div class="se-heads" id="seH">${HEADS.map(h => `<button data-hd="${h}">${h === '1' ? 'A1' : h}</button>`).join('')}</div>
+        <div class="se-rows" id="seRows"></div></div>
+      <input type="file" id="seFile" hidden>
+    </div>
+    <div class="se-pane hidden" data-pane="tune">${grp('음정', 3, ['keyDn', 'keyOrg', 'keyUp'])}${grp('템포', 3, ['tmpDn', 'tmpOrg', 'tmpUp'])}${grp('절', 2, ['v1', 'vNext'])}</div>
+    <div class="se-pane hidden" data-pane="move">${grp('건너뛰기', 4, ['back', 'beatB', 'beatN', 'fwd'])}${grp('반복', 4, ['rVerse', 'rChorus', 'rOne', 'rOff'])}${grp('전주와 간주', 4, ['preS', 'intS', 'allS', 'allP'])}</div>
+    <div class="se-pane hidden" data-pane="svc">${grp('찬송', 3, ['svc', 'in1', 'in2'])}${grp('낭독', 2, ['lord', 'creed'])}<div class="se-g"><h3>교독문</h3><div class="se-r se-2"><input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" id="seR" placeholder="번호" autocomplete="off" aria-label="교독문 번호"><button class="btn" data-se="read">교독문</button></div></div></div>
+    <div class="se-pane hidden" data-pane="test"><div class="se-test"><h3>숨은 신호 찾기</h3><ol class="se-ol"><li>예배가 없을 때 곡을 틀고 시작하세요.</li><li>반주기가 답하면 저절로 적습니다.</li><li>끝나면 신호 기록을 보내 주세요.</li><li>이상하면 멈추고 반주기를 껐다 켜세요.</li></ol>
+      <div class="se-run"><b id="seF2"></b><span id="seF1"></span></div><div class="se-bar"><i id="seF3"></i></div><p id="seF4"></p></div>
+      <div class="se-r se-2"><button class="btn pri" data-se="go" id="seGo"></button><button class="btn" data-se="mark">움직였음</button><button class="btn" data-se="share">신호 기록 보내기</button><button class="btn" data-se="renew">곡 목록 바꾸기</button></div></div>
+    <div class="se-play">${btn('start', 'pri')}${btn('pause')}${btn('stop', 'red')}</div>
   </div>
-  <div id="seFind" class="hidden"><div class="card"><h2>숨은 신호 찾기</h2><ol class="se-ol"><li>예배가 없을 때, 곡 하나를 틀고 시작하세요.</li><li>신호를 하나씩 저절로 보냅니다.</li><li>반주기가 움직이면 아래 큰 단추를 누르세요.</li><li>이상하면 멈추고 반주기를 껐다 켜세요.</li></ol>
-      <div class="dim" id="seF1"></div><div class="se-big" id="seF2"></div><div class="se-bar"><i id="seF3"></i></div><div class="se-cnt" id="seF4"></div>
-      <button class="btn pri wide se-mark" data-se="mark">방금 움직였음</button>
-      <div class="grid2"><button class="btn" data-se="go" id="seGo"></button><button class="btn" data-se="share">신호 기록 보내기</button></div><button class="btn wide se-gap" data-se="home">리모컨으로 돌아가기</button></div></div>
 </div>`;
   }
+  // 머리와 아래 탭 사이에 꼭 맞춤
+  function fit(){
+    if (!root || !root.isConnected) return; const m = root.parentElement, top = root.getBoundingClientRect().top + (window.scrollY || 0) + m.scrollTop, pad = parseFloat(getComputedStyle(m).paddingBottom) || 0;
+    root.style.setProperty('--se-h', Math.max(330, Math.floor(window.innerHeight - top - pad)) + 'px');
+  }
+  function go(pane){ O.pane = pane; save(); paint(); if (pane === 'find' && !SelahSongs.ready) SelahSongs.load().then(paint); window.scrollTo(0, 0); }
   function mount(el, toast){
     root = el.querySelector('#se-root'); if (toast) say = toast;
     root.onclick = e => {
       const b = e.target.closest('button'); if (!b || b.disabled) return; const d = b.dataset;
-      if (d.sb){ const k = B[d.sb]; fire(bytesOf(k[1]), k[2] || k[0]); }
-      else if (d.sg){ const n = num('#seN'), w = wire(O.book, n); if (w) fire(song(d.sg, w), `${b.textContent}: ${songName(O.book, n)}`); }
+      if (d.sb){ const k = B[d.sb]; clearTimeout(later); fire(bytesOf(k[1]), k[2] || k[0]); }
+      else if (d.pn) go(d.pn);
+      else if (d.k){ O.num = d.k === 'C' ? '' : d.k === '<' ? O.num.slice(0, -1) : (O.num === '0' ? '' : O.num) + d.k; if (O.num.length > 4) O.num = d.k; paint(); }
+      else if (d.sg){ const n = +O.num, w = SelahSongs.wire(O.book, n); clearTimeout(later); if (w) fire(song(d.sg, w), `${b.textContent}: ${SelahSongs.label(O.book, n)}`); }
       else if (d.bk){ O.book = d.bk; save(); paint(); }
+      else if (d.hd){ F.head = F.head === d.hd ? '' : d.hd; F.max = 60; rows(true); }
+      else if (d.w) play(+d.w);
+      else if (d.rv){ const s = SelahSongs.get(+d.rv); if (!canSend()) say('반주기를 먼저 연결해 주세요.', 'err'); else if (fire(song('RESVSONG', s.w), '예약: ' + s.title)) say('예약했습니다: ' + s.title, 'ok'); }
+      else if (d.more){ F.max += 200; rows(); }
       else if (d.se === 'conn'){ if (X.want) close(); else choose(); }
+      else if (d.se === 'tip'){ X.tip = false; paint(); }
       else if (d.se === 'read'){ const n = num('#seR'); if (n >= 1 && n <= readings()) fire(text('VERSCCURR' + pad(n - 1, 3)), `교독문 ${n}번`); }
-      else if (d.se === 'finder'){ X.view = 'find'; paint(); window.scrollTo(0, 0); }
-      else if (d.se === 'home'){ stopFind(); X.view = 'remote'; paint(); window.scrollTo(0, 0); }
       else if (d.se === 'go'){ if (X.running) stopFind(); else find(); }
       else if (d.se === 'mark') mark();
       else if (d.se === 'share') share();
+      else if (d.se === 'file') root.querySelector('#seFile').click();
+      else if (d.se === 'renew'){ F.renew = true; go('find'); }
       else if (d.se === 'chrome') location.href = `intent://${location.host}${location.pathname}?selah#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent('https://play.google.com/store/apps/details?id=com.android.chrome')};end`;
     };
-    root.oninput = e => { if (e.target.matches('input')){ const v = e.target.value.replace(/\D/g, ''); if (v !== e.target.value) e.target.value = v; paint(); } };
-    paint();
+    root.oninput = e => {
+      if (e.target.id === 'seR'){ const v = e.target.value.replace(/\D/g, ''); if (v !== e.target.value) e.target.value = v; paint(); }
+      else if (e.target.id === 'seQ'){ F.q = e.target.value; F.head = ''; F.max = 60; rows(true); }
+      else if (e.target.id === 'seB'){ F.book = e.target.value; F.max = 60; rows(true); }
+    };
+    root.onkeydown = e => { if (e.target.id === 'seQ' && e.key === 'Enter') e.target.blur(); };
+    root.querySelector('#seFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) take(f); };
+    if (!PANES[O.pane]) O.pane = 'num'; O.num = O.num || ''; F.q = ''; F.head = ''; F.book = ''; F.max = 60; F.renew = false; paint(); rows(true); SelahSongs.load().then(ok => { if (ok){ paint(); rows(true); } });
   }
   const num = s => { const e = root && root.querySelector(s); return e && /^\d+$/.test(e.value) ? +e.value : 0; };
-  function fire(data, what){ if (navigator.vibrate) try{ navigator.vibrate(12); }catch(e){} if (send(data, what)){ X.last = what; paint(); } }
+  function fire(data, what){ if (navigator.vibrate) try{ navigator.vibrate(12); }catch(e){} if (!send(data, what)) return false; X.last = what; clearTimeout(flash); flash = setTimeout(() => { X.last = ''; paint(); }, 4000); paint(); return true; }
+  // 찾은 곡을 누르면 고르고 바로 시작
+  function play(w){
+    const s = SelahSongs.get(w); if (!s) return; if (!canSend()){ say('반주기를 먼저 연결해 주세요.', 'err'); return; }
+    clearTimeout(later); F.cur = w; fire(song('SONGCURR', w), '틀기: ' + s.title); later = setTimeout(() => send(text('SONGSTART\n'), '시작'), T.start); rows();
+  }
+  async function take(f){
+    F.busy = '목록을 읽는 중입니다'; paint();
+    try{ const r = await SelahSongs.take(f, n => { F.busy = `목록을 읽는 중입니다, ${n.toLocaleString()}줄`; paint(); }); F.renew = false; say(r.kept ? `곡 ${r.n.toLocaleString()}개를 넣었습니다.` : `곡 ${r.n.toLocaleString()}개를 넣었지만 저장하지 못했습니다.`, r.kept ? 'ok' : 'err'); }
+    catch(e){ say(e && e.name === 'SongFile' && /파일이 아님/.test(e.message) ? '셀라 곡 목록 파일이 아닙니다.' : '곡 목록을 읽지 못했습니다.', 'err'); note('곡 목록을 읽지 못함: ' + (e && e.message)); }
+    F.busy = ''; paint(); rows(true);
+  }
+  function rows(top){
+    if (!root || !root.isConnected || !SelahSongs.ready) return; const box = root.querySelector('#seRows'), r = SelahSongs.find(F.q, F.book, F.head, F.max);
+    root.querySelector('#seH').classList.toggle('hidden', !!F.q.trim()); root.querySelectorAll('[data-hd]').forEach(b => b.classList.toggle('on', b.dataset.hd === F.head));
+    box.innerHTML = r.list.map(s => `<div class="se-i${s.w === F.cur ? ' on' : ''}"><button data-w="${s.w}"><b>${esc(s.title)}</b><span>${esc(SelahSongs.label(s.book, s.n))}${s.line ? ', ' + esc(s.line) : ''}</span></button><button class="btn sm" data-rv="${s.w}">예약</button></div>`).join('') + (r.n > r.list.length ? `<button class="btn wide" data-more="1">더 보기 (모두 ${r.n.toLocaleString()}곡)</button>` : r.n ? '' : '<p class="se-none">찾는 곡이 없습니다.</p>');
+    if (top) box.scrollTop = 0;
+  }
   const ST = {
-    off: ['', '반주기를 연결해 주세요', '반주기의 리모컨과 블루투스를 켜 주세요'], opening: ['', '연결하는 중입니다', '셀라리모컨 앱은 닫아 주세요'], waiting: ['', '반주기의 답을 기다립니다', ''],
+    off: ['', '반주기를 연결해 주세요', '리모컨과 블루투스를 켜 주세요'], opening: ['', '연결하는 중입니다', '셀라리모컨 앱은 닫아 주세요'], waiting: ['', '반주기의 답을 기다립니다', ''],
     ready: ['on', '반주기와 연결됐습니다', ''], silent: ['off', '연결됐지만 답이 없습니다', '단추는 눌러 보실 수 있습니다'], other: ['off', 'S-202가 아닙니다', '신호 기록을 보내 주세요'], lost: ['off', '다시 연결하는 중입니다', '셀라리모컨 앱이 켜져 있으면 닫아 주세요']
   };
   function paint(){
-    if (!root || !root.isConnected) return; const q = s => root.querySelector(s), put = (s, t) => { const e = q(s); if (e.textContent !== t) e.textContent = t; };
-    const ok = supported(), s = ST[X.st], on = canSend();
-    q('#seDot').className = 'dot ' + s[0]; put('#seSt', ok ? s[1] : '크롬에서 열어 주세요'); put('#seSub', !ok ? '이 브라우저는 반주기와 바로 이을 수 없습니다' : X.st === 'ready' ? (X.fw ? '반주기 버전 ' + X.fw : '') : s[2]);
+    if (!root || !root.isConnected) return; const q = s => root.querySelector(s), put = (s, t) => { const e = q(s); if (e.textContent !== t) e.textContent = t; }, hide = (s, h) => q(s).classList.toggle('hidden', !!h);
+    const ok = supported(), s = ST[X.st], on = canSend(), last = on && X.last;
+    q('#seDot').className = 'dot ' + s[0]; put('#seSt', ok ? s[1] : '크롬에서 열어 주세요'); put('#seSub', !ok ? '이 브라우저는 반주기와 바로 이을 수 없습니다' : last ? '보냄  ' + last : X.st === 'ready' ? (X.fw ? '버전 ' + X.fw : '') : s[2]); q('#seSub').classList.toggle('sent', !!last);
     const c = q('#seConn'); c.textContent = X.want ? '끊기' : '연결하기'; c.classList.toggle('pri', !X.want); c.classList.toggle('hidden', !ok);
     const no = q('#seNo'), and = /Android/.test(navigator.userAgent); no.classList.toggle('hidden', ok);
     if (!ok && !no.firstChild) no.innerHTML = and ? '<p class="dim" style="margin-top:0">안드로이드폰의 크롬에서만 됩니다. 크롬이 오래됐으면 업데이트해 주세요.</p><button class="btn pri wide" data-se="chrome">크롬으로 열기</button>' : '<p class="dim" style="margin:0">안드로이드폰의 크롬에서만 됩니다.</p>';
-    q('#seTip').classList.toggle('hidden', !ok || !X.tip || X.want);
-    q('#seMain').classList.toggle('hidden', !ok || X.view !== 'remote'); q('#seFind').classList.toggle('hidden', !ok || X.view !== 'find');
+    const tip = ok && X.tip && !X.want; hide('#seTip', !tip); hide('#seMain', !ok || tip);
+    root.querySelectorAll('[data-pn]').forEach(b => { const a = b.dataset.pn === O.pane; b.classList.toggle('on', a); b.setAttribute('aria-pressed', a); });
+    root.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== O.pane));
     root.querySelectorAll('[data-sb]').forEach(b => { b.disabled = !on; });
     root.querySelectorAll('[data-bk]').forEach(b => b.classList.toggle('on', b.dataset.bk === O.book));
-    const n = num('#seN'), w = wire(O.book, n); root.querySelectorAll('[data-sg]').forEach(b => { b.disabled = !on || !w; }); put('#seNm', !n ? '' : w ? songName(O.book, n) : '없는 번호입니다');
+    const n = +O.num, w = SelahSongs.wire(O.book, n), t = w && SelahSongs.get(w); root.querySelectorAll('[data-sg]').forEach(b => { b.disabled = !on || !w; });
+    put('#seN', O.num || '번호'); q('#seN').classList.toggle('no', !O.num); put('#seNm', !O.num ? '' : !w ? '없는 번호입니다' : t ? t.title : O.book === 'gospel' ? '번' : '장');
     const r = num('#seR'); q('[data-se=read]').disabled = !on || !(r >= 1 && r <= readings());
-    put('#seLast', X.last || '없음'); put('#seRec', `받은 신호 ${X.got}개, 모르는 신호 ${X.unknown}개`);
-    if (X.view !== 'find') return;
+    const need = !SelahSongs.ready || F.renew; hide('#seLoad', !need); hide('#seList', need); put('#seBusy', F.busy); q('[data-se=file]').disabled = !!F.busy;
     const N = TRY.length, a = X.at, left = TRY.slice(Math.max(0, a + 1)).reduce((t, x) => t + x.ms, 0);
-    put('#seF1', X.running ? `${a + 1} / ${N}` : a < 0 ? `신호 ${N}개, ${Math.max(1, Math.ceil(left / 60000))}분쯤 걸립니다` : a >= N - 1 ? '끝' : `${a + 1} / ${N}에서 멈춤`);
+    put('#seF1', X.running ? `${a + 1} / ${N}` : a < 0 ? `신호 ${N}개, ${Math.max(1, Math.ceil(left / 60000))}분쯤` : a >= N - 1 ? '끝' : `${a + 1} / ${N}에서 멈춤`);
     put('#seF2', X.running ? (X.paused ? '다시 연결 중' : TRY[a] ? TRY[a].n : '') : a < 0 ? (on ? '준비됐습니다' : '먼저 연결해 주세요') : a >= N - 1 ? '다 보냈습니다' : '멈췄습니다');
-    q('#seF3').style.width = Math.round((a + 1) / N * 100) + '%'; put('#seF4', `답이 온 신호 ${pick('ans').length}개, 움직인 신호 ${pick('mv').length}개`);
+    q('#seF3').style.width = Math.round((a + 1) / N * 100) + '%'; put('#seF4', `답이 온 신호 ${pick('ans').length}개, 받은 신호 ${X.got}개`);
     q('[data-se=mark]').disabled = !X.running; const g = q('#seGo'); g.textContent = X.running ? '멈추기' : a >= 0 && a < N - 1 ? '이어서 찾기' : '찾기 시작'; g.disabled = !X.running && !on; g.classList.toggle('red', X.running);
+    fit();
   }
+  if (typeof window !== 'undefined') window.addEventListener('resize', fit);
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && canSend()) lock(true); });
   // 다른 탭으로 가면 숨은 신호 찾기만 멈추고, 연결은 그대로 둠
   const leave = () => stopFind();
-  return { html, mount, leave, get busy(){ return X.running; }, _: { X, T, B, TRY, LOG, O, wire, key, bytesOf, report, use, close } };
+  return { html, mount, leave, get busy(){ return X.running; }, _: { X, T, B, TRY, LOG, O, F, key, bytesOf, report, use, close } };
 })();
 if (typeof window !== 'undefined') window.Selah = Selah;
