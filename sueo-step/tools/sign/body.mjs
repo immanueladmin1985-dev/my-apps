@@ -57,6 +57,8 @@ export function frame(p, w, f) {
 /* 쉬는 자세의 점을 지금 자세로 */
 export function skin(p, B, M, i) {
   const v = [M.P[i * 3], M.P[i * 3 + 1], M.P[i * 3 + 2]], o = [0, 0, 0]; if (!M.sk) { const b = p.no[M.at], r = p.rest[b], u = Q.rot(B[b].q, Q.rot(Q.inv(r.q), sub(v, r.t))); return add(u, B[b].t); }
+  /* 손은 앱과 같이 두 짝 쿼터니언으로 섞음(avatar/our/our.mjs 의 JOINT) */
+  if (/^Hand/.test(M.name)) { let R = [0, 0, 0, 0], D = [0, 0, 0, 0], f = null; for (let c = 0; c < 4; c++) { const w = M.W[i * 4 + c]; if (w < 1e-4) continue; const b = p.no[M.sk[M.J[i * 4 + c]]], r = p.rest[b]; let q = Q.mul(B[b].q, Q.inv(r.q)); if (!f) f = q; if (q[0] * f[0] + q[1] * f[1] + q[2] * f[2] + q[3] * f[3] < 0) q = q.map(x => -x); const t = sub(B[b].t, Q.rot(q, r.t)), e = Q.mul([...t, 0], q); R = R.map((x, k) => x + w * q[k]); D = D.map((x, k) => x + w * 0.5 * e[k]); } const n = Math.hypot(...R); R = R.map(x => x / n); D = D.map(x => x / n); return add(Q.rot(R, v), Q.mul(D, Q.inv(R)).slice(0, 3).map(x => 2 * x)); }
   for (let c = 0; c < 4; c++) { const w = M.W[i * 4 + c]; if (w < 1e-4) continue; const b = p.no[M.sk[M.J[i * 4 + c]]], r = p.rest[b], u = add(Q.rot(B[b].q, Q.rot(Q.inv(r.q), sub(v, r.t))), B[b].t); o[0] += u[0] * w; o[1] += u[1] * w; o[2] += u[2] * w; } return o;
 }
 export const HEADS = /^(Head|Ear|Hair)/;

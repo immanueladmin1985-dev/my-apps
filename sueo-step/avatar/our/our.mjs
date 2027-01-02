@@ -64,6 +64,16 @@ const PAINT = `#include <map_fragment>
   }
   diffuseColor.rgb = c;
 }`;
+/* 손은 뼈 무게를 그냥 섞으면 굽힌 관절이 납작하게 꺼지므로, 돌림과 자리를 한 짝으로 묶어 섞습니다(두 짝 쿼터니언). 손마디가 둥글게 남습니다. */
+const JOINT = `#include <skinbase_vertex>
+mat4 hM[4]; hM[0] = bindMatrixInverse * boneMatX * bindMatrix; hM[1] = bindMatrixInverse * boneMatY * bindMatrix; hM[2] = bindMatrixInverse * boneMatZ * bindMatrix; hM[3] = bindMatrixInverse * boneMatW * bindMatrix;
+vec4 hR = vec4(0.0), hD = vec4(0.0), hF = vec4(0.0);
+for (int i = 0; i < 4; i++) { float w = skinWeight[i]; if (w <= 0.0) continue; mat4 m = hM[i]; vec4 q; float t = m[0][0] + m[1][1] + m[2][2];
+  if (t > 0.0) q = vec4(m[1][2] - m[2][1], m[2][0] - m[0][2], m[0][1] - m[1][0], 1.0 + t); else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) q = vec4(1.0 + m[0][0] - m[1][1] - m[2][2], m[1][0] + m[0][1], m[2][0] + m[0][2], m[1][2] - m[2][1]); else if (m[1][1] > m[2][2]) q = vec4(m[1][0] + m[0][1], 1.0 + m[1][1] - m[0][0] - m[2][2], m[2][1] + m[1][2], m[2][0] - m[0][2]); else q = vec4(m[2][0] + m[0][2], m[2][1] + m[1][2], 1.0 + m[2][2] - m[0][0] - m[1][1], m[0][1] - m[1][0]);
+  q = normalize(q); if (hF == vec4(0.0)) hF = q; if (dot(q, hF) < 0.0) q = -q; vec3 p = m[3].xyz; hR += w * q; hD += w * 0.5 * vec4(p * q.w + cross(p, q.xyz), -dot(p, q.xyz)); }
+{ float n = length(hR); hR /= n; hD /= n; }`;
+const TURN = v => `${v} += 2.0 * cross(hR.xyz, cross(hR.xyz, ${v}) + hR.w * ${v});`;
+const handed = s => { s.vertexShader = s.vertexShader.replace('#include <skinbase_vertex>', JOINT).replace('#include <skinnormal_vertex>', TURN('objectNormal')).replace('#include <skinning_vertex>', TURN('transformed') + '\ntransformed += 2.0 * (hR.w * hD.xyz - hD.w * hR.xyz + cross(hR.xyz, hD.xyz));'); };
 function dress(scene, who, parts) {
   const K = LOOK[who], U = { parts: { value: parts }, partAt: { value: new THREE.Vector4(-64, -44, 128, 120) }, uEye: { value: new THREE.Vector4() }, uMouth: { value: new THREE.Vector4() }, uMouth2: { value: new THREE.Vector4() }, uBrow: { value: new THREE.Vector4() }, eyeAt: { value: new THREE.Vector4(...K.eye) }, browAt: { value: new THREE.Vector4(...K.brow.slice(0, 4)) }, browK: { value: new THREE.Vector2(0, K.brow[4]) }, browC: { value: new THREE.Color(...K.browC) }, lipY: { value: K.lip } };
   parts.colorSpace = THREE.SRGBColorSpace; parts.anisotropy = 8;
@@ -77,15 +87,15 @@ function dress(scene, who, parts) {
       t = new THREE.MeshBasicMaterial({ map: m.map, side: m.side }); if (/^Hair/.test(n)) { t.map.wrapT = THREE.ClampToEdgeWrapping; t.map.needsUpdate = true; t.alphaTest = 0.5; t.alphaToCoverage = true; t.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb *= mix(0.86, 0.34, smoothstep(0.29, 0.36, abs(vMapUv.x - 0.5)));'); }; t.customProgramCacheKey = () => 'our-hair'; }
       if (/^Head/.test(n)) { t.onBeforeCompile = s => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest; varying vec3 vN0; varying vec3 vAx; varying vec3 vAy; varying vec3 vAz;').replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>\nvN0 = normal; vAx = normalMatrix * (skinMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz; vAy = normalMatrix * (skinMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; vAz = normalMatrix * (skinMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz;`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FACE).replace('#include <map_fragment>', PAINT); }; t.customProgramCacheKey = () => 'our-face'; }
     } else {
-      const skin = /SKIN/.test(n); t = new THREE.MeshToonMaterial({ map: m.map, color: m.color, side: m.side, gradientMap: skin ? SKIN : CLOTH });
-      t.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <gradientmap_pars_fragment>', 'uniform sampler2D gradientMap;\nvec3 getGradientIrradiance(vec3 normal, vec3 lightDirection) { return texture2D(gradientMap, vec2(dot(normal, lightDirection) * 0.5 + 0.5, 0.5)).rgb; }'); }; t.customProgramCacheKey = () => 'our-body'; if (skin || /^Top/.test(n)) lines.push([o, skin]);
+      const skin = /SKIN/.test(n), palm = /^Hand/.test(n); t = new THREE.MeshToonMaterial({ map: m.map, color: m.color, side: m.side, gradientMap: skin ? SKIN : CLOTH });
+      t.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <gradientmap_pars_fragment>', 'uniform sampler2D gradientMap;\nvec3 getGradientIrradiance(vec3 normal, vec3 lightDirection) { return texture2D(gradientMap, vec2(dot(normal, lightDirection) * 0.5 + 0.5, 0.5)).rgb; }'); if (palm) handed(s); }; t.customProgramCacheKey = () => 'our-body' + palm; if (skin || /^Top/.test(n)) lines.push([o, skin]);
     }
     if (/^Hair/.test(n)) soft.push(o);
     t.name = n; if (t.map) t.map.anisotropy = 8; o.material = t; o.frustumCulled = false; if (o.morphTargetDictionary && o.morphTargetDictionary.TURN_L !== undefined) turn.push(o);
   });
   /* 손가락이 겹쳐도 구별되게 가는 테두리 */
   for (const [o, skin] of lines) {
-    const lm = new THREE.MeshBasicMaterial({ color: skin ? 0x96584a : 0x000000, side: THREE.BackSide }); if (!skin) lm.color.copy(o.userData.dark || new THREE.Color(0.02, 0.03, 0.035)); lm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${skin ? '0.0009' : '0.00055'};`); }; lm.customProgramCacheKey = () => 'our-line' + skin;
+    const lm = new THREE.MeshBasicMaterial({ color: skin ? 0x96584a : 0x000000, side: THREE.BackSide }); if (!skin) lm.color.copy(o.userData.dark || new THREE.Color(0.02, 0.03, 0.035)); lm.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `vec3 transformed = position + normal * ${skin ? '0.0009' : '0.00055'};`); if (skin) handed(s); }; lm.customProgramCacheKey = () => 'our-line' + skin;
     const c = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, lm) : new THREE.Mesh(o.geometry, lm); c.userData.line = true; c.frustumCulled = false; if (o.isSkinnedMesh) c.bind(o.skeleton, o.bindMatrix); o.parent.add(c);
   }
   /* 머리카락 끝: 진한 곳을 먼저 그리고, 옅은 가장자리를 그 위에 비치게 한 번 더 그립니다. */
