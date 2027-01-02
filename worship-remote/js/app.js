@@ -152,14 +152,36 @@ function render(){
   if (pl){ if (top != null && V.plKeep) pl.scrollTop = top; else { const c = pl.querySelector('.cur'); if (c) pl.scrollTop = c.offsetTop - pl.clientHeight / 2; } V.plKeep = false; }
 }
 /* ---------- 소리 (X32 콘솔): 묶음별로 보기 · 켜기/음소거 · 볼륨 ---------- */
-const SND = { list: null, ok: true, why: '', cat: S.sndCat || '전체', loading: false, err: '', drag: false, at: 0, tm: 0 };
+const SND = { list: null, grps: null, ok: true, why: '', cat: S.sndCat || '묶음', loading: false, err: '', drag: false, at: 0, tm: 0 };
 const sndCatOf = c => c.cat || c.k || '기타';
+// 자주 쓰는 소리 묶음: 한 번 눌러 안에 든 채널을 모두 켜거나 끔. 묶음은 PC에 있어 모든 폰이 같은 것을 봄
+const grpOn = g => { const L = g.chs.map(n => SND.list.find(c => c.n === n)).filter(Boolean); return [L.filter(c => c.on).length, L.length, L.some(c => c.on == null)]; };
+function grpHtml(){
+  const G = SND.grps;
+  return `<div class="sg">${G.map(g => { const [on, n, na] = grpOn(g); return `<div class="sg-i"><button class="sg-b ${na ? 'na' : on === n && n ? 'on' : on ? 'part' : ''}" data-grp="${esc(g.id)}" ${n ? '' : 'disabled'}><b>${esc(g.n)}</b><small>${!n ? '채널 없음' : na ? '상태 모름' : on === n ? '켜짐' : on ? `${n}개 중 ${on}개 켜짐` : '꺼짐'}</small></button>${V.mgr ? '' : `<button class="sg-e" data-grpe="${esc(g.id)}">고치기</button>`}</div>`; }).join('')}</div>
+    ${G.length ? '' : '<div class="dim">자주 함께 켜고 끄는 채널을 묶어 두면 여기서 한 번에 켜고 끕니다.</div>'}${V.mgr ? '' : '<button class="btn wide" data-grpe="" style="margin-top:10px">묶음 만들기</button>'}`;
+}
+async function grpEdit(id){
+  const g = SND.grps.find(x => x.id === id) || { n: '', chs: [] };
+  const k = await modal(`<h3>${id ? '묶음 고치기' : '묶음 만들기'}</h3><input type="text" id="gN" maxlength="20" placeholder="묶음 이름 (예: 찬양팀)" value="${esc(g.n)}"><div class="sg-c">${SND.list.map(c => `<label><input type="checkbox" value="${esc(c.n)}" ${g.chs.includes(c.n) ? 'checked' : ''}><span>${esc(c.n)}</span></label>`).join('')}</div>`,
+    [{ label: '취소', val: '' }, ...(id ? [{ label: '지우기', val: 'del' }] : []), { label: '저장', val: 'ok', cls: 'pri' }]);
+  if (!k) return;
+  const a = { id, n: $('#gN').value.trim(), chs: [...document.querySelectorAll('.sg-c input:checked')].map(x => x.value) };
+  if (k === 'del' && !(await modal(`<p class="msg">'${esc(g.n)}' 묶음을 지울까요?</p>`, [{ label: '취소', val: false }, { label: '지우기', val: true, cls: 'red' }]))) return;
+  try{ toast(await send('x32Grp', k === 'del' ? { id, del: true } : a, 15000)); }catch(e){ toast(e.message, 'err'); }
+  sndLoad(true);
+}
+async function grpSet(g){
+  const [on, n] = grpOn(g), to = on < n;
+  try{ await send('x32GrpSet', { id: g.id, on: to }, 20000); for (const c of SND.list) if (g.chs.includes(c.n)) c.on = to; }catch(e){ toast(e.message, 'err'); }
+  if (S.tab === 'snd') render(); setTimeout(() => sndLoad(true), 700);
+}
 function sndHtml(){
   const L = SND.list;
   const head = `<div class="card"><h2>소리 (X32)<span style="flex:1"></span><button class="btn sm" data-x="sndLoad">${SND.loading ? '읽는 중…' : '새로 고침'}</button></h2>`;
   if (!L) return head + `<div class="dim">${SND.err ? '<span style="color:#fca5a5">' + esc(SND.err) + '</span>' : '채널을 읽는 중…'}</div></div>`;
-  const cats = ['전체', ...[...new Set(L.map(sndCatOf))]];
-  if (!cats.includes(SND.cat)) SND.cat = '전체';
+  const cats = [...(SND.grps ? ['묶음'] : []), '전체', ...[...new Set(L.map(sndCatOf))]];
+  if (!cats.includes(SND.cat)) SND.cat = '전체'; const grp = SND.cat === '묶음';
   const rows = L.filter(c => SND.cat === '전체' || sndCatOf(c) === SND.cat).map(c => {
     const min = c.pc ? 0 : -90, max = c.pc ? 100 : 10, v = c.v == null ? min : Math.max(min, Math.min(max, c.v));
     const lab = c.v == null ? '-' : c.pc ? Math.round(c.v) + '%' : (c.v <= -89.5 ? '-∞' : (Math.round(c.v * 10) / 10) + ' dB');
@@ -168,12 +190,12 @@ function sndHtml(){
   }).join('');
   return head + `${!SND.ok ? '<div class="dim" style="color:#fca5a5">' + esc(SND.why || 'X32 응답 없음') + '</div>' : ''}${SND.err ? '<div class="dim" style="color:#fca5a5">' + esc(SND.err) + '</div>' : ''}
     <div class="snd-cats">${cats.map(k => `<button data-sndcat="${esc(k)}" class="${k === SND.cat ? 'on' : ''}">${esc(k)}</button>`).join('')}</div>
-    ${rows || '<div class="dim">채널이 없습니다. PC의 예배 세팅 → 소리 채널에서 넣어 주세요.</div>'}
-    <div class="dim" style="margin-top:10px">누르면 바로 X32로 보냅니다. 볼륨은 손을 뗄 때 보냅니다. 5초마다 새로 읽습니다.</div></div>`;
+    ${grp ? grpHtml() : rows || '<div class="dim">채널이 없습니다. PC의 예배 세팅 → 소리 채널에서 넣어 주세요.</div>'}
+    <div class="dim" style="margin-top:10px">누르면 바로 X32로 보냅니다.${grp ? '' : ' 볼륨은 손을 뗄 때 보냅니다.'} 5초마다 새로 읽습니다.</div></div>`;
 }
 async function sndLoad(quiet){
   if (SND.loading) return; SND.loading = true; if (!quiet && S.tab === 'snd') render();
-  try{ const r = await send('x32List', {}, 20000); SND.list = r.list || []; SND.ok = r.ok !== false; SND.why = r.why || ''; SND.err = ''; SND.at = Date.now(); }
+  try{ const r = await send('x32List', {}, 20000); SND.list = r.list || []; SND.grps = r.grps || null; SND.ok = r.ok !== false; SND.why = r.why || ''; SND.err = ''; SND.at = Date.now(); }
   catch(e){ SND.err = e.message; }
   SND.loading = false; if (S.tab === 'snd') render();
 }
@@ -185,6 +207,8 @@ async function sndSet(ch, op, v){
 }
 document.addEventListener('click', e => {
   const k = e.target.closest('[data-sndcat]'); if (k){ SND.cat = k.dataset.sndcat; S.sndCat = SND.cat; save(); render(); return; }
+  const ge = e.target.closest('[data-grpe]'); if (ge) return grpEdit(ge.dataset.grpe);
+  const gb = e.target.closest('[data-grp]'); if (gb){ const g = SND.grps.find(x => x.id === gb.dataset.grp); if (g){ if (navigator.vibrate) try{ navigator.vibrate(12); }catch(x){} gb.disabled = true; grpSet(g); } return; }
   const m = e.target.closest('[data-sndm]'); if (m){ const c = (SND.list || []).find(x => x.n === m.dataset.sndm); if (!c) return; if (navigator.vibrate) try{ navigator.vibrate(12); }catch(x){} m.disabled = true; sndSet(c.n, c.on === false ? 'unmute' : 'mute'); }
 });
 document.addEventListener('input', e => { const r = e.target.closest && e.target.closest('[data-sndv]'); if (!r) return; SND.drag = true; const l = document.querySelector(`[data-sndl="${CSS.escape(r.dataset.sndv)}"]`); if (l) l.textContent = r.dataset.pc ? Math.round(+r.value) + '%' : (+r.value <= -89.5 ? '-∞' : (+r.value) + ' dB'); });
