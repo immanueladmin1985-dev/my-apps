@@ -88,54 +88,29 @@ function gotSheet() {
   }).catch(() => { $('.sheet-b', h.box).innerHTML = '<p>불러오지 못했습니다. 인터넷을 확인해 주세요.</p>'; });
 }
 function linkSheet() {
-  const st = Store.st, url = st.hook;
+  const st = Store.st, url = st.hook; let open = '';
   if (st.inboxState === 'denied' || !url) { location.href = 'alert.html'; return; }
   const html = () => {
     const d = Store.myDevice();
     return `${d ? `<div>${line('연결 시험', d.test ? '됨' : '아직', d.test ? ago(d.test) : '')}${line('마지막으로 받은 알림', d.last ? ago(d.last) : '아직 없음', d.n ? `모두 ${d.n}건` : '')}${d.drop ? line('카드 알림이 아니라서 버린 것', `${d.drop}건`, '글은 어디에도 남기지 않았습니다') : ''}</div>` : ''}
-      <ol class="im"><li>플레이 스토어에서 <b>MacroDroid</b>를 설치하고 한 번 열어 주세요.<br><a class="btn sm" href="https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid">MacroDroid 설치</a></li>
-      <li>아래에서 <b>연결 파일</b>(gagyebu-card.macro)을 받아 주세요. 이 파일에는 비밀키가 들어 있으니 다른 사람에게 보내지 마세요.</li>
-      <li>MacroDroid의 <b>내보내기/가져오기</b>에서 <b>가져오기</b>를 누르고, 받은 파일을 골라 주세요.</li>
-      <li>알림 접근 권한을 물으면 허용하고, 오른쪽 위의 스위치를 켜 주세요.</li></ol>
-      <button class="btn lg wide pri" data-mk>${d ? '연결 파일 다시 받기' : '연결 파일 받기'}</button>${d ? '<p class="dim">다시 받으면 지난 파일은 쓸 수 없게 됩니다.</p><button class="btn wide" data-off>이 폰 연결 끊기</button>' : ''}`;
+      ${open ? '<p>‘가계부 카드 알림’ 앱이 열리면 <b>연결</b>을 눌러 주세요. 저절로 열리지 않으면 아래를 눌러 주세요.</p>' : `<p>${d ? '앱을 다시 설치했거나 폰을 바꾸셨으면 다시 연결해 주세요. 지난 연결은 끊깁니다.' : '이 폰에 ‘가계부 카드 알림’ 앱을 먼저 설치한 뒤 눌러 주세요. 문자와 카톡에 온 카드 알림만 가계부로 보냅니다.'}</p>`}
+      ${open ? `<a class="btn lg wide pri" href="${esc(open)}">카드 알림 앱 열기</a>` : `<button class="btn lg wide pri" data-mk>${d ? '다시 연결하기' : '연결하기'}</button>`}${d && !open ? '<button class="btn wide" data-off>이 폰 연결 끊기</button>' : ''}`;
   };
-  const h = sheet('이 폰의 카드 알림', html()); live(h, html);
+  const h = sheet('이 폰의 카드 알림', html()), redraw = () => { if (h.box.isConnected) $('.sheet-b', h.box).innerHTML = html(); }; live(h, html);
   h.box.addEventListener('click', async e => {
-    const b = e.target.closest('[data-mk],[data-off]'); if (!b) return; b.disabled = true;
+    const b = e.target.closest('[data-mk],[data-off]'); if (!b) return;
+    if (b.hasAttribute('data-mk') && !/Android/i.test(navigator.userAgent)) { toast('카드 알림을 받는 안드로이드 폰에서 눌러 주세요', 'err'); return; }
+    b.disabled = true;
     try {
       if (b.hasAttribute('data-off')) { if (await ask('<h2 class="one">연결을 끊을까요?</h2><p>이 폰의 카드 알림을 더 받지 않습니다. 적은 내역은 그대로 있습니다.</p>', [{ label: '취소', val: 0 }, { label: '연결 끊기', val: 1, cls: 'pri' }])) { await Store.offDevices(); toast('연결을 끊었습니다'); } return; }
       const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
-      await Store.addDevice(await sha(key)); const ok = await testLink(url, key);
-      save('gagyebu-card.macro', JSON.stringify(macro(url, key)), 'application/octet-stream');
-      toast(ok ? '연결 시험이 됐습니다. 받은 파일을 MacroDroid에서 가져와 주세요' : '파일은 받았지만 연결 시험이 안 됐습니다. 화면을 사진으로 보내 주세요', ok ? '' : 'err');
-    } catch (x) { toast('연결하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요', 'err'); } finally { b.disabled = false; }
+      open = appLink(url, key); await Store.addDevice(await sha(key)); redraw(); location.href = open;
+    } catch (x) { open = ''; redraw(); toast('연결하지 못했습니다. 인터넷을 확인하고 다시 눌러 주세요', 'err'); } finally { b.disabled = false; }
   });
 }
+/* 폰에 깔린 '가계부 카드 알림' 앱(android/)에만 주소와 비밀키를 넘긴다. 앱이 없으면 안내의 6단계로 간다 */
+const appLink = (url, key) => `intent://link?u=${encodeURIComponent(url)}&k=${key}#Intent;scheme=gagyebu-alert;package=kr.immanuel.gagyebu.alert;S.browser_fallback_url=${encodeURIComponent(new URL('alert.html#6', location.href).href)};end`;
 const sha = async s => Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))).map(b => pad2(b.toString(16))).join('');
-function save(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
-const packet = (key, app, when, title, text, big) => `K:${key}\nA:${app}\nW:${when}\nT:${title}\n-----\n${text}\n-----\n${big}`;
-async function testLink(url, key) { try { const r = await fetch(url, { method: 'POST', body: packet(key, 'app', String(Date.now()), '', '연결 시험', '') }); return /GAGYEBU OK/.test(await r.text()); } catch (e) { return false; } }
-
-/* MacroDroid 가 가져올 매크로. 문자와 카톡 알림 가운데 카드 알림만 골라 보내고, 저장됐다는 답이 올 때까지 5분마다 다시 보냄 */
-function macro(url, key) {
-  const id = () => -(crypto.getRandomValues(new Uint32Array(1))[0] * 1e5 + crypto.getRandomValues(new Uint16Array(1))[0] + 1);
-  const it = (cls, o, cons, or) => Object.assign({}, o, { disableLogging: false, m_SIGUID: id(), m_classType: cls, m_constraintList: cons || [], m_isDisabled: false, m_isOrCondition: !!or });
-  const V = (name, val) => ({ dictionary: { entries: [], isArray: false, variableType: 4, type: 'Dictionary' }, isActionBlockWorkingVar: false, isLocal: true, isLocalVar: true, isSecure: false, m_booleanValue: false, m_decimalValue: 0, m_intValue: 0, m_name: name, m_stringValue: val || '', m_type: 2, supportsInput: false, supportsOutput: true });
-  const set = (name, val) => it('SetVariableAction', { booleanDictionaryKeys: { keys: [] }, dictionaryKeys: { keys: [] }, dictionaryOrArrayType: -1, m_booleanInvert: false, m_darkMode: -1, m_doubleRandom: false, m_doubleRandomMax: 0, m_doubleRandomMin: 0, m_falseLabel: 'False', m_intExpression: false, m_intRandom: false, m_intRandomMax: 0, m_intRandomMin: 0, m_intValueDecrement: false, m_intValueIncrement: false, m_newBooleanValue: false, m_newDoubleValue: 0, m_newIntValue: 0, m_newStringValue: val, m_trueLabel: 'True', m_userPrompt: false, m_userPromptEmptyAtStart: false, m_userPromptPassword: false, m_userPromptShowCancel: true, m_userPromptStopAfterCancel: true, m_variable: V(name) });
-  const has = (name, s, yes) => it('MacroDroidVariableConstraint', { enableRegex: false, m_variable: V(name), m_stringValue: s, m_stringComparisonType: yes === false ? 2 : 1, m_stringEqual: true, m_intValue: 0, m_doubleValue: 0, m_booleanValue: false });
-  const IF = (cons, or) => it('IfConditionAction', { childrenCollapsed: false, dontLogIfConditionIsFalse: true }, cons, or), END = () => it('EndIfAction', {});
-  const wait = () => has('rsp', 'GAGYEBU', false);
-  const http = it('HttpRequestAction', { requestConfig: { allowAnyCertificate: false, basicAuthEnabled: false, basicAuthPassword: '', basicAuthUsername: '', blockNextAction: true, contentBodyFileDisplayName: '', contentBodyFileUri: '', contentBodySource: 0, contentBodyText: packet(key, '{lv=app}', '{lv=when}', '{lv=ttl}', '{lv=txt}', '{lv=big}'), contentType: 'text/plain', followRedirects: true, headerParams: [], queryParams: [], requestTimeOutSeconds: 60, requestType: 1, responseVariableName: 'rsp', saveResponseFileName: '', saveResponseFolderPathDisplayName: '', saveResponseFolderPathUri: '', saveResponseType: 1, saveReturnCodeToVariable: false, saveReturnHeadersToVariable: false, urlToOpen: url } });
-  const acts = [set('app', '{not_app_package}'), set('when', '{not_timestamp}'), set('ttl', '{not_title}'), set('txt', '{notification}'), set('big', '{not_text_big}'), set('all', '{not_title} {notification} {not_text_big}'), set('rsp', 'WAIT'),
-    IF([has('all', '승인'), has('all', '취소'), has('all', '자동결제')], true),
-    IF(['인증번호', '인증 번호', '인증코드', '비밀번호', '보안코드', 'OTP'].map(x => has('all', x, false))),
-    IF([has('ttl', '카드'), has('ttl', 'KB국민'), has('app', 'kakao', false)], true),
-    IF(['삼성', 'KB', '국민', '우리'].map(x => has('all', x)), true),
-    it('LoopAction', { m_fixedOptionCount: 300, m_option: 0 }), IF([wait()]), http, IF([wait()]), it('PauseAction', { m_delayInMilliSeconds: 0, m_delayInSeconds: 300, m_useAlarm: true, unitForVariables: 0 }), END(), END(), it('EndLoopAction', {}),
-    END(), END(), END(), END()];
-  const trig = it('NotificationTrigger', { enableRegex: false, ignoreCase: true, m_applicationNameList: ['메시지', 'Messages', '카카오톡'], m_exactMatch: false, m_excludeApps: false, m_excludes: false, m_ignoreOngoing: true, m_option: 0, m_packageNameList: ['com.samsung.android.messaging', 'com.google.android.apps.messaging', 'com.kakao.talk'], m_soundOption: 0, m_supressMultiples: false, m_textContent: '', matchOptionMessage: 0, matchOptionTitle: 0, messageContent: '', separateTitleAndMessage: true, titleContent: '' });
-  return { globalVariables: [], macro: { disabledTimestamp: 0, exportedActionBlocks: [], forceEvenIfNotEnabledTimestamp: 0, isActionBlock: false, isBeingImported: false, isClonedInstance: false, isExtra: false, isFavourite: false, lastEditedTimestamp: Date.now(), localVariables: ['app', 'when', 'ttl', 'txt', 'big', 'all', 'rsp'].map(n => V(n)), m_GUID: id(), m_actionList: acts, m_category: '가계부', m_constraintList: [], m_description: '카드 승인과 취소 알림만 가계부로 보냅니다. 인증번호와 대화는 보내지 않습니다.', m_descriptionOpen: false, m_enabled: true, m_excludeLog: false, m_headingColor: 0, m_isOrCondition: false, m_name: '가계부 카드 알림', m_triggerList: [trig] }, macroExportVersion: 1 };
-}
 
 /* ---------- 폰 알림 ---------- */
 async function pushToggle() {

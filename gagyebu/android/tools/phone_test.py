@@ -32,7 +32,7 @@ def mode(m):
 def ui():
     for _ in range(6):
         sh('uiautomator dump /sdcard/u.xml')
-        x = sh('cat /sdcard/u.xml')
+        x = sh('cat /sdcard/u.xml').replace('\u2060', '').replace('&#8288;', '')
         if '<node' in x:
             return x
         time.sleep(2)

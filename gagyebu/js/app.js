@@ -298,5 +298,8 @@ let day = today();
 function tick() { if (today() === day) return; if (UI.month === monthOf(day)) UI.month = monthOf(today()); day = today(); paint(); }
 setInterval(tick, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
 
+/* '가계부 카드 알림' 앱에서 넘어오면(#link) 로그인하고 자료를 읽은 뒤 연결 창을 연다 */
+let wantLink = location.hash === '#link'; if (wantLink) history.replaceState(null, '', location.pathname);
+Store.on(() => { if (!wantLink || Store.st.phase !== 'ready' || !Store.st.hook) return; wantLink = false; linkSheet(); });
 Store.on(paint); paint();
 Store.init(window.GAGYEBU_FIREBASE, m => toast(m, 'err'));
