@@ -183,7 +183,7 @@ const Selah = (() => {
   const PANES = { tune: '조절', move: '진행', svc: '예배' }, HEADS = [...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', '1'];
   const F = { at: '', q: '', book: '', head: '', max: 60, busy: '', renew: false };
   const btn = (k, cls, t) => `<button class="btn ${cls || ''}" data-sb="${k}"${t || B[k][2] ? ` aria-label="${B[k][2] || B[k][0]}"` : ''}>${t || B[k][0]}</button>`;
-  const step = (t, id, a, o, b) => `<div class="se-st"><button data-sb="${a}" aria-label="${B[a][2]}">−</button><button data-sb="${o}" aria-label="${B[o][0]}으로"><span>${t}</span><b id="${id}"></b></button><button data-sb="${b}" aria-label="${B[b][2]}">+</button></div>`;
+  const step = (t, id, a, o, b) => `<div class="se-st"><button data-sb="${a}" aria-label="${B[a][2]}">−</button><button data-sb="${o}" aria-label="${B[o][0]}"><span>${t}</span><b id="${id}"></b></button><button data-sb="${b}" aria-label="${B[b][2]}">+</button></div>`;
   const seg = (n, L) => `<div class="se-seg" data-seg="${n}">${L.map(([k, t]) => `<button data-sb="${k}"${B[k][2] ? ` aria-label="${B[k][2]}"` : ''}>${t}</button>`).join('')}</div>`;
   const row = (n, L) => `<div class="se-r se-${n}">${L.join('')}</div>`;
   const grp = (t, h) => `<div class="se-g"><h3>${t}</h3>${h}</div>`;
