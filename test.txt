@@ -1,0 +1,65 @@
+OK   시험 서버가 켜짐 
+OK   앱을 열면 가계부가 나옴 
+OK   로그인은 브라우저에서 열림 
+OK   확인 번호를 만듦 
+OK   확인 번호가 다르면 로그인 안 함 
+OK   로그인이 됨 
+OK   앱을 껐다 켜도 로그인이 남음 
+OK   로그아웃 
+    node:internal/deps/undici/undici:15503
+      Error.captureStackTrace(err);
+            ^
+
+TypeError: fetch failed
+    at node:internal/deps/undici/undici:15503:13
+    at async file:///home/runner/work/my-apps/my-apps/gagyebu/android/tools/cdp.mjs:3:18 {
+  [cause]: SocketError: other side closed
+    
+    node:internal/deps/undici/undici:15503
+      Error.captureStackTrace(err);
+            ^
+
+TypeError: fetch failed
+    at node:internal/deps/undici/undici:15503:13
+    at async file:///home/runner/work/my-apps/my-apps/gagyebu/android/tools/cdp.mjs:3:18 {
+  [cause]: SocketError: other side closed
+    
+OK   로그인 쪽이 열림 
+OK   계정 고르는 창이 뜸 
+    화면에서 못 찾아 스크립트로 누름
+OK   저절로 안 돌아오면 단추가 보임 
+OK   크롬에서 계정을 고르면 앱에 로그인됨 
+OK   적은 것이 보임 
+OK   받는 주소를 읽음 
+OK   카드 알림 화면 
+OK   알림 읽기 설정이 열림 
+OK   연결 전에는 쌓아 둠 
+OK   시험과 쌓인 것을 보냄 
+OK   첫째는 연결 시험 
+OK   보낸 모양 
+OK   번호와 이름을 지움 
+OK   가계부에 이 폰의 지문만 남음 
+OK   연결됨으로 보임 
+OK   비밀키는 화면에 없음 
+OK   뒤로 누르면 창만 닫힘 
+OK   한도 알림을 켬 
+OK   처음에는 조용함 
+OK   닫아 두어도 배우자가 쓴 돈으로 한도 알림이 뜸 
+OK   카드 알림 두 개만 보냄 
+OK   문자와 카톡을 구분 
+OK   인증번호와 대화는 보내지 않음 
+OK   KB Pay 앱 알림도 보냄 
+OK   읽지 못한 KB Pay 알림은 폰에 남김 
+OK   대화 모양 알림도 읽음 
+OK   못 보내면 쌓아 둠 
+OK   폰을 다시 켬 
+OK   다시 켠 뒤 앱을 열지 않아도 보냄 
+OK   다시 켠 뒤 새 알림도 보냄 
+OK   같은 것을 두 번 보내지 않음 
+OK   끊기면 알려 주고 그만 보냄 
+OK   저장할 곳을 고르는 화면 
+OK   파일을 고르는 화면 
+OK   어두운 화면 
+OK   안 열리면 알려 줌 
+OK   다시 열기가 됨 
+문제 0 []

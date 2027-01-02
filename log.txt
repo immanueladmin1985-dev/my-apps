@@ -1,0 +1,134 @@
+01-02 09:08:56.811 D/AndroidRuntime(  273): >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+01-02 09:08:56.883 I/AndroidRuntime(  273): Using default boot image
+01-02 09:08:56.883 I/AndroidRuntime(  273): Leaving lock profiling enabled
+01-02 09:08:57.095 D/AndroidRuntime(  277): >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+01-02 09:08:57.140 I/AndroidRuntime(  277): Using default boot image
+01-02 09:08:57.140 I/AndroidRuntime(  277): Leaving lock profiling enabled
+01-02 09:09:02.893 I/AndroidRuntime(  698): VM exiting with result code 0, cleanup skipped.
+01-02 09:09:02.907 I/AndroidRuntime(  707): VM exiting with result code 0, cleanup skipped.
+01-02 09:09:02.984 V/StorageManagerService(  487): Package kr.immanuel.gagyebu.alert does not have legacy storage
+01-02 09:09:03.410 V/NotificationListeners(  487): enabling notification listener for 0: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:09:03.410 V/NotificationListeners(  487): binding: Intent { act=android.service.notification.NotificationListenerService cmp=kr.immanuel.gagyebu.alert/.AlertService (has extras) }
+01-02 09:09:03.410 W/ActivityManager(  487): Unable to start service Intent { act=android.service.notification.NotificationListenerService cmp=kr.immanuel.gagyebu.alert/.AlertService } U=0: not found
+01-02 09:09:03.410 W/NotificationListeners(  487): Unable to bind notification listener service: Intent { act=android.service.notification.NotificationListenerService cmp=kr.immanuel.gagyebu.alert/.AlertService (has extras) } in user 0
+01-02 09:09:07.842 V/NotificationListeners(  487): enabling notification listener for 0: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:09:07.842 V/NotificationListeners(  487): binding: Intent { act=android.service.notification.NotificationListenerService cmp=kr.immanuel.gagyebu.alert/.AlertService (has extras) }
+01-02 09:09:07.872 I/ActivityManager(  487): Start proc 1509:kr.immanuel.gagyebu.alert/u0a167 for service {kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:09:07.892 I/l.gagyebu.aler( 1509): Late-enabling -Xcheck:jni
+01-02 09:09:07.901 I/l.gagyebu.aler( 1509): Unquickening 12 vdex files!
+01-02 09:09:07.902 W/l.gagyebu.aler( 1509): Unexpected CPU variant for X86 using defaults: x86_64
+01-02 09:09:08.352 V/NotificationListeners(  487): 0 notification listener service connected: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:09:32.892 D/JobScheduler(  487): executeRunCommand(): kr.immanuel.gagyebu.alert/0 7 s=false f=true
+01-02 09:09:48.177 I/l.gagyebu.aler( 1509): The ClassLoaderContext is a special shared library.
+01-02 09:09:48.187 I/l.gagyebu.aler( 1509): The ClassLoaderContext is a special shared library.
+01-02 09:09:48.229 I/TetheringManager( 1509): registerTetheringEventCallback:kr.immanuel.gagyebu.alert
+01-02 09:09:48.245 I/ActivityManager(  487): Start proc 4143:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0ai9000 for  {kr.immanuel.gagyebu.alert/org.chromium.content.app.SandboxedProcessService0:0}
+01-02 09:09:48.307 D/ConnectivityService(  487): requestNetwork for uid/pid:10167/1509 NetworkRequest [ TRACK_DEFAULT id=36, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ]
+01-02 09:09:48.308 D/UntrustedWifiNetworkFactory(  487): got request NetworkRequest [ TRACK_DEFAULT id=36, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ] with score 60 and providerId 3
+01-02 09:09:48.308 D/WifiNetworkFactory(  487): got request NetworkRequest [ TRACK_DEFAULT id=36, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ] with score 60 and providerId 3
+01-02 09:09:48.308 D/PhoneSwitcherNetworkRequstListener(  859): got request NetworkRequest [ TRACK_DEFAULT id=36, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ] with score 60 and providerId 3
+01-02 09:09:48.323 W/l.gagyebu.aler( 1509): Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (greylist, reflection, allowed)
+01-02 09:09:48.490 I/chromium( 1509): [INFO:CONSOLE(19)] "The key "interactive-widget" is not recognized and ignored.", source: http://127.0.0.1:5600/gagyebu/ (19)
+01-02 09:09:51.947 I/ActivityTaskManager(  487): START u0 {flg=0x10000000 cmp=kr.immanuel.gagyebu.alert/.MainActivity} from uid 2000
+01-02 09:09:52.715 I/chromium( 1509): [INFO:CONSOLE(19)] "The key "interactive-widget" is not recognized and ignored.", source: http://127.0.0.1:5600/gagyebu/ (19)
+01-02 09:09:52.728 D/ArtManagerInternalImpl(  487): /data/misc/iorapd/kr.immanuel.gagyebu.alert/14/kr.immanuel.gagyebu.alert.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+01-02 09:09:52.764 I/ActivityTaskManager(  487): Displayed kr.immanuel.gagyebu.alert/.MainActivity: +747ms
+01-02 09:09:58.909 D/AndroidRuntime( 4232): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:09:58.919 I/AndroidRuntime( 4232): Using default boot image
+01-02 09:09:58.919 I/AndroidRuntime( 4232): Leaving lock profiling enabled
+01-02 09:09:59.062 D/AndroidRuntime( 4232): Calling main entry com.android.commands.input.Input
+01-02 09:09:59.070 D/AndroidRuntime( 4232): Shutting down VM
+01-02 09:10:00.987 D/Documents( 4249): shouldRestrictStorageAccessFramework = true, packageName = kr.immanuel.gagyebu.alert
+01-02 09:10:05.682 D/AndroidRuntime( 4369): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:10:05.683 I/AndroidRuntime( 4369): Using default boot image
+01-02 09:10:05.683 I/AndroidRuntime( 4369): Leaving lock profiling enabled
+01-02 09:10:05.734 D/AndroidRuntime( 4369): Calling main entry com.android.commands.input.Input
+01-02 09:10:05.918 D/AndroidRuntime( 4369): Shutting down VM
+01-02 09:10:08.591 D/Documents( 4249): shouldRestrictStorageAccessFramework = true, packageName = kr.immanuel.gagyebu.alert
+01-02 09:10:12.640 D/AndroidRuntime( 4539): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:10:12.641 I/AndroidRuntime( 4539): Using default boot image
+01-02 09:10:12.641 I/AndroidRuntime( 4539): Leaving lock profiling enabled
+01-02 09:10:12.687 D/AndroidRuntime( 4539): Calling main entry com.android.commands.input.Input
+01-02 09:10:12.714 D/AndroidRuntime( 4539): Shutting down VM
+01-02 09:10:17.264 I/ActivityManager(  487): Force stopping kr.immanuel.gagyebu.alert appid=10167 user=0: from pid 4565
+01-02 09:10:17.264 I/ActivityManager(  487): Killing 1509:kr.immanuel.gagyebu.alert/u0a167 (adj 0): stop kr.immanuel.gagyebu.alert due to from pid 4565
+01-02 09:10:17.266 W/ActivityTaskManager(  487): Force removing ActivityRecord{b91e8f1 u0 kr.immanuel.gagyebu.alert/.MainActivity t14 f}}: app died, no saved state
+01-02 09:10:17.267 V/NotificationListeners(  487): 0 notification listener connection lost: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:17.267 W/NotificationListeners(  487): 0 notification listener binding died: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:17.269 I/AndroidRuntime( 4143): VM exiting with result code 0, cleanup skipped.
+01-02 09:10:17.273 D/ConnectivityService(  487): ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ LISTEN id=37, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&FOREGROUND Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ], android.os.BinderProxy@ec8a781)
+01-02 09:10:17.274 D/ConnectivityService(  487): ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ TRACK_DEFAULT id=36, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ], android.os.BinderProxy@d3ed026)
+01-02 09:10:17.274 D/ConnectivityService(  487): releasing NetworkRequest [ TRACK_DEFAULT id=36, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ] (release request)
+01-02 09:10:17.276 I/ActivityManager(  487): Killing 4143:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a167i0 (adj 0): isolated not needed
+01-02 09:10:17.291 V/NotificationListeners(  487): onNullBinding() called with: name = [ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}]
+01-02 09:10:17.291 D/NotificationListeners(  487): Removing active service ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:17.414 V/NotificationListeners(  487): enabling notification listener for 0: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:17.414 V/NotificationListeners(  487): binding: Intent { act=android.service.notification.NotificationListenerService cmp=kr.immanuel.gagyebu.alert/.AlertService (has extras) }
+01-02 09:10:17.445 I/ActivityTaskManager(  487): START u0 {flg=0x10000000 cmp=kr.immanuel.gagyebu.alert/.MainActivity} from uid 2000
+01-02 09:10:17.561 I/ActivityManager(  487): Start proc 4582:kr.immanuel.gagyebu.alert/u0a167 for service {kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:17.573 I/l.gagyebu.aler( 4582): Late-enabling -Xcheck:jni
+01-02 09:10:17.588 I/l.gagyebu.aler( 4582): Unquickening 12 vdex files!
+01-02 09:10:17.589 W/l.gagyebu.aler( 4582): Unexpected CPU variant for X86 using defaults: x86_64
+01-02 09:10:17.701 I/l.gagyebu.aler( 4582): The ClassLoaderContext is a special shared library.
+01-02 09:10:17.722 I/l.gagyebu.aler( 4582): The ClassLoaderContext is a special shared library.
+01-02 09:10:17.754 I/TetheringManager( 4582): registerTetheringEventCallback:kr.immanuel.gagyebu.alert
+01-02 09:10:17.769 I/ActivityManager(  487): Start proc 4612:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i1 for  {kr.immanuel.gagyebu.alert/org.chromium.content.app.SandboxedProcessService0:0}
+01-02 09:10:17.827 D/ConnectivityService(  487): requestNetwork for uid/pid:10167/4582 NetworkRequest [ TRACK_DEFAULT id=40, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ]
+01-02 09:10:17.827 D/UntrustedWifiNetworkFactory(  487): got request NetworkRequest [ TRACK_DEFAULT id=40, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ] with score 60 and providerId 3
+01-02 09:10:17.827 D/WifiNetworkFactory(  487): got request NetworkRequest [ TRACK_DEFAULT id=40, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ] with score 60 and providerId 3
+01-02 09:10:17.827 D/PhoneSwitcherNetworkRequstListener(  859): got request NetworkRequest [ TRACK_DEFAULT id=40, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ] with score 60 and providerId 3
+01-02 09:10:17.847 W/l.gagyebu.aler( 4582): Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (greylist, reflection, allowed)
+01-02 09:10:17.905 V/NotificationListeners(  487): 0 notification listener service connected: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:18.241 D/ArtManagerInternalImpl(  487): /data/misc/iorapd/kr.immanuel.gagyebu.alert/14/kr.immanuel.gagyebu.alert.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+01-02 09:10:18.242 I/ActivityTaskManager(  487): Displayed kr.immanuel.gagyebu.alert/.MainActivity: +796ms
+01-02 09:10:18.421 I/chromium( 4582): [INFO:CONSOLE(19)] "The key "interactive-widget" is not recognized and ignored.", source: http://127.0.0.1:5600/gagyebu/ (19)
+01-02 09:10:23.896 I/ActivityManager(  487): Force stopping kr.immanuel.gagyebu.alert appid=10167 user=0: from pid 4686
+01-02 09:10:23.896 I/ActivityManager(  487): Killing 4582:kr.immanuel.gagyebu.alert/u0a167 (adj 0): stop kr.immanuel.gagyebu.alert due to from pid 4686
+01-02 09:10:23.897 V/NotificationListeners(  487): 0 notification listener connection lost: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:23.897 W/NotificationListeners(  487): 0 notification listener binding died: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:23.899 W/ActivityTaskManager(  487): Force removing ActivityRecord{ffa7bdc u0 kr.immanuel.gagyebu.alert/.MainActivity t15 f}}: app died, no saved state
+01-02 09:10:23.904 I/ActivityManager(  487): Killing 4612:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a167i1 (adj 0): isolated not needed
+01-02 09:10:23.913 V/NotificationListeners(  487): onNullBinding() called with: name = [ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}]
+01-02 09:10:23.976 V/NotificationListeners(  487): enabling notification listener for 0: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:24.038 D/ConnectivityService(  487): ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ TRACK_DEFAULT id=40, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ], android.os.BinderProxy@d06cd98)
+01-02 09:10:24.046 D/ConnectivityService(  487): ConnectivityService NetworkRequestInfo binderDied(NetworkRequest [ LISTEN id=41, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&FOREGROUND Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ], android.os.BinderProxy@a1a09f1)
+01-02 09:10:24.062 D/ConnectivityService(  487): releasing NetworkRequest [ TRACK_DEFAULT id=40, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ] (release request)
+01-02 09:10:24.073 E/NotificationListeners(  487): notification listener ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService} could not be unbound
+01-02 09:10:24.073 V/NotificationListeners(  487): binding: Intent { act=android.service.notification.NotificationListenerService cmp=kr.immanuel.gagyebu.alert/.AlertService (has extras) }
+01-02 09:10:24.087 I/ActivityTaskManager(  487): START u0 {flg=0x10000000 cmp=kr.immanuel.gagyebu.alert/.MainActivity} from uid 2000
+01-02 09:10:24.164 I/ActivityManager(  487): Start proc 4701:kr.immanuel.gagyebu.alert/u0a167 for service {kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:24.172 I/l.gagyebu.aler( 4701): Late-enabling -Xcheck:jni
+01-02 09:10:24.182 I/l.gagyebu.aler( 4701): Unquickening 12 vdex files!
+01-02 09:10:24.182 W/l.gagyebu.aler( 4701): Unexpected CPU variant for X86 using defaults: x86_64
+01-02 09:10:24.322 I/l.gagyebu.aler( 4701): The ClassLoaderContext is a special shared library.
+01-02 09:10:24.332 I/l.gagyebu.aler( 4701): The ClassLoaderContext is a special shared library.
+01-02 09:10:24.374 I/TetheringManager( 4701): registerTetheringEventCallback:kr.immanuel.gagyebu.alert
+01-02 09:10:24.395 I/ActivityManager(  487): Start proc 4731:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i2 for  {kr.immanuel.gagyebu.alert/org.chromium.content.app.SandboxedProcessService0:0}
+01-02 09:10:24.430 D/ConnectivityService(  487): requestNetwork for uid/pid:10167/4701 NetworkRequest [ TRACK_DEFAULT id=42, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ]
+01-02 09:10:24.430 D/UntrustedWifiNetworkFactory(  487): got request NetworkRequest [ TRACK_DEFAULT id=42, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ] with score 60 and providerId 3
+01-02 09:10:24.430 D/WifiNetworkFactory(  487): got request NetworkRequest [ TRACK_DEFAULT id=42, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ] with score 60 and providerId 3
+01-02 09:10:24.430 D/PhoneSwitcherNetworkRequstListener(  859): got request NetworkRequest [ TRACK_DEFAULT id=42, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED Uid: 10167 AdministratorUids: [] RequestorUid: 10167 RequestorPackageName: kr.immanuel.gagyebu.alert] ] with score 60 and providerId 3
+01-02 09:10:24.442 W/l.gagyebu.aler( 4701): Accessing hidden method Landroid/media/AudioManager;->getOutputLatency(I)I (greylist, reflection, allowed)
+01-02 09:10:24.458 V/NotificationListeners(  487): 0 notification listener service connected: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:24.806 D/ArtManagerInternalImpl(  487): /data/misc/iorapd/kr.immanuel.gagyebu.alert/14/kr.immanuel.gagyebu.alert.MainActivity/compiled_traces/compiled_trace.pb doesn't exist
+01-02 09:10:24.848 I/ActivityTaskManager(  487): Displayed kr.immanuel.gagyebu.alert/.MainActivity: +700ms
+01-02 09:10:27.292 V/NotificationListeners(  487): binding: Intent { act=android.service.notification.NotificationListenerService cmp=kr.immanuel.gagyebu.alert/.AlertService (has extras) }
+01-02 09:10:27.295 V/NotificationListeners(  487): 0 notification listener service connected: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
+01-02 09:10:27.869 D/AndroidRuntime( 4792): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:10:27.870 I/AndroidRuntime( 4792): Using default boot image
+01-02 09:10:27.870 I/AndroidRuntime( 4792): Leaving lock profiling enabled
+01-02 09:10:27.930 D/AndroidRuntime( 4792): Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:10:28.984 D/AndroidRuntime( 4792): Shutting down VM
+01-02 09:10:31.712 D/AndroidRuntime( 4832): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:10:31.713 I/AndroidRuntime( 4832): Using default boot image
+01-02 09:10:31.713 I/AndroidRuntime( 4832): Leaving lock profiling enabled
+01-02 09:10:31.765 D/AndroidRuntime( 4832): Calling main entry com.android.commands.uiautomator.Launcher
+01-02 09:10:32.785 D/AndroidRuntime( 4832): Shutting down VM
+01-02 09:10:33.245 D/AndroidRuntime( 4849): >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+01-02 09:10:33.246 I/AndroidRuntime( 4849): Using default boot image
+01-02 09:10:33.246 I/AndroidRuntime( 4849): Leaving lock profiling enabled
+01-02 09:10:33.292 D/AndroidRuntime( 4849): Calling main entry com.android.commands.input.Input
+01-02 09:10:33.296 D/AndroidRuntime( 4849): Shutting down VM
+01-02 09:10:33.406 I/chromium( 4701): [INFO:CONSOLE(19)] "The key "interactive-widget" is not recognized and ignored.", source: http://127.0.0.1:5600/gagyebu/ (19)
+01-02 09:10:33.915 V/NotificationListeners(  487): binding: Intent { act=android.service.notification.NotificationListenerService cmp=kr.immanuel.gagyebu.alert/.AlertService (has extras) }
+01-02 09:10:33.917 V/NotificationListeners(  487): 0 notification listener service connected: ComponentInfo{kr.immanuel.gagyebu.alert/kr.immanuel.gagyebu.alert.AlertService}
