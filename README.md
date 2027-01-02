@@ -470,6 +470,6 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 비 오는 네온 야시장에서 단골을 모아 족보 점수를 키우는 카드 게임입니다. 여덟 밤을 이기면 끝나고, 그 뒤에도 계속할 수 있습니다.
 
 - 내용은 `js/data.js`(단골 96명, 무리와 짝꿍, 야식·간판·뒷골목 물건, 구역 주인 12명, 갈림길, 사건, 시작 덱, 난이도), 규칙은 `js/engine.js`, 화면은 `js/ui.js`, 소리·아이콘·끌기는 `js/ui-base.js`, 전체화면·설치·확인 창은 `js/shell.js`입니다. 일반 스크립트라 맨 위 이름이 서로 겹치면 안 됩니다.
-- 그림 더하기: `tools/prompts.html`의 프롬프트로 만든 그림을 `tools/cut.py`로 오립니다(칸 이름은 `tools/sheets.json` 순서). 그다음 `js/ui.js`의 `ART`·`BART`에 아이디를 넣고 `sw.js`의 `IMGS`와 `IMG` 숫자를 고칩니다. 물건·그림 카드 그림은 아직 화면에 잇는 코드가 없습니다.
+- 그림 더하기: `tools/prompts.html`의 프롬프트로 만든 그림을 `tools/cut.py`로 오립니다(칸 이름은 `tools/sheets.json` 순서). 단골은 `img/reg`, 구역 주인은 `img/boss`, 물건은 `img/item`, 그림 카드는 `img/face`에 아이디와 같은 이름으로 넣고 `sw.js`의 `IMGS`와 `IMG` 숫자를 고칩니다. 구역 주인의 작은 얼굴은 `tools/face.py`로 만듭니다.
 - css나 js를 고치면 `index.html`과 `sw.js`의 `?v=` 숫자, `sw.js`의 `CODE` 숫자를 함께 올립니다.
 - 점검: `node neondeck/tools/sim.js 60`(내용 검사와 자동 대국), `node neondeck/tools/play.js <화면 저장 폴더>`(세 가지 화면 크기에서 자동으로 진행하며 오류와 넘침 확인).
