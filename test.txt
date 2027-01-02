@@ -1,0 +1,39 @@
+OK   시험 서버가 켜짐 
+OK   앱을 열면 가계부가 나옴 
+OK   로그인은 브라우저에서 열림 
+OK   확인 번호를 만듦 
+OK   확인 번호가 다르면 로그인 안 함 
+OK   로그인이 됨 
+OK   앱을 껐다 켜도 로그인이 남음 
+OK   적은 것이 보임 
+OK   받는 주소를 읽음 
+OK   카드 알림 화면 
+OK   알림 읽기 설정이 열림 
+OK   연결 전에는 쌓아 둠 
+BAD  시험과 쌓인 것을 보냄 []
+BAD  첫째는 연결 시험 
+BAD  보낸 모양 
+BAD  번호와 이름을 지움 
+Traceback (most recent call last):
+  File "/home/runner/work/my-apps/my-apps/gagyebu/android/tools/phone_test.py", line 276, in <module>
+    ok('가계부에 이 폰의 지문만 남음', db('devices/' + hashlib.sha256(KEY.encode()).hexdigest())['fields']['on']['booleanValue'])
+                                       ~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/my-apps/my-apps/gagyebu/android/tools/phone_test.py", line 135, in db
+    with urllib.request.urlopen(urllib.request.Request(DB + path, d, h, method='PATCH' if fields else 'GET'), timeout=20) as r:
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/urllib/request.py", line 187, in urlopen
+    return opener.open(url, data, timeout)
+           ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/urllib/request.py", line 493, in open
+    response = meth(req, response)
+  File "/usr/lib/python3.14/urllib/request.py", line 602, in http_response
+    response = self.parent.error(
+        'http', request, response, code, msg, hdrs)
+  File "/usr/lib/python3.14/urllib/request.py", line 531, in error
+    return self._call_chain(*args)
+           ~~~~~~~~~~~~~~~~^^^^^^^
+  File "/usr/lib/python3.14/urllib/request.py", line 464, in _call_chain
+    result = func(*args)
+  File "/usr/lib/python3.14/urllib/request.py", line 611, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 404: Not Found
