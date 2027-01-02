@@ -196,6 +196,37 @@ sh('am force-stop com.android.chrome')
 sh(f'am force-stop {P}')
 app()
 ok('앱을 껐다 켜도 로그인이 남음', until(lambda: js("Store.st.phase") == 'ready', 40))
+
+# 이번에는 크롬에서 계정을 고르는 것까지 처음부터 끝까지
+js("Store.logout()")
+time.sleep(5)
+ok('로그아웃', until(lambda: js("Store.st.phase") == 'signedout', 30))
+
+
+def chrome(e, part):
+    adb('forward', 'tcp:9333', 'localabstract:chrome_devtools_remote')
+    r = subprocess.run(['node', f'{T}/cdp.mjs', e, '9333', part], capture_output=True, text=True, timeout=25)
+    try:
+        return json.loads(r.stdout or 'null')
+    except ValueError:
+        return None
+
+
+press('[data-act=login]')
+ok('로그인 쪽이 열림', until(lambda: chrome("!document.querySelector('#go').hidden", 'login.html') is True, 40))
+shot('02b-chrome')
+chrome("document.querySelector('#go').click()", 'login.html')
+ok('계정 고르는 창이 뜸', until(lambda: chrome("!!document.querySelector('#add-account-button')", ':9099/') is True, 40), chrome("document.body.innerText", 'login.html'))
+shot('02c-pick')
+chrome("document.querySelector('#add-account-button').click()", ':9099/')
+time.sleep(1)
+chrome("(()=>{const f=(s,v)=>{const e=document.querySelector(s);e.value=v;e.dispatchEvent(new Event('input',{bubbles:true}))};f('#email-input','husband@example.com');f('#display-name-input','남편');document.querySelector('#sign-in').click()})()", ':9099/')
+time.sleep(6)
+shot('02d-back')
+if P not in top():
+    ok('저절로 안 돌아오면 단추가 보임', chrome("!document.querySelector('#back').hidden", 'login.html') is True, chrome("document.body.innerText", 'login.html'))
+    tap('앱으로 돌아가기')
+ok('크롬에서 계정을 고르면 앱에 로그인됨', until(lambda: P in top() and js("Store.st.phase") == 'ready', 40), [top(), js("Store.st.phase")])
 js("(()=>{const i={};CATS.forEach(c=>i[c.id]=100000);Store.saveLimits(monthOf(today()),i,0);Store.saveTx(null,{date:today(),amount:12000,cat:'dining',pay:'cash',shop:'시험식당',memo:''})})()")
 ok('적은 것이 보임', see('12,000원'))
 shot('03-home')

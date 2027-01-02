@@ -1,6 +1,7 @@
-// 앱 안 화면에서 자바스크립트를 실행하고 값을 찍는다: node cdp.mjs '식'
-const l = await (await fetch('http://127.0.0.1:9222/json')).json();
-const t = l.find(x => x.type === 'page' && /\/gagyebu\//.test(x.url));
+// 앱 안 화면(또는 크롬)에서 자바스크립트를 실행하고 값을 찍는다: node cdp.mjs '식' [포트] [주소에 든 말]
+const [, , , port = '9222', part = '/gagyebu/'] = process.argv;
+const l = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
+const t = l.find(x => x.type === 'page' && x.url.includes(part));
 if (!t) { console.log('null'); process.exit(0); }
 const w = new WebSocket(t.webSocketDebuggerUrl);
 setTimeout(() => { console.log('null'); process.exit(0); }, 15000);
