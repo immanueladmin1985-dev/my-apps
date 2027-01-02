@@ -21,6 +21,7 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - 수능 문항 정리: https://immanueladmin1985-dev.github.io/my-apps/suneung-notes/
 - 바로컷: https://immanueladmin1985-dev.github.io/my-apps/barocut/
 - 모아컷: https://immanueladmin1985-dev.github.io/my-apps/moacut/
+- 네온덱: https://immanueladmin1985-dev.github.io/my-apps/neondeck/
 - 수어 한 걸음: https://immanueladmin1985-dev.github.io/my-apps/sueo-step/
 - 따라쟁이: https://immanueladmin1985-dev.github.io/my-apps/mimic/
 
@@ -463,3 +464,11 @@ GitHub Pages로 배포되는 스마트폰 홈 화면용 HTML 앱 모음입니다
 - `relay.js`: 무료 공개 중계 서버(노스트르 여섯 곳, MQTT 두 곳)로 암호화해 바로 전달합니다. 열쇠는 QR코드 주소의 `#` 뒤에만 있습니다. 큰 화면이 받았다고 답해야 휴대폰에 "도착했습니다"가 나옵니다.
 - 시험: `show.html?t=20`은 20초 뒤를 새해로 보고 연습합니다. 파일을 고치면 HTML 안의 `?v=` 번호를 함께 올립니다.
 - 라이브러리: `vendor/`의 qrcode(MIT), noble-secp256k1(MIT).
+
+## 네온덱 (`neondeck/`)
+
+포커 족보로 점수를 쌓고 조커로 판을 키우는 로그라이크 카드 게임입니다. 화면, 그림, 내용을 새로 만드는 중입니다.
+
+- 규칙과 화면은 `js/game.js`, 전체화면·설치·확인 창은 `js/shell.js`입니다.
+- css나 js를 고치면 `index.html`과 `sw.js`의 `?v=` 숫자, `sw.js`의 캐시 이름을 함께 올립니다.
+- 점검: `node neondeck/tools/play.js <화면 저장 폴더>`(휴대폰과 태블릿 크기에서 자동으로 진행하며 오류 확인).
