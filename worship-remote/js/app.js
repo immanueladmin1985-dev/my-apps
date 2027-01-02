@@ -17,6 +17,9 @@ const V = { screen: 'boot', uid: '', db: null, pc: null, st: null, pages: [], th
   if (m){ if (m[1] !== S.room){ S.room = m[1]; save(); } try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){} }
 })();
 
+// 주소 끝이 #selah 나 ?selah 이면 반주기 탭으로 바로 열림
+if (location.hash === '#selah' || location.search === '?selah'){ S.tab = 'selah'; save(); try{ history.replaceState(null, '', location.pathname); }catch(e){} }
+
 /* ---------- Firebase ---------- */
 function loadScript(src){ return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('load')); document.head.appendChild(s); }); }
 async function fb(){
@@ -102,7 +105,9 @@ async function act(c, a, o = {}){
 }
 
 /* ---------- 화면 그리기 ---------- */
-const TABS = { show: '화면 넘기기', yt: '유튜브', setup: '예배 세팅', snd: '소리', up: '영상', shorts: '쇼츠 만들기' };
+const TABS = { show: '화면 넘기기', yt: '유튜브', setup: '예배 세팅', snd: '소리', up: '영상', shorts: '쇼츠 만들기', selah: '반주기' };
+// PC와 잇지 않아도 쓰는 탭
+const SOLO = ['shorts', 'selah'];
 function paintPc(){
   const box = $('#pcSt'); box.classList.toggle('hidden', V.screen !== 'main');
   const on = !!(V.pc && V.pc.on); $('#pcDot').className = 'dot ' + (on ? 'on' : 'off'); $('#pcTxt').textContent = on ? 'PC 켜짐' : 'PC 꺼짐';
@@ -112,10 +117,13 @@ function render(){
   if (S.tab === 'snd' && SND.drag && V.screen === 'main') return;   // 볼륨을 끄는 중이면 다시 그리지 않음   // 전원 시각을 고르는 중이면 화면을 다시 그리지 않음
   paintPc();
   const shortsOn = S.tab === 'shorts' && (V.screen === 'main' || V.shortsOnly);
-  $('#tabs').classList.toggle('hidden', V.screen !== 'main' && !V.shortsOnly);
+  const selahOn = S.tab === 'selah';
+  $('#tabs').classList.toggle('hidden', V.screen !== 'main' && !V.shortsOnly && !selahOn);
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === S.tab));
   const m = $('#main');
   if (shortsOn){ if (!m.querySelector('#sh-root')){ m.innerHTML = Shorts.html(); Shorts.mount(m.querySelector('#sh-root').parentNode, toast); } return; }
+  // 반주기 탭은 폰이 반주기와 바로 이어지므로, PC 상태가 바뀌어도 다시 그리지 않음
+  if (selahOn){ if (!m.querySelector('#se-root')){ m.innerHTML = Selah.html(); Selah.mount(m, toast); } return; }
   if (V.screen === 'boot'){ m.innerHTML = '<div class="pair"><p class="dim">연결하는 중…</p></div>'; return; }
   if (V.screen === 'err'){ m.innerHTML = `<div class="pair"><h2>연결하지 못했습니다</h2><p class="dim">${esc(V.err)}</p><button class="btn pri" data-x="retry">다시 해 보기</button></div>`; return; }
   if (V.screen === 'need'){ m.innerHTML = `<div class="pair"><h2>PC와 연결하기</h2><p class="dim">PC의 <b>예배 준비 도우미</b> 왼쪽 아래 <b>[핸드폰]</b> 단추를 누르고<br>[켜기]를 누른 뒤 나오는 <b>QR 코드를 핸드폰 카메라로 찍어</b> 주세요.</p>${shortsLink()}</div>`; return; }
@@ -174,7 +182,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { const r = e.target.closest && e.target.closest('[data-sndv]'); if (!r) return; SND.drag = true; const l = document.querySelector(`[data-sndl="${CSS.escape(r.dataset.sndv)}"]`); if (l) l.textContent = r.dataset.pc ? Math.round(+r.value) + '%' : (+r.value <= -89.5 ? '-∞' : (+r.value) + ' dB'); });
 document.addEventListener('change', e => { const r = e.target.closest && e.target.closest('[data-sndv]'); if (!r) return; SND.drag = false; sndSet(r.dataset.sndv, 'vol', +r.value); });
 ['pointerup', 'touchend', 'touchcancel'].forEach(n => document.addEventListener(n, () => { if (SND.drag) setTimeout(() => { SND.drag = false; }, 400); }));
-function shortsLink(){ return '<div style="margin-top:28px"><button class="btn wide" data-x="shorts">PC 없이 쇼츠 만들기</button></div>'; }
+function shortsLink(){ return '<div style="margin-top:28px"><button class="btn wide" data-x="shorts">PC 없이 쇼츠 만들기</button><button class="btn wide" data-x="selah" style="margin-top:8px">PC 없이 반주기 조작하기</button></div>'; }
 function showHtml(st){
   const s = st.show;
   if (!s.showing){
@@ -414,7 +422,7 @@ async function ytLoad(){
 }
 $('#main').addEventListener('click', async e => {
   const x = e.target.closest('[data-x]');
-  if (x){ const k = x.dataset.x; if (/^pw/.test(k)){ pwX(k); return; } if (k === 'retry') boot(); else if (k === 'shorts'){ V.shortsOnly = true; S.tab = 'shorts'; save(); render(); } else if (k === 'join') askJoin(); else if (k === 'ytLoad') ytLoad(); else if (k === 'vmLoad') vmLoad(); else if (k === 'rsLoad') rsLoad(); else if (k === 'qLoad') qRun('list'); else if (k === 'qPlanShuffle') qRun('shuffle'); else if (k === 'qPlanKeep') qRun('keep'); else if (k === 'qCancel'){ V.q.plan = null; render(); } else if (k === 'grid') gridOpen(); return; }
+  if (x){ const k = x.dataset.x; if (/^pw/.test(k)){ pwX(k); return; } if (k === 'retry') boot(); else if (SOLO.includes(k)){ V.shortsOnly = true; S.tab = k; save(); render(); } else if (k === 'join') askJoin(); else if (k === 'ytLoad') ytLoad(); else if (k === 'vmLoad') vmLoad(); else if (k === 'rsLoad') rsLoad(); else if (k === 'qLoad') qRun('list'); else if (k === 'qPlanShuffle') qRun('shuffle'); else if (k === 'qPlanKeep') qRun('keep'); else if (k === 'qCancel'){ V.q.plan = null; render(); } else if (k === 'grid') gridOpen(); return; }
   const g = e.target.closest('[data-go]'); if (g){ V.plKeep = true; act('go', { i: +g.dataset.go }).catch(() => {}); return; }
   const b = e.target.closest('[data-c]'); if (!b || b.disabled) return;
   if (b.dataset.arm && !b.classList.contains('arm')){ const t = b.textContent; b.classList.add('arm'); b.textContent = b.dataset.arm; setTimeout(() => { if (b.isConnected){ b.classList.remove('arm'); b.textContent = t; } }, 4000); return; }
@@ -427,7 +435,7 @@ $('#main').addEventListener('click', async e => {
 });
 $('#main').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.pw; if (k) V.pw[k] = e.target.value; });
 $('#main').addEventListener('change', e => { if (e.target.id === 'suRun' || e.target.id === 'suSel'){ V.suSel = e.target.value; render(); } });
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = async () => { if (S.tab === 'shorts' && b.dataset.tab !== 'shorts' && Shorts.busy){ if (!(await modal('<p class="msg">쇼츠를 만드는 중입니다. 그만둘까요?</p>', [{ label: '계속 만들기', val: false }, { label: '그만두기', val: true, cls: 'pri' }]))) return; Shorts.stop(); } if (b.dataset.tab !== 'shorts' && V.shortsOnly && V.screen !== 'main'){ V.shortsOnly = false; S.tab = 'show'; save(); render(); return; } S.tab = b.dataset.tab; save(); render(); window.scrollTo(0, 0); if (S.tab === 'yt' && !V.yt.list && !V.yt.loading) ytLoad(); if (S.tab === 'snd') sndLoad(); });
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = async () => { if (S.tab === 'shorts' && b.dataset.tab !== 'shorts' && Shorts.busy){ if (!(await modal('<p class="msg">쇼츠를 만드는 중입니다. 그만둘까요?</p>', [{ label: '계속 만들기', val: false }, { label: '그만두기', val: true, cls: 'pri' }]))) return; Shorts.stop(); } if (S.tab === 'selah' && b.dataset.tab !== 'selah') Selah.leave(); if (SOLO.includes(b.dataset.tab) && V.screen !== 'main') V.shortsOnly = true; if (!SOLO.includes(b.dataset.tab) && V.shortsOnly && V.screen !== 'main'){ V.shortsOnly = false; S.tab = 'show'; save(); render(); return; } S.tab = b.dataset.tab; save(); render(); window.scrollTo(0, 0); if (S.tab === 'yt' && !V.yt.list && !V.yt.loading) ytLoad(); if (S.tab === 'snd') sndLoad(); });
 // 볼륨 단추·키보드(블루투스 리모컨)로도 넘김
 document.addEventListener('keydown', e => {
   if (V.screen !== 'main' || S.tab !== 'show' || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
@@ -532,7 +540,7 @@ $('#bLater').onclick = () => { S.installDismissed = true; save(); paintInstall()
 ;['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { if (!(document.fullscreenElement || document.webkitFullscreenElement)) FS.userExit = true; }); });
 document.addEventListener('click', e => {   // 자동 전체화면: 화면을 처음 누를 때 (버튼으로 직접 끈 뒤에는 다시 켜지 않음)
   if (!S.autoFS || FS.userExit || FS.on() || !FS.supported()) return;
-  if (e.target.closest && e.target.closest('#hFS,#hInst,#banner,#modal,#hSet')) return;
+  if (e.target.closest && e.target.closest('#hFS,#hInst,#banner,#modal,#hSet,#seConn')) return;
   FS.enter();
 }, true);
 const onFs = () => paintInstall();

@@ -82,6 +82,7 @@
 ## 예배 리모컨 (`worship-remote/`, 교회에서 실제 예배 중에 씀)
 - 교회 컴퓨터의 예배 준비 도우미(Electron, 이 저장소에 없음)를 Firebase `wsr/{방}` 을 거쳐 조작한다. 앱 목록(`index.html`)과 `README.md`에는 넣지 않는다. 방 이름, 폰의 알림 주소, 키는 저장소와 기록에 남기지 않는다.
 - 문제 알림: 폰 화면은 `js/watch.js`, 알림 표시는 `sw.js`, 교회 컴퓨터에 넣을 부품과 약속은 `pc-kit/`(`GUIDE.md`, `watch-kit.js`), 컴퓨터가 꺼져 있을 때 보는 구글 앱스스크립트는 `pc-kit/away.gs`. 약속(명령 `watch*`, `state.watch`)을 바꾸면 네 곳과 교회 컴퓨터를 함께 고친다.
+- 반주기 탭(`js/selah.js`): 폰이 셀라 반주기(S-202)와 블루투스로 바로 이어짐(안드로이드 크롬의 Web Serial, PC를 거치지 않음). PC와 연결하지 않아도 쓰고, 주소 끝에 `#selah` 를 붙이면 바로 열린다. '숨은 신호 찾기'에는 지우기·초기화·업데이트·전원으로 보이는 말을 넣지 않는다. 시험: `node worship-remote/tests/selah.test.js <jsdom 이 있는 폴더>`.
 - 시험: `node worship-remote/tests/kit.test.js`, `node worship-remote/tests/app.test.js <jsdom 이 있는 폴더> <예전 worship-remote 폴더>`(예전과 화면·명령이 같은지), 눈으로 보기는 `worship-remote/tests/preview.html?frames=1`(가짜 자료). 실제 방으로 시험하지 않는다.
 - GitHub 예약 작업은 15분마다로 적어도 실제로는 5~8시간에 한 번만 돈다(2026-12 기록). 시각이 중요한 알림에는 쓰지 않는다.
 

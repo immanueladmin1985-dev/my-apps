@@ -20,7 +20,7 @@ async function open(dir, fake, push){
     Object.defineProperty(w.navigator, 'serviceWorker', { value: { ready: Promise.resolve(reg), register: async () => reg } });
     w.PushManager = function(){}; w.Notification = { get permission(){ return P.perm; }, requestPermission: async () => P.perm = P.next || 'granted' };
   }
-  const files = ['js/config.js', 'js/shorts.js', 'js/watch.js', 'js/app.js'].filter(f => fs.existsSync(path.join(dir, f)));
+  const files = ['js/config.js', 'js/shorts.js', 'js/watch.js', 'js/selah.js', 'js/app.js'].filter(f => fs.existsSync(path.join(dir, f)));
   w.eval(FAKE + '\n' + files.map(f => fs.readFileSync(path.join(dir, f), 'utf8').replace(/^'use strict';/, '')).join('\n;\n'));
   await sleep(60); w.P = P; return w;
 }
