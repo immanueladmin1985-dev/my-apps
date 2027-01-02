@@ -21,9 +21,9 @@ const Selah = (() => {
     keyDn: ['내리기', 'SNGKEYDN\n', '음정 내리기'], keyOrg: ['원래 음정', 'SNGORGKEY\n'], keyUp: ['올리기', 'SNGKEYUP\n', '음정 올리기'],
     tmpDn: ['느리게', 'SNGTEMPODN\n', '템포 느리게'], tmpOrg: ['원래 템포', 'SNGORGTEMPO\n'], tmpUp: ['빠르게', 'SNGTEMPOUP\n', '템포 빠르게'],
     v1: ['1절로', [0x219]], vNext: ['다음 절', [0x19]],
-    rVerse: ['절 반복', 'RPTJEL\n'], rChorus: ['후렴 반복', 'RPTREF\n'], rOne: ['한 곡 반복', 'RPTONE\n'], rOff: ['반복 풀기', 'RPTCNL\n'],
-    preS: ['전주 짧게', [0x437, 1]], intS: ['간주 짧게', [0x437, 2]], allS: ['모두 짧게', [0x437, 3], '전간주 짧게'], allP: ['모두 연주', [0x437, 0], '전간주 연주'],
-    back: ['뒤로', [1], '뒤로 건너뛰기'], beatB: ['한 박 뒤로', [2]], beatN: ['한 박 앞으로', [4]], fwd: ['앞으로', [5], '앞으로 건너뛰기'],
+    rVerse: ['절', 'RPTJEL\n', '절 반복'], rChorus: ['후렴', 'RPTREF\n', '후렴 반복'], rOne: ['한 곡', 'RPTONE\n', '한 곡 반복'], rOff: ['풀기', 'RPTCNL\n', '반복 풀기'],
+    preS: ['전주 짧게', [0x437, 1]], intS: ['간주 짧게', [0x437, 2]], allS: ['둘 다', [0x437, 3], '전간주 짧게'], allP: ['모두 연주', [0x437, 0], '전간주 연주'],
+    back: ['뒤로', [1], '뒤로 건너뛰기'], beatB: ['한 박 뒤', [2], '한 박 뒤로'], beatN: ['한 박 앞', [4], '한 박 앞으로'], fwd: ['앞으로', [5], '앞으로 건너뛰기'],
     svc: ['예배찬송', 'SNGSERVICE\n'], in1: ['인도찬송 1', 'SNGINDSERV1\n'], in2: ['인도찬송 2', 'SNGINDSERV2\n'],
     lord: ['주기도문', 'LORDPCURR'], creed: ['사도신경', 'SYMBOCURR']
   };
@@ -186,7 +186,7 @@ const Selah = (() => {
   const PANES = { num: '번호', find: '찾기', tune: '조절', move: '진행', svc: '예배', test: '시험' };
   const HEADS = [...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', '1'];
   const F = { q: '', book: '', head: '', max: 60, cur: 0, busy: '' };
-  const btn = (k, cls) => `<button class="btn ${cls || ''}" data-sb="${k}">${B[k][0]}</button>`;
+  const btn = (k, cls) => `<button class="btn ${cls || ''}" data-sb="${k}"${B[k][2] ? ` aria-label="${B[k][2]}"` : ''}>${B[k][0]}</button>`;
   const grp = (t, n, ks) => `<div class="se-g"><h3>${t}</h3><div class="se-r se-${n}">${ks.map(k => btn(k)).join('')}</div></div>`;
   function html(){
     return `<div id="se-root">
