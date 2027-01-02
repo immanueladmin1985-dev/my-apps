@@ -10,7 +10,7 @@ const Native = {
   },
   read() { Native.st = Native.call('state') || {}; return Native.st; }
 };
-if (Native.on) { document.documentElement.dataset.app = '1'; Native.read(); }
+if (Native.on) { document.documentElement.dataset.app = '1'; if (Native.read().dark) document.documentElement.dataset.theme = 'dark'; }
 
 /* 한도와 잔액 알림에 띄울 것. id 가 같으면 앱이 한 번만 띄움 */
 function notices(ctx) {

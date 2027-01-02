@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -120,7 +121,7 @@ class MainActivity : Activity() {
         }
         return null
     }
-    private fun state() = JSONObject().put("ver", BuildConfig.VERSION_NAME).put("sdk", Build.VERSION.SDK_INT).put("listen", listening()).put("free", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
+    private fun state() = JSONObject().put("ver", BuildConfig.VERSION_NAME).put("sdk", Build.VERSION.SDK_INT).put("dark", resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES).put("listen", listening()).put("free", getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName))
         .put("linked", box.linked).put("last", box.p.getLong("last", 0)).put("n", box.sent).put("waiting", box.waiting()).put("push", Notices.on(this)).put("skips", JSONArray(box.skips()))
     private fun listening() = getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(ComponentName(this, AlertService::class.java))
     private fun tellState() { if (ready) Web.tell(web, "state", state().toString()) }
