@@ -18,7 +18,7 @@ function machine(reply, split){
 function page(M, hook, sets){
   const d = new JSDOM('<button id="sePill"><span class="dot"></span></button><main></main><div id="t"></div>', { url: 'https://app.test/', runScripts: 'outside-only', pretendToBeVisual: true }), w = d.window;
   if (M) Object.defineProperty(w.navigator, 'serial', { value: M.serial }); w.scrollTo = () => {}; w.TextEncoder = TextEncoder; if (sets) w.localStorage.setItem('worshipRemote.selah', JSON.stringify(sets)); w.ReadableStream = ReadableStream; w.Uint8Array = Uint8Array; w.DataView = DataView;
-  w.TextDecoder = TextDecoder; for (const f of ['songs', 'selah']) w.eval(fs.readFileSync(path.join(__dirname, `../js/${f}.js`), 'utf8').replace(/^'use strict';/, '')); const S = w.Selah; Object.assign(S._.T, { hello: 100, retry: 60, gap: 1, start: 30, shot: 20 });
+  w.TextDecoder = TextDecoder; for (const f of ['icons', 'songs', 'selah']) w.eval(fs.readFileSync(path.join(__dirname, `../js/${f}.js`), 'utf8').replace(/^'use strict';/, '')); const S = w.Selah; Object.assign(S._.T, { hello: 100, retry: 60, gap: 1, start: 30, shot: 20 });
   w.toasts = []; w.document.querySelector('main').innerHTML = S.html(); S.mount(w.document.querySelector('main'), t => w.toasts.push(t), hook); return w;
 }
 const $ = (w, s) => w.document.querySelector(s), type = (w, s, v) => { const e = $(w, s); e.value = v; e.dispatchEvent(new w.Event('input', { bubbles: true })); };

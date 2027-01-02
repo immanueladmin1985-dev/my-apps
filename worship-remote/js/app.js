@@ -106,7 +106,11 @@ async function act(c, a, o = {}){
 }
 
 /* ---------- 화면 그리기 ---------- */
-const TABS = { show: '화면 넘기기', yt: '유튜브', setup: '예배 세팅', snd: '소리', up: '영상', shorts: '쇼츠 만들기', selah: '반주기' };
+const TABS = { show: '예배 리모컨', snd: '소리', selah: '미가엘', more: '더 보기', yt: '유튜브', setup: '예배 세팅', up: '영상 올리기', shorts: '쇼츠 만들기', power: '컴퓨터 전원' };
+// 아래 탭은 네 개. 나머지는 [더 보기] 안에서 열림
+const MAIN = ['show', 'snd', 'selah', 'more'];
+// 한 화면에 꼭 맞춰 스크롤이 없는 탭
+const FIT = ['show', 'snd', 'more'];
 // PC와 잇지 않아도 쓰는 탭
 const SOLO = ['shorts', 'selah'];
 // 관리자 폰(PC에서 정함)은 예배 PPT, 반주기, 소리만 보임. 실제로 막는 것은 PC 프로그램
@@ -120,14 +124,17 @@ function paintPc(){
   const on = !!(V.pc && V.pc.on); $('#pcDot').className = 'dot ' + (on ? 'on' : 'off'); $('#pcTxt').textContent = on ? 'PC 켜짐' : 'PC 꺼짐'; if (window.Selah) Selah.refresh();
 }
 function render(){
-  const ae = document.activeElement; if (ae && ae.dataset && ae.dataset.pw && V.screen === 'main' && S.tab === 'setup') return;
+  const ae = document.activeElement; if (ae && ae.dataset && ae.dataset.pw && V.screen === 'main' && S.tab === 'power') return;
   if (S.tab === 'snd' && SND.drag && V.screen === 'main') return;   // 볼륨을 끄는 중이면 다시 그리지 않음   // 전원 시각을 고르는 중이면 화면을 다시 그리지 않음
   paintPc();
   const shortsOn = S.tab === 'shorts' && (V.screen === 'main' || V.shortsOnly);
   const selahOn = S.tab === 'selah';
   $('#tabs').classList.toggle('hidden', V.screen !== 'main' && !V.shortsOnly && !selahOn);
   const mgr = V.mgr && V.screen === 'main'; $('#tabs').classList.toggle('mgr', mgr);
-  document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === S.tab); b.classList.toggle('hidden', mgr && !MGR_TABS.includes(b.dataset.tab)); });
+  document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.tab === (MAIN.includes(S.tab) ? S.tab : 'more')); b.classList.toggle('hidden', mgr && !MGR_TABS.includes(b.dataset.tab)); });
+  const sub = V.screen === 'main' && !MAIN.includes(S.tab);
+  $('#hT').textContent = V.screen === 'main' || V.shortsOnly || selahOn ? TABS[S.tab] || TABS.show : TABS.show; $('#hBack').classList.toggle('hidden', !sub);
+  document.body.classList.toggle('fit', V.screen === 'main' && !!V.st && FIT.includes(S.tab));
   const m = $('#main');
   if (shortsOn){ if (!m.querySelector('#sh-root')){ m.innerHTML = Shorts.html(); Shorts.mount(m.querySelector('#sh-root').parentNode, toast); } return; }
   // 반주기 탭은 폰이 반주기와 바로 이어지므로, PC 상태가 바뀌어도 다시 그리지 않음
@@ -143,13 +150,8 @@ function render(){
   }
   const st = V.st;
   if (!st){ m.innerHTML = `<div class="pair"><p class="dim">${V.pc && V.pc.on ? 'PC 상태를 받는 중…' : 'PC 프로그램이 꺼져 있습니다.<br>PC에서 예배 준비 도우미를 켜면 여기에 바로 나타납니다.'}</p></div>`; return; }
-  const off = !(V.pc && V.pc.on) ? `<div class="card" style="border-color:#7f1d1d"><b style="color:#fca5a5">PC 프로그램이 꺼져 있습니다</b><div class="dim">아래는 마지막으로 받은 상태입니다. PC에서 프로그램을 켜면 다시 조작할 수 있습니다.</div></div>` : '';
-  const top = S.tab === 'show' ? (m.querySelector('.pl') || {}).scrollTop : null;
-  const sTop = S.tab === 'snd' ? window.scrollY : null;
-  m.innerHTML = off + ({ show: showHtml, yt: ytHtml, setup: setupHtml, snd: sndHtml, up: vmHtml }[S.tab] || showHtml)(st);
-  if (sTop != null) window.scrollTo(0, sTop);
-  const pl = m.querySelector('.pl');
-  if (pl){ if (top != null && V.plKeep) pl.scrollTop = top; else { const c = pl.querySelector('.cur'); if (c) pl.scrollTop = c.offsetTop - pl.clientHeight / 2; } V.plKeep = false; }
+  const off = !(V.pc && V.pc.on) ? `<div class="offbar">${ic('warn')}<span>PC가 꺼져 있습니다. 마지막 상태입니다.</span></div>` : '';
+  m.innerHTML = off + ({ show: showHtml, yt: ytHtml, setup: setupHtml, snd: sndHtml, up: vmHtml, more: moreHtml, power: pwHtml }[S.tab] || showHtml)(st);
 }
 /* ---------- 소리 (X32 콘솔): 묶음별로 보기 · 켜기/음소거 · 볼륨 ---------- */
 const SND = { list: null, grps: null, ok: true, why: '', cat: S.sndCat || '묶음', loading: false, err: '', drag: false, at: 0, tm: 0 };
@@ -157,10 +159,12 @@ const sndCatOf = c => c.cat || c.k || '기타';
 // 자주 쓰는 소리 묶음: 한 번 눌러 안에 든 채널을 모두 켜거나 끔. 묶음은 PC에 있어 모든 폰이 같은 것을 봄
 const grpOn = g => { const L = g.chs.map(n => SND.list.find(c => c.n === n)).filter(Boolean); return [L.filter(c => c.on).length, L.length, L.some(c => c.on == null)]; };
 function grpHtml(){
-  const G = SND.grps;
-  return `<div class="sg">${G.map(g => { const [on, n, na] = grpOn(g); return `<div class="sg-i"><button class="sg-b ${na ? 'na' : on === n && n ? 'on' : on ? 'part' : ''}" data-grp="${esc(g.id)}" ${n ? '' : 'disabled'}><b>${esc(g.n)}</b><small>${!n ? '채널 없음' : na ? '상태 모름' : on === n ? '켜짐' : on ? `${n}개 중 ${on}개 켜짐` : '꺼짐'}</small></button>${V.mgr ? '' : `<button class="sg-e" data-grpe="${esc(g.id)}">고치기</button>`}</div>`; }).join('')}</div>
-    ${G.length ? '' : '<div class="dim">자주 함께 켜고 끄는 채널을 묶어 두면 여기서 한 번에 켜고 끕니다.</div>'}${V.mgr ? '' : '<button class="btn wide" data-grpe="" style="margin-top:10px">묶음 만들기</button>'}`;
+  const G = SND.grps, ed = SND.edit && !V.mgr;
+  return `<div class="sg${G.length > 8 ? ' many' : ''}">${G.map(g => { const [on, n, na] = grpOn(g), full = on === n && n; return `<button class="sg-b ${ed ? '' : na ? 'na' : full ? 'on' : on ? 'part' : ''}" ${ed ? 'data-grpe' : 'data-grp'}="${esc(g.id)}" ${n || ed ? '' : 'disabled'}>${ic(ed ? 'gear' : sndIcon(g.n))}<b>${esc(g.n)}</b><small>${ed ? '고치기' : !n ? '채널 없음' : na ? '상태 모름' : full ? '켜짐' : on ? `${n}개 중 ${on}개 켜짐` : '꺼짐'}</small></button>`; }).join('')}</div>
+    ${G.length ? '' : '<div class="sg-no"><p>자주 함께 켜고 끄는 채널을 묶어 두면<br>여기서 한 번에 켜고 끕니다.</p></div>'}${V.mgr ? '' : `<div class="sn-f"><button class="btn" data-grpe="">${ic('list')}묶음 만들기</button>${G.length ? `<button class="btn ${ed ? 'on' : ''}" data-x="grpMode">${ic('gear')}${ed ? '고치기 끝' : '묶음 고치기'}</button>` : ''}</div>`}`;
 }
+// 채널 이름을 보고 알맞은 그림을 고름
+const sndIcon = n => { const t = String(n); for (const [r, k] of [[/강대상|설교대|구즈|단상/, 'desk'], [/헤드|핀|이어|설교|목사/, 'head'], [/베이스|bass/i, 'bass'], [/기타|guitar|통기타/i, 'guitar'], [/드럼|카혼|drum/i, 'drum'], [/신디|피아노|건반|오르간|키보드|piano/i, 'piano'], [/찬양|싱어|코러스|성가|합창|보컬/, 'choir'], [/미가엘|반주기|셀라/, 'disc'], [/^PC|컴퓨터|영상|노트북/i, 'tv'], [/방송|유튜브|송출/, 'air'], [/마이크|무선|유선|mic/i, 'mic']]) if (r.test(t)) return k; return 'spk'; };
 async function grpEdit(id){
   const g = SND.grps.find(x => x.id === id) || { n: '', chs: [] };
   const k = await modal(`<h3>${id ? '묶음 고치기' : '묶음 만들기'}</h3><input type="text" id="gN" maxlength="20" placeholder="묶음 이름 (예: 찬양팀)" value="${esc(g.n)}"><div class="sg-c">${SND.list.map(c => `<label><input type="checkbox" value="${esc(c.n)}" ${g.chs.includes(c.n) ? 'checked' : ''}><span>${esc(c.n)}</span></label>`).join('')}</div>`,
@@ -176,22 +180,24 @@ async function grpSet(g){
   try{ await send('x32GrpSet', { id: g.id, on: to }, 20000); for (const c of SND.list) if (g.chs.includes(c.n)) c.on = to; }catch(e){ toast(e.message, 'err'); }
   if (S.tab === 'snd') render(); setTimeout(() => sndLoad(true), 700);
 }
+// 한 화면에 들어가는 만큼만 보이고 나머지는 쪽을 넘겨서 봄
+const sndRows = () => { const h = window.innerHeight - ($('#main').getBoundingClientRect().top + window.scrollY), land = window.innerWidth > window.innerHeight; return land ? 2 * Math.max(1, Math.floor((h - 152) / 62)) : Math.max(3, Math.floor((h - 196) / 62)); };
 function sndHtml(){
   const L = SND.list;
-  const head = `<div class="card"><h2>소리 (X32)<span style="flex:1"></span><button class="btn sm" data-x="sndLoad">${SND.loading ? '읽는 중…' : '새로 고침'}</button></h2>`;
-  if (!L) return head + `<div class="dim">${SND.err ? '<span style="color:#fca5a5">' + esc(SND.err) + '</span>' : '채널을 읽는 중…'}</div></div>`;
+  if (!L) return `<div class="pair"><p class="dim">${SND.err ? '<span class="bad">' + esc(SND.err) + '</span>' : '채널을 읽는 중입니다'}</p>${SND.err ? '<button class="btn" data-x="sndLoad">다시 읽기</button>' : ''}</div>`;
   const cats = [...(SND.grps ? ['묶음'] : []), '전체', ...[...new Set(L.map(sndCatOf))]];
   if (!cats.includes(SND.cat)) SND.cat = '전체'; const grp = SND.cat === '묶음';
-  const rows = L.filter(c => SND.cat === '전체' || sndCatOf(c) === SND.cat).map(c => {
+  const A = L.filter(c => SND.cat === '전체' || sndCatOf(c) === SND.cat), per = sndRows(), pages = Math.max(1, Math.ceil(A.length / per)); SND.page = Math.min(SND.page || 0, pages - 1);
+  const rows = A.slice(SND.page * per, SND.page * per + per).map(c => {
     const min = c.pc ? 0 : -90, max = c.pc ? 100 : 10, v = c.v == null ? min : Math.max(min, Math.min(max, c.v));
     const lab = c.v == null ? '-' : c.pc ? Math.round(c.v) + '%' : (c.v <= -89.5 ? '-∞' : (Math.round(c.v * 10) / 10) + ' dB');
-    return `<div class="snd"><div class="snd-h"><b>${esc(c.n)}</b><small>${esc(c.k)}</small><button class="snd-m ${c.on == null ? 'na' : c.on ? '' : 'off'}" data-sndm="${esc(c.n)}">${c.on == null ? '?' : c.on ? '켜짐' : '음소거'}</button></div>
-      <div class="snd-r"><input type="range" min="${min}" max="${max}" step="${c.pc ? 1 : 0.5}" value="${v}" data-sndv="${esc(c.n)}" data-pc="${c.pc ? 1 : ''}"><span data-sndl="${esc(c.n)}">${lab}</span></div></div>`;
+    return `<div class="snd"><button class="snd-m ${c.on == null ? 'na' : c.on ? '' : 'off'}" data-sndm="${esc(c.n)}" aria-label="${esc(c.n)} ${c.on ? '끄기' : '켜기'}">${ic(sndIcon(c.n))}<small>${c.on == null ? '모름' : c.on ? '켜짐' : '꺼짐'}</small></button>
+      <div class="snd-h"><b>${esc(c.n)}</b><span data-sndl="${esc(c.n)}">${lab}</span></div>
+      <input type="range" min="${min}" max="${max}" step="${c.pc ? 1 : 0.5}" value="${v}" data-sndv="${esc(c.n)}" data-pc="${c.pc ? 1 : ''}" aria-label="${esc(c.n)} 볼륨"></div>`;
   }).join('');
-  return head + `${!SND.ok ? '<div class="dim" style="color:#fca5a5">' + esc(SND.why || 'X32 응답 없음') + '</div>' : ''}${SND.err ? '<div class="dim" style="color:#fca5a5">' + esc(SND.err) + '</div>' : ''}
-    <div class="snd-cats">${cats.map(k => `<button data-sndcat="${esc(k)}" class="${k === SND.cat ? 'on' : ''}">${esc(k)}</button>`).join('')}</div>
-    ${grp ? grpHtml() : rows || '<div class="dim">채널이 없습니다. PC의 예배 세팅 → 소리 채널에서 넣어 주세요.</div>'}
-    <div class="dim" style="margin-top:10px">누르면 바로 X32로 보냅니다.${grp ? '' : ' 볼륨은 손을 뗄 때 보냅니다.'} 5초마다 새로 읽습니다.</div></div>`;
+  const bad = SND.err || (!SND.ok ? SND.why || 'X32 응답 없음' : '');
+  return `${bad ? `<div class="offbar">${ic('warn')}<span>${esc(bad)}</span></div>` : ''}<div class="snd-cats">${cats.map(k => `<button data-sndcat="${esc(k)}" class="${k === SND.cat ? 'on' : ''}">${esc(k)}</button>`).join('')}</div>
+    ${grp ? grpHtml() : `<div class="sn-l">${rows || '<p class="dim">채널이 없습니다. PC의 예배 세팅에서 소리 채널을 넣어 주세요.</p>'}</div>${pages > 1 ? `<div class="sn-f pg"><button class="btn" data-x="sndPrev" aria-label="앞 채널" ${SND.page ? '' : 'disabled'}>${ic('prev')}</button><span>${SND.page + 1} / ${pages}</span><button class="btn" data-x="sndNext" aria-label="다음 채널" ${SND.page < pages - 1 ? '' : 'disabled'}>${ic('next')}</button></div>` : ''}`}`;
 }
 async function sndLoad(quiet){
   if (SND.loading) return; SND.loading = true; if (!quiet && S.tab === 'snd') render();
@@ -206,7 +212,7 @@ async function sndSet(ch, op, v){
   if (S.tab === 'snd') render(); setTimeout(() => sndLoad(true), 700);
 }
 document.addEventListener('click', e => {
-  const k = e.target.closest('[data-sndcat]'); if (k){ SND.cat = k.dataset.sndcat; S.sndCat = SND.cat; save(); render(); return; }
+  const k = e.target.closest('[data-sndcat]'); if (k){ SND.cat = k.dataset.sndcat; S.sndCat = SND.cat; SND.page = 0; SND.edit = false; save(); render(); return; }
   const ge = e.target.closest('[data-grpe]'); if (ge) return grpEdit(ge.dataset.grpe);
   const gb = e.target.closest('[data-grp]'); if (gb){ const g = SND.grps.find(x => x.id === gb.dataset.grp); if (g){ if (navigator.vibrate) try{ navigator.vibrate(12); }catch(x){} gb.disabled = true; grpSet(g); } return; }
   const m = e.target.closest('[data-sndm]'); if (m){ const c = (SND.list || []).find(x => x.n === m.dataset.sndm); if (!c) return; if (navigator.vibrate) try{ navigator.vibrate(12); }catch(x){} m.disabled = true; sndSet(c.n, c.on === false ? 'unmute' : 'mute'); }
@@ -214,7 +220,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => { const r = e.target.closest && e.target.closest('[data-sndv]'); if (!r) return; SND.drag = true; const l = document.querySelector(`[data-sndl="${CSS.escape(r.dataset.sndv)}"]`); if (l) l.textContent = r.dataset.pc ? Math.round(+r.value) + '%' : (+r.value <= -89.5 ? '-∞' : (+r.value) + ' dB'); });
 document.addEventListener('change', e => { const r = e.target.closest && e.target.closest('[data-sndv]'); if (!r) return; SND.drag = false; sndSet(r.dataset.sndv, 'vol', +r.value); });
 ['pointerup', 'touchend', 'touchcancel'].forEach(n => document.addEventListener(n, () => { if (SND.drag) setTimeout(() => { SND.drag = false; }, 400); }));
-function shortsLink(){ return '<div style="margin-top:28px"><button class="btn wide" data-x="shorts">PC 없이 쇼츠 만들기</button><button class="btn wide" data-x="selah" style="margin-top:8px">PC 없이 반주기 조작하기</button></div>'; }
+function shortsLink(){ return '<div style="margin-top:28px"><button class="btn wide" data-x="shorts">PC 없이 쇼츠 만들기</button><button class="btn wide" data-x="selah" style="margin-top:8px">PC 없이 미가엘 조작하기</button></div>'; }
 function showHtml(st){
   const s = st.show;
   if (!s.showing){
@@ -223,29 +229,32 @@ function showHtml(st){
   }
   const th = V.thumb && V.thumb.d ? `<img id="thImg" src="${V.thumb.d}" alt="">` : '<img id="thImg" alt="">';
   const thn = V.thumb && V.thumb.nd ? `<img id="thN" src="${V.thumb.nd}" alt="">` : '<img id="thN" alt="">';
-  let sec = null;
-  // v10.40 목록: 순서 이름과 함께 그 장에 들어간 글 앞부분 (찬양은 가사, 말씀은 본문)
-  const list = (V.pages || []).map((p, i) => { const h = p[1] && p[1] !== sec ? `<div class="sh">${esc(sec = p[1])}</div>` : ''; return `${h}<button data-go="${i}" class="${i === s.idx ? 'cur' : ''}"><small>${i + 1}</small><span class="pt"><b>${esc(p[0])}</b>${p[2] ? `<em>${esc(p[2])}</em>` : ''}</span></button>`; }).join('');
-  return `<div class="card showc">
+  const key = (c, a, on, off, icon, t) => `<button class="btn k ${on ? 'on' : ''}" data-c="${c}"${a ? ` data-a='${a}'` : ''} ${off ? 'disabled' : ''}>${ic(icon)}<span>${t}</span></button>`;
+  return `<div class="showc">
       <div class="sc-l">
         <div class="thumb">${th}${s.black ? '<span class="blk">검은 화면</span>' : ''}</div>
-        <div class="now"><div class="sec">${esc(s.sec || s.title)}</div><b>${esc(s.cur)}</b> <span class="pos">${s.idx + 1} / ${s.n}</span></div>
+        <div class="now"><b>${esc(s.cur)}</b><span class="pos">${s.idx + 1} / ${s.n}</span><div class="sec">${esc(s.sec || s.title)}</div></div>
       </div>
       <div class="sc-r">
-        <div class="nxrow"><div class="thumb sm">${thn}</div><div class="nx"><span class="dim">다음</span><b>${esc(s.next || '끝')}</b>${s.nsec && s.nsec !== s.sec ? `<span class="dim">${esc(s.nsec)}</span>` : ''}</div></div>
-        <div class="big"><button class="btn" data-c="prev">◀ 이전</button><button class="btn pri" data-c="next">다음 ▶</button></div>
-        <button class="btn wide gridbtn" data-x="grid">▦ 모든 슬라이드 보기</button>
-        <div class="grid4">
-          <button class="btn ${s.black ? 'on' : ''}" data-c="black"><b>■</b>검은 화면</button>
-          <button class="btn" data-c="next" data-a='{"skip":1}' title="자막을 건너뛰고 다음 장"><b>⇣</b>다음 장</button>
-          ${st.show.on ? `<button class="btn ${s.rep === 1 ? 'on' : ''}" data-c="rep" ${s.song || s.rep === 1 ? '' : 'disabled'}><b>↻</b>곡 반복</button>
-          <button class="btn ${s.rep === 2 ? 'on' : ''}" data-c="rep" data-a='{"cho":1}' ${s.song || s.rep === 2 ? '' : 'disabled'}><b>↺</b>후렴 반복</button>` : '<span></span><span></span>'}
-        </div>
-        ${st.show.on && s.obs ? `<div class="sw" style="margin-top:6px"><span class="t">OBS 자막 숨기기</span><button class="tg ${s.mute ? 'on' : ''}" data-c="mute" aria-label="OBS 자막 숨기기"></button></div>` : ''}
+        <div class="nxrow"><div class="thumb sm">${thn}</div><div class="nx"><span class="dim">다음${s.nsec && s.nsec !== s.sec ? ', ' + esc(s.nsec) : ''}</span><b>${esc(s.next || '끝')}</b></div></div>
+        <div class="fn">${key('black', '', s.black, 0, 'moon', '검은 화면')}${key('rep', '', s.rep === 1, !st.show.on || !(s.song || s.rep === 1), 'loop', '곡 반복')}${key('rep', '{"cho":1}', s.rep === 2, !st.show.on || !(s.song || s.rep === 2), 'loopsong', '후렴 반복')}${key('mute', '', s.mute, !st.show.on || !s.obs, 'nocap', '자막 숨김')}${key('next', '{"skip":1}', 0, 0, 'ff', '다음 장')}<button class="btn k" data-x="grid">${ic('layers')}<span>모든 장</span></button></div>
+        <div class="big"><button class="btn" data-c="prev">${ic('prev')}<span>이전</span></button><button class="btn pri" data-c="next">${ic('next')}<span>다음</span></button></div>
       </div>
-    </div>
-    ${list ? `<div class="card"><h2>장으로 바로 가기</h2><div class="pl">${list}</div></div>` : ''}
-    ${st.show.on ? '<div class="card"><button class="btn wide" data-c="showClose" data-arm="띄우기를 끝낼까요? 한 번 더 누르세요">띄우기 끝내기</button></div>' : ''}`;
+    </div>`;
+}
+/* ---------- 더 보기: 가끔 쓰는 것을 단추로 모아 둠. 누르면 같은 창에서 열림 ---------- */
+function moreHtml(st){
+  const U = st.setup || {}, L = st.up || [], P = st.power || {}, hm = t => new Date(t).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' });
+  const live = L.filter(j => j.st === 'uploading').length, hold = L.filter(j => j.st === 'paused' || j.st === 'error').length;
+  const tile = (at, icon, t, s, c) => `<button class="btn tile ${c || ''}" ${at}>${ic(icon)}<b>${t}</b><small>${esc(s)}</small></button>`;
+  return `<div class="more">${tile('data-tab="setup"', 'rocket', '예배 세팅', U.busy ? '켜는 중입니다' : U.next ? `다음 ${U.next.name} ${hm(U.next.at)}` : '프로그램 한 번에 켜기', 'wide')}
+    ${tile('data-tab="yt"', 'yt', '유튜브', st.yt && st.yt.autoLive ? '저절로 시작 켜짐' : '저절로 시작 꺼짐')}${tile('data-tab="up"', 'up', '영상 올리기', live ? `${live}개 올리는 중` : hold ? `${hold}개 멈춤` : '올리는 것 없음')}
+    ${tile('data-tab="shorts"', 'phone', '쇼츠 만들기', '이 폰의 영상으로')}${tile('data-wt="open"', 'bell', '문제 알림', window.Watch ? Watch.line() : '')}
+    ${tile('data-x="zoom"', 'cam', 'Zoom', '회의 열기, 권한 끄기')}${tile('data-tab="power"', 'power', '컴퓨터 전원', P.pending > Date.now() ? `${hm(P.pending)}에 꺼짐` : P.offAt ? `${hm(P.offAt)}에 끄기 예약` : '끄기, 시각 예약')}</div>`;
+}
+async function zoomAsk(){
+  const v = await modal('<h3>Zoom</h3><p class="msg">교회 컴퓨터에서 바로 합니다.</p>', [{ label: '닫기', val: '' }, { label: '권한 끄기', val: 'secure' }, { label: '새 회의 열기', val: 'start', cls: 'pri' }]);
+  if (v) act('zoom', { op: v }, { ms: 60000 }).catch(() => {});
 }
 /* ---------- v10.40 모든 슬라이드 보기 (발표자 화면처럼 카드로 · 누르면 그 장으로) ---------- */
 const G = { open: false, th: {}, key: '', loading: false };
@@ -256,6 +265,7 @@ function gridOpen(){
   if (!ov){ ov = document.createElement('div'); ov.id = 'gridOv'; document.body.appendChild(ov);
     ov.addEventListener('click', e => {
       if (e.target.closest('[data-gx]')) return gridClose();
+      if (e.target.closest('[data-c]')) return tap(e);
       const b = e.target.closest('[data-gi]'); if (!b) return;
       act('go', { i: +b.dataset.gi }, { quiet: true }).catch(() => {}); gridClose();
     });
@@ -269,7 +279,7 @@ function gridPaint(scroll){
   if (ov.dataset.k !== G.key || !ov.querySelector('.gg')){
     let sec = null, h = '';
     P.forEach((p, i) => { if (p[1] && p[1] !== sec) h += `<div class="gs">${esc(sec = p[1])}</div>`; h += `<div class="gc" role="button" tabindex="0" data-gi="${i}"><div class="gt">${G.th[i] ? `<img src="${G.th[i]}" alt="">` : ''}<span class="gn">${i + 1}</span></div><div class="gl"><b>${esc(p[0])}</b>${p[2] ? `<em>${esc(p[2])}</em>` : ''}</div></div>`; });
-    ov.innerHTML = `<div class="gh"><b>모든 슬라이드</b><span class="dim">${P.length}장 · 누르면 그 장으로</span><span style="flex:1"></span><button class="btn sm" data-gx="1">닫기</button></div><div class="gg"><div class="ggi">${h || '<div class="dim">띄우는 장이 없습니다.</div>'}</div></div>`;
+    ov.innerHTML = `<div class="gh"><b>모든 장</b><span class="dim">${P.length}장</span><span style="flex:1"></span>${V.st && V.st.show && V.st.show.on ? '<button class="btn sm" data-c="showClose" data-arm="한 번 더 누르면 끝냄">띄우기 끝내기</button>' : ''}<button class="btn sm pri" data-gx="1">닫기</button></div><div class="gg"><div class="ggi">${h || '<div class="dim">띄우는 장이 없습니다.</div>'}</div></div>`;
     ov.dataset.k = G.key;
   }
   ov.querySelectorAll('.gc').forEach(b => b.classList.toggle('cur', +b.dataset.gi === cur));
@@ -291,10 +301,10 @@ async function gridLoad(){
 function ytHtml(st){
   const Y = V.yt, L = Y.list;
   const when = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' }); };
-  const rows = L ? L.map(x => `<div class="li"><div class="t"><b>${esc(x.title)}</b><small>${x.live ? '<span class="live">● 라이브 중</span>' : esc(when(x.at)) + ' 예정'}</small></div>
+  const rows = L ? L.map(x => `<div class="li"><div class="t"><b>${esc(x.title)}</b><small>${x.live ? '<span class="live">라이브 중</span>' : esc(when(x.at)) + ' 예정'}</small></div>
       ${x.live ? `<button class="btn sm red" data-c="ytEnd" data-a='${esc(JSON.stringify({ id: x.id }))}' data-ms="90000" data-arm="한 번 더 누르면 끝냄" data-yt="1">라이브 끝내기</button>` : `<button class="btn sm pri" data-c="ytGo" data-a='${esc(JSON.stringify({ id: x.id }))}' data-ms="120000" data-ask="'${esc(x.title)}' 방송을 지금 라이브로 시작할까요?\nOBS에서 [방송 시작]이 켜져 있어야 합니다." data-yt="1">라이브 시작</button>`}</div>`).join('') || `<div class="dim">오늘 예정된 방송이나 라이브 중인 방송이 없습니다.</div><button class="btn pri wide" style="margin-top:10px" data-c="ytMake" data-ms="180000" data-ask="이번 예배 유튜브 예약을 만들까요?\n제목·시간은 PC [유튜브] 설정대로 정해집니다. 같은 날 예약이 이미 있으면 제목과 썸네일만 고칩니다." data-yt="1">+ 유튜브 예약 만들기</button>` : '';
   return `<div class="card"><h2>오늘 유튜브 방송<span style="flex:1"></span><button class="btn sm" data-x="ytLoad">${Y.loading ? '불러오는 중…' : '새로 고침'}</button></h2>
-      ${Y.err ? `<div class="dim" style="color:#fca5a5">${esc(Y.err)}</div>` : ''}${L ? rows : Y.loading ? '<div class="dim">불러오는 중…</div>' : ''}</div>
+      ${Y.err ? `<div class="dim" style="color:#f0978d">${esc(Y.err)}</div>` : ''}${L ? rows : Y.loading ? '<div class="dim">불러오는 중…</div>' : ''}</div>
     <div class="card"><h2>설정</h2>
       <div class="sw"><span class="t">예약 시각이 되면 라이브 저절로 시작<br><small class="dim">PC 프로그램이 켜져 있어야 합니다</small></span><button class="tg ${st.yt.autoLive ? 'on' : ''}" data-c="ytAuto" data-a='{"on":${!st.yt.autoLive}}'></button></div>
       <div class="dim">라이브를 끝내면 ${st.yt.cmtAfter ? '기도제목 댓글을 달고' : ''}${st.yt.pin ? ' PC 크롬에서 고정합니다' : ''}${!st.yt.cmtAfter && !st.yt.pin ? '아무것도 더 하지 않습니다' : ''}. (PC [유튜브] 탭 설정을 따름)</div></div>`;
@@ -305,18 +315,15 @@ function setupHtml(st){
   const G = U.groups || [];
   const sel = G.find(g => g.id === V.suSel) || G.find(g => g.id === (U.busy && U.lastG)) || G.find(g => g.id === U.cur) || G[0];
   const R = U.res || {}, its = (sel && sel.its) || [], showRes = !!sel && (U.lastG === sel.id || U.busy);
-  const mark = id => { const r = showRes && R[id]; return r === 'ok' ? '<span style="color:#86efac">✓</span>' : r === 'err' ? '<span style="color:#fca5a5">⚠</span>' : r === 'run' ? '⏳' : ''; };
+  const mark = id => { const r = showRes && R[id]; return r === 'ok' ? ic('ok', 'sm good') : r === 'err' ? ic('warn', 'sm bad') : r === 'run' ? ic('redo', 'sm spin') : ''; };
   const bad = showRes ? its.filter(x => R[x[0]] === 'err') : [];
   const q = o => esc(JSON.stringify(o));
   return `<div class="card"><h2>예배 세팅 한 번에 켜기</h2>
       ${sel ? `<select id="suSel" ${U.busy ? 'disabled' : ''} style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--tx);font:inherit;margin-bottom:10px">${G.map(g => `<option value="${esc(g.id)}" ${g.id === sel.id ? 'selected' : ''}>${esc(g.name)} (${g.n}개)</option>`).join('')}</select>
-      <button class="btn pri wide" data-c="suRun" data-a='${q({ id: sel.id })}' data-ask="'${esc(sel.name)}' 묶음을 켤까요?\nPC에서 프로그램들이 켜지고 모니터마다 자리를 잡습니다." ${U.busy ? 'disabled' : ''}>${U.busy ? '⏳ 켜는 중…' : '▶ 세팅 실행'}</button>
-      ${bad.length && !U.busy ? `<button class="btn wide" style="margin-top:8px" data-c="suRun" data-a='${q({ id: sel.id, items: bad.map(x => x[0]) })}' data-ask="안 된 ${bad.length}개 항목만 다시 실행할까요?">⚠ 안 된 것 ${bad.length}개만 다시</button>` : ''}
-      <div style="margin-top:8px">${its.map(x => `<div class="li"><div class="t"><b style="${x[2] ? '' : 'opacity:.55'}">${mark(x[0])} ${esc(x[1])}</b>${x[2] ? '' : '<small>꺼 둔 항목</small>'}</div><button class="btn sm" data-c="suRun" data-a='${q({ id: sel.id, items: [x[0]] })}' data-ask="'${esc(x[1])}' 항목만 실행할까요?" ${U.busy ? 'disabled' : ''}>${showRes && R[x[0]] === 'err' ? '다시' : '▶'}</button></div>`).join('')}</div>` : '<div class="dim">PC [예배 세팅]에 만든 묶음이 없습니다.</div>'}
-      ${U.busy || U.log.length ? `<div class="log">${U.busy ? '<div>⏳ 켜는 중…</div>' : ''}${U.log.map(([k, t]) => `<div class="${esc(k)}">${esc(t)}</div>`).join('')}</div>` : ''}</div>
-    ${window.Watch ? Watch.card(st) : ''}
-    ${pwHtml(st)}
-    <div class="card"><h2>Zoom</h2><div class="grid2"><button class="btn" data-c="zoom" data-a='{"op":"start"}' data-ms="60000" data-ask="Zoom 새 회의를 열까요?">새 회의 열기</button><button class="btn" data-c="zoom" data-a='{"op":"secure"}' data-ms="60000">참가자 권한 끄기</button></div></div>
+      <button class="btn pri wide" data-c="suRun" data-a='${q({ id: sel.id })}' data-ask="'${esc(sel.name)}' 묶음을 켤까요?\nPC에서 프로그램들이 켜지고 모니터마다 자리를 잡습니다." ${U.busy ? 'disabled' : ''}>${U.busy ? ic('redo', 'spin') + '켜는 중' : ic('play') + '세팅 실행'}</button>
+      ${bad.length && !U.busy ? `<button class="btn wide" style="margin-top:8px" data-c="suRun" data-a='${q({ id: sel.id, items: bad.map(x => x[0]) })}' data-ask="안 된 ${bad.length}개 항목만 다시 실행할까요?">${ic('warn')}안 된 것 ${bad.length}개만 다시</button>` : ''}
+      <div style="margin-top:8px">${its.map(x => `<div class="li"><div class="t"><b style="${x[2] ? '' : 'opacity:.55'}">${mark(x[0])} ${esc(x[1])}</b>${x[2] ? '' : '<small>꺼 둔 항목</small>'}</div><button class="btn sm" data-c="suRun" data-a='${q({ id: sel.id, items: [x[0]] })}' data-ask="'${esc(x[1])}' 항목만 실행할까요?" ${U.busy ? 'disabled' : ''}>${showRes && R[x[0]] === 'err' ? '다시' : ic('play')}</button></div>`).join('')}</div>` : '<div class="dim">PC [예배 세팅]에 만든 묶음이 없습니다.</div>'}
+      ${U.busy || U.log.length ? `<div class="log">${U.busy ? '<div>켜는 중입니다</div>' : ''}${U.log.map(([k, t]) => `<div class="${esc(k)}">${esc(t)}</div>`).join('')}</div>` : ''}</div>
     ${nx ? `<div class="card"><h2>다음 예약</h2><div><b>${esc(nx.name)}</b> · ${esc(whenTxt(nx.at))}</div><div class="dim">${esc(nx.what || '')}</div></div>` : ''}`;
 }
 /* ---------- 컴퓨터 전원: 지금 끄기 · 다시 켜져도 꺼 두기 · 시각에 끄기 ---------- */
@@ -327,7 +334,7 @@ function pwHtml(st){
   const P = st.power; if (!P) return '<div class="card"><h2>컴퓨터 전원</h2><div class="dim">PC 프로그램을 새 버전(10.98 이상)으로 바꾸면 여기서 컴퓨터를 끌 수 있습니다.</div></div>';
   const W = V.pw, pend = P.pending > Date.now();
   return `<div class="card"><h2>컴퓨터 전원</h2>
-    ${pend ? `<div class="warnbox">⏻ ${esc(pwHm(P.pending))}에 꺼집니다</div><button class="btn pri wide" data-c="power" data-a='{"op":"cancel"}'>끄기 취소</button>` : '<button class="btn red wide" data-x="pwNow">지금 끄기</button>'}
+    ${pend ? `<div class="warnbox">${esc(pwHm(P.pending))}에 꺼집니다</div><button class="btn pri wide" data-c="power" data-a='{"op":"cancel"}'>끄기 취소</button>` : '<button class="btn red wide" data-x="pwNow">지금 끄기</button>'}
     <div class="dim" style="margin-top:14px">이 시각까지는 다시 켜져도 바로 끄기<br><small>저절로 켜지는 날, 켜진 뒤 1분 지나면 다시 끕니다 (PC 앞에서 [끄기 취소]를 누르면 안 꺼짐)</small></div>
     <div class="row" style="margin-top:6px"><input type="time" data-pw="until" value="${esc(W.until)}" style="flex:1"><button class="btn sm" data-x="pwUntil">정하기</button></div>
     <div class="dim" style="margin-top:14px">이 시각에 끄기</div>
@@ -349,24 +356,24 @@ async function pwX(k){
 }
 function autoHtml(st){
   const A = st.vm; if (!A) return '';
-  const ic = { wait: '○', run: '⏳', ok: '✅', skip: '⏭', err: '⚠️' };
+  const mk = { wait: ic('pause', 'sm dimc'), run: ic('redo', 'sm spin'), ok: ic('ok', 'sm good'), skip: ic('ff', 'sm dimc'), err: ic('warn', 'sm bad') };
   const T = V.vmt;
   if (A.busy){
     return `<div class="card"><h2>쇼츠 알아서 만드는 중</h2><div class="dim">${esc(A.title)}</div>
-      <div class="steps">${A.steps.map(s => `<div class="step ${esc(s.state)}"><span>${ic[s.state] || '○'}</span><div><b>${esc(s.label)}</b>${s.note ? `<small>${esc(s.note)}</small>` : ''}</div></div>`).join('')}</div>
-      ${A.results && A.results.length ? `<div class="dim" style="margin-top:8px">지금까지 ${A.results.length}/${A.n}<br>${A.results.map(r => `${r.ok ? '✅' : '⚠️'} ${esc(r.label)} — ${esc(r.note)}`).join('<br>')}</div>` : ''}
+      <div class="steps">${A.steps.map(s => `<div class="step ${esc(s.state)}"><span>${mk[s.state] || mk.wait}</span><div><b>${esc(s.label)}</b>${s.note ? `<small>${esc(s.note)}</small>` : ''}</div></div>`).join('')}</div>
+      ${A.results && A.results.length ? `<div class="dim" style="margin-top:8px">지금까지 ${A.results.length}/${A.n}<br>${A.results.map(r => `${r.ok ? ic('ok', 'sm good') : ic('warn', 'sm bad')} ${esc(r.label)} — ${esc(r.note)}`).join('<br>')}</div>` : ''}
       <button class="btn wide" style="margin-top:12px" data-c="vmStop" ${A.stop ? 'disabled' : ''}>${A.stop ? '이 예배까지 하고 멈춥니다' : '이 예배까지만 하고 멈추기'}</button></div>`;
   }
-  const last = A.last && A.last.res && A.last.res.length ? `<div class="dim" style="margin-top:10px">지난 자동 작업 (${esc(new Date(A.last.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }))})<br>${A.last.res.slice(-5).reverse().map(r => `${r.ok ? '✅' : '⚠️'} ${esc(r.label)}${r.ok ? '' : ' — ' + esc(r.note)}`).join('<br>')}${A.last.res.length > 5 ? `<br>… 그 밖에 ${A.last.res.length - 5}개 (✅ ${A.last.res.filter(r => r.ok).length}개 · ⚠️ ${A.last.res.filter(r => !r.ok).length}개)` : ''}</div>` : '';
-  const done = A.results && A.results.length ? `<div class="dim" style="margin-top:10px">방금 한 일<br>${A.results.map(r => `${r.ok ? '✅' : '⚠️'} ${esc(r.label)} — ${esc(r.note)}`).join('<br>')}</div>` : '';
+  const last = A.last && A.last.res && A.last.res.length ? `<div class="dim" style="margin-top:10px">지난 자동 작업 (${esc(new Date(A.last.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }))})<br>${A.last.res.slice(-5).reverse().map(r => `${r.ok ? ic('ok', 'sm good') : ic('warn', 'sm bad')} ${esc(r.label)}${r.ok ? '' : ' — ' + esc(r.note)}`).join('<br>')}${A.last.res.length > 5 ? `<br>… 그 밖에 ${A.last.res.length - 5}개 (성공 ${A.last.res.filter(r => r.ok).length}개, 안 됨 ${A.last.res.filter(r => !r.ok).length}개)` : ''}</div>` : '';
+  const done = A.results && A.results.length ? `<div class="dim" style="margin-top:10px">방금 한 일<br>${A.results.map(r => `${r.ok ? ic('ok', 'sm good') : ic('warn', 'sm bad')} ${esc(r.label)} — ${esc(r.note)}`).join('<br>')}</div>` : '';
   let body;
   if (T.loading) body = '<div class="dim">쇼츠를 아직 다 못 만든 예배를 찾는 중… (라이브 목록을 읽느라 30초쯤 걸릴 수 있습니다)</div>';
-  else if (T.err) body = `<div class="dim" style="color:#fca5a5">${esc(T.err)}</div>`;
+  else if (T.err) body = `<div class="dim" style="color:#f0978d">${esc(T.err)}</div>`;
   else if (!T.list) body = '<button class="btn pri wide" data-x="vmLoad">할 일 남은 예배 불러오기</button>';
   else if (!T.list.length) body = '<div class="dim">쇼츠를 만들 예배가 없습니다. 다 만들어 올렸습니다.</div>';
   else body = `${T.list.length > 1 ? `<button class="btn pri wide" data-c="vmAuto" data-a='{"key":"all"}' data-ms="60000" data-ask="남은 예배 ${T.list.length}개를 오래된 것부터 차례로 할까요?\n영상·자막 받기 → 클로드로 장면 고르기 → 쇼츠 자르기 → 유튜브 예약 올리기까지 PC가 알아서 합니다.">남은 예배 ${T.list.length}개 모두 차례로</button>` : ''}
       ${T.list.map(t => `<div class="li"><div class="t"><b>${esc(t.label)}</b></div><button class="btn sm" data-c="vmAuto" data-a='${esc(JSON.stringify({ key: t.key }))}' data-ms="60000" data-ask="'${esc(t.label)}' 쇼츠를 처음부터 끝까지 알아서 할까요?">시작</button></div>`).join('')}`;
-  const warn = T.warn && !T.loading ? `<div class="warnbox">⚠️ ${esc(T.warn)}</div>` : '';
+  const warn = T.warn && !T.loading ? `<div class="warnbox">${esc(T.warn)}</div>` : '';
   return `<div class="card"><h2>쇼츠 처음부터 끝까지 알아서<span style="flex:1"></span>${T.list && !T.loading ? '<button class="btn sm" data-x="vmLoad">새로 고침</button>' : ''}</h2>
     <div class="dim" style="margin-bottom:10px">영상·자막 받기 → 클로드로 장면 고르기 → 세로 쇼츠 만들기 → 유튜브 예약 올리기. 이미 한 단계는 건너뜁니다. PC에서 클로드 창은 숨긴 채로 하고, 유튜브 올리기는 OBS가 꺼진 뒤 저절로 합니다.</div>
     ${warn}${body}${done}${last}</div>`;
@@ -398,11 +405,11 @@ function rsHtml(){
   else if (!P) body = '<button class="btn wide" data-x="rsLoad">미리 보기</button>';
   else if (!P.items.length) body = '<div class="dim">공개 예약이 걸린 쇼츠가 없습니다.</div>';
   else body = `<div class="dim">${P.channel ? '채널: <b>' + esc(P.channel) + '</b> · ' : ''}쇼츠 ${P.items.length}개를 순서는 그대로 <b>${P.perDay > 1 ? '하루에 두 개씩 (' + esc(P.times.join(' · ')) + ')' : '하루에 하나씩 (' + esc(P.times[0]) + ')'}</b>${P.fixed ? ` · 올리는 중인 ${P.fixed}개는 그대로` : ''}</div>
-      ${P.items.map(x => `<div class="li"><div class="t"><b>${esc(x.title)}</b><small>${x.kind === 'yt' ? '유튜브' : '올릴 것'} · ${esc(w(x.from))}${x.change ? ' → <span style="color:#a5b4fc">' + esc(w(x.to)) + '</span>' : ' (그대로)'}</small></div></div>`).join('')}
+      ${P.items.map(x => `<div class="li"><div class="t"><b>${esc(x.title)}</b><small>${x.kind === 'yt' ? '유튜브' : '올릴 것'} · ${esc(w(x.from))}${x.change ? ' → <span style="color:#f4e9cf">' + esc(w(x.to)) + '</span>' : ' (그대로)'}</small></div></div>`).join('')}
       ${P.changes ? `<button class="btn pri wide" style="margin-top:10px" data-c="vmRsApply" data-a='${esc(JSON.stringify({ id: P.id }))}' data-ms="180000" data-ask="쇼츠 ${P.changes}개의 공개 시각을 바꿀까요?">${P.changes}개 바꾸기</button>` : '<div class="dim" style="margin-top:8px">바꿀 것이 없습니다.</div>'}`;
   return `<div class="card"><h2>예약 다시 짜기<span style="flex:1"></span>${P && !R.loading ? '<button class="btn sm" data-x="rsLoad">새로 고침</button>' : ''}</h2>
     <div class="dim" style="margin-bottom:10px">공개 예약이 걸린 쇼츠를 PC [영상 관리] 설정의 하루 개수·시각대로 다시 배치합니다. 이미 올라간 것은 공개 시각만 바꿉니다.</div>
-    ${R.err ? `<div class="warnbox">⚠️ ${esc(R.err)}</div>` : ''}${body}</div>`;
+    ${R.err ? `<div class="warnbox">${esc(R.err)}</div>` : ''}${body}</div>`;
 }
 async function rsLoad(){
   V.rs.loading = true; V.rs.err = ''; render();
@@ -417,7 +424,7 @@ function qHtml(){
   if (Q.loading) body = '<div class="dim">채널의 예약을 읽는 중…</div>';
   else if (P){
     const ask = (P.init ? '' : '처음 7일 창으로 바꾸는 것입니다. 7일 뒤쪽 예약은 풀리고 대기로 바뀝니다.\n') + `채움 ${P.fill} · 옮김 ${P.move} · 풀기 ${P.release} · 대기 ${P.waiting}\n적용할까요?`;
-    body = `${P.init ? '' : '<div class="warnbox">⚠️ 처음 7일 창으로 바꿉니다. 7일 뒤쪽 예약은 풀려서 대기로 바뀝니다.</div>'}
+    body = `${P.init ? '' : '<div class="warnbox">처음 7일 창으로 바꿉니다. 7일 뒤쪽 예약은 풀려서 대기로 바뀝니다.</div>'}
       <div class="dim">채움 <b>${P.fill}</b> · 옮김 <b>${P.move}</b> · 풀기 <b>${P.release}</b> · 대기 <b>${P.waiting}</b></div>
       ${P.items.map(x => `<div class="li"><div class="t"><b>${esc(x.title)}</b><small>${esc(x.label || '')}${x.label ? ' · ' : ''}${esc(act[x.action] || x.action)}${x.to ? ' · ' + esc(w(x.to)) : ''}${x.from && x.from !== x.to ? ' (전: ' + esc(w(x.from)) + ')' : ''}</small></div></div>`).join('')}
       ${P.changes ? `<button class="btn pri wide" style="margin-top:10px" data-c="vmQApply" data-a='${esc(JSON.stringify({ id: P.id }))}' data-ms="180000" data-ask="${esc(ask)}">적용 (${P.changes}개 바뀜)</button>` : '<div class="dim" style="margin-top:8px">바뀌는 것이 없습니다.</div>'}
@@ -426,10 +433,10 @@ function qHtml(){
     body = `<div class="dim">${L.init ? `지금 ${L.days}일 창 · 대기 ${L.waiting}개` : '아직 7일 창으로 바꾸기 전입니다'}</div>
       ${L.items.slice(0, 40).map(x => `<div class="li"><div class="t"><b>${esc(x.title)}</b><small>${esc(x.label || '')}${x.label ? ' · ' : ''}${x.at ? esc(w(x.at)) : '대기'}</small></div></div>`).join('') || '<div class="dim">공개 예약이 걸린 쇼츠가 없습니다.</div>'}`;
   }
-  const btns = Q.loading ? '' : `<div class="grid2" style="margin-top:10px"><button class="btn" data-x="qPlanShuffle">섞어서 다시 짜기 미리 보기</button><button class="btn" data-x="qPlanKeep">그대로 다시 짜기</button></div>`;
+  const btns = Q.loading ? '' : `<div class="grid2" style="margin-top:10px"><button class="btn" data-x="qPlanShuffle">섞어서 미리 보기</button><button class="btn" data-x="qPlanKeep">그대로 미리 보기</button></div>`;
   return `<div class="card"><h2>공개 대기열<span style="flex:1"></span><button class="btn sm" data-x="qLoad">${L ? '새로 고침' : '지금 모습 보기'}</button></h2>
     <div class="dim" style="margin-bottom:10px">쇼츠를 7일치만 공개 예약하고 나머지는 대기시킵니다. 먼저 미리 보고, 확인한 뒤에 적용합니다.</div>
-    ${Q.err ? `<div class="warnbox">⚠️ ${esc(Q.err)}</div>` : ''}${body}${btns}</div>`;
+    ${Q.err ? `<div class="warnbox">${esc(Q.err)}</div>` : ''}${body}${btns}</div>`;
 }
 async function qRun(kind){
   const Q = V.q; Q.loading = true; Q.err = ''; render();
@@ -452,22 +459,27 @@ async function ytLoad(){
   try{ V.yt.list = await send('ytList', {}, 30000); }catch(e){ V.yt.err = e.message; }
   V.yt.loading = false; if (S.tab === 'yt') render();
 }
-$('#main').addEventListener('click', async e => {
+async function tap(e){
+  const t0 = e.target.closest('[data-tab]'); if (t0) return goTab(t0.dataset.tab);
   const x = e.target.closest('[data-x]');
-  if (x){ const k = x.dataset.x; if (/^pw/.test(k)){ pwX(k); return; } if (k === 'retry') boot(); else if (SOLO.includes(k)){ V.shortsOnly = true; S.tab = k; save(); render(); } else if (k === 'join') askJoin(); else if (k === 'ytLoad') ytLoad(); else if (k === 'vmLoad') vmLoad(); else if (k === 'rsLoad') rsLoad(); else if (k === 'qLoad') qRun('list'); else if (k === 'qPlanShuffle') qRun('shuffle'); else if (k === 'qPlanKeep') qRun('keep'); else if (k === 'qCancel'){ V.q.plan = null; render(); } else if (k === 'grid') gridOpen(); return; }
+  if (x){ const k = x.dataset.x; if (/^pw/.test(k)){ pwX(k); return; } if (k === 'retry') boot(); else if (SOLO.includes(k)){ V.shortsOnly = true; S.tab = k; save(); render(); } else if (k === 'join') askJoin(); else if (k === 'ytLoad') ytLoad(); else if (k === 'vmLoad') vmLoad(); else if (k === 'rsLoad') rsLoad(); else if (k === 'qLoad') qRun('list'); else if (k === 'qPlanShuffle') qRun('shuffle'); else if (k === 'qPlanKeep') qRun('keep'); else if (k === 'qCancel'){ V.q.plan = null; render(); } else if (k === 'grid') gridOpen(); else if (k === 'zoom') zoomAsk(); else if (k === 'sndLoad') sndLoad(); else if (k === 'grpMode'){ SND.edit = !SND.edit; render(); } else if (k === 'sndPrev' || k === 'sndNext'){ SND.page += k === 'sndNext' ? 1 : -1; render(); } return; }
   const g = e.target.closest('[data-go]'); if (g){ V.plKeep = true; act('go', { i: +g.dataset.go }).catch(() => {}); return; }
   const b = e.target.closest('[data-c]'); if (!b || b.disabled) return;
-  if (b.dataset.arm && !b.classList.contains('arm')){ const t = b.textContent; b.classList.add('arm'); b.textContent = b.dataset.arm; setTimeout(() => { if (b.isConnected){ b.classList.remove('arm'); b.textContent = t; } }, 4000); return; }
+  if (b.dataset.arm && !b.classList.contains('arm')){ const t = b.innerHTML; b.classList.add('arm'); b.textContent = b.dataset.arm; setTimeout(() => { if (b.isConnected){ b.classList.remove('arm'); b.innerHTML = t; } }, 4000); return; }
   if (b.dataset.ask && !(await modal(`<p class="msg">${esc(b.dataset.ask)}</p>`, [{ label: '취소', val: false }, { label: '예', val: true, cls: 'pri' }]))) return;
   let a = {}; try{ a = JSON.parse(b.dataset.a || '{}'); }catch(err){}
   const quick = ['next', 'prev', 'go', 'black', 'rep', 'mute'].includes(b.dataset.c);
   const label = b.innerHTML; if (!quick){ b.disabled = true; b.textContent = '하는 중…'; }
   try{ await act(b.dataset.c, a, { ms: +b.dataset.ms || undefined, quiet: quick }); if (b.dataset.yt) setTimeout(ytLoad, 1500); if (b.dataset.c === 'vmAuto') V.vmt.list = null; if (b.dataset.c === 'vmRsApply') V.rs.plan = null; if (b.dataset.c === 'vmQApply'){ V.q.plan = null; V.q.list = null; setTimeout(() => qRun('list'), 1500); } }catch(err){}
   if (!quick && b.isConnected){ b.disabled = false; b.innerHTML = label; }
-});
+}
+$('#main').addEventListener('click', tap);
 $('#main').addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.pw; if (k) V.pw[k] = e.target.value; });
 $('#main').addEventListener('change', e => { if (e.target.id === 'suRun' || e.target.id === 'suSel'){ V.suSel = e.target.value; render(); } });
-document.querySelectorAll('#tabs button').forEach(b => b.onclick = async () => { if (S.tab === 'shorts' && b.dataset.tab !== 'shorts' && Shorts.busy){ if (!(await modal('<p class="msg">쇼츠를 만드는 중입니다. 그만둘까요?</p>', [{ label: '계속 만들기', val: false }, { label: '그만두기', val: true, cls: 'pri' }]))) return; Shorts.stop(); } if (SOLO.includes(b.dataset.tab) && V.screen !== 'main') V.shortsOnly = true; if (!SOLO.includes(b.dataset.tab) && V.shortsOnly && V.screen !== 'main'){ V.shortsOnly = false; S.tab = 'show'; save(); render(); return; } S.tab = b.dataset.tab; save(); render(); window.scrollTo(0, 0); if (S.tab === 'yt' && !V.yt.list && !V.yt.loading) ytLoad(); if (S.tab === 'snd') sndLoad(); });
+async function goTab(t){ if (S.tab === 'shorts' && t !== 'shorts' && Shorts.busy){ if (!(await modal('<p class="msg">쇼츠를 만드는 중입니다. 그만둘까요?</p>', [{ label: '계속 만들기', val: false }, { label: '그만두기', val: true, cls: 'pri' }]))) return; Shorts.stop(); } if (SOLO.includes(t) && V.screen !== 'main') V.shortsOnly = true; if (!SOLO.includes(t) && V.shortsOnly && V.screen !== 'main'){ V.shortsOnly = false; S.tab = 'show'; save(); render(); return; } S.tab = t; save(); render(); window.scrollTo(0, 0); if (S.tab === 'yt' && !V.yt.list && !V.yt.loading) ytLoad(); if (S.tab === 'snd') sndLoad(); }
+document.querySelectorAll('#tabs button').forEach(b => { b.innerHTML = ic(b.dataset.ic) + '<span>' + b.textContent + '</span>'; b.onclick = () => goTab(b.dataset.tab); });
+$('#hBack').innerHTML = ic('prev'); $('#hBack').onclick = () => goTab('more');
+window.addEventListener('resize', () => { if (S.tab === 'snd' && V.screen === 'main' && !SND.drag) render(); });
 // 볼륨 단추·키보드(블루투스 리모컨)로도 넘김
 document.addEventListener('keydown', e => {
   if (V.screen !== 'main' || S.tab !== 'show' || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
@@ -512,7 +524,7 @@ function settings(){
     $('#modal').classList.add('hidden'); stopAll(); S.room = ''; save(); V.st = null; V.screen = 'need'; render();
   };
 }
-$('#hSet').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
+$('#hSet').innerHTML = ic('gear');
 $('#hSet').onclick = settings;
 
 /* ---------- 화면 꺼짐 막기 ---------- */
@@ -529,8 +541,6 @@ function isStandalone(){
   return BOOT_STANDALONE || matchMedia('(display-mode: fullscreen)').matches;
 }
 let inFrame = false; try{ inFrame = window.self !== window.top; }catch(e){ inFrame = true; }
-const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-const ICON = { fsOn: SVG('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'), fsOff: SVG('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'), inst: SVG('M12 4v11M7 10l5 5 5-5M5 20h14') };
 // PC(마우스가 주 입력인 기기)에서는 전체화면 버튼과 자동 전체화면을 쓰지 않습니다(사용자 요청 2026-12-14).
 function isPC(){try{return !matchMedia('(pointer: coarse)').matches&&!/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)&&!(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent))}catch(e){return false}}
 const FS = {
@@ -548,9 +558,6 @@ function paintInstall(){
   const sa = isStandalone();
   $('#banner').classList.toggle('hidden', sa || inFrame || S.installDismissed);
   $('#bFs').classList.toggle('hidden', !FS.supported());
-  $('#hInst').classList.toggle('hidden', sa); $('#hInst').innerHTML = ICON.inst;
-  const h = $('#hFS'); h.classList.toggle('hidden', sa || isPC()); h.innerHTML = FS.on() ? ICON.fsOff : ICON.fsOn;
-  h.setAttribute('aria-label', FS.on() ? '전체화면 끝내기' : '전체화면'); h.title = h.getAttribute('aria-label');
 }
 function installSheet(){
   if (isStandalone()){ toast('이미 홈 화면 앱으로 실행 중입니다'); return; }
@@ -566,14 +573,13 @@ function installSheet(){
   else how = `<ol><li>크롬·엣지 주소창 오른쪽의 ${kbd('설치 ⊕')} 아이콘을 누르세요</li><li>없으면 ${kbd('⋮')} 메뉴 → <b>앱 설치</b>를 누르세요</li></ol>`;
   modal(`<h3>홈 화면에 설치하기</h3><p class="msg">설치하면 아이콘으로 바로 열리고, 주소창 없이 화면을 넓게 쓸 수 있습니다.</p>${how}`, [{ label: '알겠어요', val: true, cls: 'pri' }]);
 }
-$('#hFS').onclick = FS.toggle; $('#hInst').onclick = installSheet;
 $('#bInst').onclick = installSheet; $('#bFs').onclick = FS.toggle;
 $('#bLater').onclick = () => { S.installDismissed = true; save(); paintInstall(); toast('설정에서 언제든 설치할 수 있습니다'); };
 // 전체화면이 단추가 아닌 방법(옆에서 밀어 뒤로 가기 등)으로 풀리면, 이번에는 다시 자동으로 켜지 않는다 (누를 때마다 화면 크기가 바뀌어 터치가 씹히던 문제)
 ;['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { if (!(document.fullscreenElement || document.webkitFullscreenElement)) FS.userExit = true; }); });
 document.addEventListener('click', e => {   // 자동 전체화면: 화면을 처음 누를 때 (버튼으로 직접 끈 뒤에는 다시 켜지 않음)
   if (!S.autoFS || FS.userExit || FS.on() || !FS.supported()) return;
-  if (e.target.closest && e.target.closest('#hFS,#hInst,#banner,#modal,#hSet,#seConn')) return;
+  if (e.target.closest && e.target.closest('#banner,#modal,#hSet,#seConn')) return;
   FS.enter();
 }, true);
 const onFs = () => paintInstall();

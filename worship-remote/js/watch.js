@@ -93,7 +93,7 @@ window.Watch = (() => {
   function body(){
     const w = info();
     if (!w) return `<div class="card"><h2>아직 준비 전입니다</h2>
-      <div class="dim">교회 컴퓨터 프로그램에 점검 기능을 넣은 뒤부터 쓸 수 있습니다. <b style="color:#fde68a">지금은 방송이나 카메라에 문제가 있어도 알림이 오지 않습니다.</b></div></div>
+      <div class="dim">교회 컴퓨터 프로그램에 점검 기능을 넣은 뒤부터 쓸 수 있습니다. <b style="color:#f0c27a">지금은 방송이나 카메라에 문제가 있어도 알림이 오지 않습니다.</b></div></div>
       <div class="card"><h2>이 핸드폰 미리 확인하기</h2><div class="dim">이 핸드폰에 알림이 뜨는지만 봅니다. 점검과는 상관없습니다.</div><button class="btn wide" style="margin-top:10px" data-wt="local" ${W.busy ? 'disabled' : ''}>알림 띄워 보기</button></div>`;
     const dis = !pcOn(), y = on(w);
     return `${dis ? '<div class="warnbox">교회 컴퓨터가 꺼져 있어서 지금은 바꿀 수 없습니다. 켜져 있을 때 다시 열어 주세요.</div>' : ''}
@@ -145,5 +145,7 @@ window.Watch = (() => {
   }
   function change(e){ const k = e.target.dataset && e.target.dataset.wk; if (!k) return; draft()[+e.target.closest('.wt-s').dataset.i][k] = e.target.value; e.target.blur(); paint(true); }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-wt="open"]'); if (b) open(); });
-  return { card, open, close, paint, syncUp, isOpen: () => W.open };
+  // [더 보기] 단추 아래에 적는 짧은 상태
+  const line = () => { const w = info(); return !w ? '준비 전' : on(w) ? '이 폰으로 옴' : '이 폰은 꺼짐'; };
+  return { card, line, open, close, paint, syncUp, isOpen: () => W.open };
 })();

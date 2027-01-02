@@ -186,8 +186,10 @@ const Selah = (() => {
   let root = null, say = () => {}, later = 0;
   const PANES = { tune: '조절', move: '진행', svc: '예배' }, HEADS = [...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ', '1'];
   const F = { at: '', q: '', book: '', head: '', max: 60, busy: '', renew: false };
-  const btn = (k, cls, t) => `<button class="btn ${cls || ''}" data-sb="${k}"${t || B[k][2] ? ` aria-label="${B[k][2] || B[k][0]}"` : ''}>${t || B[k][0]}</button>`;
-  const step = (t, id, a, o, b) => `<div class="se-st"><button data-sb="${a}" aria-label="${B[a][2]}">−</button><button data-sb="${o}" aria-label="${B[o][0]}"><span>${t}</span><b id="${id}"></b></button><button data-sb="${b}" aria-label="${B[b][2]}">+</button></div>`;
+  // 단추에 붙는 그림 (js/icons.js)
+  const PIC = { start: 'play', pause: 'pause', stop: 'stop', svc: 'hymn', in1: 'choir', in2: 'choir', lord: 'pray', creed: 'cross' };
+  const btn = (k, cls, t) => `<button class="btn ${cls || ''}" data-sb="${k}"${t || B[k][2] ? ` aria-label="${B[k][2] || B[k][0]}"` : ''}>${PIC[k] ? ic(PIC[k]) : ''}<span>${t || B[k][0]}</span></button>`;
+  const step = (t, id, a, o, b) => `<div class="se-st"><button data-sb="${a}" aria-label="${B[a][2]}">${a === 'keyDn' ? ic('keydn') : '−'}</button><button data-sb="${o}" aria-label="${B[o][0]}"><span>${t}</span><b id="${id}"></b></button><button data-sb="${b}" aria-label="${B[b][2]}">${b === 'keyUp' ? ic('keyup') : '+'}</button></div>`;
   const seg = (n, L) => `<div class="se-seg" data-seg="${n}">${L.map(([k, t]) => `<button data-sb="${k}"${B[k][2] ? ` aria-label="${B[k][2]}"` : ''}>${t}</button>`).join('')}</div>`;
   const row = (n, L) => `<div class="se-r se-${n}">${L.join('')}</div>`;
   const grp = (t, h) => `<div class="se-g"><h3>${t}</h3>${h}</div>`;
@@ -200,11 +202,9 @@ const Selah = (() => {
     <div class="se-pane" data-pane="tune">${grp('음정과 템포', TUNE())}${STEP ? grp('절', row(2, [btn('v1'), btn('vNext')])) : ''}</div>
     <div class="se-pane" data-pane="move">${STEP ? grp('건너뛰기', row(4, ['back', 'beatB', 'beatN', 'fwd'].map(k => btn(k)))) : ''}${grp('반복', REP())}${grp('전주와 간주', INT())}</div>
     <div class="se-pane" data-pane="svc">${grp('찬송', row(3, ['svc', 'in1', 'in2'].map(k => btn(k))))}${grp('낭독', row(2, ['lord', 'creed'].map(k => btn(k))))}</div>`;
-  const ICON = { look: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', pad: '<path d="M6 5h.01M12 5h.01M18 5h.01M6 11h.01M12 11h.01M18 11h.01M6 17h.01M12 17h.01M18 17h.01"/>' };
-  const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${k === 'pad' ? 3.4 : 2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
   function html(){
     return `<div id="se-root" class="se-v-${O.view}">
-  <div class="se-q"><label>${ico('look')}<input type="search" id="seQ" placeholder="제목, 번호, 첫 글자로 곡 찾기" autocomplete="off" enterkeyhint="search" aria-label="곡 찾기"></label>${O.pad ? `<button class="se-i2" data-se="pad" id="sePadB" aria-label="번호판">${ico('pad')}</button>` : ''}<button class="se-i2 se-rb hidden" data-se="res" id="seResB"></button><button class="se-i2 hidden" data-se="x" id="seX" aria-label="닫기">${ico('x')}</button></div>
+  <div class="se-q"><label>${ic('look')}<input type="search" id="seQ" placeholder="제목, 번호, 첫 글자로 곡 찾기" autocomplete="off" enterkeyhint="search" aria-label="곡 찾기"></label>${O.pad ? `<button class="se-i2" data-se="pad" id="sePadB" aria-label="번호판">${ic('pad')}</button>` : ''}<button class="se-i2 se-rb hidden" data-se="res" id="seResB"></button><button class="se-i2 se-rb hidden" data-se="x" id="seX" >닫기</button></div>
   <div id="seTip" class="card hidden"><h2>목록에 반주기가 없을 때</h2><ol class="se-ol"><li>반주기의 리모컨을 켠 채 휴대폰에 등록하세요.</li><li>휴대폰 설정의 앱에서 Chrome을 누르세요.</li><li>권한에서 근처 기기를 허용하세요.</li><li>강제 중지를 누르고 크롬을 다시 여세요.</li></ol><button class="btn wide" data-se="tip">알겠습니다</button></div>
   <div id="seMain"><div class="se-a">
     <div class="se-now"><img id="sePic" class="hidden" alt="반주기 화면"><div class="se-ti"><b id="seT"></b><span id="seL"></span><span id="seD"></span></div><button class="btn pri hidden" data-se="conn" id="seConn">연결하기</button></div>

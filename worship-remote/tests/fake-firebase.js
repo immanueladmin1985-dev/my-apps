@@ -36,7 +36,8 @@
   function pc(p, v){
     const a = JSON.parse(v.a); F.log.push({ c: v.c, a }); put(p, null); if (!F.pc) return;
     let m = '했습니다', ok = true; const me = UID.slice(0, 8);
-    if (v.c === 'x32List') m = { ok: true, list: [{ n: '설교', k: '채널', cat: '마이크', on: true, v: -5 }, { n: 'PC', k: 'PC', cat: 'PC', on: false, v: 70, pc: true }] };
+    if (v.c === 'x32List' && window.__x32) m = window.__x32;
+    else if (v.c === 'x32List') m = { ok: true, list: [{ n: '설교', k: '채널', cat: '마이크', on: true, v: -5 }, { n: 'PC', k: 'PC', cat: 'PC', on: false, v: 70, pc: true }] };
     else if (v.c === 'ytList') m = [{ id: 'y1', title: '기도회', live: false, at: new Date(now).toISOString() }];
     else if (v.c === 'thumbs') m = { list: [] };
     else if (v.c === 'vmRsPlan') m = { id: 'p1', channel: '교회', perDay: 1, times: ['18:00'], fixed: 0, changes: 1, items: [{ title: '쇼츠', kind: 'yt', from: '2027-01-05T09:00:00Z', to: '2027-01-06T09:00:00Z', change: true }] };
