@@ -36,7 +36,7 @@ object Notices {
     private fun show(c: Context, o: JSONObject) {
         val m = c.getSystemService(NotificationManager::class.java)
         m.createNotificationChannel(NotificationChannel(CH, "한도와 잔액 알림", NotificationManager.IMPORTANCE_DEFAULT))
-        m.notify(o.getString("tag"), 1, Notification.Builder(c, CH).setSmallIcon(R.drawable.ic_fg).setColor(c.getColor(R.color.icon)).setContentTitle(o.getString("title")).setContentText(o.getString("body")).setAutoCancel(true)
+        m.notify(o.getString("tag"), 1, Notification.Builder(c, CH).setSmallIcon(R.drawable.ic_note).setColor(c.getColor(R.color.icon)).setContentTitle(o.getString("title")).setContentText(o.getString("body")).setAutoCancel(true)
             .setContentIntent(PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)).build())
     }
 }
