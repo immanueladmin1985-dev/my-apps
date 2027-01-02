@@ -1,6 +1,6 @@
-const CACHE = 'sueo-step-v534';
+const CACHE = 'sueo-step-v535';
 const MP = 'sueo-step-hands-1';
-const AV = 'sueo-step-avatar-6'; /* 아바타 인물(our, cast)이나 three 파일을 바꾸면 번호를 올립니다 */
+const AV = 'sueo-step-avatar-7'; /* 아바타 인물(our, cast)이나 three 파일을 바꾸면 번호를 올립니다 */
 const BG = 'sueo-step-bg-2'; /* 넓은 배경 그림(img/bg)이나 방 탈출의 방(img/room)을 같은 이름으로 바꾸면 번호를 올립니다 */
 const MU = 'sueo-step-music-1'; /* 배경음악. 곡을 바꾸면 파일 이름(music/bgm-1.mp3)의 번호를 올립니다 */
 /* 손 인식 파일(vendor/mediapipe)은 크기가 커서 처음 카메라 연습을 열 때 내려받아 저장합니다. */
